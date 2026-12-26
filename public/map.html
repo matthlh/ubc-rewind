@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UBC Rewind</title>
+<meta name="description" content="A map of UBC that students, staff and alumni fill in with their own photos, clips and memories.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23182329'/%3E%3Cpath d='M16 8v16L5 16zM27 8v16L16 16z' fill='%23ff7a1a'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/vendor/maplibre/maplibre-gl.css">
+<link rel="stylesheet" href="/map.css">
+<script type="module" src="/map.js"></script>
+</head>
+<body>
+<div id="map" aria-label="Campus map"></div>
+
+<header class="top">
+  <div class="brand">
+    <h1>UBC Rewind</h1>
+    <label class="sr" for="campus">Campus</label>
+    <select id="campus"></select>
+  </div>
+  <div class="view" role="group" aria-label="Map view">
+    <button type="button" data-view="campus" aria-pressed="true">Campus</button>
+    <button type="button" data-view="fill" aria-pressed="false">Photo map</button>
+  </div>
+  <button type="button" class="walk" id="walk">Walk around</button>
+  <button type="button" class="primary" id="add">Add a memory</button>
+</header>
+
+<aside class="panel" id="panel" aria-live="polite"><h2>Loading campus…</h2></aside>
+
+<div class="placing" id="placing" hidden>
+  <span>Mark where it stood</span>
+  <button type="button" id="cancel-placing">Back to the form</button>
+</div>
+
+<section class="tape" id="tape" aria-label="Year" hidden>
+  <button type="button" id="rewind" class="rewind">
+    <svg viewBox="0 0 24 16" width="24" height="16" aria-hidden="true"><path d="M12 1v14L1 8zM23 1v14L12 8z" fill="currentColor"/></svg>
+    <span>Rewind</span>
+  </button>
+  <div class="stamp"><output id="year" for="slider"></output></div>
+  <div class="track">
+    <p id="standing"></p>
+    <svg id="bars" preserveAspectRatio="none" aria-hidden="true"></svg>
+    <input id="slider" type="range" step="1" aria-label="Show campus as of year">
+    <div class="ends"><span id="from"></span><span id="to"></span></div>
+  </div>
+</section>
+
+<dialog id="dialog" aria-labelledby="form-title">
+  <form id="form" novalidate>
+    <div class="form-head">
+      <h2 id="form-title">Add a memory</h2>
+      <button type="button" class="quiet" id="close-form">Close</button>
+    </div>
+
+    <fieldset class="kinds">
+      <legend>What are you adding?</legend>
+      <label><input type="radio" name="kind" value="outside" checked><span>Outside</span></label>
+      <label><input type="radio" name="kind" value="inside"><span>Inside</span></label>
+      <label><input type="radio" name="kind" value="words"><span>Words only</span></label>
+    </fieldset>
+
+    <div id="file-row">
+      <label class="drop" id="drop">
+        <input type="file" id="file" accept="image/*,video/mp4,video/quicktime,video/webm">
+        <span id="drop-text">Choose a photo or short clip, or drop it here</span>
+        <img id="preview" alt="" hidden>
+        <video id="preview-video" muted playsinline hidden></video>
+      </label>
+      <p class="hint" id="file-hint">Photos are stripped of location data before they upload. Clips are not.</p>
+    </div>
+
+    <div id="place-row">
+      <label for="place">Where</label>
+      <input id="place" list="places" autocomplete="off" placeholder="Start typing a building">
+      <label class="check"><input type="checkbox" id="lost"> It’s gone, or it isn’t on the map</label>
+    </div>
+    <div id="lost-row" hidden>
+      <button type="button" id="pick">Show where on the map</button>
+      <span id="picked" class="hint"></span>
+    </div>
+
+    <div class="pair">
+      <div><label for="when">Year</label><input id="when" inputmode="numeric" maxlength="4" autocomplete="off"></div>
+      <div><label for="author">Your name <span class="opt">optional</span></label><input id="author" maxlength="60" placeholder="Name, program, grad year" autocomplete="off"></div>
+    </div>
+
+    <label for="body" id="body-label">What do you remember? <span class="opt">optional</span></label>
+    <textarea id="body" rows="2" maxlength="600"></textarea>
+
+    <label class="check"><input type="checkbox" id="permission"> I took this or have permission to share it, and the people in it would be fine with that</label>
+    <p class="error" id="error" role="alert"></p>
+    <button class="primary wide" id="submit">Add to the map</button>
+  </form>
+</dialog>
+<datalist id="places"></datalist>
+<div class="toast" id="toast" role="status"></div>
+</body>
+</html>

@@ -1,0 +1,7 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "ubc-rewind", "runtimeExecutable": "npm", "runtimeArgs": ["start"], "port": 4173 },
+    { "name": "ubc-rewind-test", "runtimeExecutable": "env", "runtimeArgs": ["PORT=4180", "DATA_DIR=/tmp/ubc-rewind-test-data", "node", "server.mjs"], "port": 4180 }
+  ]
+}

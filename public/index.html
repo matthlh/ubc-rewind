@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>UBC Rewind</title>
+<meta name="description" content="Walk around UBC, and find what other people left there.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23182329'/%3E%3Cpath d='M16 8v16L5 16zM27 8v16L16 16z' fill='%23ff7a1a'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/walk.css">
+<link rel="stylesheet" href="/walk/dev.css">
+<link rel="stylesheet" href="/walk/limbs.css">
+<link rel="stylesheet" href="/walk/shove.css">
+<link rel="stylesheet" href="/walk/rides.css">
+<link rel="stylesheet" href="/walk/spots.css">
+<link rel="stylesheet" href="/walk/crowd.css">
+<script type="importmap">{ "imports": { "three": "/vendor/three/build/three.module.js", "three/addons/": "/vendor/three/examples/jsm/" } }</script>
+<script type="module" src="/walk/main.js"></script>
+</head>
+<body class="intro">
+<canvas id="view" aria-label="3D view of campus" tabindex="-1"></canvas>
+
+<main id="start">
+  <h1>UBC Rewind</h1>
+  <p id="pitch">Walk around campus. Find what people left here, and leave something yourself.</p>
+  <form id="enter">
+    <label for="name">Your name, so friends can spot you</label>
+    <input id="name" maxlength="24" autocomplete="nickname" placeholder="Optional">
+    <button class="primary" id="go" disabled>Loading campus…</button>
+    <div class="load"><i id="bar"></i></div>
+  </form>
+  <small>Unofficial. Roof shapes adapted from <a href="https://doi.org/10.5683/SP3/QBKO8S" target="_blank" rel="noopener">Nan Wang</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>). Ground heights from Natural Resources Canada (Open Government Licence – Canada). Roof colours contain modified Copernicus Sentinel data. Map data from UBC and © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>.</small>
+</main>
+
+<div class="hud" id="hud" hidden>
+  <div class="where"><strong id="place">UBC</strong><span id="about"></span></div>
+  <div class="actions">
+    <button id="map-button">Map <kbd>M</kbd></button>
+    <button id="invite">Invite here</button>
+    <button id="leave" class="primary">Leave something <kbd>F</kbd></button>
+  </div>
+  <i class="dot" aria-hidden="true"></i>
+  <button class="prompt" id="prompt" hidden></button>
+  <div class="acts" id="acts"></div>
+  <div class="tape" id="tape" hidden>
+    <button id="rewind" aria-label="Rewind campus"><svg viewBox="0 0 24 16" width="22" height="15" aria-hidden="true"><path d="M12 1v14L1 8zM23 1v14L12 8z" fill="currentColor"/></svg></button>
+    <output id="year"></output>
+    <input id="slider" type="range" step="1" aria-label="Year">
+  </div>
+  <p class="keys" id="keys"><kbd>W A S D</kbd> walk <kbd>Shift</kbd> run <kbd>V</kbd> view <kbd>T</kbd> talk <span id="rewind-key" hidden><kbd>R</kbd> rewind</span> <kbd>Esc</kbd> free the mouse</p>
+  <form id="talk" hidden><input id="say" maxlength="140" placeholder="Say something nearby" autocomplete="off" aria-label="Say something"></form>
+  <div class="stick" id="stick"><i></i></div>
+</div>
+
+<div class="map" id="map" hidden></div>
+
+<dialog id="card"></dialog>
+<dialog id="post" aria-labelledby="post-title">
+  <form id="post-form" novalidate>
+    <header><h2 id="post-title">Leave something here</h2><button type="button" class="quiet" data-close>Close</button></header>
+    <p class="hint" id="spot"></p>
+    <label class="drop" id="drop"><input type="file" id="file" accept="image/*"><span id="drop-text">Add a photo of this spot, or skip it</span><img id="preview" alt="" hidden></label>
+    <label for="body">What happened here?</label>
+    <textarea id="body" rows="3" maxlength="600"></textarea>
+    <div class="pair">
+      <div><label for="when">Year</label><input id="when" inputmode="numeric" maxlength="4" autocomplete="off"></div>
+      <div><label for="author">Your name</label><input id="author" maxlength="60" placeholder="Optional" autocomplete="off"></div>
+    </div>
+    <label class="check"><input type="checkbox" id="ok"> I can share this, and the people in it would be fine with that</label>
+    <p class="error" id="error" role="alert"></p>
+    <button class="primary" id="submit">Put it here</button>
+  </form>
+</dialog>
+<div class="toast" id="toast" role="status"></div>
+</body>
+</html>

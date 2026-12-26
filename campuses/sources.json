@@ -1,0 +1,34 @@
+{
+  "ubcv": {
+    "name": "UBC Vancouver",
+    "short": "Vancouver",
+    "view": { "center": [-123.2525, 49.2655], "zoom": 15.3, "pitch": 55, "bearing": -28 },
+    "credit": "Map data: UBC Campus + Community Planning (PDDL)",
+    "base": "https://raw.githubusercontent.com/UBCGeodata/ubc-geospatial-opendata/master/ubcv/",
+    "layers": {
+      "buildings": "locations/geojson/ubcv_buildings.geojson",
+      "green": "landscape/geojson/ubcv_landscape_soft.geojson",
+      "trees": "landscape/geojson/ubcv_campus_trees.geojson",
+      "roads": "transportation/geojson/ubcv_roads_simple.geojson",
+      "water": "context/geojson/ubcv_water.geojson",
+      "forest": "context/geojson/ubcv_psrp.geojson",
+      "hard": "landscape/geojson/ubcv_landscape_hard.geojson",
+      "doors": "locations/geojson/ubcv_building_entraces.geojson",
+      "pools": "landscape/geojson/ubcv_municipal_waterfeatures.geojson"
+    },
+    "corrections": {
+      "VBL10235": { "year": 1976, "why": "UBC's record gives 2009, the expansion. The building opened 30 May 1976: https://moa.ubc.ca/about/" },
+      "VBL10067": { "year": 1965, "why": "UBC's record gives 2009, the renovation. https://www.library.ubc.ca/archives/bldgs/henryangus.htm" },
+      "VBL10154": { "year": 1997, "why": "UBC's record gives 1972, for Sedgewick Library underneath it. https://www.library.ubc.ca/archives/bldgs/koernerlibr.htm" },
+      "VBL10093": { "year": 1959, "why": "UBC's record gives 2008, a renovation. https://www.library.ubc.ca/archives/bldgs/leontheakoerunivercentre.htm" }
+    }
+  },
+  "ubco": {
+    "name": "UBC Okanagan",
+    "short": "Okanagan",
+    "view": { "center": [-119.3962, 49.9402], "zoom": 15.6, "pitch": 55, "bearing": -20 },
+    "credit": "Map data: UBC Campus + Community Planning (PDDL)",
+    "base": "https://raw.githubusercontent.com/UBCGeodata/ubc-geospatial-opendata/master/ubco/",
+    "layers": { "buildings": "locations/geojson/ubco_buildings_full.geojson" }
+  }
+}

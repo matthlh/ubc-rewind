@@ -1,0 +1,295 @@
+// The ground: laser-scanned heights, painted with UBC's survey of every road, path, lawn and bed.
+import * as THREE from 'three'
+import { NOISE, stack } from './facade.js'
+import { farLight } from './sunlight.js'
+
+const N = 2049, STEP = 2, X0 = -1500, Z0 = -1300, SIZE = (N - 1) * STEP
+export const SEA = .6
+
+async function unpack(url) {
+  const res = await fetch(url)
+  if (!res.ok) return null
+  return new Int16Array(await new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())
+}
+
+export class Land {
+  static async load(id) {
+    const [ground, far, trees] = await Promise.all(['ground', 'far', 'trees'].map(n => unpack(`/campuses/${id}.${n}.gz`).catch(() => null)))
+    return new Land(ground, far, trees)
+  }
+  // Heights arrive as differences along each row, because small numbers compress well.
+  constructor(ground, far, trees) {
+    this.flat = !ground
+    this.far = far
+    if (trees) { this.trees = []; for (let i = 0; i < trees.length; i += 4) this.trees.push([trees[i] / 10, trees[i + 1] / 10, trees[i + 2] / 10, trees[i + 3]]) }
+    if (!ground) return
+    this.h = new Float32Array(N * N)
+    for (let j = 0, k = 0; j < N; j++) for (let i = 0, v = 0; i < N; i++, k++) { v = (v + ground[k]) & 65535; this.h[k] = v / 100 - 10 }
+  }
+  at(x, z) {
+    if (this.flat) return 0
+    const u = Math.max(0, Math.min(N - 1.001, (x - X0) / STEP)), v = Math.max(0, Math.min(N - 1.001, (z - Z0) / STEP)), i = u | 0, j = v | 0, f = u - i, g = v - j, k = j * N + i, h = this.h
+    return (h[k] * (1 - f) + h[k + 1] * f) * (1 - g) + (h[k + N] * (1 - f) + h[k + N + 1] * f) * g
+  }
+  // Fewer triangles where it is flat. Right-angled triangles are split until none is off by more than its share.
+  // The method is Evans, Kirkpatrick and Townsend's RTIN, as in Mapbox's Martini.
+  // The seabed is pushed well down, or from far away it flickers through the water.
+  mesh(allow) {
+    const h = this.h, T = N - 1, errors = new Float32Array(N * N), count = T * T * 2 - 2, parents = count - T * T
+    for (let i = count - 1; i >= 0; i--) {
+      let id = i + 2, ax = 0, ay = 0, bx = 0, by = 0, cx = 0, cy = 0
+      if (id & 1) bx = by = cx = T; else ax = ay = cy = T
+      while ((id >>= 1) > 1) { const mx = (ax + bx) >> 1, my = (ay + by) >> 1; if (id & 1) { bx = ax; by = ay; ax = cx; ay = cy } else { ax = bx; ay = by; bx = cx; by = cy } cx = mx; cy = my }
+      const mx = (ax + bx) >> 1, my = (ay + by) >> 1, m = my * N + mx
+      let e = Math.abs((h[ay * N + ax] + h[by * N + bx]) / 2 - h[m]) / allow(mx * STEP + X0, my * STEP + Z0)
+      if (i < parents) e = Math.max(e, errors[((ay + cy) >> 1) * N + ((ax + cx) >> 1)], errors[((by + cy) >> 1) * N + ((bx + cx) >> 1)])
+      errors[m] = Math.max(errors[m], e)
+    }
+    const slot = new Uint32Array(N * N), position = [], index = []
+    const point = (x, y) => { const k = y * N + x; if (!slot[k]) { position.push(x * STEP + X0, h[k] < 0 ? h[k] * 12 : h[k], y * STEP + Z0); slot[k] = position.length / 3 } return slot[k] - 1 }
+    const split = (ax, ay, bx, by, cx, cy) => {
+      const mx = (ax + bx) >> 1, my = (ay + by) >> 1
+      if (Math.abs(ax - cx) + Math.abs(ay - cy) > 1 && errors[my * N + mx] > 1) { split(cx, cy, ax, ay, mx, my); split(bx, by, cx, cy, mx, my) }
+      else index.push(point(ax, ay), point(cx, cy), point(bx, by))
+    }
+    split(0, 0, T, T, T, 0); split(T, T, 0, 0, 0, T)
+    const g = new THREE.BufferGeometry(), normal = new Float32Array(position.length)
+    for (let i = 0; i < position.length; i += 3) {
+      const x = position[i], z = position[i + 2], a = this.at(x - 2, z) - this.at(x + 2, z), b = this.at(x, z - 2) - this.at(x, z + 2), l = Math.hypot(a, 4, b)
+      normal[i] = a / l; normal[i + 1] = 4 / l; normal[i + 2] = b / l
+    }
+    g.setAttribute('position', new THREE.Float32BufferAttribute(position, 3)); g.setAttribute('normal', new THREE.BufferAttribute(normal, 3))
+    // Diagonals come out facing both ways, so turn every triangle to face the sky.
+    for (let i = 0; i < index.length; i += 3) { const [a, b, c] = [index[i] * 3, index[i + 1] * 3, index[i + 2] * 3]; if ((position[b] - position[a]) * (position[c + 2] - position[a + 2]) - (position[b + 2] - position[a + 2]) * (position[c] - position[a]) > 0) [index[i + 1], index[i + 2]] = [index[i + 2], index[i + 1]] }
+    g.setIndex(index)
+    return g
+  }
+}
+
+// Cut a big mesh into squares that share one set of points, so whatever is behind you is never drawn.
+export function chunks(g, size) {
+  const p = g.attributes.position, index = g.index?.array, n = index?.length ?? p.count, cells = new Map(), id = i => (index ? index[i] : i)
+  for (let i = 0; i < n; i += 3) {
+    const a = id(i), key = `${Math.floor(p.getX(a) / size)},${Math.floor(p.getZ(a) / size)}`
+    let list = cells.get(key); if (!list) cells.set(key, list = [])
+    list.push(a, id(i + 1), id(i + 2))
+  }
+  return [...cells.values()].map(list => {
+    const part = new THREE.BufferGeometry(), box = new THREE.Box3(), v = new THREE.Vector3()
+    for (const k in g.attributes) part.setAttribute(k, g.attributes[k])
+    part.setIndex(list)
+    for (const i of list) box.expandByPoint(v.fromBufferAttribute(p, i))
+    part.boundingBox = box; part.boundingSphere = box.getBoundingSphere(new THREE.Sphere())
+    return part
+  })
+}
+
+/* ---------- What covers the ground ---------- */
+// Two pictures seen from above say what each spot is made of: one of the whole campus, one sharp one around you.
+// Each colour channel is a surface, so edges stay crisp and cost nothing extra to draw.
+const COVER = { road: 0, path: 1, paver: 2, gravel: 3, bed: 4, lawn: 5, water: 6, wood: 7 }
+class Cover {
+  constructor(renderer, layers, trees, phone) {
+    this.renderer = renderer
+    this.scene = new THREE.Scene()
+    const position = [], what = []
+    for (const [kind, list] of layers) for (const v of list) { position.push(v[0], 0, v[1]); what.push(COVER[kind]) }
+    const g = new THREE.BufferGeometry()
+    g.setAttribute('position', new THREE.Float32BufferAttribute(position, 3)); g.setAttribute('what', new THREE.Float32BufferAttribute(what, 1))
+    const mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({
+      glslVersion: THREE.GLSL3, side: THREE.DoubleSide, depthTest: false, depthWrite: false, blending: THREE.NoBlending,
+      vertexShader: 'in float what; flat out int w; void main(){ w = int(what + .5); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+      fragmentShader: 'precision highp float; flat in int w; layout(location=0) out vec4 a; layout(location=1) out vec4 b; void main(){ a = vec4(w==0, w==1, w==2, w==3); b = vec4(w==4, w==5, w==6, w==7); }',
+    }))
+    mesh.frustumCulled = false
+    this.scene.add(mesh)
+    this.camera = new THREE.OrthographicCamera(-1, 1, 1, -1, -10, 10)
+    this.camera.up.set(0, 0, -1)
+    const target = size => { const t = new THREE.WebGLRenderTarget(size, size, { count: 2, samples: 4, depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, anisotropy: 8 }); for (const x of t.textures) Object.assign(x, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, anisotropy: 8, colorSpace: THREE.NoColorSpace }); return t }
+    this.wide = target(phone ? 2048 : 4096); this.near = target(phone ? 1024 : 2048)
+    this.box = new THREE.Vector4(0, 0, 1, 1)
+    this.reach = phone ? 60 : 104
+    this.draw(this.wide, X0 + SIZE / 2, Z0 + SIZE / 2, SIZE / 2)
+    // How much sky each spot loses to the trees above it.
+    const at = new Float32Array(trees.length * 4); trees.forEach(([x, z, h, kind], i) => at.set([x, z, (h || 9) * (kind === 2 ? .3 : .5) + .8, kind === 2 ? .5 : .42], i * 4))
+    const disc = new THREE.InstancedBufferGeometry(); disc.setAttribute('position', new THREE.Float32BufferAttribute([-1, 0, -1, 1, 0, 1, 1, 0, -1, -1, 0, -1, -1, 0, 1, 1, 0, 1], 3)); disc.setAttribute('at', new THREE.InstancedBufferAttribute(at, 4))
+    disc.instanceCount = trees.length
+    const dim = new THREE.Mesh(disc, new THREE.ShaderMaterial({
+      side: THREE.DoubleSide, depthTest: false, depthWrite: false, transparent: true, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor,
+      vertexShader: 'attribute vec4 at; varying vec3 v; void main(){ v = vec3(position.xz, at.w); gl_Position = projectionMatrix * modelViewMatrix * vec4(at.x + position.x * at.z, 0., at.y + position.z * at.z, 1.); }',
+      fragmentShader: 'varying vec3 v; void main(){ float d = max(0., 1. - length(v.xy)); gl_FragColor = vec4(vec3(1. - v.z * d * (2. - d)), 1.); }',
+    }))
+    dim.frustumCulled = false
+    const cover = this.scene, size = phone ? 2048 : 4096
+    this.scene = new THREE.Scene().add(dim)
+    this.shade = new THREE.WebGLRenderTarget(size, size, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter })
+    this.draw(this.shade, X0 + SIZE / 2, Z0 + SIZE / 2, SIZE / 2, 0xffffff)
+    this.scene = cover; disc.dispose()
+  }
+  draw(target, x, z, half, empty = 0) {
+    Object.assign(this.camera, { left: -half, right: half, top: half, bottom: -half }); this.camera.position.set(x, 5, z); this.camera.lookAt(x, 0, z); this.camera.updateProjectionMatrix()
+    const old = this.renderer.getRenderTarget(), clear = this.renderer.getClearColor(new THREE.Color()), alpha = this.renderer.getClearAlpha(), auto = this.renderer.shadowMap.autoUpdate
+    this.renderer.shadowMap.autoUpdate = false
+    this.renderer.setRenderTarget(target); this.renderer.setClearColor(empty, empty ? 1 : 0); this.renderer.clear(); this.renderer.render(this.scene, this.camera)
+    this.renderer.setRenderTarget(old); this.renderer.setClearColor(clear, alpha); this.renderer.shadowMap.autoUpdate = auto
+  }
+  follow(x, z) {
+    if (this.last && Math.hypot(x - this.last[0], z - this.last[1]) < this.reach * .2) return
+    this.last = [x, z]
+    this.draw(this.near, x, z, this.reach)
+    this.box.set(x - this.reach, z - this.reach, 1 / (this.reach * 2), 1 / (this.reach * 2))
+  }
+}
+
+const GROUND = [['asphalt', 3.2], ['paving', 2.4], ['concrete', 3], ['gravel', 2], ['leaves', 2], ['grass', 2.6]]
+
+export async function layLand({ scene, renderer, land, layers, trees, uniforms, anisotropy, phone }) {
+  const cover = new Cover(renderer, layers, trees, phone)
+  const names = GROUND.map(g => g[0]), [diff, nor] = await Promise.all([stack(names, 'diff', true, anisotropy), stack(names, 'nor', false, anisotropy)])
+  const material = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 })
+  material.onBeforeCompile = s => {
+    Object.assign(s.uniforms, { tD: { value: diff }, tN: { value: nor }, wA: { value: cover.wide.textures[0] }, wB: { value: cover.wide.textures[1] }, nA: { value: cover.near.textures[0] }, nB: { value: cover.near.textures[1] }, uBox: { value: cover.box }, tShade: { value: cover.shade.texture }, uTime: uniforms.uTime })
+    farLight(s, uniforms, 'vP', 'normalize(vUp)')
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vP; varying vec3 vUp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvP = position; vUp = normal;')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+      uniform highp sampler2DArray tD; uniform highp sampler2DArray tN; uniform sampler2D wA; uniform sampler2D wB; uniform sampler2D nA; uniform sampler2D nB; uniform sampler2D tShade; uniform vec4 uBox; uniform float uTime;
+      varying vec3 vP; varying vec3 vUp;
+      ${NOISE}
+      vec3 rgb(vec2 p, float size, float layer, float turned){
+        vec2 uv = p / size; vec3 a = texture(tD, vec3(uv.x, -uv.y, layer)).rgb;
+        if (turned < .5) return a;
+        vec2 u2 = mat2(.8, .6, -.6, .8) * uv * .37 + .31; vec3 b = texture(tD, vec3(u2, layer)).rgb;
+        return mix(a, b, mix(smoothstep(.3, .7, vnoise(p * .15)) * .75, .5, smoothstep(12., 60., length(p - cameraPosition.xz)))); }
+      vec3 bump(vec2 p, float size, float layer){ vec2 uv = p / size; vec3 n = texture(tN, vec3(uv.x, -uv.y, layer)).xyz * 2. - 1.; return n; }`)
+      .replace('#include <map_fragment>', `
+        vec2 g = vP.xz; float away = length(vP - cameraPosition);
+        vec2 wu = (g - vec2(${X0.toFixed(1)}, ${Z0.toFixed(1)})) / ${SIZE.toFixed(1)}; wu.y = 1. - wu.y;
+        float open = max(.3, texture2D(tShade, wu).r); vec4 A = texture2D(wA, wu), B = texture2D(wB, wu);
+        vec2 nu = (g - uBox.xy) * uBox.zw; vec2 e = min(nu, 1. - nu);
+        float inside = smoothstep(0., .08, min(e.x, e.y)); nu.y = 1. - nu.y;
+        if (inside > 0.) { A = mix(A, texture2D(nA, nu), inside); B = mix(B, texture2D(nB, nu), inside); }
+        float steep = 1. - normalize(vUp).y, big = vnoise(g * .045), mid = vnoise(g * .4), fine = vnoise(g * 3.1);
+        // Lawns and beds meet along a ragged line. Roads and paths do not.
+        float bed = smoothstep(.35, .65, B.r + (fine - .5) * .5 * step(.02, B.r) * step(B.r, .98));
+        float hard = A.r + A.g + A.b + A.a;
+        vec3 col = vec3(0.), n3 = vec3(0.); float rgh = 0.;
+        float bare = clamp(1. - hard - B.r - B.g - B.b - B.a, 0., 1.);
+        if (A.r > .01) {
+          vec3 c = rgb(g, 3.2, 0., 1.) * vec3(.62, .61, .6);
+          c *= .84 + .3 * big; c = mix(c, c * .72, smoothstep(.58, .75, vnoise(g * .11 + 9.)) * .6);   // patches where it was dug up
+          float crack = abs(vnoise(g * .7 + 3. * vnoise(g * 1.9)) - .5); c *= mix(.84, 1., smoothstep(.0, .012 + away * .0006, crack));
+          col += c * A.r; n3 += bump(g, 3.2, 0.) * A.r; rgh += (.86 - .1 * big) * A.r; }
+        if (A.g > .01) {
+          // Broomed concrete slabs, poured on a grid, which is what most of UBC's walks are.
+          vec3 c = rgb(g, 3., 2., 1.); c = mix(vec3(dot(c, vec3(.33))), c, .6) * vec3(1.3, 1.24, 1.1);
+          vec2 t = mat2(.8829, .4695, -.4695, .8829) * g / 1.8, f = abs(fract(t) - .5); float w = .006 + away * .0007;
+          float joint = smoothstep(.5 - w * 2., .5 - w * .5, max(f.x, f.y)) * clamp(1.6 - away * .03, 0., 1.);
+          c *= (.9 + .17 * hash1(floor(t))) * (1. - .45 * joint) * (.86 + .22 * mid) * (.88 + .2 * big);
+          col += c * A.g; n3 += bump(g, 3., 2.) * A.g; rgh += .88 * A.g; }
+        if (A.b > .01) {
+          // Main Mall's paving: grey stones of mixed shades in staggered rows.
+          vec2 t = mat2(.8829, .4695, -.4695, .8829) * g / vec2(.52, .26); float row = floor(t.y); t.x += .5 * mod(row, 2.) + .17 * hash1(vec2(row, 3.));
+          vec2 id = floor(t), f = abs(fract(t) - .5); float w = .012 + away * .0016, seen = clamp(1.25 - away * .022, 0., 1.);
+          float joint = max(smoothstep(.5 - w * 1.2, .5 - w * .2, f.x), smoothstep(.5 - w * 2.4, .5 - w * .4, f.y)), tone = hash1(id);
+          vec3 c = rgb(g, 3., 2., 1.); c = vec3(dot(c, vec3(.33))) * mix(vec3(1.07, 1.06, 1.05), vec3(1.16, 1.1, 1.02), hash1(id + 7.));
+          c *= mix(.94, .72 + .36 * tone + .12 * step(.8, tone), seen) * (1. - .55 * joint * seen) * (.86 + .24 * big) * (.92 + .14 * mid);
+          col += c * A.b; n3 += (bump(g, 3., 2.) + vec3((hash1(id + 2.) - .5) * .1, (hash1(id + 5.) - .5) * .1, 0.) * seen) * A.b; rgh += (.74 + .12 * tone) * A.b; }
+        if (A.a > .01) { col += rgb(g, 2., 3., 1.) * A.a; n3 += bump(g, 2., 3.) * A.a; rgh += .95 * A.a; }
+        float soil = min(1., B.r + B.a) + bare * smoothstep(.62, .75, mid) * .5;
+        if (soil > .01) { vec3 c = rgb(g, 2., 4., 1.) * vec3(.62, .55, .44); c = mix(c, vec3(.05, .075, .02) * (.7 + fine), smoothstep(.4, .7, mid * .6 + big * .4) * mix(.55, .9, B.a)); col += c * soil; n3 += bump(g, 2., 4.) * soil; rgh += soil; }
+        float turf = clamp(B.g + bare - bare * smoothstep(.62, .75, mid) * .5, 0., 1.);
+        if (turf > .01) {
+          vec3 c = rgb(g, 2.6, 5., 1.); float l = dot(c, vec3(.3, .6, .1));
+          c = mix(vec3(l), c, .6) * vec3(.36, .62, .2);
+          c = mix(c, vec3(l) * vec3(.72, .7, .34), smoothstep(.5, .9, vnoise(g * .09 + 4.)) * .4);             // dry patches
+          c *= .78 + .3 * mid + .12 * big;
+          col += c * turf; n3 += bump(g, 2.6, 5.) * turf; rgh += turf; }
+        if (B.b > .01) {
+          vec2 e = vec2(.05, 0.); float r = vnoise(g * 3. + uTime * .9) + .6 * vnoise(g * 7. - uTime * 1.3), fall = exp(-away * .02);
+          vec3 rip = vec3((r - vnoise((g + e) * 3. + uTime * .9) - .6 * vnoise((g + e) * 7. - uTime * 1.3)) * 2.2, (r - vnoise((g + e.yx) * 3. + uTime * .9) - .6 * vnoise((g + e.yx) * 7. - uTime * 1.3)) * 2.2, 0.) * fall;
+          col += vec3(.018, .034, .036) * B.b; n3 += (vec3(0., 0., 1.) + rip) * B.b; rgh += .08 * B.b; }
+        // A concrete kerb wherever a road meets anything else.
+        float kerb = smoothstep(.3, .42, A.r) * smoothstep(.72, .6, A.r) * inside * step(.02, B.r + B.g + A.g + A.b + bare); col = mix(col, vec3(.3, .295, .28) * (.8 + .3 * fine), kerb * .8);
+        // Sea cliffs and beach.
+        float cliff = smoothstep(.2, .42, steep) * step(vP.y, 78.) * ${land.flat ? '0.' : '1.'} * (1. - min(1., hard));
+        vec3 sand = mix(vec3(.36, .3, .21), vec3(.24, .2, .14), vnoise(vec2(vP.y * .9, g.x * .02))) * (.8 + .4 * fine);
+        col = mix(col, mix(sand, col * .8, smoothstep(.3, .55, fine * .35 + mid * .35 + big * .5)), cliff);
+        float shore = smoothstep(5., 2.5, vP.y + big * 2.) * ${land.flat ? '0.' : '1.'}; col = mix(col, mix(vec3(.38, .34, .27), vec3(.17, .155, .13), smoothstep(1.7, .7, vP.y)) * (.75 + .5 * fine), shore);
+        diffuseColor.rgb = col;`)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(mix(rgh, .95, max(cliff, shore)), .05, 1.);')
+      .replace('#include <normal_fragment_maps>', `{
+        vec3 up = normalize(vUp), tx = normalize(vec3(up.y, -up.x, 0.)), tz = normalize(cross(tx, up));
+        n3 = normalize(vec3(n3.xy * .9, max(n3.z, .3))); float fade = clamp(1.3 - away * .012, .25, 1.);
+        normal = normalize((viewMatrix * vec4(normalize(up + (tx * n3.x - tz * n3.y) * fade), 0.)).xyz); }`)
+      .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= open; reflectedLight.indirectSpecular *= open;')
+      .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
+        float wet = clamp(hard, 0., 1.) + B.b * 6.; material.specularF90 = clamp(.06 + .3 * wet, 0., .62); material.specularColor = material.specularColorBlended = vec3(.004 + .026 * min(wet, 1.));`)
+  }
+  let geometry
+  if (land.flat) { geometry = new THREE.PlaneGeometry(SIZE, SIZE).rotateX(-Math.PI / 2).translate(X0 + SIZE / 2, 0, Z0 + SIZE / 2) }
+  else {
+    const wood = (x, z) => x > 1500 || z > 1950 || z < -900
+    geometry = land.mesh((x, z) => { const k = ((z - Z0) / STEP | 0) * N + ((x - X0) / STEP | 0); return land.h[k] < 3 ? .8 : wood(x, z) ? .9 : .06 })
+  }
+  for (const part of land.flat ? [geometry] : chunks(geometry, 256)) { const mesh = new THREE.Mesh(part, material); mesh.receiveShadow = true; scene.add(mesh) }
+  if (!land.flat) scene.add(sea(uniforms))
+  return { follow: (x, z) => cover.follow(x, z), triangles: (geometry.index?.count ?? 0) / 3 }
+}
+
+function sea(uniforms) {
+  const material = new THREE.MeshStandardMaterial({ color: 0x1d3a42, roughness: .16, metalness: 0 })
+  material.onBeforeCompile = s => {
+    s.uniforms.uTime = uniforms.uTime
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvP = (modelMatrix * vec4(position, 1.)).xyz;')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vP; uniform float uTime;\n${NOISE}
+      float swell(vec2 p){ return vnoise(p * .11 + uTime * .22) + .5 * vnoise(p * .31 - uTime * .3) + .22 * vnoise(p * 1.1 + uTime * .7); }`)
+      .replace('#include <normal_fragment_maps>', `{ float d = length(vP - cameraPosition), k = .5 / (1. + d * .004); vec2 e = vec2(.6 + d * .004, 0.);
+        float a = swell(vP.xz); normal = normalize((viewMatrix * vec4(normalize(vec3((a - swell(vP.xz + e.xy)) * k, e.x, (a - swell(vP.xz + e.yx)) * k)), 0.)).xyz); }`)
+  }
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(90000, 90000).rotateX(-Math.PI / 2), material)
+  m.position.y = SEA; m.renderOrder = -5
+  return m
+}
+
+/* ---------- The North Shore, Bowen Island and the city, from the national elevation model ---------- */
+export function mountains(land, haze) {
+  if (!land.far) return null
+  const W = 1001, H = 751, D = 80, h = new Int16Array(W * H), position = [], index = [], colour = [], slot = new Int32Array(W * H).fill(-1)
+  for (let j = 0, k = 0; j < H; j++) for (let i = 0, v = 0; i < W; i++, k++) h[k] = v += land.far[k]
+  const X = i => i * D - 40000, Z = j => j * D - 45000, get = (i, j) => h[Math.max(0, Math.min(H - 1, j)) * W + Math.max(0, Math.min(W - 1, i))]
+  const c = new THREE.Color(), forest = new THREE.Color(0x24372f), rock = new THREE.Color(0x5b5f5e), snow = new THREE.Color(0xe9eef2), town = new THREE.Color(0x49524c)
+  // Leave out slopes that nearer ridges hide from everywhere on campus.
+  const seen = new Uint8Array(W * H), AROUND = 1440, ridge = new Float32Array(AROUND).fill(-1), order = []
+  for (let k = 0; k < W * H; k++) if (h[k] > 2) { const x = X(k % W), z = Z((k / W) | 0); order.push([Math.hypot(x, z), k, x, z]) }
+  order.sort((a, b) => a[0] - b[0])
+  for (const [d, k, x, z] of order) {
+    const a = Math.floor((Math.atan2(z, x) / Math.PI / 2 + .5) * AROUND) % AROUND, wide = Math.max(1, Math.ceil((60 / d) * AROUND / 6.28)), lift = (h[k] - 60) / d
+    if (d < 3000 || lift + .012 > ridge[a]) seen[k] = 1
+    if (d > 3000) for (let i = -wide + 1; i < wide; i++) { const q = (a + i + AROUND) % AROUND; if (lift > ridge[q]) ridge[q] = lift }
+  }
+  const point = (i, j) => {
+    const k = j * W + i
+    if (slot[k] < 0) {
+      slot[k] = position.length / 3
+      const y = h[k], x = X(i), z = Z(j), dx = get(i - 1, j) - get(i + 1, j), dz = get(i, j - 1) - get(i, j + 1), l = Math.hypot(dx, 2 * D, dz), light = Math.max(0, (dx * -.6 + 2 * D * .62 + dz * .5) / l), d = Math.hypot(x, z)
+      position.push(x, y - (d * d) / 14e6, z)      // the Earth curves away
+      const n = Math.sin(i * 12.9 + j * 78.2) * 43758.5, r = n - Math.floor(n)
+      c.copy(forest).lerp(town, Math.max(0, Math.min(1, (260 - y) / 220)) * Math.max(0, Math.min(1, (x - 1500) / 5000)) * (.35 + r * .5)).lerp(rock, Math.max(0, Math.min(.7, (y - 1050) / 500))).lerp(snow, Math.max(0, Math.min(.95, (y - 1180 - r * 160) / 330)))
+      c.multiplyScalar(.45 + light * 1.15).lerp(haze, 1 - Math.exp(-d / 40000))
+      colour.push(c.r, c.g, c.b)
+    }
+    return slot[k]
+  }
+  for (let j = 0; j < H - 1; j++) for (let i = 0; i < W - 1; i++) {
+    const x = X(i), z = Z(j)
+    if (x > X0 - D && x < X0 + SIZE && z > Z0 - D && z < Z0 + SIZE) continue
+    if (!seen[j * W + i]) continue
+    if (Math.max(get(i, j), get(i + 1, j), get(i, j + 1), get(i + 1, j + 1)) < 3) continue
+    const a = point(i, j), b = point(i + 1, j), d = point(i, j + 1), e = point(i + 1, j + 1); index.push(a, d, b, b, d, e)
+  }
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.Float32BufferAttribute(position, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(colour, 3)); g.setIndex(index)
+  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, fog: false }))
+  m.frustumCulled = false
+  return m
+}

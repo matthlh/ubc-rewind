@@ -1,0 +1,30 @@
+# Where the real shapes come from
+
+You only need this to rebuild the scan files. The finished ones are already in `public/campuses/`.
+
+| Source | Used for | Licence |
+| --- | --- | --- |
+| [HRDEM 1 m](https://open.canada.ca/data/en/dataset/0fe65119-e96e-4a57-8bfe-9d9245fba06b), Natural Resources Canada (2016 laser scan here) | Ground height, and roofs of buildings missing below | Open Government Licence - Canada |
+| [MRDEM 30 m](https://open.canada.ca/data/en/dataset/18752265-bda3-498c-a4ba-9dfb68cb98da), Natural Resources Canada | North Shore mountains, Bowen Island | Open Government Licence - Canada |
+| [Historically changed 3D UBC buildings and landscapes](https://doi.org/10.5683/SP3/QBKO8S), Nan Wang (2021 laser scan) | Roof shapes, 9,668 more trees | CC BY 4.0, credit required |
+| [UBC geospatial open data](https://github.com/UBCGeodata/ubc-geospatial-opendata) | Footprints, paths, roads, lawns, doors, 9,324 trees | Public domain (PDDL) |
+| [Copernicus Sentinel-2](https://dataspace.copernicus.eu/), 23 clear summer views | Roof colours | Free and open. Credit: contains modified Copernicus Sentinel data |
+
+## Rebuild
+
+1. `pip install numpy scipy "shapely>=2.1" rasterio pyshp pyproj pillow`
+2. `python scripts/fetch-scans.py`
+3. From Nan Wang's page, download the 2021 building and 2021 tree shapefiles. Unzip both into `~/Library/Caches/ubc-rewind/wang/`, so `building_2021.shp` and `tree_2021_pyjoined.shp` sit there.
+4. `python scripts/scan-buildings.py`
+5. `python scripts/scan-ground.py`
+6. `node scripts/build-street.mjs` for lamps, benches and stairs from OpenStreetMap (ODbL, credit required)
+7. `python scripts/fetch-sky.py`, then `python scripts/scan-roofs.py` for roof colours
+
+Set `SCANS` to keep the downloads somewhere else.
+
+## Better sources to add by hand
+
+These block scripts but open in a normal browser:
+
+- [City of Vancouver LiDAR 2022](https://opendata.vancouver.ca/explore/dataset/lidar-2022/): about 49 points per square metre. Would sharpen roofs and show buildings finished between 2021 and 2022.
+- [City of Vancouver aerial photos 2022](https://opendata.vancouver.ca/explore/dataset/orthophoto-imagery-2022/): 7.5 cm. Would give true roof and ground colours.

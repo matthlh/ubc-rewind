@@ -1,0 +1,32 @@
+// Features that plug into the walk. Each lives in its own file and default-exports make(game), which returns any of:
+//   key(code)        a key went down. Return true if you used it.
+//   move(dt, input)  input is { f, s, run, jump }, f and s from -1 to 1. Return true to take over movement this frame.
+//   camera(dt)       runs after the normal camera is placed. Change game.camera here.
+//   update(dt, now)  runs every frame.
+//   offer()          { text, d, act } for the E key and the on-screen prompt, or null. d is metres away.
+//   hear(id, m)      another player sent game.others.send({ t: 'do', k: 'name', n: [up to 6 numbers], to: playerId }). m has k, n and to.
+//
+// game has: THREE scene camera renderer canvas uniforms id campus world street land walls buildings me body state keys others
+//   posters phone calm store project unproject toast el $ busy glide(dt) nearestBuilding() mods
+//   button(text, act)      a touch button, only shown on phones
+//   card(title, ...nodes)  opens a dialog
+//   crowd                  a Set of everyone who can be bumped or pushed:
+//                          { body, name, get pos(), shove(vx, vz, power) }   (vx, vz in m/s; power 0 to 1)
+//   cheat                  set by dev.js: speed, jump and time multiply yours, god means nothing knocks you over
+//   ragdoll                null until shove.js sets it: ragdoll(body, { vx, vy, vz }, onUp). Makes a makePerson body fall over,
+//                          then stand up where it landed; onUp(x, z) runs when it is standing again. Always call as game.ragdoll?.()
+//
+// Bodies come from makePerson(look) in people.js. Feet at the origin, facing -z, 1.8 m tall.
+//   body.userData.walk(speed, dt)  every frame     body.userData.bones  joints     body.userData.pose(name)  one of POSES
+// me.act is the pose other players see you in.
+export const POSES = ['', 'bike', 'scooter', 'board', 'sit', 'wave', 'push', 'talk', 'phone', 'dance', 'cheer', 'down']
+
+// Keys: W A S D Shift Space V M E F T Esc are taken. G push. X flop. Q bell. 1 to 4 wave, dance, cheer, sit. N skip to the next class change.
+// The ` key opens the developer tools, which use B to fly and K to spawn a clone while they are on.
+import dev from './dev.js'
+import limbs from './limbs.js'
+import shove from './shove.js'
+import rides from './rides.js'
+import spots from './spots.js'
+import crowd from './crowd.js'
+export const MODS = [dev, limbs, shove, rides, spots, crowd]
