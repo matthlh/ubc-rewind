@@ -8,7 +8,7 @@ const CRUISE = 9.4,
   STEP = 2,
   LAYOVER = 45,
   DWELL = 17,
-  STOP_AND_LIGHTS = 34,
+  STOP_AND_LIGHTS = 42,
   AWAY = 12
 
 const headingOf = (dx, dz) => Math.atan2(-dx, -dz),
