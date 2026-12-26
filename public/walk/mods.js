@@ -21,7 +21,7 @@
 // me.act is the pose other players see you in.
 export const POSES = ['', 'bike', 'scooter', 'board', 'sit', 'wave', 'push', 'talk', 'phone', 'dance', 'cheer', 'down']
 
-// Keys: W A S D Shift Space V M E F T Esc are taken. G push. X flop. Q bell. 1 to 4 wave, dance, cheer, sit. N skip to the next class change.
+// Keys: W A S D Shift Space V M E F T Esc are taken. G push. X flop. Q bell. 1 to 4 wave, dance, cheer, sit. N skip to the next class change. L the list of spots.
 // The ` key opens the developer tools, which use B to fly and K to spawn a clone while they are on.
 import dev from './dev.js'
 import limbs from './limbs.js'
@@ -29,4 +29,5 @@ import shove from './shove.js'
 import rides from './rides.js'
 import spots from './spots.js'
 import crowd from './crowd.js'
-export const MODS = [dev, limbs, shove, rides, spots, crowd]
+// shove goes last: it bends the joints of people who are falling, after everyone else has moved theirs.
+export const MODS = [dev, limbs, rides, spots, crowd, shove]

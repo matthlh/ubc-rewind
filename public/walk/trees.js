@@ -195,7 +195,7 @@ function forest(campus, world, from, phone) {
 }
 
 /* ---------- Grass blades around your feet ---------- */
-export function growGrass({ scene, world, land, uniforms, phone }) {
+export function growGrass({ scene, world, land, uniforms, phone, covers = [] }) {
   const lawns = world.soft.filter(s => s[0] === 'lawn')
   if (!lawns.length) return { follow() {} }
   const half = 1700, canvas = Object.assign(document.createElement('canvas'), { width: half * 2, height: half * 2 }), ctx = canvas.getContext('2d', { willReadFrequently: true })
@@ -204,6 +204,9 @@ export function growGrass({ scene, world, land, uniforms, phone }) {
     for (const r of rings) { for (let i = 0; i < r.length; i += 2) ctx[i ? 'lineTo' : 'moveTo'](r[i] + half, r[i + 1] + half); ctx.closePath() }
     ctx.fill('evenodd')
   }
+  // Turf and courts are mapped as lawn too. Nothing grows through them.
+  ctx.globalCompositeOperation = 'destination-out'
+  for (const rings of covers) { ctx.beginPath(); for (const r of rings) { for (let i = 0; i < r.length; i += 2) ctx[i ? 'lineTo' : 'moveTo'](r[i] + half, r[i + 1] + half); ctx.closePath() } ctx.fill('evenodd') }
   const rgba = ctx.getImageData(0, 0, half * 2, half * 2).data, mask = new Uint8Array(rgba.length / 4)
   for (let i = 0; i < mask.length; i++) mask[i] = rgba[i * 4 + 3]
   const blades = []
@@ -221,7 +224,7 @@ export function growGrass({ scene, world, land, uniforms, phone }) {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTime; varying float vH;').replace('#include <begin_vertex>', `#include <begin_vertex>
       vH = position.y; { vec3 at = instanceMatrix[3].xyz; transformed.xz += vH * vH * .1 * vec2(sin(uTime * 1.9 + at.x * .9 + at.z * .4), cos(uTime * 1.4 + at.z)); }`)
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vH;')
-      .replace('#include <map_fragment>', 'diffuseColor.rgb *= mix(vec3(.06, .095, .022), vec3(.13, .21, .05), vH);')
+      .replace('#include <map_fragment>', 'diffuseColor.rgb *= mix(vec3(.064, .087, .026), vec3(.14, .19, .06), vH);')
       .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>\n${MATTE}`)
       .replace('#include <normal_fragment_begin>', 'vec3 normal = normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz); vec3 nonPerturbedNormal = normal; float faceDirection = 1.;')
   }

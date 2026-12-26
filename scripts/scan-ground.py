@@ -41,7 +41,9 @@ survey[:, 2] = np.where(survey[:, 2] > 0, survey[:, 2], np.where((h > 2) & (h < 
 trees = [survey]
 
 built = np.zeros(canopy.shape, 'u1')
-features.rasterize([(flat(f['geometry']).buffer(1.5), 1) for f in campus['buildings']['features']], out=built, transform=(1, 0, X0, 0, 1, Z0))
+extras = json.loads((ROOT / 'public/campuses/ubcv.extras.json').read_text())
+standing = [f for f in campus['buildings']['features'] if f['properties']['id'] not in extras['under']] + extras['buildings']
+features.rasterize([(flat(f['geometry']).buffer(1.5), 1) for f in standing], out=built, transform=(1, 0, X0, 0, 1, Z0))
 paved = features.rasterize([(shapely.Polygon(np.reshape(p[1], (-1, 2)), [np.reshape(r, (-1, 2)) for r in p[2:]]), 1) for p in world['hard']], canopy.shape, transform=(1, 0, X0, 0, 1, Z0))
 wood = features.rasterize([(flat(f['geometry']), 1) for f in campus['forest']['features']], canopy.shape, transform=(1, 0, X0, 0, 1, Z0))
 
@@ -76,5 +78,43 @@ covered = features.rasterize([(hull, 1)], canopy.shape, transform=(1, 0, X0, 0, 
 rough = ndimage.uniform_filter(np.abs(canopy - ndimage.uniform_filter(canopy, 5)), 5)
 peak &= ~covered & ((wood > 0) | (top > 13) | (rough > 2.2))
 b, a = np.nonzero(peak); wild = np.c_[a + X0, b + Z0, canopy[b, a], leaf(canopy[b, a], a + X0, b + Z0)]; trees.append(wild[wild[:, 2] < 70])
+
+# Crowns the scan saw that no tree above accounts for, mostly the big old ones along the malls.
+# Fill the biggest gap first with a tree as wide as the gap, standing on the nearest ground that is not paved.
+spread = lambda h, kind: np.clip(np.where(kind == 2, .2, .34) * h, 1.8, 8)
+t = np.concatenate(trees); i, j = np.round(t[:, 1] - Z0).astype(int), np.round(t[:, 0] - X0).astype(int); ok = (i >= 0) & (j >= 0) & (i < canopy.shape[0]) & (j < canopy.shape[1])
+r = np.round(spread(t[:, 2], t[:, 3])).astype(int); held = np.zeros(canopy.shape, bool)
+for k in np.unique(r):
+    m = np.ones(canopy.shape, bool); s = ok & (r == k); m[i[s], j[s]] = False; held |= ndimage.distance_transform_edt(m) <= k
+solid = ndimage.binary_dilation(built > 0, iterations=2)
+close = features.rasterize([(flat(f['geometry']).buffer(70), 1) for f in standing], canopy.shape, transform=(1, 0, X0, 0, 1, Z0)) > 0
+smooth = ndimage.median_filter(canopy, 5); open_ = (smooth > 4.5) & (smooth < 45) & ~solid & close & ~held
+# Cranes, lamp rows and parked trucks are flat or thin. Crowns are rough and at least three metres across.
+open_ = ndimage.binary_opening(open_, iterations=1); free = (paved == 0) & ~solid; toward = ndimage.distance_transform_edt(~free, return_distances=False, return_indices=True)
+near_kind, extra = cKDTree(survey[:, :2]), []
+for _ in range(14):
+    gap = ndimage.distance_transform_edt(open_); peak = (gap == ndimage.maximum_filter(gap, 7)) & (gap >= 1.5); b, a = np.nonzero(peak)
+    if not len(b): break
+    order = np.argsort(-gap[b, a], kind='stable'); b, a = b[order], a[order]; q = cKDTree(np.c_[a, b]); keep = np.ones(len(b), bool)
+    for n in range(len(b)):
+        if keep[n]: hit = np.array(q.query_ball_point([a[n], b[n]], max(3.5, gap[b[n], a[n]] * 1.3))); keep[hit[hit > n]] = False
+    b, a = b[keep], a[keep]; h = ndimage.maximum_filter(smooth, 5)[b, a]
+    d, n = near_kind.query(np.c_[a + X0, b + Z0]); kind = np.where(d < 25, survey[n, 3], leaf(h, a + X0, b + Z0)); kind = np.where((h > 27), 2, kind)
+    zz, xx = toward[0][b, a], toward[1][b, a]; r = np.round(np.maximum(spread(h, kind), np.minimum(gap[b, a], 8))).astype(int)
+    good = np.hypot(zz - b, xx - a) < 4.5; extra.append(np.c_[xx + X0 + .5, zz + Z0 + .5, h, kind][good])
+    for k in np.unique(r):
+        m = np.ones(canopy.shape, bool); s = r == k; m[b[s], a[s]] = False; open_ &= ndimage.distance_transform_edt(m) > k
+extra = np.concatenate(extra)
+# Two crowns may lean out over one path from the same spot. Keep the taller.
+extra = extra[np.argsort(-extra[:, 2], kind='stable')]; keep = np.ones(len(extra), bool); q = cKDTree(extra[:, :2])
+for n in range(len(extra)):
+    if keep[n]: hit = np.array(q.query_ball_point(extra[n, :2], 3)); keep[hit[hit > n]] = False
+extra = extra[keep & (cKDTree(t[:, :2]).query(extra[:, :2])[0] > 2.5)]; trees.append(extra); print('gaps filled', len(extra))
+# The scans are years old. Drop trees where this summer's satellite views show no green at all: someone built there.
+sky = np.load(SCANS / 'sky.npz'); recent = np.nanmedian(sky['views'][[str(d) >= '2025' for d in sky['days']]], 0); green = (recent[3] - recent[2]) / (recent[3] + recent[2])
+def alive(t, least):
+    e, n = Transformer.from_crs(4326, 32610, always_xy=True).transform(LNG0 + t[:, 0] / MX, LAT0 - t[:, 1] / MZ)
+    return t[~(ndimage.map_coordinates(green, [(sky['box'][3] - n) / 10 - .5, (e - sky['box'][0]) / 10 - .5], order=1, mode='nearest') < least)]
+trees[1:] = [alive(q, .36) for q in trees[1:]]; print('still green', [len(q) for q in trees])
 print('trees: survey', len(survey), 'campus scan', len(scan), 'forest', len(wild))
 t = np.concatenate(trees); pack('trees', np.round(t * [10, 10, 10, 1]).astype('<i2'))

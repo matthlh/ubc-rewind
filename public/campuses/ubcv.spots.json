@@ -1,0 +1,430 @@
+{
+  "about": "Funny things to read around campus. Every line here is made up, so none of it is credited to anyone. To add something a real person said, use a line like the one in quoteExample: text, by and url are all needed, and only use words you have permission for or that are free to reuse. source is a page about the thing being joked about, not where the words came from.",
+  "quoteExample": { "type": "quote", "text": "Their exact words", "by": "How they want to be credited", "url": "https://where-they-said-it" },
+  "leaveAlone": ["VBL10109", "VBL10235", "VBL10386", "VBL10378", "VBL10381", "VBL10382", "VBL10383", "VBL10384", "VBL10016", "VBL10105", "VBL10128"],
+  "leaveAloneAt": [[-123.24889, 49.26003], [-123.25112, 49.26538], [-123.25261, 49.26852], [-123.25376, 49.27034], [-123.2524, 49.25763], [-123.25137, 49.26799]],
+  "places": [
+    { "id": "koerner", "name": "Koerner Library", "kind": "talk", "building": "VBL10154", "source": {"label": "Places to nap at UBC", "url": "https://dailyhive.com/vancouver/7-best-places-to-nap-at-ubc"}, "official": "Walter C. Koerner Library", "lines": [
+      { "type": "talk", "say": ["Which floor is quiet?", "Down.", "Which one down?", "Keep going until you can hear your own GPA."] },
+      { "type": "talk", "say": ["Is anyone sitting here?", "My jacket is.", "Since when?", "October."] },
+      { "type": "sign", "title": "Elevator", "text": "You came in on 3. Level 1 is two floors underground, with no daylight, no signal, and no record of anyone leaving with a finished essay." },
+      { "type": "sign", "title": "Found on Level 2", "text": "Water bottle, eleven stickers. Owner is in Geography, climbs, and has been to Tofino. We feel we know them." },
+      { "type": "talk", "say": ["It’s shaped like an open book.", "When did you last open one?", "I’ve been inside this one for nine hours."] }
+    ] },
+    { "id": "ikb", "name": "Irving K. Barber", "kind": "talk", "building": "VBL10080", "source": {"label": "The robots that fetch library books", "url": "https://archive.news.ubc.ca/ubcreports/2005/05oct06/robots.html"}, "official": "Irving K. Barber Learning Centre", "lines": [
+      { "type": "talk", "say": ["Robots fetch the books here.", "So the robots do the reading now?", "No, that’s a different robot."] },
+      { "type": "talk", "say": ["A crane got my book in two minutes.", "And what did you do with it?", "Renewed it. Four times."] },
+      { "type": "sign", "title": "Ridington Room", "text": "Silence, please. We heard you open the chips. Then we heard you try to open them slowly, which was worse." },
+      { "type": "talk", "say": ["I come here for the architecture.", "The old half or the new half?", "The half with outlets."] },
+      { "type": "sign", "title": "Group study room", "text": "Booked 2 to 3 for a group project. Attendance: one person, four coffees, and a shared document being watched by an Anonymous Capybara." }
+    ] },
+    { "id": "seats", "name": "the seat finder", "kind": "gag", "building": "VBL10080", "gag": "seats", "near": [-123.2529,49.2676], "source": {"label": "Places to nap at UBC", "url": "https://dailyhive.com/vancouver/7-best-places-to-nap-at-ubc"}, "official": "Irving K. Barber Learning Centre", "lines": [
+      { "type": "sign", "title": "How the seat finder works", "text": "Green means a seat is free. We have kept the green light in mint condition by never using it." },
+      { "type": "talk", "say": ["There’s a free seat on 4!", "Run.", "It’s gone.", "You said it out loud."] }
+    ] },
+    { "id": "woodward", "name": "Woodward Library", "kind": "talk", "building": "VBL10262", "official": "Woodward Library", "lines": [
+      { "type": "talk", "say": ["You okay?", "I’ve highlighted the whole chapter.", "So what’s important?", "Yellow."] },
+      { "type": "talk", "say": ["Everyone in here is studying for the MCAT.", "I just came in for the heating.", "That’s on the MCAT."] },
+      { "type": "sign", "title": "If a stranger mutters wrist bones at you", "text": "Do not answer. They are not talking to you. By week ten they are barely talking to themselves." }
+    ] },
+    { "id": "nest", "name": "the Nest", "kind": "board", "building": "VBL10407", "source": {"label": "103 things to do at UBC", "url": "https://ubyssey.ca/humour/103-things-to-do-at-UBC/"}, "official": "AMS Student Nest", "lines": [
+      { "type": "sign", "title": "Clubs Fair reminder", "text": "In September you gave your email to 34 clubs. You do not ski. You do not sail. Fencing has questions." },
+      { "type": "sign", "title": "For sale", "text": "Textbook, 9th edition, $140. Perfect condition, because the course uses the 10th." },
+      { "type": "sign", "title": "Lost: my group", "text": "Last seen Tuesday by the big stairs, saying “let’s just split it up”. Slides are due at 11:59." },
+      { "type": "sign", "title": "Umbrellas", "text": "Found this week: 41. Working: 0. Please stop bringing us umbrellas." },
+      { "type": "sign", "title": "Room in Kits, $1,450", "text": "“Cozy.” You can touch both walls. You can touch both walls from the bed. The bed is the kitchen." },
+      { "type": "sign", "title": "Rides to Whistler", "text": "Looking for one driver. We are four people who will all say “I’ll chip in for gas” and one who has been to a gas station." }
+    ] },
+    { "id": "pit", "name": "the Pit", "kind": "review", "building": "VBL10407", "near": [-123.2508,49.2669], "source": {"label": "103 things to do at UBC", "url": "https://ubyssey.ca/humour/103-things-to-do-at-UBC/"}, "official": "AMS Student Nest", "lines": [
+      { "type": "review", "stars": 3, "text": "It has always been in a basement. They put up an entire new building and dug a new basement so it could go on being in one.", "from": "an alum" },
+      { "type": "review", "stars": 4, "text": "Went for one. Know all the words to a song I hate. My 8 a.m. was not informed.", "from": "anonymous, 10:40 a.m." },
+      { "type": "review", "stars": 5, "text": "My parents met at the old one. At the new one I met a Commerce student who showed me an app for 40 minutes. We’ll see.", "from": "third-year" }
+    ] },
+    { "id": "bluechip", "name": "Blue Chip Cookies", "kind": "review", "building": "VBL10407", "near": [-123.2499,49.2662], "source": {"label": "Blue Chip turns 30", "url": "https://www.ams.ubc.ca/student-life/stories/happy-birthday-blue-chip-the-famous-ubc-cafe-turns-30/"}, "official": "AMS Student Nest", "lines": [
+      { "type": "review", "stars": 5, "text": "Bought one cookie to share with my roommate. This review is also my apology to my roommate.", "from": "someone with crumbs" },
+      { "type": "review", "stars": 4, "text": "The marbled one is the size of my face. I checked. A line of people watched me check.", "from": "first-year" },
+      { "type": "review", "stars": 5, "text": "Thesis acknowledgements, in order: my supervisor, my parents, butter.", "from": "honours student" }
+    ] },
+    { "id": "gull", "name": "the seagull", "kind": "gag", "at": [-123.25098,49.26668], "gag": "gull", "verb": "Eat your lunch outside", "source": {"label": "Birds and the bins on campus", "url": "https://sustain.ubc.ca/sites/default/files/seedslibrary/RES_510_Understanding%20Trash%20Foraging%20Practices%20In%20Bird%20Populations%20on%20The%20UBC%20Vancouver%20Campus_FinalReport.pdf"}, "lines": [
+      { "type": "sign", "title": "Seagull policy", "text": "The patio is for everyone. The fries are not for everyone. The seagulls have not read this sign." },
+      { "type": "talk", "say": ["It looked me right in the eye.", "And?", "And then it looked at my wrap."] },
+      { "type": "talk", "say": ["There’s only one of them.", "There’s only one you can see."] }
+    ] },
+    { "id": "life", "name": "the Life Building", "kind": "talk", "building": "VBL10248", "source": {"label": "The old Student Union Building", "url": "https://library.ubc.ca/archives/bldgs/studentunionbuild.htm"}, "official": "UBC Life Building", "lines": [
+      { "type": "talk", "say": ["Meet me at the SUB.", "The what?", "The old SUB.", "The Life Building?", "Sure, if you’re under 30."] },
+      { "type": "sign", "title": "Directions", "text": "This is the Life Building, which was the SUB. The Nest is the new SUB. Anyone who says “the new SUB” graduated in 2015." },
+      { "type": "talk", "say": ["There’s a gym in the basement.", "There’s pizza upstairs.", "So it’s a choice.", "It was never a choice."] }
+    ] },
+    { "id": "knoll", "name": "the Knoll", "kind": "review", "at": [-123.25035,49.26648], "source": {"label": "103 things to do at UBC", "url": "https://ubyssey.ca/humour/103-things-to-do-at-UBC/"}, "lines": [
+      { "type": "review", "stars": 5, "text": "It is a small hill. I have seen the mountains. I said what I said.", "from": "arts student, lying down" },
+      { "type": "review", "stars": 4, "text": "Good nap. Woke up with a club flyer on my chest and, somehow, a membership.", "from": "second-year" },
+      { "type": "review", "stars": 3, "text": "Sat on the one dry patch in October. It was not a dry patch.", "from": "first-year from Calgary" }
+    ] },
+    { "id": "storm", "name": "Storm the Wall", "kind": "talk", "at": [-123.2515,49.267], "source": {"label": "Storm the Wall", "url": "https://recreation.ubc.ca/stormthewall/"}, "lines": [
+      { "type": "talk", "say": ["It’s a twelve-foot wall.", "What’s behind it?", "Nothing.", "Then why climb it?", "There’s a T-shirt."] },
+      { "type": "talk", "say": ["Can you swim?", "No.", "Run?", "No.", "Great, you’re the one we throw over."] }
+    ] },
+    { "id": "gym", "name": "War Memorial Gym", "kind": "talk", "building": "VBL10161", "official": "War Memorial Gymnasium", "lines": [
+      { "type": "talk", "say": ["I trained all term for this.", "For volleyball?", "For sitting on a folding chair for two and a half hours."] },
+      { "type": "sign", "title": "Exam in progress", "text": "Bags at the front. Phones off. Yes, that clock is right. No, looking again will not change it." },
+      { "type": "talk", "say": ["What’s louder than a playoff game?", "What?", "Four hundred people turning over page one and breathing in."] }
+    ] },
+    { "id": "pool", "name": "the Aquatic Centre", "kind": "review", "building": "VBL10071", "source": {"label": "Places to nap at UBC", "url": "https://dailyhive.com/vancouver/7-best-places-to-nap-at-ubc"}, "official": "UBC Aquatic Centre", "lines": [
+      { "type": "review", "stars": 5, "text": "The only place on campus where being soaked was my idea.", "from": "commuter" },
+      { "type": "review", "stars": 4, "text": "Warm, bright, seats by the window. I’ve been coming here for two years. I have never been in the water.", "from": "studying, allegedly" },
+      { "type": "review", "stars": 3, "text": "The lanes are slow, medium, fast, and a kinesiology student doing butterfly directly at you.", "from": "medium lane" }
+    ] },
+    { "id": "src", "name": "the Birdcoop", "kind": "talk", "building": "VBL10125", "official": "Student Recreation Centre", "lines": [
+      { "type": "talk", "say": ["Are you using this rack?", "Three more sets.", "You said that two sets ago.", "I’m resting.", "You’ve answered nine emails."] },
+      { "type": "talk", "say": ["New year, new me.", "It’s January 6. Look around.", "New year, new everyone."] },
+      { "type": "sign", "title": "Intramurals", "text": "Division 3 is “just for fun”. This was written by people with matching jerseys and a coach." }
+    ] },
+    { "id": "recnorth", "name": "Rec Centre North", "kind": "board", "building": "VBL10441", "official": "Recreation Centre North", "lines": [
+      { "type": "sign", "title": "Now open", "text": "Twice the space! Twice the equipment! Squat racks free at the moment you arrive: still none!" },
+      { "type": "sign", "title": "Badminton", "text": "Booking opens at noon. By noon we mean 11:59:58. By opens we mean it is full." },
+      { "type": "sign", "title": "Lost and found", "text": "14 water bottles, 31 single earbuds, and most of January’s resolutions. All left by the stair machine." }
+    ] },
+    { "id": "bus", "name": "the 99 lineup", "kind": "talk", "at": [-123.24812,49.26718], "source": {"label": "The lineup for the 99", "url": "https://www.straight.com/node/16253"}, "lines": [
+      { "type": "talk", "say": ["Is this the line for the 99?", "This is the line for the line."] },
+      { "type": "talk", "say": ["There’s another one right behind it.", "Who told you that?", "The driver of the one I’m not on."] },
+      { "type": "talk", "say": ["I got a seat once.", "On the 99? What was it like?", "I missed my stop. I wanted to keep it."] },
+      { "type": "sign", "title": "Boarding", "text": "Please use all three doors. Each one has a person with a very large backpack who has decided to live there." },
+      { "type": "talk", "say": ["There’ll be a train here one day.", "When?", "What year are you in?", "First.", "Oh, buddy."] }
+    ] },
+    { "id": "sign99", "name": "the 99 sign", "kind": "gag", "at": [-123.248246,49.267399], "gag": "sign99", "face": 0.52, "verb": "Check when the 99 is coming", "source": {"label": "The 99 B-Line", "url": "https://en.wikipedia.org/wiki/99_B-Line"}, "lines": [
+      { "type": "talk", "say": ["It said 2 minutes.", "When?", "In the fall."] },
+      { "type": "sign", "title": "Next buses", "text": "99: 2 min. 99: also 2 min. 99: 2 min, but it means it. After that, see schedule, which is how signs say goodbye." }
+    ] },
+    { "id": "exchange", "name": "Exchange Residence", "kind": "talk", "building": "VBL10370", "source": {"label": "The 99 B-Line", "url": "https://en.wikipedia.org/wiki/99_B-Line"}, "official": "Exchange Residence", "lines": [
+      { "type": "talk", "say": ["You live on top of the bus loop? You must never be late.", "I can see the 99 leave from my bed.", "So you catch it?", "I see it."] },
+      { "type": "sign", "title": "About the noise", "text": "The beeping is buses backing up. The hissing is buses kneeling. The sighing is people who live here." }
+    ] },
+    { "id": "village", "name": "the Village", "kind": "review", "at": [-123.24251,49.26671], "lines": [
+      { "type": "review", "stars": 4, "text": "At 2 a.m. you will meet everyone from your tutorial here. Nobody will ever mention it.", "from": "fries, large" },
+      { "type": "review", "stars": 5, "text": "The basement food court has no windows and no clocks. I have eaten lunch there at times that do not exist.", "from": "fifth-year" }
+    ] },
+    { "id": "alumni", "name": "the Alumni Centre", "kind": "review", "building": "VBL10256", "official": "Robert H. Lee Alumni Centre", "lines": [
+      { "type": "review", "stars": 5, "text": "They asked what year I graduated. I said “April, hopefully”. They kept smiling, but slower.", "from": "not an alum yet" },
+      { "type": "review", "stars": 4, "text": "Comfiest chairs on campus. Nobody in them is crying about organic chemistry any more. It’s mortgages now.", "from": "class of a while ago" }
+    ] },
+    { "id": "bookstore", "name": "the Bookstore", "kind": "gag", "building": "VBL10065", "gag": "textbook", "verb": "Check the price of the textbook", "source": {"label": "The Textbook Broke campaign", "url": "https://ubyssey.ca/news/AMS-advocates-for-oers-textbook-broke"}, "official": "UBC Bookstore / NCE", "lines": [
+      { "type": "sign", "title": "New edition", "text": "What’s changed: question 14 is now question 15. We hope this helps your learning." },
+      { "type": "talk", "say": ["Why is the hoodie $80?", "It says UBC on it.", "I already pay thousands to say UBC."] },
+      { "type": "sign", "title": "Buyback", "text": "We can offer you $4 for this $190 book, or you can keep using it to hold up your monitor." }
+    ] },
+    { "id": "buchanan", "name": "Buchanan", "kind": "talk", "building": "VBL10323", "source": {"label": "Buchanan, room by room", "url": "https://learningspaces.ubc.ca/buildings/buchanan-buch"}, "official": "Buchanan Building", "lines": [
+      { "type": "talk", "say": ["Where’s Buchanan D?", "Through A, across the courtyard, past B, and when you give up, go upstairs.", "And that’s D?", "That’s C. Everyone has to do C first."] },
+      { "type": "sign", "title": "Room change", "text": "Your class has moved from Buchanan A to Buchanan D. This is 90 metres. Please allow 25 minutes." },
+      { "type": "talk", "say": ["Did you do the reading?", "I read that it was due."] },
+      { "type": "sign", "title": "Courtyard bench", "text": "Reserved for one person at a time, on a phone call that begins “okay, so don’t freak out”." }
+    ] },
+    { "id": "tower", "name": "Buchanan Tower", "kind": "review", "building": "VBL10324", "official": "Buchanan Tower", "lines": [
+      { "type": "review", "stars": 4, "text": "Best mountain view on campus. The window belongs to someone marking 140 essays who has not looked up since Tuesday.", "from": "office hours regular" },
+      { "type": "review", "stars": 2, "text": "Shared the elevator with the prof whose lecture I had just skipped. Longest nine floors of my degree.", "from": "suddenly well again" },
+      { "type": "review", "stars": 3, "text": "Climbed eleven flights to ask one question. The answer was in the syllabus. The syllabus was in my hand.", "from": "second-year" }
+    ] },
+    { "id": "music", "name": "the Music Building", "kind": "board", "building": "VBL10101", "official": "Music Building", "lines": [
+      { "type": "sign", "title": "To whoever is in practice room 12", "text": "We have all learned those four bars now. As a building, we are ready for bar five." },
+      { "type": "sign", "title": "Student recital", "text": "Free entry. No need to bring a cough. One will be provided from the third row." },
+      { "type": "sign", "title": "About the giant tuning fork outside", "text": "It is art. It is not broken. Hitting it does nothing. Yes, everyone finds that out the same way." }
+    ] },
+    { "id": "lasserre", "name": "Lasserre", "kind": "talk", "building": "VBL10042", "official": "Frederic Lasserre Building", "lines": [
+      { "type": "talk", "say": ["Is it finished?", "It’s a model.", "Of what?", "Of what happens when you don’t sleep."] },
+      { "type": "sign", "title": "Studio, 4 a.m.", "text": "The glue you are looking for is in your hair." },
+      { "type": "talk", "say": ["Nice black sweater.", "It’s navy.", "Is it?", "It’s been a whole critique."] }
+    ] },
+    { "id": "freddy", "name": "Freddy Wood Theatre", "kind": "board", "building": "VBL10405", "official": "Frederic Wood Theatre", "lines": [
+      { "type": "sign", "title": "Auditions", "text": "Needed: one lead, six people willing to be a forest, and anybody at all who owns a ladder." },
+      { "type": "sign", "title": "Props", "text": "The sword is foam. The skull is plastic. The panic in Act Two is real, because the set is still wet." }
+    ] },
+    { "id": "chan", "name": "the Chan Centre", "kind": "review", "building": "VBL10282", "official": "Chan Centre for the Performing Arts", "lines": [
+      { "type": "review", "stars": 4, "text": "From outside, a very large, very serious tin. Inside, a cello made me cry. Would open again.", "from": "came for extra credit" },
+      { "type": "review", "stars": 5, "text": "World-class acoustics. Everyone up to row R now knows what kind of candy I brought.", "from": "row C" },
+      { "type": "review", "stars": 5, "text": "Crossed this stage in a rented gown for nine seconds. It took four years and eleven umbrellas.", "from": "graduate" }
+    ] },
+    { "id": "rose", "name": "the Rose Garden", "kind": "review", "at": [-123.256933,49.269217], "face": 3.14, "lines": [
+      { "type": "review", "stars": 5, "text": "Ocean, mountains, roses. Stood here for one minute and forgave two professors.", "from": "on a break" },
+      { "type": "review", "stars": 4, "text": "You are standing on a parking garage. It is the most romantic parking garage in Canada.", "from": "local guide, self-appointed" },
+      { "type": "review", "stars": 5, "text": "Two proposals in one afternoon. Both got a yes. One was to drop CHEM 123.", "from": "sat on the wrong bench" }
+    ] },
+    { "id": "allard", "name": "Allard Hall", "kind": "talk", "building": "VBL10104", "official": "Allard Hall", "lines": [
+      { "type": "talk", "say": ["How was the exam?", "I’d argue it went well.", "And the other side?", "Also me. Also went well."] },
+      { "type": "sign", "title": "Notice", "text": "By reading this notice, you agree that you have read this notice." },
+      { "type": "talk", "say": ["Is that a yes?", "It’s a yes, subject to the following.", "How much is following?", "Forty pages."] }
+    ] },
+    { "id": "pub", "name": "Koerner’s Pub", "kind": "talk", "building": "VBL10093", "official": "Leon and Thea Koerner University Centre", "lines": [
+      { "type": "talk", "say": ["One drink, then back to the thesis.", "You said that in the spring.", "And I’ve been very consistent."] },
+      { "type": "sign", "title": "Patio seating", "text": "First come, first served. On the first warm day of March, please do not bring a tent." }
+    ] },
+    { "id": "math", "name": "the Math Building", "kind": "board", "building": "VBL10229", "official": "Mathematics Building", "lines": [
+      { "type": "sign", "title": "Building history", "text": "Put up in 1925 and never meant to be permanent. We are still approaching the limit." },
+      { "type": "sign", "title": "Found", "text": "One eraser. We believe it is yours. We cannot prove that it is unique." },
+      { "type": "sign", "title": "Section 104", "text": "Proof that this class is full: trivial. Proof that you will get in: left as an exercise." },
+      { "type": "sign", "title": "Midterm", "text": "Bring a pencil and your student card. The calculator you were counting on has been asked to wait outside." }
+    ] },
+    { "id": "geography", "name": "the Geography Building", "kind": "review", "building": "VBL10411", "source": {"label": "Places to nap at UBC", "url": "https://dailyhive.com/vancouver/7-best-places-to-nap-at-ubc"}, "official": "Geography Building", "lines": [
+      { "type": "review", "stars": 4, "text": "Couldn’t find it. I realise what that says about which of us should be taking the courses.", "from": "lost, happily" },
+      { "type": "review", "stars": 3, "text": "The floorboards announce you. If you’re late here, you’re late out loud.", "from": "tutorial, 9 a.m." },
+      { "type": "review", "stars": 5, "text": "Best couches on campus, say people who sat down in 2008 and have not been heard from since.", "from": "the lounge" }
+    ] },
+    { "id": "klinck", "name": "Klinck", "kind": "talk", "building": "VBL10252", "source": {"label": "Staying on UBC Wi-Fi", "url": "https://it.ubc.ca/autoconnect"}, "official": "The Leonard S. Klinck Building", "lines": [
+      { "type": "talk", "say": ["The Wi-Fi wants my password again.", "So give it what it wants.", "I did. It wants to talk about it."] },
+      { "type": "sign", "title": "Networks in range", "text": "ubcsecure. ubcvisitor. eduroam. A printer somebody left on. The printer has the strongest signal." },
+      { "type": "talk", "say": ["The system’s down.", "The new one or the old one?", "The new one. The old one was down differently."] }
+    ] },
+    { "id": "clock", "name": "the clock tower", "kind": "gag", "at": [-123.253766,49.267345], "gag": "bell", "face": -1.57, "verb": "Ask the clock tower the time", "source": {"label": "Ladner Clock Tower", "url": "https://library.ubc.ca/archives/bldgs/ladnerclocktow.htm"}, "lines": [
+      { "type": "talk", "say": ["Meet at the clock tower?", "Which side?", "The one out of the wind.", "So, not at the clock tower."] },
+      { "type": "sign", "title": "Time check", "text": "A windstorm once stopped the hands. The clock was still right twice a day, which beats every group chat you’re in." }
+    ] },
+    { "id": "umbrella", "name": "Main Mall", "kind": "gag", "at": [-123.25372,49.2661], "gag": "umbrella", "verb": "Open an umbrella on Main Mall", "source": {"label": "103 things to do at UBC", "url": "https://ubyssey.ca/humour/103-things-to-do-at-UBC/"}, "lines": [
+      { "type": "talk", "say": ["It’s not even raining down.", "No. It’s more arriving."] },
+      { "type": "sign", "title": "About Main Mall", "text": "A wide, straight, handsome road that runs from the ocean to your face." },
+      { "type": "talk", "say": ["Why is nobody using an umbrella?", "They’ve been here longer than you."] }
+    ] },
+    { "id": "fountain", "name": "the Main Mall fountain", "kind": "talk", "at": [-123.25285,49.26472], "lines": [
+      { "type": "talk", "say": ["What’s the fountain for?", "It shows which way the wind’s blowing.", "It’s blowing on me.", "So it works."] },
+      { "type": "sign", "title": "Sorting station", "text": "Compost, paper, containers, garbage. Your cup is all four. Take your time. The line behind you is only eleven people." },
+      { "type": "talk", "say": ["Ten minutes between classes.", "Where’s your next one?", "Forestry.", "It was nice knowing you."] }
+    ] },
+    { "id": "detour", "name": "the detour", "kind": "gag", "at": [-123.25165,49.26302], "gag": "detour", "verb": "Follow the detour", "source": {"label": "Life among the blue fences", "url": "https://www.hercampus.com/?p=589023"}, "lines": [
+      { "type": "sign", "title": "Detour", "text": "Main Mall is closed between where you are and where you’re going." },
+      { "type": "talk", "say": ["That fence wasn’t here yesterday.", "Neither was the building."] },
+      { "type": "talk", "say": ["What are they putting up?", "A sign about what they’re putting up."] }
+    ] },
+    { "id": "brock", "name": "Brock Hall", "kind": "gag", "building": "VBL10331", "gag": "queue", "verb": "Take a number", "source": {"label": "The move to Workday", "url": "https://irp.ubc.ca/sistransition-complete"}, "official": "Brock Hall", "lines": [
+      { "type": "talk", "say": ["Registration opens at 9:40.", "What are you getting?", "Whatever’s left at 9:41."] },
+      { "type": "sign", "title": "How to register", "text": "1. Build the perfect schedule. 2. Watch it fill up. 3. Discover a lifelong passion for Fridays at 5." },
+      { "type": "talk", "say": ["I’m 94th on the waitlist.", "How many seats?", "Thirty.", "People drop.", "Not sixty-four people.", "You haven’t met the prerequisite."] }
+    ] },
+    { "id": "sauder", "name": "Sauder", "kind": "talk", "building": "VBL10067", "official": "Henry Angus Building", "lines": [
+      { "type": "sign", "title": "Dress code", "text": "There is no dress code. There is a quarter-zip." },
+      { "type": "talk", "say": ["I’m adding you on LinkedIn.", "We’re siblings.", "We’re connections."] },
+      { "type": "talk", "say": ["What does your startup do?", "We connect founders with other people who have startups.", "To do what?", "Circle back."] },
+      { "type": "sign", "title": "Group project, last slide", "text": "Research, writing and design by the person holding the clicker. Firm handshakes by the other four." }
+    ] },
+    { "id": "scarfe", "name": "Scarfe", "kind": "board", "building": "VBL10095", "source": {"label": "Places to nap at UBC", "url": "https://dailyhive.com/vancouver/7-best-places-to-nap-at-ubc"}, "official": "Neville Scarfe Building", "lines": [
+      { "type": "sign", "title": "Found", "text": "One laminated “Lost and Found” sign. To claim it, please describe the laminate." },
+      { "type": "sign", "title": "Practicum tips", "text": "Learn their names. Never sit on the carpet in good pants. “Interesting choice” is a complete sentence." },
+      { "type": "sign", "title": "Basement lounge", "text": "If you can hear me, clap once. If you are napping, clap twice. If you have missed your 2 p.m., hands on heads." }
+    ] },
+    { "id": "hennings", "name": "Hennings", "kind": "board", "building": "VBL10359", "official": "Hennings Building", "lines": [
+      { "type": "sign", "title": "Sources of error", "text": "The spring. The ruler. The table. Gravity. My lab partner." },
+      { "type": "sign", "title": "Problem set 7", "text": "Hint: it’s a lot like problem set 6, which you also did not finish." },
+      { "type": "sign", "title": "Giving away", "text": "One free body diagram, to a good home. Comes with friction. Must take the normal force too, they’re a pair." },
+      { "type": "sign", "title": "Lecture theatre seats", "text": "These chairs are older than several elementary particles. Please do not observe them too closely." }
+    ] },
+    { "id": "hebb", "name": "Hebb", "kind": "talk", "building": "VBL10047", "official": "Hebb Building", "lines": [
+      { "type": "talk", "say": ["First-year physics, 8 a.m.", "What’s the half-life of that class?", "About two weeks."] },
+      { "type": "talk", "say": ["Assume the cow is a sphere.", "My roommate’s in Land and Food Systems.", "So?", "So they’ve met the cow."] },
+      { "type": "talk", "say": ["I got 38 on the midterm.", "Out of what?", "They’re scaling it.", "Up?", "Nobody would say."] }
+    ] },
+    { "id": "chem", "name": "Chemistry", "kind": "board", "building": "VBL10328", "source": {"label": "How waitlists work", "url": "https://science.ubc.ca/students/registration/waitlist"}, "official": "Chemistry Building - B, C, D, E", "lines": [
+      { "type": "sign", "title": "Goggle marks", "text": "They fade by dinner. Nobody on the bus will say anything. Everybody on the bus will look." },
+      { "type": "sign", "title": "Smells this week", "text": "Monday: bananas, on purpose. Tuesday: pears, on purpose. Wednesday: not on purpose." },
+      { "type": "sign", "title": "Lab coats", "text": "Yes, you have to buy one. No, you don’t look like a doctor. Yes, your grandmother still wants the picture." },
+      { "type": "sign", "title": "Lab section waitlist", "text": "You are number 61. The lab holds 24. We keep a photo of you up in the office, for morale." }
+    ] },
+    { "id": "bio", "name": "Biological Sciences", "kind": "board", "at": [-123.251743,49.264609], "face": 0.42, "lines": [
+      { "type": "sign", "title": "Shared freezer", "text": "Holds 14 years of research and one burrito. To whoever ate the burrito: it was also research." },
+      { "type": "sign", "title": "Fruit flies", "text": "They have not escaped. They are doing a directed study." },
+      { "type": "sign", "title": "Finding your lab", "text": "The west wing is north of the south wing. If you reach the fish, you have gone too far. Tell the fish we say hi." }
+    ] },
+    { "id": "beaty", "name": "the Beaty Museum", "kind": "review", "building": "VBL10086", "source": {"label": "The blue whale’s story", "url": "https://explore.beatymuseum.ubc.ca/whale/"}, "official": "Beaty Biodiversity Centre", "lines": [
+      { "type": "review", "stars": 5, "text": "My kid asked if the whale was a student. I said it had been here for years and was mostly bones, so, a grad student.", "from": "parent" },
+      { "type": "review", "stars": 5, "text": "Blue whale, 26 metres, buried in PEI for twenty years. Then it moved to Vancouver and still got more space than I did.", "from": "renter" },
+      { "type": "review", "stars": 4, "text": "Two million specimens, all labelled. My own drawers contain one good sock and a mystery cable.", "from": "inspired, briefly" }
+    ] },
+    { "id": "esb", "name": "Earth Sciences", "kind": "talk", "building": "VBL10072", "official": "Earth Sciences Building", "lines": [
+      { "type": "talk", "say": ["How old is that rock?", "About eighty million years.", "And it still got here before the 99."] },
+      { "type": "talk", "say": ["What’s holding those stairs up?", "Glue-laminated timber.", "What else?", "Don’t look at what else."] },
+      { "type": "sign", "title": "Earthquake drill", "text": "Drop, cover, hold on. Geology students must drop too, and may not look excited." }
+    ] },
+    { "id": "eos", "name": "the Museum of Earth", "kind": "review", "building": "VBL10001", "official": "Earth and Ocean Sciences", "lines": [
+      { "type": "review", "stars": 5, "text": "There is a dinosaur in the lobby and it’s free to look at. None of my tuition emails led with this.", "from": "fourth-year, just found out" },
+      { "type": "review", "stars": 3, "text": "Touched a rock. Wrong rock. Learned a great deal about glass cases.", "from": "kids’ camp" }
+    ] },
+    { "id": "ponderosa", "name": "Ponderosa", "kind": "talk", "building": "VBL10310", "official": "Ponderosa Commons West - Arbutus/Maple House", "lines": [
+      { "type": "talk", "say": ["Your class is in the same building as your bed.", "Yes.", "So you’re never late.", "I’m late by elevator."] },
+      { "type": "talk", "say": ["I’m just getting a slice.", "That’s a whole pizza.", "It’s a slice of all the pizza there is."] }
+    ] },
+    { "id": "kenny", "name": "Kenny", "kind": "board", "building": "VBL10131", "official": "Douglas T. Kenny Building", "lines": [
+      { "type": "sign", "title": "Sleep study", "text": "Are you a morning person? Come by at 7 a.m. So far, every participant has answered by not coming." },
+      { "type": "sign", "title": "Study 14", "text": "Please wait here until called. The study has begun. The study is how long you read this sign." },
+      { "type": "sign", "title": "Participants wanted", "text": "45 minutes, half a credit. Afterwards we’ll tell you what it was really about. It is never the thing with the dots." }
+    ] },
+    { "id": "swing", "name": "Swing Space", "kind": "review", "building": "VBL10304", "official": "West Mall Swing Space Building", "lines": [
+      { "type": "review", "stars": 2, "text": "There is no swing. I want to be very clear, because I walked here from Allard Hall.", "from": "disappointed" },
+      { "type": "review", "stars": 3, "text": "Built in 2006 as somewhere to put classes for a little while. It is still a little while.", "from": "facilities watcher" },
+      { "type": "review", "stars": 4, "text": "My timetable said SWNG. I told my family it was a dance credit and now there’s a recital.", "from": "first-year" }
+    ] },
+    { "id": "cairn", "name": "the Engineers’ Cairn", "kind": "gag", "at": [-123.25068,49.2622], "gag": "cairn", "verb": "Repaint the cairn", "source": {"label": "The three cairns of UBC", "url": "https://magazine.alumni.ubc.ca/node/1460"}, "lines": [
+      { "type": "sign", "title": "What it’s made of", "text": "By volume, mostly paint. Some say there’s still a cairn in there." },
+      { "type": "talk", "say": ["Who painted it?", "No idea.", "You’re holding a brush.", "I’m in Visual Arts."] },
+      { "type": "talk", "say": ["Is there really a car under it?", "That’s a myth.", "So, no.", "So we don’t discuss it."] }
+    ] },
+    { "id": "esc", "name": "the Engineering Student Centre", "kind": "board", "building": "VBL10073", "source": {"label": "A look back at engineering pranks", "url": "https://ubyssey.ca/news/a-look-back-on-engineering-pranks-bugs-trees-and-concrete/"}, "official": "Engineering Student Centre", "lines": [
+      { "type": "sign", "title": "Red jacket care", "text": "Do not wash. The patches are structural." },
+      { "type": "sign", "title": "Missing", "text": "One Beetle, no engine. If you find it hanging from something, that’s where we left it." },
+      { "type": "sign", "title": "To the faculty that painted our cairn", "text": "Thank you for the primer." },
+      { "type": "sign", "title": "Tonight", "text": "Bridge-building social. Bring 200 popsicle sticks and somebody who has eaten 200 popsicles." }
+    ] },
+    { "id": "ceme", "name": "Civil and Mechanical", "kind": "talk", "building": "VBL10329", "official": "Civil and Mechanical Engineering Building", "lines": [
+      { "type": "talk", "say": ["How was reading week?", "I did neither."] },
+      { "type": "sign", "title": "Concrete lab", "text": "Please stop writing your name in the wet concrete. We know it was you. It says your name." },
+      { "type": "talk", "say": ["Will the bridge hold?", "It’s popsicle sticks.", "Will the popsicle sticks hold?", "It’s due at five, so spiritually, yes."] }
+    ] },
+    { "id": "kaiser", "name": "Kaiser", "kind": "talk", "building": "VBL10085", "official": "Fred Kaiser Building", "lines": [
+      { "type": "talk", "say": ["Is electrical different from mechanical?", "Touch that and find out."] },
+      { "type": "sign", "title": "Capstone countdown", "text": "Days until you graduate: 212. Days until this lab report is due: minus one." },
+      { "type": "talk", "say": ["Which kind of engineering are you in?", "The kind that gets a job.", "Which one’s that?", "They tell us in April."] }
+    ] },
+    { "id": "cirs", "name": "CIRS", "kind": "review", "building": "VBL10162", "source": {"label": "How CIRS works", "url": "https://en.wikipedia.org/wiki/Centre_for_Interactive_Research_on_Sustainability"}, "official": "CIRS (Centre for Interactive Research on Sustainability)", "lines": [
+      { "type": "review", "stars": 5, "text": "This building cleans its own water and gives heat to its neighbours. I have had the same bowl in the sink since Sunday.", "from": "humbled" },
+      { "type": "review", "stars": 4, "text": "Asked where the garbage was. Was offered six bins and a conversation. Stood there with a muffin wrapper until dark.", "from": "visitor" },
+      { "type": "review", "stars": 5, "text": "So much wood and daylight that I felt sustainable and walked home. I live in Burnaby.", "from": "day three of walking" }
+    ] },
+    { "id": "icics", "name": "Computer Science", "kind": "talk", "building": "VBL10078", "source": {"label": "How waitlists work", "url": "https://science.ubc.ca/students/registration/waitlist"}, "official": "Institute for Computing Information and Cognitive Systems / Computer Science Building", "lines": [
+      { "type": "talk", "say": ["I finally got into CPSC 110.", "Was it hard?", "No idea. It starts in January. Getting in was the hard part."] },
+      { "type": "talk", "say": ["When did you last go outside?", "Which one’s outside?", "The one with weather.", "Is that still up?"] },
+      { "type": "sign", "title": "Lab rules", "text": "No food or drink. The crumbs already in the keyboards are load-bearing. Please leave them." }
+    ] },
+    { "id": "vending", "name": "the vending machine", "kind": "gag", "building": "VBL10078", "gag": "vending", "verb": "Buy chips, $2", "near": [-123.2489,49.2615], "official": "Institute for Computing Information and Cognitive Systems / Computer Science Building", "lines": [
+      { "type": "talk", "say": ["It took my toonie.", "It takes everyone’s toonie.", "What does it give you?", "Perspective."] },
+      { "type": "sign", "title": "Refunds", "text": "For a refund, call the number on the sticker. The sticker is on the back. The back is against the wall." },
+      { "type": "sign", "title": "To whoever shook it", "text": "It remembers. That’s why your chips are like that." }
+    ] },
+    { "id": "macmillan", "name": "MacMillan", "kind": "talk", "building": "VBL10060", "official": "HR MacMillan Building", "lines": [
+      { "type": "talk", "say": ["What did you do in class?", "Judged dirt.", "How was it?", "Loamy."] },
+      { "type": "sign", "title": "Tasting panel", "text": "Volunteers wanted to eat free crackers and describe them. Best answer last year: “cracker”." },
+      { "type": "talk", "say": ["There’s cheap lunch in the basement.", "Where?", "You have to find it. That’s how they keep it cheap."] }
+    ] },
+    { "id": "forestry", "name": "Forest Sciences", "kind": "talk", "building": "VBL10119", "source": {"label": "The three cairns of UBC", "url": "https://magazine.alumni.ubc.ca/node/1460"}, "official": "Forest Sciences Centre", "lines": [
+      { "type": "talk", "say": ["The Tims line’s out the door.", "Which door?", "The one in Engineering."] },
+      { "type": "talk", "say": ["What do foresters and engineers fight about?", "A lump of concrete.", "Who’s winning?", "The concrete."] },
+      { "type": "sign", "title": "The atrium", "text": "Every beam here used to be a tree. Any forestry student can tell you about it. Only ask if your afternoon is free." }
+    ] },
+    { "id": "umall", "name": "University Services", "kind": "board", "building": "VBL10150", "source": {"label": "Road work on campus", "url": "https://planning.ubc.ca/roadwork"}, "official": "University Services Building", "lines": [
+      { "type": "sign", "title": "This week", "text": "Monday: dig the hole. Tuesday: admire the hole. Wednesday: fill the hole. Thursday: wrong hole." },
+      { "type": "sign", "title": "Leaf blowers", "text": "We start at 7 a.m. outside whichever window belongs to the person who went to bed at 5. It’s a gift." },
+      { "type": "sign", "title": "The blue fence outside your building", "text": "It will be beautiful when it’s finished. There will then be a different fence." }
+    ] },
+    { "id": "swpark", "name": "West Parkade", "kind": "talk", "building": "VBL10284", "source": {"label": "Parking waitlists", "url": "https://dailyhive.com/vancouver/ubc-parking-students"}, "official": "West Parkade", "lines": [
+      { "type": "talk", "say": ["Permits are sold out.", "Is there a waitlist?", "Yes, but there’s nowhere to park while you’re on it."] },
+      { "type": "sign", "title": "Clearance 2.0 m", "text": "Your car: 1.5 m. The kayak you forgot is on your car: about to find out." }
+    ] },
+    { "id": "irc", "name": "Woodward IRC", "kind": "review", "building": "VBL10102", "official": "P. A. Woodward Instructional Resources Centre", "lines": [
+      { "type": "review", "stars": 3, "text": "Went looking for a lecture hall. Came out in the hospital. They were very nice about it.", "from": "not a patient" },
+      { "type": "review", "stars": 2, "text": "Had ten minutes to get here from Buchanan. I now understand why the first person to run a marathon lay down.", "from": "late" },
+      { "type": "review", "stars": 3, "text": "Have sat behind the same tall person since September. I could pick the back of that head out of a lineup.", "from": "row 9" }
+    ] },
+    { "id": "lsc", "name": "the Life Sciences Centre", "kind": "talk", "building": "VBL10111", "official": "Life Sciences Centre", "lines": [
+      { "type": "talk", "say": ["Is this the airport?", "It’s Life Sciences.", "I’ve walked through two atriums.", "Then your gate’s upstairs."] },
+      { "type": "sign", "title": "Quiet in the atrium", "text": "Please keep your voice down. Forty people here are memorizing the same foot." },
+      { "type": "talk", "say": ["I’m pre-med.", "What year?", "First.", "What’s plan B?", "What’s a B?"] }
+    ] },
+    { "id": "pharm", "name": "Pharmaceutical Sciences", "kind": "review", "building": "VBL10110", "official": "Pharmaceutical Sciences Building", "lines": [
+      { "type": "review", "stars": 4, "text": "Looks like someone was stacking boxes, took a phone call, and never came back to straighten them. I love it.", "from": "passing by" },
+      { "type": "review", "stars": 5, "text": "Take one building twice daily with food. Do not operate a vehicle on Wesbrook at 5 p.m.", "from": "as directed" },
+      { "type": "review", "stars": 3, "text": "Walked from the Nest. For most of the walk the building stayed exactly as far away.", "from": "week one" }
+    ] },
+    { "id": "hspark", "name": "Health Sciences Parkade", "kind": "review", "building": "VBL10357", "source": {"label": "Parking waitlists", "url": "https://dailyhive.com/vancouver/ubc-parking-students"}, "official": "Health Sciences Parkade", "lines": [
+      { "type": "review", "stars": 2, "text": "Drove around for 22 minutes to save a six-minute walk. Would do it again. Will do it again tomorrow.", "from": "level 4" },
+      { "type": "review", "stars": 4, "text": "Beautiful echo. An a cappella group and a Honda Civic were both rehearsing.", "from": "level 6" }
+    ] },
+    { "id": "energy", "name": "the Campus Energy Centre", "kind": "review", "building": "VBL10339", "source": {"label": "The tunnels under UBC", "url": "https://vanmag.com/?p=12005"}, "official": "Campus Energy Centre", "lines": [
+      { "type": "review", "stars": 4, "text": "They retired the old steam pipes, so the mysterious fog on campus is now just fog.", "from": "amateur ghost hunter" },
+      { "type": "review", "stars": 5, "text": "Heats the whole campus, except the seat I get.", "from": "back row, near the door" },
+      { "type": "review", "stars": 4, "text": "Very well dressed for a boiler room.", "from": "architecture student" }
+    ] },
+    { "id": "mitchell", "name": "Thunderbird Arena", "kind": "review", "building": "VBL10307", "official": "Doug Mitchell Thunderbird Sports Centre", "lines": [
+      { "type": "review", "stars": 5, "text": "In 2010 there was Olympic hockey here. Last week I went around twice while holding the wall. We each gave everything.", "from": "rental skates" },
+      { "type": "review", "stars": 4, "text": "Rented skates, size 9. Left with a new respect for size 9 and also for ice.", "from": "first time" }
+    ] },
+    { "id": "skate", "name": "the skate park", "kind": "review", "at": [-123.24482,49.2608], "lines": [
+      { "type": "review", "stars": 5, "text": "A twelve-year-old taught me to drop in. I taught them the word “deductible”.", "from": "grad student" },
+      { "type": "review", "stars": 4, "text": "Somebody is always filming. My fall has 40 views and one comment, and it’s from my dentist.", "from": "grom, aged 26" }
+    ] },
+    { "id": "totem", "name": "Totem", "kind": "talk", "building": "VBL10231", "source": {"label": "How dining halls work", "url": "https://food.ubc.ca/all-access-dining-faq/"}, "official": "Totem Park Residence - Commonsblock", "lines": [
+      { "type": "talk", "say": ["How far is it to class?", "Fifteen minutes.", "And back?", "Depends how class went."] },
+      { "type": "sign", "title": "Taking food out", "text": "You may take one banana for the road. We can see the other five bananas." },
+      { "type": "talk", "say": ["I came with two suitcases.", "And now?", "I own a third of a couch. Nobody knows who has the other two."] }
+    ] },
+    { "id": "vanier", "name": "Vanier", "kind": "board", "building": "VBL10108", "source": {"label": "What to do when the alarm sounds", "url": "https://srs.ubc.ca/?p=11266"}, "official": "Place Vanier Residence - Commonsblock", "lines": [
+      { "type": "sign", "title": "Fire alarm log", "text": "2:14 a.m., popcorn. 3:40 a.m., popcorn. 4:05 a.m., the same popcorn." },
+      { "type": "sign", "title": "Floor meeting", "text": "Topic: noise. We’ve had to move it because of the noise." },
+      { "type": "sign", "title": "Common kitchen", "text": "What’s in the big pot has been here since midterms. It has its own mailbox now. Please be kind to it." },
+      { "type": "sign", "title": "Ocean view rooms", "text": "You will be able to see the ocean if the fog, the trees and your roommate’s laundry all agree." }
+    ] },
+    { "id": "orchard", "name": "Orchard Commons", "kind": "talk", "building": "VBL10013", "source": {"label": "Open Kitchen", "url": "https://food.ubc.ca/places/open-kitchen/"}, "official": "Orchard Commons - Vantage College, Bartlett/Braeburn House", "lines": [
+      { "type": "talk", "say": ["Floor-to-ceiling windows!", "What can you see?", "Everyone on Agronomy Road.", "And what can they see?", "...Oh no."] },
+      { "type": "talk", "say": ["I got the freshman fifteen.", "Pounds?", "Tote bags."] },
+      { "type": "sign", "title": "Open Kitchen", "text": "The long line is for noodles. It’s always for noodles. The salad bar would like you to know it’s also here." }
+    ] },
+    { "id": "marine", "name": "Marine Drive", "kind": "review", "building": "VBL10088", "source": {"label": "Living with coyotes", "url": "https://srs.ubc.ca/?p=20678"}, "official": "Marine Drive Residence - 3 Commonsblock", "lines": [
+      { "type": "review", "stars": 5, "text": "I can see the ocean from my desk. My marks can see it too.", "from": "fourth floor" },
+      { "type": "review", "stars": 4, "text": "Stood outside at 3 a.m. with 400 neighbours in towels. Met my best friend. Never found out who made the toast.", "from": "tower 2" },
+      { "type": "review", "stars": 3, "text": "There was a coyote on the path. I stopped. It stopped. It had the right of way and we both knew it.", "from": "backed up slowly" }
+    ] },
+    { "id": "gage", "name": "Gage", "kind": "board", "at": [-123.249547,49.269353], "lines": [
+      { "type": "sign", "title": "The pan", "text": "Day 9. The pan is soaking. We have stopped asking what it’s soaking for." },
+      { "type": "sign", "title": "Elevators", "text": "One is out of order. One is full. The third is a story they tell on the 17th floor." },
+      { "type": "sign", "title": "House meeting", "text": "Six people, one sponge. Someone in this unit knows what happened, and we are prepared to wait." }
+    ] },
+    { "id": "fairview", "name": "Fairview", "kind": "review", "building": "VBL10193", "source": {"label": "Living with campus wildlife", "url": "https://facilities.ubc.ca/?p=10717"}, "official": "Fairview Crescent Residence - Building 1", "lines": [
+      { "type": "review", "stars": 4, "text": "Lived with three students and one raccoon. The raccoon was the only one who dealt with the garbage.", "from": "unit chore chart" },
+      { "type": "review", "stars": 5, "text": "My roommate labels all their food. The raccoon respects the effort.", "from": "near the bins" },
+      { "type": "review", "stars": 3, "text": "Quiet, leafy, beside a golf course. Exactly what a 20-year-old dreams of, eventually.", "from": "moved in at 20" }
+    ] },
+    { "id": "tbirdres", "name": "Thunderbird Residence", "kind": "talk", "building": "VBL10121", "official": "Thunderbird Residence - Coast", "lines": [
+      { "type": "talk", "say": ["How’s the thesis?", "We’re seeing other people."] },
+      { "type": "sign", "title": "Laundry, machine 3", "text": "You’ve been done since 6:10. We folded your things. We have thoughts about the socks." }
+    ] },
+    { "id": "tallwood", "name": "Tallwood House", "kind": "review", "building": "VBL10212", "official": "Brock Commons East - Tallwood House", "lines": [
+      { "type": "review", "stars": 5, "text": "Eighteen storeys of wood, and most of it is behind drywall. You just have to trust it’s there, like a group partner.", "from": "floor 14" },
+      { "type": "review", "stars": 4, "text": "Told my forestry friends I live in a tree. Long silence. Then: “Which species?”", "from": "floor 9" }
+    ] },
+    { "id": "nparkade", "name": "North Parkade", "kind": "gag", "at": [-123.250297,49.268697], "gag": "parking", "face": 0.5, "verb": "Pay for parking", "source": {"label": "Parking rates", "url": "https://parking.ubc.ca/permits-rates"}, "lines": [
+      { "type": "talk", "say": ["How much is it for the day?", "To park, or to attend?"] },
+      { "type": "sign", "title": "Where did you leave it?", "text": "You think level 4. It’s level 3. The horn you can hear is someone on level 5 with the same problem." }
+    ] },
+    { "id": "wrecktop", "name": "the Wreck Beach stairs", "kind": "board", "at": [-123.2593,49.26402], "source": {"label": "How to conquer the Wreck stairs", "url": "https://recreation.ubc.ca/?p=120897"}, "lines": [
+      { "type": "sign", "title": "Trail 6", "text": "Steps down: a little under 500. Steps back up: we lost count, and so will you." },
+      { "type": "sign", "title": "What to bring", "text": "Water. Towel. Sunscreen, everywhere. No. Everywhere." },
+      { "type": "sign", "title": "Forgot your swimsuit?", "text": "You didn’t." },
+      { "type": "sign", "title": "Step 240", "text": "Halfway. A lot of people stop here to look at the trees. Nobody is looking at the trees." }
+    ] },
+    { "id": "wreck", "name": "Wreck Beach", "kind": "talk", "at": [-123.2617,49.26236], "source": {"label": "Wreck Beach stairs, timed", "url": "https://fastestknowntime.com/route/wreck-beach-stairs-bc-canada"}, "lines": [
+      { "type": "talk", "say": ["Is that my TA?", "Don’t wave.", "They’re waving.", "Eyes up. Up."] },
+      { "type": "talk", "say": ["We should head back.", "It’s almost 500 stairs.", "We live here now."] },
+      { "type": "talk", "say": ["So it’s clothing-optional.", "What about in November?", "Then you’ve run out of options."] }
+    ] },
+    { "id": "spirit", "name": "Pacific Spirit Park", "kind": "board", "at": [-123.22866,49.25832], "source": {"label": "UBC walking map", "url": "https://recreation.ubc.ca/wp-content/uploads/2023/12/download-a-PDF-UBC-Walking-Map.pdf"}, "lines": [
+      { "type": "sign", "title": "You are here", "text": "You will also be here in 40 minutes. It’s a loop, and that is the same nice tree." },
+      { "type": "sign", "title": "Banana slug crossing", "text": "Please allow 45 minutes." },
+      { "type": "sign", "title": "Trail running club", "text": "We meet at 7 a.m., rain or shine. We have a photo of shine." }
+    ] },
+    { "id": "botanical", "name": "the Botanical Garden", "kind": "review", "building": "VBL10419", "source": {"label": "Nitobe and the Botanical Garden", "url": "https://botanicalgarden.ubc.ca/nitobe"}, "official": "UBC Botanical Garden - Shop/Gatehouse Entrance", "lines": [
+      { "type": "review", "stars": 5, "text": "Every plant has a little sign with its full name and where it’s from. I would like this at parties.", "from": "bad with names" },
+      { "type": "review", "stars": 4, "text": "The canopy walk sways gently among giant trees. I’m not scared of heights. I’m scared of the child jumping at the other end.", "from": "holding on" },
+      { "type": "review", "stars": 5, "text": "Came during exams to feel small and unimportant, but in the nice way.", "from": "under a fern" }
+    ] },
+    { "id": "farm", "name": "UBC Farm", "kind": "review", "building": "VBL10245", "official": "UBC Farm - Harvest Hut/Market", "lines": [
+      { "type": "review", "stars": 5, "text": "Paid $5 for some carrots and got the carrots’ whole life story. Fair price.", "from": "Saturday market" },
+      { "type": "review", "stars": 5, "text": "A hen walked past me with more purpose than I’ve had since August.", "from": "undeclared major" },
+      { "type": "review", "stars": 4, "text": "I asked why the farm is so far from everything. They said that’s how you get to keep a farm.", "from": "took the long way" }
+    ] },
+    { "id": "barn", "name": "the Old Barn", "kind": "talk", "building": "VBL10157", "official": "Old Barn Community Centre", "lines": [
+      { "type": "talk", "say": ["It’s called the Old Barn.", "How old?", "They rebuilt it in 2007.", "So the barn’s a second-year."] },
+      { "type": "talk", "say": ["Are you a student?", "No, I have a three-year-old.", "So you don’t sleep either.", "I don’t even get to finish my"] }
+    ] },
+    { "id": "stadium", "name": "Thunderbird Stadium", "kind": "talk", "building": "VBL10214", "official": "Thunderbird Stadium", "lines": [
+      { "type": "talk", "say": ["What’s the score?", "There’s a score?", "Why are you here?", "My residence advisor made eye contact with me."] },
+      { "type": "sign", "title": "Homecoming", "text": "Dress warm. Cheer when others cheer. If you don’t know what a down is, relax. You’re sitting with friends." }
+    ] },
+    { "id": "triumf", "name": "TRIUMF", "kind": "board", "building": "VBL10132", "official": "TRIUMF - Offices, Laboratory & Workshops", "lines": [
+      { "type": "sign", "title": "The cyclotron", "text": "It speeds particles up to three-quarters of the speed of light. On campus, only a longboard on Main Mall comes close." },
+      { "type": "sign", "title": "Before you go near the magnets", "text": "Leave your keys and bank cards here. Science wants your curiosity, not your tap limit." },
+      { "type": "sign", "title": "Bus stop", "text": "The stop is real. The bus is theoretical. We have people working on it." }
+    ] }
+  ]
+}

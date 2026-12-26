@@ -1,5 +1,5 @@
 // Developer tools: fly, go fast, jump anywhere, make clones, and see what a frame costs.
-// Open with the ` key, or start with ?dev in the address. Extra settings: ?dev&fly&speed=5&clones=20&hour=14.8
+// Open with the ` key, or start with ?dev in the address. Extra settings: ?dev&fly&speed=5&clones=20
 import { makePerson } from './people.js'
 
 const SPEEDS = [1, 2, 5, 12, 30], TIMES = [1, .5, .2, .05]
@@ -36,7 +36,7 @@ export default function make(game) {
   const refresh = () => { for (const b of buttons) { const on = b.on?.(); if (on !== undefined) b.node.setAttribute('aria-pressed', on); if (b.text) b.node.textContent = b.text() } }
 
   function fly(on = !flying) {
-    flying = on; me.vy = 0
+    flying = cheat.fly = on; me.vy = 0
     if (on) { me.up = Math.max(me.up, 1.5); me.pos.y = land.at(me.pos.x, me.pos.z) + me.up }
     game.toast(on ? 'Flying. Space up, C down, Shift faster, B to land.' : 'Landing')
     // Drop to the ground gently instead of falling out of the sky, and never inside a wall.

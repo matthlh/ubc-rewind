@@ -48,7 +48,7 @@ dialog label.check { display: flex; gap: 9px; font-weight: 400 } .check input { 
 .toast { position: fixed; left: 50%; bottom: 92px; transform: translateX(-50%); background: var(--ink); color: #fff; border-radius: 10px; padding: 11px 16px; font-weight: 600; max-width: 90vw; z-index: 9 } .toast:empty { display: none }
 
 @media (pointer: coarse), (max-width: 760px) {
-  .acts { display: flex } .keys, kbd, .dot { display: none } .actions { top: auto; bottom: 76px; right: 12px; flex-direction: column; align-items: flex-end } .where { max-width: 80vw }
+  .acts { display: flex; top: 124px } .keys, kbd, .dot { display: none } .actions { top: auto; bottom: 76px; right: 12px; flex-direction: column; align-items: flex-end } .where { max-width: 80vw }
   .tape { left: 12px; right: 12px; bottom: max(12px, env(safe-area-inset-bottom)) } #slider { flex: 1; width: auto } .stick.on { display: block }
   .hud:has(#tape[hidden]) .actions { bottom: max(16px, env(safe-area-inset-bottom)) }
 }

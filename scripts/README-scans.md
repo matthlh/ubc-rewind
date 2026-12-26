@@ -8,7 +8,7 @@ You only need this to rebuild the scan files. The finished ones are already in `
 | [MRDEM 30 m](https://open.canada.ca/data/en/dataset/18752265-bda3-498c-a4ba-9dfb68cb98da), Natural Resources Canada | North Shore mountains, Bowen Island | Open Government Licence - Canada |
 | [Historically changed 3D UBC buildings and landscapes](https://doi.org/10.5683/SP3/QBKO8S), Nan Wang (2021 laser scan) | Roof shapes, 9,668 more trees | CC BY 4.0, credit required |
 | [UBC geospatial open data](https://github.com/UBCGeodata/ubc-geospatial-opendata) | Footprints, paths, roads, lawns, doors, 9,324 trees | Public domain (PDDL) |
-| [Copernicus Sentinel-2](https://dataspace.copernicus.eu/), 23 clear summer views | Roof colours | Free and open. Credit: contains modified Copernicus Sentinel data |
+| [Copernicus Sentinel-2](https://dataspace.copernicus.eu/), 23 clear summer views | Roof colours, and which scanned trees are still there | Free and open. Credit: contains modified Copernicus Sentinel data |
 
 ## Rebuild
 
@@ -16,9 +16,10 @@ You only need this to rebuild the scan files. The finished ones are already in `
 2. `python scripts/fetch-scans.py`
 3. From Nan Wang's page, download the 2021 building and 2021 tree shapefiles. Unzip both into `~/Library/Caches/ubc-rewind/wang/`, so `building_2021.shp` and `tree_2021_pyjoined.shp` sit there.
 4. `python scripts/scan-buildings.py`
-5. `python scripts/scan-ground.py`
-6. `node scripts/build-street.mjs` for lamps, benches and stairs from OpenStreetMap (ODbL, credit required)
-7. `python scripts/fetch-sky.py`, then `python scripts/scan-roofs.py` for roof colours
+5. Save OpenStreetMap's answer to `scripts/extras.overpassql` as `~/Library/Caches/ubc-rewind/osm/osm.json`, then `python scripts/scan-extras.py` for the buildings, skybridges, canopies, fields and masts UBC's files leave out (ODbL, credit required)
+6. `python scripts/fetch-sky.py`, then `python scripts/scan-ground.py`
+7. `node scripts/build-street.mjs` for lamps, benches and stairs, and `node scripts/build-paths.mjs` for the paths students walk on, both from OpenStreetMap (ODbL, credit required)
+8. `python scripts/scan-roofs.py` for roof colours
 
 Set `SCANS` to keep the downloads somewhere else.
 

@@ -2,6 +2,8 @@ import * as THREE from 'three'
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js'
 import { buildCampus, inside, readBuildings, surfaces, Walls } from './campus.js'
 import { Land, layLand, mountains } from './land.js'
+import { layFields } from './fields.js'
+import { raiseLandmarks } from './landmarks.js'
 import { growGrass, plantTrees } from './trees.js'
 import { makePerson, Others } from './people.js'
 import { Posters } from './posters.js'
@@ -88,7 +90,7 @@ async function makeSky() {
 const [campusId, spotId] = decodeURIComponent(location.hash.slice(1)).split('/')
 const id = /^[a-z]{2,10}$/.test(campusId) ? campusId : 'ubcv'
 const get = async url => { const r = await fetch(url); if (!r.ok) throw new Error(url); return r.json() }
-const [campus, world, scan, tones, street, land] = await Promise.all([get(`/campuses/${id}.json`), get(`/campuses/${id}.world.json`), get(`/campuses/${id}.scan.json`).catch(() => null), get(`/campuses/${id}.roofs.json`).catch(() => null), get(`/campuses/${id}.street.json`).catch(() => null), Land.load(id), document.fonts.load('16px Hanken'), document.fonts.load('16px Stamp')]).catch(e => { $('go').textContent = 'Campus did not load. Reload to try again.'; throw e })
+const [campus, world, scan, tones, street, land, extras] = await Promise.all([get(`/campuses/${id}.json`), get(`/campuses/${id}.world.json`), get(`/campuses/${id}.scan.json`).catch(() => null), get(`/campuses/${id}.roofs.json`).catch(() => null), get(`/campuses/${id}.street.json`).catch(() => null), Land.load(id), get(`/campuses/${id}.extras.json`).catch(() => null), document.fonts.load('16px Hanken'), document.fonts.load('16px Stamp')]).catch(e => { $('go').textContent = 'Campus did not load. Reload to try again.'; throw e })
 const project = (lng, lat) => [(lng - world.origin[0]) * world.scale[0], (world.origin[1] - lat) * world.scale[1]]
 const unproject = (x, z) => [world.origin[0] + x / world.scale[0], world.origin[1] - z / world.scale[1]]
 progress(.1)
@@ -96,16 +98,20 @@ await makeSky()
 progress(.25)
 const anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy())
 if (land.trees) land.trees = offStairs(land.trees, world.trees.length, street)
+// Buildings UBC's files leave out, and two parkades that are really under a lawn and a garden.
+if (extras) { campus.buildings.features = [...campus.buildings.features.filter(f => !extras.under.includes(f.properties.id)), ...extras.buildings]; if (scan) Object.assign(scan, extras.scan) }
 const buildings = readBuildings(campus, world, scan, tones), walls = new Walls(buildings, land.trees ?? world.trees)
 const ground = await layLand({ scene, renderer, land, layers: surfaces(world, campus, buildings, pavers(world, street)), trees: land.trees ?? world.trees, uniforms, anisotropy, phone })
 const solid = await buildCampus({ scene, buildings, world, land, uniforms, anisotropy, progress })
 // Drawn small and close, so they never fall off the far end of the view.
 const peaks = mountains(land, new THREE.Color(0x9db6cc))
 if (peaks) { peaks.scale.setScalar(.15); peaks.renderOrder = -90; peaks.material.depthWrite = false; scene.add(peaks) }
+const fields = layFields({ scene, land, walls, fields: extras?.fields, lanes: extras?.lanes })
+const landmarks = id === 'ubcv' ? raiseLandmarks({ scene, land, walls, extras, uniforms, phone }) : null
 const trees = await plantTrees({ scene, renderer, uniforms, world, campus, land, phone, progress })
-takeFarSun({ renderer, far: uniforms.far, sun: uniforms.uSun.value, height: land.at(150, 420), meshes: [...solid, trees.far] })
+takeFarSun({ renderer, far: uniforms.far, sun: uniforms.uSun.value, height: land.at(150, 420), meshes: [...solid, ...(landmarks?.solid ?? []), trees.far] })
 const plants = dressStreets({ scene, world, street, land, buildings, walls, uniforms, leaf: trees.leaf, phone })
-const grass = growGrass({ scene, world, land, uniforms, phone })
+const grass = growGrass({ scene, world, land, uniforms, phone, covers: fields.covers })
 const posters = new Posters(scene, buildings, project, land)
 let memories = await (await api(`/api/memories?campus=${id}`)).json()
 posters.set(memories)
@@ -344,7 +350,7 @@ function button(text, act) {
   $('acts').append(b)
   return b
 }
-const game = { THREE, scene, camera, renderer, canvas, uniforms, id, campus, world, street, land, walls, buildings, me, body, state, keys, others, posters, phone, calm, store, project, unproject, toast, el, $, busy, glide, nearestBuilding, button, card, crowd: new Set(), ragdoll: null, mods, cheat: {}, arrive: spot => arrive(spot) }
+const game = { THREE, scene, camera, renderer, canvas, uniforms, id, campus, world, street, land, walls, buildings, landmarks, me, body, state, keys, others, posters, phone, calm, store, project, unproject, toast, el, $, busy, glide, nearestBuilding, button, card, crowd: new Set(), ragdoll: null, mods, cheat: {}, arrive: spot => arrive(spot) }
 // Shows a card with your own content in it. Closing it puts you back in the walk.
 function card(title, ...content) {
   document.exitPointerLock?.()
@@ -388,9 +394,9 @@ function tick(now) {
     told = now
     if (state.playing > 0 || state.year < THIS_YEAR) walls.eject(me.pos, buildings, state.year)
     posters.name(me.pos.x, me.pos.z, state.year)
-    const b = nearestBuilding()
-    $('place').textContent = b?.name ?? campus.name
-    $('about').textContent = [b?.year ? `Since ${b.year}` : '', state.started ? (company === null ? 'Reconnecting' : company ? `${company} other${company > 1 ? 's' : ''} here now` : SOLO ? '' : 'Just you right now') : ''].filter(Boolean).join('. ')
+    const mark = landmarks?.near(me.pos.x, me.pos.z), b = mark ? null : nearestBuilding()
+    $('place').textContent = mark?.name ?? b?.name ?? campus.name
+    $('about').textContent = [mark?.by ?? '', b?.year ? `Since ${b.year}` : '', state.started ? (company === null ? 'Reconnecting' : company ? `${company} other${company > 1 ? 's' : ''} here now` : SOLO ? '' : 'Just you right now') : ''].filter(Boolean).join('. ')
   }
   renderer.render(scene, camera)
   // Slow machine: draw fewer pixels before anything else gives.

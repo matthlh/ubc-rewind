@@ -200,8 +200,8 @@ export async function layLand({ scene, renderer, land, layers, trees, uniforms, 
         float turf = clamp(B.g + bare - bare * smoothstep(.62, .75, mid) * .5, 0., 1.);
         if (turf > .01) {
           vec3 c = rgb(g, 2.6, 5., 1.); float l = dot(c, vec3(.3, .6, .1));
-          c = mix(vec3(l), c, .6) * vec3(.36, .62, .2);
-          c = mix(c, vec3(l) * vec3(.72, .7, .34), smoothstep(.5, .9, vnoise(g * .09 + 4.)) * .4);             // dry patches
+          c = mix(vec3(l), c, .6) * vec3(.4, .55, .225);
+          c = mix(c, vec3(l) * vec3(.72, .7, .34), smoothstep(.5, .9, vnoise(g * .09 + 4.)) * .6);             // dry patches
           c *= .78 + .3 * mid + .12 * big;
           col += c * turf; n3 += bump(g, 2.6, 5.) * turf; rgh += turf; }
         if (B.b > .01) {
