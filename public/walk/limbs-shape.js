@@ -2,6 +2,7 @@
 // Each body is one skinned mesh and each head another. Shapes and materials are shared by everyone who wears the same thing,
 // and each person's colours ride along in the spare room of their bone texture, so sixty people cost about 120 draws.
 import * as THREE from 'three'
+import { chance, lerp, smooth } from './maths.js'
 
 // name, parent, then where the joint sits on someone standing straight with their arms down.
 export const BONES = [
@@ -45,21 +46,23 @@ const SLOTS = [
     'under',
   ],
   S = Object.fromEntries(SLOTS.map((name, i) => [name, i]))
-const COARSE = Boolean(globalThis.matchMedia?.('(pointer: coarse)').matches)
-const smooth = (a, b, v) => {
-  const t = Math.min(1, Math.max(0, (v - a) / (b - a)))
-  return t * t * (3 - 2 * t)
-}
-const lerp = (a, b, k) => a + (b - a) * k
+// How many corners a round thing gets, against a full shape: for people close by, and for the rough shape further off.
+const COARSE = Boolean(globalThis.matchMedia?.('(pointer: coarse)').matches),
+  FINE = COARSE ? 0.7 : 1,
+  ROUGH = COARSE ? 0.36 : 0.42
 
 /* ---------- Building shapes ---------- */
 class Shape {
-  constructor() {
+  constructor(detail = 1) {
+    this.detail = detail
     this.at = []
     this.tint = []
     this.bone = []
     this.pull = []
     this.index = []
+  }
+  corners(n, least) {
+    return this.detail === 1 ? n : Math.max(Math.min(n, least), Math.round(n * this.detail))
   }
   // on(x, y, z) says which bones pull a point: [bone, weight, bone, weight, ...].
   point(x, y, z, slot, shade, on) {
@@ -106,7 +109,7 @@ class Shape {
   }
   // Rings stacked up or down. ring = [x, y, z, half width, front depth, back depth]
   tube(rings, on, { slot = 0, shade = 1, seg = 14, box = 2 } = {}) {
-    if (COARSE) seg = Math.max(6, Math.round(seg * 0.7))
+    seg = this.corners(seg, 6)
     this.skin(
       rings.map(([x, y, z, w, front, back = front]) =>
         Array.from({ length: seg }, (_, i) => {
@@ -132,6 +135,10 @@ class Shape {
     const t = new THREE.Vector3(),
       o = new THREE.Vector3(),
       side = new THREE.Vector3()
+    if (this.detail < 0.5) {
+      seg = this.corners(seg, 4)
+      if (knots.length > 5) knots = knots.filter((_, i) => i % 2 === 0 || i === knots.length - 1)
+    }
     this.skin(
       knots.map(([x, y, z, w, h], k) => {
         const a = knots[Math.max(0, k - 1)],
@@ -159,10 +166,8 @@ class Shape {
   }
   // A ball, or anything ball-like: form(direction) returns the point for that direction.
   ball(form, on, { slot = 0, shade = 1, seg = 14, rows = 10 } = {}) {
-    if (COARSE) {
-      seg = Math.max(6, Math.round(seg * 0.7))
-      rows = Math.max(5, Math.round(rows * 0.7))
-    }
+    seg = this.corners(seg, this.detail < 0.5 ? 5 : 6)
+    rows = this.corners(rows, this.detail < 0.5 ? 3 : 5)
     this.skin(
       Array.from({ length: rows + 1 }, (_, r) =>
         Array.from({ length: seg }, (_, i) => {
@@ -177,6 +182,12 @@ class Shape {
   }
   egg(x, y, z, a, b, c, on, look) {
     this.ball((dx, dy, dz) => [x + dx * a, y + dy * b, z + dz * c], on, look)
+  }
+  add(other) {
+    const from = this.at.length / 3
+    for (const k of ['at', 'tint', 'bone', 'pull']) for (const v of other[k]) this[k].push(v)
+    for (const i of other.index) this.index.push(i + from)
+    return this
   }
   done() {
     const g = new THREE.BufferGeometry()
@@ -236,8 +247,8 @@ const leg = s => {
   }
 }
 
-function buildBody(top, bottom, bag, slight) {
-  const m = new Shape(),
+function buildBody({ top, bottom, bag, slight }, detail) {
+  const m = new Shape(detail),
     w = slight ? 0.92 : 1,
     loose = { hoodie: 0.014, jacket: 0.011, tee: 0.004, coat: 0.013 }[top],
     long = top === 'coat'
@@ -765,7 +776,7 @@ function buildBody(top, bottom, bag, slight) {
       { slot: S.bag, seg: 5, out: (x, y) => [x, y - 1.42, 0] },
     )
   }
-  return m.done()
+  return m
 }
 
 const SKULL = [0.0755, 0.121, 0.097],
@@ -788,8 +799,8 @@ function face(dx, dy, dz) {
     0.004 * bump(ax, dy, 0, 0.35, 0.3, 0, 0.22) * front
   return [CENTRE[0] + x, CENTRE[1] + y, CENTRE[2] + z]
 }
-function buildHead(hair, hat, slight) {
-  const m = new Shape(),
+function buildHead({ hair, hat, slight }, detail) {
+  const m = new Shape(detail),
     on = B.head,
     neck = (x, y) => {
       const k = smooth(1.48, 1.57, y)
@@ -987,7 +998,7 @@ function buildHead(hair, hat, slight) {
     m.at[i + 1] = lerp(m.at[i + 1], CENTRE[1] - SIT + (m.at[i + 1] - CENTRE[1]) * big, k)
     m.at[i + 2] *= big
   }
-  return m.done()
+  return m
 }
 
 /* ---------- Colours ---------- */
@@ -1006,13 +1017,7 @@ const SHOES = [0xd9d6cf, 0x2a2b2e, 0x8c2f2a, 0x34507a, 0x6b6f74, 0x6a4a30],
 
 // Everything about someone's looks, worked out from one number so all players see the same person.
 export function style(look = 0) {
-  let h = (Math.imul((Math.abs(Math.trunc(look)) || 0) + 1, 0x9e3779b1) ^ 0x5bd1e995) >>> 0
-  const roll = () => {
-    h = (h + 0x6d2b79f5) >>> 0
-    let t = Math.imul(h ^ (h >>> 15), 1 | h)
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
-  }
+  const roll = chance(Math.imul((Math.abs(Math.trunc(look)) || 0) + 1, 0x9e3779b1) ^ 0x5bd1e995)
   const one = list => list[Math.floor(roll() * list.length)],
     odds = pairs => {
       let r = roll() * pairs.reduce((n, p) => n + p[1], 0)
@@ -1093,7 +1098,7 @@ export function style(look = 0) {
     },
   }
 }
-const ROUGH = { skin: 0.58, lip: 0.5, hair: 0.62, shoe: 0.7, sole: 0.75, bag: 0.78, dark: 0.25, white: 0.35 }
+const SHINE = { skin: 0.58, lip: 0.5, hair: 0.62, shoe: 0.7, sole: 0.75, bag: 0.78, dark: 0.25, white: 0.35 }
 const colour = new THREE.Color()
 
 /* ---------- Materials ---------- */
@@ -1170,7 +1175,7 @@ export function shapePerson(root, look, ghost) {
   SLOTS.forEach((slot, i) => {
     colour.set(s.colors[slot])
     if (slot === 'lip') colour.multiply(new THREE.Color(0.8, 0.56, 0.55))
-    skeleton.boneMatrices.set([colour.r, colour.g, colour.b, ROUGH[slot] ?? 0.88], (BONES.length * 4 + i) * 4)
+    skeleton.boneMatrices.set([colour.r, colour.g, colour.b, SHINE[slot] ?? 0.88], (BONES.length * 4 + i) * 4)
   })
   const mesh = geometry => {
     const m = new THREE.SkinnedMesh(geometry, ghost ? ghostly() : solid())
@@ -1180,11 +1185,22 @@ export function shapePerson(root, look, ghost) {
     root.add(m)
     return m
   }
-  const body = mesh(
-    once(`body ${s.top} ${s.bottom} ${s.bag} ${s.slight}`, () => buildBody(s.top, s.bottom, s.bag, s.slight)),
-  )
-  const head = mesh(once(`head ${s.hair} ${s.hat} ${s.slight}`, () => buildHead(s.hair, s.hat, s.slight)))
-  return { joints, body, head, style: s }
+  const wears = `${s.top} ${s.bottom} ${s.bag} ${s.slight}`,
+    tops = `${s.hair} ${s.hat} ${s.slight}`,
+    whole = once(`body ${wears}`, () => buildBody(s, FINE).done()),
+    body = mesh(whole),
+    head = mesh(once(`head ${tops}`, () => buildHead(s, FINE).done()))
+  // Seen from a few steps away: head and body in one piece, with far fewer corners.
+  const plain = on => {
+    const ud = root.userData
+    if (ud.rough === on) return
+    ud.rough = on
+    body.geometry = on
+      ? once(`rough ${wears} ${tops}`, () => buildBody(s, ROUGH).add(buildHead(s, ROUGH)).done())
+      : whole
+    head.visible = !on
+  }
+  return { joints, body, head, plain, style: s }
 }
 // A phone that turns up in the right hand only when it is needed.
 export function phoneProp(hand) {

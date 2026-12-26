@@ -1,5 +1,6 @@
 // Pushing people over, and falling over. Nobody gets hurt.
 import * as THREE from 'three'
+import { clamp, length, smooth, wrap } from './maths.js'
 
 const STEP = 1 / 120,
   LOOPS = 8,
@@ -7,12 +8,8 @@ const STEP = 1 / 120,
   LIE = 1.5,
   RISE = 1.15,
   DOWN = 0.6
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
-  num = v => (Number.isFinite(Number(v)) ? Number(v) : 0),
-  ease = t => {
-    t = clamp(t, 0, 1)
-    return t * t * (3 - 2 * t)
-  }
+const num = v => (Number.isFinite(Number(v)) ? Number(v) : 0),
+  ease = t => smooth(0, 1, t)
 
 // rides.js has its own rules for riding into people.
 const RIDING = new Set(['bike', 'scooter', 'board'])
@@ -42,30 +39,8 @@ const LIMBS = [
 // How hard each point is to move. Hands are easy, hips are not.
 const LIGHT = [0.8, 0.6, 0.6, 0.5, 0.5, 1.3, 1.3, 1.8, 1.8, 1, 1, 1.4, 1.4, 1.2]
 const SHAPES = new WeakMap(),
-  UNIT = new THREE.Quaternion(),
-  ONE = new THREE.Vector3(1, 1, 1)
+  UNIT = new THREE.Quaternion()
 
-// Bounds of everything under a joint, as if every joint were straight. skip leaves limbs out of the torso.
-function bounds(top, joints, skip) {
-  const box = new THREE.Box3(),
-    one = new THREE.Box3()
-  const visit = (node, m) => {
-    if (node.isMesh && node.geometry?.getAttribute?.('position')) {
-      if (!node.geometry.boundingBox) node.geometry.computeBoundingBox()
-      box.union(one.copy(node.geometry.boundingBox).applyMatrix4(m))
-    }
-    for (const kid of node.children)
-      if (!skip?.has(kid) && !kid.isSprite)
-        visit(
-          kid,
-          m
-            .clone()
-            .multiply(new THREE.Matrix4().compose(kid.position, joints.has(kid) ? UNIT : kid.quaternion, kid.scale)),
-        )
-  }
-  visit(top, new THREE.Matrix4())
-  return box
-}
 export function measure(body) {
   if (SHAPES.has(body)) return SHAPES.get(body)
   const b = body.userData.bones
@@ -81,25 +56,16 @@ export function measure(body) {
     }
     return v
   }
-  for (const [p, j, a, m, e, arm] of LIMBS) {
+  for (const [p, j, a, m, e] of LIMBS) {
     rest[a] = place(b[p])
     rest[m] = place(b[j])
-    const low = bounds(b[j], joints).min.y,
-      r = arm > 0 ? 0.045 : 0.05
     rest[e] = rest[m].clone()
-    rest[e].y -= Number.isFinite(low) && low < -0.1 ? -low - r : rest[a].distanceTo(rest[m])
+    rest[e].y -= rest[a].distanceTo(rest[m])
   }
-  const top = bounds(b.all, joints, new Set(LIMBS.map(l => b[l[0]]))),
-    neck = (rest[SHL].y + rest[SHR].y) / 2,
+  const neck = (rest[SHL].y + rest[SHR].y) / 2,
     waist = (rest[HIPL].y + rest[HIPR].y) / 2
-  rest[HEAD] = new THREE.Vector3(
-    0,
-    neck + clamp(Number.isFinite(top.max.y) ? top.max.y - 0.13 - neck : 0.25, 0.2, 0.34),
-    0,
-  )
-  // A bag on your back keeps your shoulders off the ground.
-  const back = Number.isFinite(top.max.z) ? clamp(top.max.z, 0.12, 0.28) : 0.14
-  rest[BACK] = new THREE.Vector3(0, waist + (neck - waist) * 0.62, back - 0.09)
+  rest[HEAD] = new THREE.Vector3(0, neck + 0.25, 0)
+  rest[BACK] = new THREE.Vector3(0, waist + (neck - waist) * 0.62, 0.14 - 0.09)
   const radius = [0.125, 0.11, 0.11, 0.115, 0.115, 0.055, 0.055, 0.045, 0.045, 0.07, 0.07, 0.05, 0.05, 0.09]
   const len = (i, j) => rest[i].distanceTo(rest[j]),
     arm = len(SHL, ELL) + len(ELL, HAL),
@@ -148,10 +114,21 @@ export function measure(body) {
     [HEAD, HIPL, len(HEAD, HIPL)],
     [HEAD, HIPR, len(HEAD, HIPR)],
   ]
+  // The same sticks laid out flat, because the solver goes through them two thousand times a second.
+  const ends = new Int8Array(sticks.length * 2),
+    want = new Float64Array(sticks.length)
+  sticks.forEach(([i, j, d], k) => {
+    ends[k * 2] = i
+    ends[k * 2 + 1] = j
+    want[k] = d
+  })
   const shape = {
     rest,
     radius,
     sticks,
+    ends,
+    want,
+    loose: Uint8Array.from(sticks, s => s[3]),
     open,
     thigh: len(HIPL, KNL),
     upper: len(SHL, ELL),
@@ -388,19 +365,20 @@ export class Rag {
   }
   solve(joints = true) {
     const { p, scale, shape, fall, n, place, around } = this,
-      S = shape.sticks
-    for (let s = 0; s < S.length; s++) {
-      const stick = S[s],
-        a = stick[0] * 3,
-        b = stick[1] * 3,
-        want = stick[2] * scale,
+      { ends, loose } = shape
+    for (let s = 0; s < loose.length; s++) {
+      const i = ends[s * 2],
+        j = ends[s * 2 + 1],
+        a = i * 3,
+        b = j * 3,
+        want = shape.want[s] * scale,
         x = p[b] - p[a],
         y = p[b + 1] - p[a + 1],
         z = p[b + 2] - p[a + 2],
         d = Math.sqrt(x * x + y * y + z * z) || 1e-6
-      if (stick[3] && d >= want) continue
-      const wa = LIGHT[stick[0]],
-        wb = LIGHT[stick[1]],
+      if (loose[s] && d >= want) continue
+      const wa = LIGHT[i],
+        wb = LIGHT[j],
         k = (d - want) / d / (wa + wb)
       p[a] += x * k * wa
       p[a + 1] += y * k * wa
@@ -494,29 +472,29 @@ export class Rag {
     f[8] = a * y - b * x
     return f
   }
+  // Where the point was moves too, or a joint pushed against its stop would fling the whole body.
+  nudge(i, x, y, z, k) {
+    const { p, prev } = this
+    i *= 3
+    p[i] += x * k
+    p[i + 1] += y * k
+    p[i + 2] += z * k
+    k *= 0.9
+    prev[i] += x * k
+    prev[i + 1] += y * k
+    prev[i + 2] += z * k
+  }
+  // Three points bend about the middle one: ends go one way, the middle goes the other.
+  bend(a, b, c, x, y, z, k) {
+    k = clamp(k * 0.25, -0.0015, 0.0015)
+    this.nudge(a, x, y, z, k)
+    this.nudge(b, x, y, z, k * -2)
+    this.nudge(c, x, y, z, k)
+  }
   // Knees fold back and elbows fold forward, never the other way, and hips and shoulders only reach so far.
   joints() {
     const { p, scale, shape } = this,
       f = this.facing()
-    // Three points bend about the middle one: ends go one way, the middle goes the other.
-    // Where the point was moves too, or a joint pushed against its stop would fling the whole body.
-    const { prev } = this,
-      nudge = (i, x, y, z, k) => {
-        i *= 3
-        p[i] += x * k
-        p[i + 1] += y * k
-        p[i + 2] += z * k
-        k *= 0.9
-        prev[i] += x * k
-        prev[i + 1] += y * k
-        prev[i + 2] += z * k
-      }
-    const bend = (a, b, c, x, y, z, k) => {
-      k = clamp(k * 0.25, -0.0015, 0.0015)
-      nudge(a, x, y, z, k)
-      nudge(b, x, y, z, k * -2)
-      nudge(c, x, y, z, k)
-    }
     for (let i = 0; i < 4; i++) {
       const L = LIMBS[i],
         a = L[2] * 3,
@@ -534,9 +512,9 @@ export class Rag {
         over = wide - (arm ? 1 : 0.72) * long,
         across = -(arm ? 0.45 : 0.3) * long - wide
       const hip = arm ? L[2] + 2 : L[2] - 2
-      if (back > 0) bend(hip, L[2], L[3], f[6], f[7], f[8], back)
-      if (over > 0) bend(hip, L[2], L[3], -f[0] * out, -f[1] * out, -f[2] * out, over)
-      if (across > 0) bend(hip, L[2], L[3], f[0] * out, f[1] * out, f[2] * out, across)
+      if (back > 0) this.bend(hip, L[2], L[3], f[6], f[7], f[8], back)
+      if (over > 0) this.bend(hip, L[2], L[3], -f[0] * out, -f[1] * out, -f[2] * out, over)
+      if (across > 0) this.bend(hip, L[2], L[3], f[0] * out, f[1] * out, f[2] * out, across)
       ux = p[m] - p[a]
       uy = p[m + 1] - p[a + 1]
       uz = p[m + 2] - p[a + 2]
@@ -553,10 +531,10 @@ export class Rag {
         wrong = -(lx * fx + ly * fy + lz * fz) * L[5],
         side = lx * h[0] + ly * h[1] + lz * h[2],
         loose = long * (arm ? 0.6 : 0.25)
-      if (wrong > 0) bend(L[2], L[3], L[4], fx * L[5], fy * L[5], fz * L[5], wrong)
+      if (wrong > 0) this.bend(L[2], L[3], L[4], fx * L[5], fy * L[5], fz * L[5], wrong)
       if (Math.abs(side) > loose) {
         const k = Math.sign(side) * (loose - Math.abs(side))
-        bend(L[2], L[3], L[4], h[0], h[1], h[2], k)
+        this.bend(L[2], L[3], L[4], h[0], h[1], h[2], k)
       }
     }
   }
@@ -678,7 +656,11 @@ const turnX = a => new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 
 const SQUAT = [turnX(-0.72), turnX(1.15), turnX(0.25), turnX(2.3), turnX(-2.25)]
 const DRIVEN = ['all', 'armL', 'foreL', 'armR', 'foreR', 'thighL', 'shinL', 'thighR', 'shinR'],
   SQUATS = [0, 1, 2, 1, 2, 3, 4, 3, 4]
-const TIPS = [HEAD, SHL, SHR, ELL, ELR, HAL, HAR, KNL, KNR, FTL, FTR]
+// Every point that can touch the ground while getting up, with the limb it is on, if any.
+const TIPS = [HEAD, SHL, SHR, ELL, ELR, HAL, HAR, KNL, KNR, FTL, FTR].map(i => ({
+  i,
+  limb: LIMBS.find(l => l.slice(2, 5).includes(i)),
+}))
 
 /* ---------- Who gets pushed ---------- */
 // list holds anything with x and z. The nearest one that is most in front wins.
@@ -1021,7 +1003,7 @@ export default function make(game) {
       a = r.quick ? 0 : ease(t / 0.55),
       c = r.quick ? ease(t) : ease((t - 0.36) / 0.64),
       face = r.mine ? me.yaw : (to?.r ?? r.yaw)
-    const yaw = r.yaw + Math.atan2(Math.sin(face - r.yaw), Math.cos(face - r.yaw)) * c,
+    const yaw = r.yaw + wrap(face - r.yaw) * c,
       sx = r.spot.x,
       sz = r.spot.z
     body.position.set(sx, at(sx, sz), sz)
@@ -1054,8 +1036,7 @@ export default function make(game) {
     b.all.position.copy(b.all.parent.worldToLocal(U))
     body.updateWorldMatrix(false, true)
     let low = Infinity
-    for (const i of TIPS) {
-      const L = LIMBS.find(l => l[2] === i || l[3] === i || l[4] === i)
+    for (const { i, limb: L } of TIPS) {
       if (!L) b.all.localToWorld(V.copy(rag.shape.rest[i]))
       else if (L[2] === i) b[L[0]].getWorldPosition(V)
       else if (L[3] === i) b[L[1]].getWorldPosition(V)
@@ -1072,22 +1053,18 @@ export default function make(game) {
 
   /* Pushing */
   const people = []
+  // Within arm's reach, and not on a roof above you or on the ground below.
+  const beside = (p, reach) =>
+    Math.abs(p.x - me.pos.x) < reach && Math.abs(p.z - me.pos.z) < reach && !(Math.abs(p.y - me.pos.y) > 2)
   function around(reach) {
     people.length = 0
     for (const e of game.crowd) {
       const p = e.pos ?? e.body?.position
-      if (p && !e.body?.userData.limp && Math.abs(p.x - me.pos.x) < reach && Math.abs(p.z - me.pos.z) < reach)
-        people.push({ x: p.x, z: p.z, entry: e })
+      if (p && !e.body?.userData.limp && beside(p, reach)) people.push({ x: p.x, z: p.z, entry: e })
     }
     for (const [id, o] of others.people) {
       const p = o.body.position
-      if (
-        o.body.visible &&
-        !o.body.userData.limp &&
-        Math.abs(p.x - me.pos.x) < reach &&
-        Math.abs(p.z - me.pos.z) < reach
-      )
-        people.push({ x: p.x, z: p.z, id, other: o })
+      if (o.body.visible && !o.body.userData.limp && beside(p, reach)) people.push({ x: p.x, z: p.z, id, other: o })
     }
     return people
   }
@@ -1104,6 +1081,10 @@ export default function make(game) {
     if (t.entry) return t.entry.shove?.(vx, vz, power)
     others.send({ t: 'do', k: 'push', n: [vx, vz, power], to: t.id })
     knock(t.other, vx, vz, power)
+  }
+  function isOther(body) {
+    for (const o of others.people.values()) if (o.body === body) return true
+    return false
   }
   // Someone else's body here is only a picture of them. It falls straight away, and gets up again if they say they did not.
   function knock(o, vx, vz, power) {
@@ -1140,7 +1121,7 @@ export default function make(game) {
     shove(t, pushPower(me.speed))
   }
   function flop() {
-    if (!state.started || game.busy() || mine.userData.limp) return
+    if (!state.started || game.busy() || mine.userData.limp || game.cheat?.fly) return
     const s = Math.sin(me.yaw),
       c = Math.cos(me.yaw),
       k = Math.hypot(me.vx, me.vz) < 1 && Math.random() < 0.35 ? -1.9 : 1.9
@@ -1236,7 +1217,7 @@ export default function make(game) {
       // Nobody here has that number, so it is you, as long as whoever sent it is really beside you.
       if (!m.to || !state.started || Math.hypot(who.to.x - me.pos.x, who.to.z - me.pos.z) > 5) return
       if (mine.userData.limp) return
-      if (!guard.open(clock) || game.cheat?.god || game.busy()) {
+      if (!guard.open(clock) || game.cheat?.god || game.cheat?.fly || game.busy()) {
         if (clock > told) {
           told = clock + 1
           others.send({ t: 'do', k: 'steady', n: [guard.off ? 15 : Math.max(1, guard.until - clock)], to: id })
@@ -1390,7 +1371,7 @@ export default function make(game) {
           b.thighR.rotation.x = -stride
           b.shinL.rotation.x = b.shinR.rotation.x = -Math.abs(stride) * 0.7
         }
-        if (s.mine || [...others.people.values()].some(o => o.body === body)) continue
+        if (s.mine || isOther(body)) continue
         const spot = { x: body.position.x, z: body.position.z },
           k = Math.exp(-dt * 4)
         s.vx *= k
@@ -1414,9 +1395,15 @@ export default function make(game) {
         } else o.down = false
         if (o.body.userData.limp) o.speed = 0
       }
-      for (const r of [...active.values()]) {
+      for (const r of active.values()) {
         if (!r.body.parent) {
           active.delete(r.body)
+          continue
+        }
+        // Taking off gets you up at once. dev.js is moving you now, and would drag the fallen body along.
+        if (r.mine && game.cheat?.fly) {
+          r.spot = { x: me.pos.x, z: me.pos.z }
+          finish(r)
           continue
         }
         r.age = (r.age ?? 0) + dt

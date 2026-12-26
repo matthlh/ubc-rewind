@@ -378,3 +378,47 @@ test('wild riding never ends inside a building or in the sea, and you can always
   }
   assert.ok(far > 25, `${far} rides`)
 })
+
+test('other features can put you on a ride and take you off it', async () => {
+  const { game, mod, me, land, sent, frame } = await campus()
+  me.pos.set(-308, land.at(-308, -165), -165)
+  assert.equal(game.ride.kind, null)
+  assert.equal(game.ride.mount('tank', 0), false)
+  assert.equal(game.ride.mount('scooter', 2.09), true)
+  assert.equal(game.ride.kind, 'scooter')
+  assert.equal(me.act, 'scooter')
+  assert.ok(Math.hypot(mod.peek.riding.x + 308, mod.peek.riding.z + 165) < 0.01, 'right under you')
+  assert.equal(mod.peek.riding.s.v, 0)
+  assert.equal(mod.peek.riding.s.yaw, 2.09)
+  frame()
+  assert.equal(game.ride.mount('bike', 1), true)
+  assert.equal(game.ride.kind, 'bike')
+  assert.equal(mod.peek.loose.length, 1, 'the scooter stays behind')
+  game.ragdoll = () => assert.fail('getting off is not a fall')
+  game.ride.leave()
+  game.ride.leave()
+  assert.equal(game.ride.kind, null)
+  assert.equal(me.act, '')
+  assert.ok(!sent.some(m => m.k === 'flop'))
+})
+
+test('you cannot get on anything while falling or flying, and taking off gets you off', async () => {
+  const { game, mod, me, land, frame } = await campus()
+  me.pos.set(-308, land.at(-308, -165), -165)
+  game.ride.mount('bike', 2.09)
+  game.ride.leave()
+  frame()
+  assert.ok(mod.offer(), 'the bike is right there')
+  game.body.userData.limp = true
+  assert.equal(mod.offer(), null)
+  assert.equal(game.ride.mount('bike', 0), false)
+  game.body.userData.limp = false
+  game.cheat = { fly: true, speed: 1, jump: 1, time: 1 }
+  assert.equal(mod.offer(), null)
+  assert.equal(game.ride.mount('bike', 0), false)
+  game.cheat.fly = false
+  assert.equal(game.ride.mount('bike', 0), true)
+  game.cheat.fly = true
+  frame()
+  assert.equal(game.ride.kind, null)
+})

@@ -1,5 +1,6 @@
 // When classes change, who leaves which building, and the way they walk. No drawing here, so it can be tested without a browser.
 // Everything follows from the time and a fixed seed, so two people standing in the same place see much the same crowd.
+import { chance, mix } from './maths.js'
 
 /* ---------- Vancouver time ---------- */
 // Times are minutes since 1970 on a Vancouver wall clock: `t % 1440` is the time of day.
@@ -195,23 +196,6 @@ export function sayMoment(t) {
       : 'a quiet evening'
 }
 
-/* ---------- Chance you can repeat ---------- */
-export const mix = (a, b = 0, c = 0) => {
-  let h =
-    Math.imul(a ^ 0x9e3779b9, 0x85ebca6b) ^
-    Math.imul(b + 0x7f4a7c15, 0xc2b2ae35) ^
-    Math.imul(c + 0x165667b1, 0x27d4eb2f)
-  h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d)
-  h = Math.imul(h ^ (h >>> 12), 0x297a2d39)
-  return (h ^ (h >>> 15)) >>> 0
-}
-export const chance = seed => () => {
-  seed = (seed + 0x6d2b79f5) | 0
-  let t = Math.imul(seed ^ (seed >>> 15), 1 | seed)
-  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
-  return ((t ^ (t >>> 14)) >>> 0) / 4294967296
-}
-
 /* ---------- The walking network ---------- */
 export const PACE = [1, 1, 0.62, 1.1, 1, 1, 1] // speed on each kind of path
 const COST = [1, 0.74, 1.2, 1, 1.3, 1.6, 1.4] // people drift towards the malls
@@ -249,6 +233,15 @@ export class Network {
       this.out[at[this.a[e]]++] = e
       this.out[at[this.b[e]]++] = e
     }
+    // For each of those ways out: where it leads and what it costs, side by side for the route finder.
+    this.to = new Int16Array(m * 2)
+    this.cost = new Float64Array(m * 2)
+    for (let i = 0; i < n; i++)
+      for (let k = this.from[i]; k < this.from[i + 1]; k++) {
+        const e = this.out[k]
+        this.to[k] = this.other(e, i)
+        this.cost[k] = this.len[e] * COST[this.kind[e]]
+      }
     this.doors = file.doors.map(([node, building, main, x, z]) => ({ node, building, main, x: x / 10, z: z / 10 }))
     this.benches = file.benches
     this.stops = file.stops
@@ -265,24 +258,14 @@ export class Network {
     let next = this.trees.get(goal)
     if (next) return next
     next = new Int16Array(this.count).fill(-1)
-    const { far, heap, rank } = this
-    let size = 0
+    const { far, heap, rank, from, to, out, cost } = this
     far.fill(Infinity)
     far[goal] = 0
-    const push = (n, d) => {
-      let i = size++
-      while (i) {
-        const p = (i - 1) >> 1
-        if (rank[p] <= d) break
-        heap[i] = heap[p]
-        rank[i] = rank[p]
-        i = p
-      }
-      heap[i] = n
-      rank[i] = d
-    }
-    push(goal, 0)
+    heap[0] = goal
+    rank[0] = 0
+    let size = 1
     while (size) {
+      // Take the nearest point off the heap, and let the last one sink into its place.
       const n = heap[0],
         d = rank[0],
         last = heap[--size],
@@ -300,15 +283,22 @@ export class Network {
       heap[i] = last
       rank[i] = ld
       if (d > far[n]) continue
-      for (let k = this.from[n]; k < this.from[n + 1]; k++) {
-        const e = this.out[k],
-          o = this.other(e, n),
-          c = Math.fround(d + this.len[e] * COST[this.kind[e]]) // rounded like `far`, or a tie is queued again and again
-        if (c < far[o]) {
-          far[o] = c
-          next[o] = e
-          push(o, c)
+      for (let k = from[n], end = from[n + 1]; k < end; k++) {
+        const o = to[k],
+          c = Math.fround(d + cost[k]) // rounded like `far`, or a tie is queued again and again
+        if (c >= far[o]) continue
+        far[o] = c
+        next[o] = out[k]
+        let i = size++
+        while (i) {
+          const p = (i - 1) >> 1
+          if (rank[p] <= c) break
+          heap[i] = heap[p]
+          rank[i] = rank[p]
+          i = p
         }
+        heap[i] = o
+        rank[i] = c
       }
     }
     this.trees.set(goal, next)
@@ -403,9 +393,9 @@ export class Plan {
     this.odds = new Map()
   }
   // People coming out of a building in one minute.
-  flow(s, minute) {
-    const day = Math.floor(minute / 1440),
-      i = this.sources.indexOf(s)
+  flow(i, minute) {
+    const s = this.sources[i],
+      day = Math.floor(minute / 1440)
     let out = 0
     for (const c of changesOn(day)) {
       const u = minute - c.at
@@ -482,7 +472,7 @@ export class Plan {
     for (let i = from; i < Math.min(to, this.sources.length); i++) {
       const s = this.sources[i],
         r = chance(mix(minute, i)),
-        groups = Math.floor(this.flow(s, minute) / 1.62 + r())
+        groups = Math.floor(this.flow(i, minute) / 1.62 + r())
       for (let k = 0; k < groups; k++) {
         const u = r(),
           size = u < 0.57 ? 1 : u < 0.85 ? 2 : u < 0.96 ? 3 : 4,

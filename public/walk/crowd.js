@@ -1,27 +1,16 @@
 // Students on their way somewhere. crowd-plan.js decides who and when, crowd-walk.js moves them, and this draws them,
 // gives them something to say, and lets the rest of the game bump into them.
-import { label, makePerson } from './people.js'
-import {
-  changesOn,
-  mix,
-  Network,
-  nextChange,
-  Plan,
-  sayMoment,
-  sayTime,
-  season,
-  vancouver,
-  wave,
-  weekday,
-} from './crowd-plan.js'
+import { detail, label, makePerson, stroll } from './people.js'
+import { Network, nextChange, Plan, sayMoment, sayTime, vancouver, wave, weekday } from './crowd-plan.js'
 import { Crowd, GOTO, LIMP, QUEUE, SIT, Solid, TALK } from './crowd-walk.js'
 import { Far, ROWS } from './crowd-far.js'
 import { LINES, NAMES } from './crowd-talk.js'
+import { length, mix, wrap } from './maths.js'
 
 const TUMBLE = 0.45,
   ACTS = { sit: 1, talk: 2, phone: 3 }
 export default async function make(game) {
-  const { scene, camera, land, walls, me, state, phone, calm, uniforms, el, $ } = game
+  const { THREE, scene, camera, land, walls, me, state, phone, calm, uniforms, el, $ } = game
 
   /* ---------- Clock ---------- */
   let ahead = 0,
@@ -119,14 +108,11 @@ export default async function make(game) {
       body,
       row,
       meshes,
-      all: body.userData.bones?.all,
-      home: body.userData.bones?.all?.position.y,
       person: null,
       act: null,
       bubble: null,
       until: 0,
       limp: false,
-      owed: 0,
     }
     slot.entry = {
       body,
@@ -153,7 +139,6 @@ export default async function make(game) {
     slot ??= build(row)
     slot.person = p
     slot.act = null
-    slot.owed = 0
     p.near = slot
     slot.body.position.set(p.x, p.y, p.z)
     slot.body.rotation.set(0, p.yaw, 0)
@@ -182,10 +167,11 @@ export default async function make(game) {
   /* ---------- The crowd itself ---------- */
   const view = { x: 0, z: -1 },
     you = { x: 0, z: 0, speed: 0 }
-  const ahead_ = (x, z, wide, deep) => {
+  // Roughly in front of you? wide is the cosine of how far to the side still counts.
+  const inFront = (x, z, wide, deep) => {
     const dx = x - me.pos.x,
       dz = z - me.pos.z,
-      d = Math.hypot(dx, dz) || 1
+      d = length(dx, dz) || 1
     return d < deep && (d < 4 || (dx * view.x + dz * view.z) / d > wide)
   }
   let crowd = null
@@ -193,7 +179,7 @@ export default async function make(game) {
     crowd = new Crowd(net, plan, new Solid(walls), {
       most,
       reach,
-      seen: (x, z) => ahead_(x, z, 0.45, 140),
+      seen: (x, z) => inFront(x, z, 0.45, 140),
       event: (p, what) => {
         if (what === 'reset') return
         if (what === 'gone') {
@@ -230,12 +216,12 @@ export default async function make(game) {
           s.person &&
           !s.bubble &&
           s.person.mode !== LIMP &&
-          Math.hypot(s.person.x - p.x, s.person.z - p.z) < 9,
+          length(s.person.x - p.x, s.person.z - p.z) < 9,
       )
       if (other && Math.random() < 0.6) later(other, pick('witness'), 1.1)
       return
     }
-    const v = Math.hypot(vx, vz) || 1,
+    const v = length(vx, vz) || 1,
       k = Math.min(3.4, 1 + v * 0.5) / v
     crowd.nudge(p, vx * k, vz * k)
     say(slot, pick('stumble'), true)
@@ -253,16 +239,16 @@ export default async function make(game) {
     if (Math.random() < 0.6) say(slot, pick('dodge'), true)
   }
 
-  /* ---------- Talk ---------- */
+  /* ---------- Reactions ---------- */
   const bags = {},
     waiting = [],
     talkers = phone ? 2 : 3
   let clock = 0,
-    nextTalk = 3,
     nextReact = 0
   // Every line gets its turn before any comes round again.
   function pick(kind) {
     const list = LINES[kind]
+    if (!list?.length) return
     if (!bags[kind]?.length) bags[kind] = list.map((_, i) => i).sort(() => Math.random() - 0.5)
     return list[bags[kind].pop()]
   }
@@ -270,14 +256,8 @@ export default async function make(game) {
   const angle = p => Math.atan2(p.x - me.pos.x, p.z - me.pos.z)
   const crowds = p =>
     near.some(
-      s =>
-        s.bubble &&
-        s.person &&
-        s.person.group !== p.group &&
-        Math.abs(Math.atan2(Math.sin(angle(p) - angle(s.person)), Math.cos(angle(p) - angle(s.person)))) < 0.34,
+      s => s.bubble && s.person && s.person.group !== p.group && Math.abs(wrap(angle(p) - angle(s.person))) < 0.34,
     )
-  const words = s => s.replace('{now}', sayTime(lastChange())).replace('{t}', sayTime(nextChange(t)?.at ?? t))
-  const lastChange = () => changesOn(Math.floor(t / 1440)).findLast(c => c.at <= t)?.at ?? t
   function say(slot, text, urgent = false) {
     if (!slot.person || typeof text !== 'string') return
     // Friends take turns.
@@ -289,7 +269,7 @@ export default async function make(game) {
       if (!urgent) return
       hush(showing.sort((a, b) => a.until - b.until)[0])
     }
-    const b = (slot.bubble = label(words(text), { size: 20 }))
+    const b = (slot.bubble = label(text, { size: 20 }))
     b.position.y -= slot.act === 'sit' ? 0.48 : 0.06
     slot.until = clock + 2.1 + text.length * 0.05
     slot.body.add(b)
@@ -302,7 +282,7 @@ export default async function make(game) {
     b.material.dispose()
     slot.bubble = null
   }
-  const later = (slot, text, wait) => waiting.push({ slot, person: slot.person, text, at: clock + wait })
+  const later = (slot, text, wait) => waiting.push({ slot, id: slot.person.id, text, at: clock + wait })
   function react(slot, what) {
     const p = slot.person
     if (clock < nextReact || p.waved > clock || (slot.bubble && what !== 'bump')) return
@@ -313,66 +293,6 @@ export default async function make(game) {
     p.waved = clock + 9
     nextReact = clock + 1.2
     say(slot, pick(what), true)
-  }
-  function mood(p) {
-    if (p.mode === QUEUE) return 'bus'
-    if (p.mode === SIT) return Math.random() < 0.6 ? 'bench' : 'any'
-    if (p.group?.hurry) return 'late'
-    if (p.pose === 'phone' && Math.random() < 0.5) return 'phone'
-    const day = Math.floor(t / 1440),
-      h = (t % 1440) / 60,
-      s = season(day),
-      last = changesOn(day).findLast(c => c.at <= t),
-      wd = weekday(day),
-      odds = ['any', 'any', 'any', 'food']
-    if (last && t - last.at < 8) return Math.random() < 0.65 ? 'change' : 'any'
-    if (h > 11 && h < 14) odds.push('food', 'food')
-    if (h < 10 && h > 5) odds.push('morning', 'morning')
-    if (h > 20 || h < 5) odds.push('night', 'night', 'night')
-    if (wd === 0 || wd === 6 || !s.classes) odds.push('weekend', 'weekend')
-    if (s.name === 'term') odds.push('term', 'term')
-    if (s.name === 'exams') odds.push('exams', 'exams', 'exams')
-    if (wd === 1) odds.push('monday')
-    if (wd === 5) odds.push('friday')
-    return odds[Math.floor(Math.random() * odds.length)]
-  }
-  function chat() {
-    let best = null,
-      score = 0
-    for (const s of near) {
-      const p = s.person
-      if (s.bubble || !p || p.mode === LIMP || p.d2 > 196 || p.waved > clock) continue
-      if (!ahead_(p.x, p.z, 0.72, 14) || crowds(p)) continue
-      const k = (Math.random() * (p.mode === TALK ? 3 : p.group.size > 1 ? 1.6 : 1)) / (3 + Math.sqrt(p.d2))
-      if (k > score) {
-        score = k
-        best = s
-      }
-    }
-    if (!best) return
-    const p = best.person,
-      friend = near.find(
-        s =>
-          s !== best && s.person?.group === p.group && !s.bubble && Math.hypot(s.person.x - p.x, s.person.z - p.z) < 3,
-      )
-    // Friends mostly get a chat, and people on their own always get a single line.
-    let text
-    for (let i = 0; i < 12; i++) {
-      text = pick(mood(p))
-      if (Array.isArray(text) === Boolean(friend) || (friend && i > 3)) break
-      text = null
-    }
-    if (!text) return
-    p.waved = clock + 14
-    if (!Array.isArray(text)) return say(best, text)
-    let at = 0
-    text.forEach((s, i) => {
-      const who = i % 2 ? friend : best
-      if (i) later(who, s, at)
-      else say(who, s)
-      at += 1.25 + s.length * 0.042
-    })
-    friend.person.waved = clock + 14
   }
 
   /* ---------- Every frame ---------- */
@@ -396,7 +316,7 @@ export default async function make(game) {
     for (let i = 0; i < Math.min(room, choice.length); i++) choice[i].keep = true
     for (let i = near.length - 1; i >= 0; i--) {
       const p = near[i].person
-      if (!p.keep || p.rank >= 46) if (!near[i].body.userData.limp) shed(near[i])
+      if ((!p.keep || p.rank >= 46) && !near[i].body.userData.limp) shed(near[i])
     }
     let fresh = 0
     for (let i = 0; i < Math.min(room, choice.length); i++)
@@ -404,6 +324,88 @@ export default async function make(game) {
         wear(choice[i])
         if (++fresh > 3 && choice[i].d2 > 60) break
       }
+  }
+  // Reads colours from a few bodies a frame before anyone appears, then works out every way across campus, so nobody
+  // has to wait for one later. True once it is all done.
+  function prepare(start) {
+    if (ready < ROWS) {
+      const until = start + (state.started ? 2 : 6)
+      do {
+        const slot = build(ready)
+        far.dress(ready, slot.body)
+        slot.body.userData.plain(true)
+        idle[ready++].push(slot)
+      } while (ready < ROWS && performance.now() < until)
+      return false
+    }
+    if (warm < goals.length) {
+      const until = start + (state.started ? 3 : 6)
+      do net.tree(goals[warm++])
+      while (warm < goals.length && performance.now() < until)
+      if (warm < goals.length) return false
+    }
+    if (!crowd) begin()
+    return true
+  }
+  const frustum = new THREE.Frustum(),
+    lens = new THREE.Matrix4(),
+    ball = new THREE.Sphere(new THREE.Vector3(), 1.7)
+  function look() {
+    camera.updateMatrixWorld()
+    lens.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
+    frustum.setFromProjectionMatrix(lens, camera.coordinateSystem, camera.reversedDepth)
+  }
+  function onView(p) {
+    ball.center.set(p.x, p.y + 1, p.z)
+    return frustum.intersectsSphere(ball)
+  }
+  function dress(p) {
+    p.dressed = p.id
+    p.row = p.look % ROWS
+    p.called = NAMES[p.look % NAMES.length] ?? ''
+    p.gx = p.gz = 0
+    p.y = land.at(p.x, p.z)
+  }
+  // Feet on the ground, plus a hop if they are dodging. The slope only turns the soft patch under them.
+  function stand(p) {
+    p.y = land.at(p.x, p.z) + (p.hop > 0 ? 1.15 * p.hop * (0.42 - p.hop) * 7 : 0)
+    if ((p.id + frames) % 6) return
+    p.gx = (land.at(p.x + 0.4, p.z) - land.at(p.x - 0.4, p.z)) / 0.8
+    p.gz = (land.at(p.x, p.z + 0.4) - land.at(p.x, p.z - 0.4)) / 0.8
+  }
+  // What their hands are doing. Up close, people who stand together take turns to talk.
+  function doing(p) {
+    if (p.mode === SIT) return 'sit'
+    if (p.mode === TALK) return !p.near || p.near.bubble || (p.id + Math.floor(clock / 3.1)) % 3 === 0 ? 'talk' : ''
+    if ((p.pose && p.mode !== GOTO && !(p.stagger > 0)) || (p.mode === QUEUE && p.id % 3)) return 'phone'
+    return p.near?.bubble && p.speed < 0.3 ? 'talk' : ''
+  }
+  function show(i, p) {
+    p.act = doing(p)
+    const fade = Math.min(p.fade, Math.max(0, (reach - Math.sqrt(p.d2)) / 20))
+    far.set(i, p, p.y, p.row, fade, ACTS[p.act] ?? 0)
+  }
+  function showNear(slot, dt) {
+    const p = slot.person,
+      { body } = slot,
+      sway = p.stagger > 0 ? p.stagger * 0.24 : 0
+    body.position.set(p.x, p.y, p.z)
+    body.rotation.set(sway ? Math.sin(clock * 13) * sway : 0, p.yaw, sway ? Math.cos(clock * 11) * sway : 0)
+    if (slot.act !== p.act) {
+      slot.act = p.act
+      body.userData.seat = p.act === 'sit' ? 0.47 : 0
+      body.userData.pose(p.act)
+    }
+    stroll(body, p.speed, dt, p.d2, onView(p))
+  }
+  function bubbles() {
+    for (const s of near) if (s.bubble && (clock > s.until || s.person.d2 > 500)) hush(s)
+    for (let k = waiting.length - 1; k >= 0; k--) {
+      const { slot, id, text, at } = waiting[k]
+      if (clock < at) continue
+      waiting.splice(k, 1)
+      if (slot.person?.id === id && slot.person.mode !== LIMP) say(slot, text)
+    }
   }
   function update(dt, now) {
     const start = performance.now()
@@ -417,101 +419,37 @@ export default async function make(game) {
       const s = `${sayTime(t)}, ${sayMoment(t)}`
       if (s !== told) line.textContent = told = s
     }
-    // Get colours from one body a frame before anyone appears, and work out ways ahead of time.
-    if (ready < ROWS) {
-      const until = start + (state.started ? 2 : 6)
-      do {
-        const s = build(ready)
-        far.dress(ready, s.body)
-        idle[ready].push(s)
-        ready++
-      } while (ready < ROWS && performance.now() < until)
-      if (ready < ROWS) return
-    }
-    if (!crowd) begin()
-    if (warm < goals.length) {
-      const until = start + (state.started ? 0.4 : 5)
-      do net.tree(goals[warm++])
-      while (warm < goals.length && performance.now() < until)
-    }
+    if (!prepare(start)) return
     you.x = me.pos.x
     you.z = me.pos.z
     you.speed = me.speed
     crowd.step(dt, t, you)
-    const people = crowd.people
-    // Dress whoever is new, then decide who is close enough for a full body.
-    for (const p of people)
-      if (p.dressed !== p.id) {
-        p.dressed = p.id
-        p.row = p.look % ROWS
-        p.called = NAMES[p.look % NAMES.length]
-        p.gx = p.gz = 0
-        p.y = land.at(p.x, p.z)
-      }
+    const { people } = crowd
+    for (const p of people) if (p.dressed !== p.id) dress(p)
     if (clock - sorting > 0.12) {
       sorting = clock
       closest()
     }
     let i = 0
-    for (let pass = 0; pass < 2; pass++) {
-      for (let q = 0; q < people.length; q++) {
-        const p = people[q]
-        if (Boolean(p.near) !== Boolean(pass)) continue
-        if (!pass || !p.near.body.userData.limp) {
-          p.y = land.at(p.x, p.z) + (p.hop > 0 ? 1.15 * p.hop * (0.42 - p.hop) * 7 : 0)
-          if ((p.id + frames) % 6 === 0) {
-            p.gx = (land.at(p.x + 0.4, p.z) - land.at(p.x - 0.4, p.z)) / 0.8
-            p.gz = (land.at(p.x, p.z + 0.4) - land.at(p.x, p.z - 0.4)) / 0.8
-          }
-        } else if (pass) continue
-        const act =
-          p.mode === SIT
-            ? 'sit'
-            : p.mode === TALK
-              ? p.near
-                ? p.near.bubble || (p.id + Math.floor(clock / 3.1)) % 3 === 0
-                  ? 'talk'
-                  : ''
-                : 'talk'
-              : (p.pose && p.mode !== GOTO && !(p.stagger > 0)) || (p.mode === QUEUE && p.id % 3)
-                ? 'phone'
-                : p.near?.bubble && p.speed < 0.3
-                  ? 'talk'
-                  : ''
-        p.act = act
-        far.set(i++, p, p.y, p.row, Math.min(p.fade, Math.max(0, (reach - Math.sqrt(p.d2)) / 20)), ACTS[act] ?? 0)
-        if (!pass) continue
-        const { body } = p.near
-        body.position.set(p.x, p.y, p.z)
-        const sway = p.stagger > 0 ? p.stagger * 0.24 : 0
-        body.rotation.set(sway ? Math.sin(clock * 13) * sway : 0, p.yaw, sway ? Math.cos(clock * 11) * sway : 0)
-        if (p.near.act !== act) {
-          p.near.act = act
-          body.userData.seat = act === 'sit' ? 0.47 : 0
-          body.userData.pose?.(act)
-        }
-        // Further off, legs move on every other frame. Nobody can tell from there, and it halves the work.
-        p.near.owed += dt
-        if (p.d2 > 324 && (p.id + frames) % 2) continue
-        if (p.near.all) p.near.all.position.y = p.near.home // so the bounce in a step never adds up
-        body.userData.walk(p.speed, p.near.owed)
-        p.near.owed = 0
+    for (const p of people)
+      if (!p.near) {
+        stand(p)
+        show(i++, p)
       }
-      if (!pass) far.first = i
-    }
-    far.done(far.first, i)
-    for (const s of near) if (s.bubble && (clock > s.until || s.person.d2 > 500)) hush(s)
-    for (let k = waiting.length - 1; k >= 0; k--) {
-      const w = waiting[k]
-      if (clock >= w.at) {
-        waiting.splice(k, 1)
-        if (w.slot.person === w.person && w.person.mode !== LIMP) say(w.slot, w.text)
+    const seen = i
+    look()
+    for (const slot of near) {
+      const p = slot.person
+      if (slot.body.userData.limp) {
+        detail(slot.body, p.d2)
+        continue
       }
+      stand(p)
+      show(i++, p)
+      showNear(slot, dt)
     }
-    if (state.started && clock > nextTalk) {
-      nextTalk = clock + 1.6 + Math.random() * 2.6
-      if (near.reduce((n, s) => n + (s.bubble ? 1 : 0), waiting.length) < talkers - 1) chat()
-    }
+    far.done(seen, i)
+    bubbles()
     for (let k = limbo.length - 1; k >= 0; k--) if (!limbo[k].body.userData.limp) put(limbo.splice(k, 1)[0])
     stats.ms += (performance.now() - start - stats.ms) * 0.02
   }

@@ -1,15 +1,10 @@
 // Bikes, shared scooters and longboards: where they stand, how you ride them, and the ones other people are on.
+import { clamp, smooth, wrap } from './maths.js'
 import { bump, finder, KINDS, layRides, newRide, PAINTS, ride, scrape } from './rides-logic.js'
 import { makeVehicle, material, parked } from './rides-models.js'
 import { makeSound } from './rides-sound.js'
 
-const ramp = (a, b, v) => {
-  const t = Math.max(0, Math.min(1, (v - a) / (b - a)))
-  return t * t * (3 - 2 * t)
-}
-const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)),
-  clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
-  THROW = 5
+const THROW = 5
 // How far each lies over once it has fallen, resting on its bar end.
 const FLAT = { bike: 1.27, scooter: 1.31, board: 0 },
   SHARED = 0x4b2a63
@@ -241,7 +236,8 @@ export default function make(game) {
     rough = false,
     asked = 0,
     warm = 0,
-    fov = 0
+    fov = 0,
+    hinting = 0
   const soft = finder(world.soft),
     shift = new THREE.Vector3(),
     eye = new THREE.Vector3(),
@@ -259,9 +255,12 @@ export default function make(game) {
   bellButton.hidden = offButton.hidden = true
   bellButton.className = offButton.className = 'ride-act'
 
+  // Not while you are falling, getting up or flying.
+  const able = () => !down && !body.userData.limp && !game.cheat?.fly
+  // One of the rides standing around, or one that somebody left.
   function getOn(o) {
-    const k = KINDS[o.kind],
-      parkedOne = o.matrix ? o : null,
+    if (!able()) return
+    const parkedOne = o.matrix ? o : null,
       x = parkedOne ? o.ox : o.x,
       z = parkedOne ? o.oz : o.z
     let yaw = parkedOne ? (o.wall ? o.r + Math.PI : o.r) : o.yaw
@@ -277,6 +276,11 @@ export default function make(game) {
     if (parkedOne) {
       o.gone = stale = true
     } else pick(o)
+    start(v, { from: parkedOne ?? o.from, x, z, yaw, roll: o.a })
+  }
+  // Puts you on it, standing still.
+  function start(v, { from = null, x, z, yaw, roll = 0 }) {
+    const { kind } = v
     scene.add(v.root)
     shift.copy(me.pos)
     me.pos.x = x
@@ -288,10 +292,10 @@ export default function make(game) {
     warm = 1
     const s = newRide(wrap(yaw))
     cur = {
-      k,
-      kind: o.kind,
+      k: KINDS[kind],
+      kind,
       v,
-      from: parkedOne ?? o.from,
+      from,
       s,
       cam: me.yaw,
       off: 0,
@@ -303,19 +307,19 @@ export default function make(game) {
       x: me.pos.x,
       z: me.pos.z,
       air: false,
-      roll: o.a ?? 0,
+      roll,
     }
-    me.act = o.kind
-    body.userData.pose(o.kind)
+    me.act = kind
+    body.userData.pose(kind)
     sound.start()
     info.hidden = bellButton.hidden = offButton.hidden = false
     document.body.classList.toggle('riding', true)
     hint.textContent = phone
       ? ''
-      : { bike: 'W pedal', scooter: 'W go', board: 'W push' }[o.kind] +
+      : { bike: 'W pedal', scooter: 'W go', board: 'W push' }[kind] +
         ', S brake, A and D steer, Shift harder, Q bell, E get off'
-    clearTimeout(getOn.timer)
-    getOn.timer = setTimeout(() => {
+    clearTimeout(hinting)
+    hinting = setTimeout(() => {
       hint.textContent = ''
     }, 9000)
   }
@@ -363,6 +367,26 @@ export default function make(game) {
       tip: s.lean,
     })
   }
+  // For games built on top: get on a fresh one wherever you stand, and off again.
+  game.ride = {
+    get kind() {
+      return cur?.kind ?? null
+    },
+    mount(kind, yaw = me.yaw) {
+      if (!Object.hasOwn(KINDS, kind) || !able()) return false
+      if (cur) getOff()
+      start(makeVehicle(kind, fresh(kind), look), { x: me.pos.x, z: me.pos.z, yaw })
+      return true
+    },
+    leave() {
+      if (cur) getOff()
+    },
+  }
+  // What a ride looks like when it did not come from a rack.
+  const fresh = (kind, id = 1) => ({
+    paint: kind === 'scooter' ? SHARED : kind === 'board' ? 0xc98f4e : PAINTS[(id * 7) % PAINTS.length],
+    basket: id % 3 === 0,
+  })
   // Thrown off. Whoever is in charge of falling over takes your body from here.
   function crash(push = 1) {
     if (game.cheat?.god) {
@@ -575,7 +599,7 @@ export default function make(game) {
           down = head
             ? c.kind === 'board'
               ? 1
-              : Math.max(ramp(0.3, 0.62, -me.pitch), ramp(0.6, 1.1, Math.abs(c.off)))
+              : Math.max(smooth(0.3, 0.62, -me.pitch), smooth(0.6, 1.1, Math.abs(c.off)))
             : 0
         if (down) {
           body.updateMatrixWorld(true)
@@ -625,7 +649,7 @@ export default function make(game) {
       else leave(r.v, r.from, r.x, r.z, r.yaw)
     }
     for (const [id, p] of others.people) {
-      if (!Object.hasOwn(KINDS, p.act ?? '') || !p.body.visible) continue
+      if (!Object.hasOwn(KINDS, p.act ?? '') || !p.body.visible || p.body.userData.limp) continue
       const b = p.body,
         k = KINDS[p.act]
       let r = theirs.get(id)
@@ -645,16 +669,7 @@ export default function make(game) {
                 )[0]
         if (left) pick(left)
         if (stood) stood.gone = stale = true
-        const v =
-          left?.v ??
-          makeVehicle(
-            p.act,
-            stood ?? {
-              paint: p.act === 'scooter' ? SHARED : p.act === 'board' ? 0xc98f4e : PAINTS[(id * 7) % PAINTS.length],
-              basket: id % 3 === 0,
-            },
-            look,
-          )
+        const v = left?.v ?? makeVehicle(p.act, stood ?? fresh(p.act, id), look)
         scene.add(v.root)
         theirs.set(
           id,
@@ -715,10 +730,12 @@ export default function make(game) {
     move,
     camera: seat,
     update(dt) {
-      if (down && (down -= dt) <= 0) {
+      // A long tumble can outlast the timer, which is only there in case nobody says you are up again.
+      if (down && !body.userData.limp && (down -= dt) <= 0) {
         down = 0
         if (me.act === 'down') me.act = ''
       }
+      if (cur && game.cheat?.fly) getOff()
       if (cur) {
         me.yaw = cur.shown = cur.s.yaw
         // Something else knocked you over.
@@ -746,7 +763,7 @@ export default function make(game) {
       follow(dt)
     },
     offer() {
-      if (down) return null
+      if (!cur && !able()) return null
       if (cur) {
         reach.text = `Get off the ${names[cur.kind]}`
         reach.d = -1

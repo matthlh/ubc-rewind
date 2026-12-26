@@ -15,6 +15,9 @@
 //   cheat                  set by dev.js: speed, jump and time multiply yours, god means nothing knocks you over
 //   ragdoll                null until shove.js sets it: ragdoll(body, { vx, vy, vz }, onUp). Makes a makePerson body fall over,
 //                          then stand up where it landed; onUp(x, z) runs when it is standing again. Always call as game.ragdoll?.()
+//   ride                   set by rides.js. kind: 'bike', 'scooter', 'board' or null, whatever you are riding now.
+//                          mount(kind, yaw) puts a fresh one under you, standing still. False if you are falling or flying.
+//                          leave() gets off normally, with no fall
 //
 // Bodies come from makePerson(look) in people.js. Feet at the origin, facing -z, 1.8 m tall.
 //   body.userData.walk(speed, dt)  every frame     body.userData.bones  joints     body.userData.pose(name)  one of POSES

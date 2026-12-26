@@ -2,6 +2,7 @@
 // Feet follow paths over the ground and the legs are solved to reach them, so a planted foot stays planted.
 import * as THREE from 'three'
 import { BONES, phoneProp } from './limbs-shape.js'
+import { clamp, lerp, smooth, TAU } from './maths.js'
 
 // Where hands, feet and seats go on the rides, in metres from the ground under the rider, who faces -z. [x, y, z], and x is for each side.
 // The body already lifts itself onto the saddle or deck: keep the person at ground height and draw the ride around them.
@@ -13,14 +14,7 @@ export const RIG = {
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z),
   Q = () => new THREE.Quaternion()
-const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)),
-  lerp = (a, b, k) => a + (b - a) * k,
-  smooth = (a, b, v) => {
-    const t = clamp((v - a) / (b - a))
-    return t * t * (3 - 2 * t)
-  }
-const TAU = Math.PI * 2,
-  REST = Object.fromEntries(BONES.map(([n, , x, y, z]) => [n, V(x, y, z)]))
+const REST = Object.fromEntries(BONES.map(([n, , x, y, z]) => [n, V(x, y, z)]))
 const UPPER = 0.29,
   FORE = 0.26,
   THIGH = 0.425,
@@ -170,7 +164,7 @@ export function makeMotion(root, { joints: J, style: { seed, tall, bag } }) {
     dipV = 0,
     limp = false,
     prop = null
-  Object.assign(ud, { act: '', up: 0, first: 0, hands: 1, tilt: 0, seat: 0, pedal: 0 })
+  Object.assign(ud, { act: '', up: 0, first: 0, hands: 1, tilt: 0, seat: 0, pedal: 0, owed: 0 })
   ud.bones = J
   ud.pose = name => {
     ud.act = name
@@ -655,7 +649,10 @@ export function makeMotion(root, { joints: J, style: { seed, tall, bag } }) {
     last.copy(root.position)
     t += dt
     since += dt
-    if (limp) return
+    if (limp) {
+      if (prop) prop.visible = false
+      return
+    }
     const k = 1 - Math.exp(-dt * 9)
     let wx = 0,
       wz = -1

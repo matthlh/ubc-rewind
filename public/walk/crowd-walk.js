@@ -1,6 +1,7 @@
 // Moves the crowd. Groups far from you slide along the paths and cost next to nothing. Near you they become people who
 // keep right, step around each other, you, trunks and lamp posts, and stop to talk, sit or queue. No drawing here either.
-import { PACE, chance } from './crowd-plan.js'
+import { PACE } from './crowd-plan.js'
+import { chance, clamp, length, wrap } from './maths.js'
 
 export const WALK = 0,
   TALK = 1,
@@ -136,21 +137,86 @@ export class Solid {
         dx = d[i + 2] - d[i],
         dz = d[i + 3] - d[i + 1],
         u = Math.max(0, Math.min(1, ((x - d[i]) * dx + (z - d[i + 1]) * dz) / (d[i + 6] * d[i + 6])))
-      if (Math.hypot(x - d[i] - dx * u, z - d[i + 1] - dz * u) < r) return false
+      if (length(x - d[i] - dx * u, z - d[i + 1] - dz * u) < r) return false
     }
     for (let k = t.start[c]; k < t.start[c + 1]; k++) {
       const i = t.items[k] * 3
-      if (Math.hypot(x - t.data[i], z - t.data[i + 1]) < r + t.data[i + 2]) return false
+      if (length(x - t.data[i], z - t.data[i + 1]) < r + t.data[i + 2]) return false
     }
     return true
   }
 }
 
 /* ---------- The crowd ---------- */
-const turnTo = (from, to, most) => {
-  let d = to - from
-  d -= Math.round(d / (Math.PI * 2)) * Math.PI * 2
-  return from + (Math.abs(d) < most ? d : Math.sign(d) * most)
+const turnTo = (from, to, most) => from + clamp(wrap(to - from), -most, most)
+// Every field is named here, and those with fractions start with one. That way the browser keeps all of them in one shape
+// and can change numbers in place. Fields added later made hundreds of shapes and a third of a megabyte of rubbish a frame.
+const F = 0.5
+class Person {
+  id = 0
+  look = 0
+  group = null
+  slot = 0 // which of the group
+  alive = false
+  gone = false // to be cleared away this step
+  // Where, and how they are moving. s is their own steering, w is shoves from outside, v is both.
+  x = F
+  y = F
+  z = F
+  yaw = F
+  vx = F
+  vz = F
+  wx = F
+  wz = F
+  sx = F
+  sz = F
+  speed = F
+  pace = F
+  phase = F // of the stride
+  tall = F
+  d2 = F // from you, squared
+  // Along the network: s metres down path e from point a, heading for the foot of the tree
+  e = -1
+  a = 0
+  s = F
+  went = F
+  tree = null
+  stop = -1
+  goal = -1
+  stage = 0
+  // What they are up to
+  mode = WALK
+  back = WALK // what they were doing when they fell
+  then = WALK // what they do when they reach tx, tz
+  until = F
+  hold = F
+  tx = F
+  tz = F
+  face = F
+  spot = -1 // their seat or place in the queue at `held`
+  held = ''
+  last = F // when they last steered
+  mark = F // and when we last checked that they were getting anywhere
+  stuck = F
+  ghost = F
+  jams = 0
+  fresh = 0
+  stagger = F
+  hop = F
+  fade = F
+  leaving = false
+  // For crowd.js
+  pose = ''
+  act = ''
+  near = null
+  called = ''
+  dressed = 0
+  row = 0
+  gx = F
+  gz = F
+  rank = F
+  keep = false
+  waved = F
 }
 export class Crowd {
   constructor(net, plan, solid, { most = 300, reach = 220, seen = () => false, event = () => {} } = {}) {
@@ -173,53 +239,10 @@ export class Crowd {
     this.source = 0
     this.batch = []
     this.taken = new Map()
-    this.aim = { x: 0, z: 0 }
+    this.aim = { x: F, z: F }
+    this.way = { x: F, z: F, pace: F, solid: true }
     this.serial = 0
   }
-  person() {
-    return {
-      id: 0,
-      x: 0,
-      y: 0,
-      z: 0,
-      vx: 0,
-      vz: 0,
-      wx: 0,
-      wz: 0,
-      yaw: 0,
-      speed: 0,
-      pace: 1.3,
-      e: -1,
-      a: 0,
-      s: 0,
-      tree: null,
-      group: null,
-      slot: 0,
-      went: 0,
-      mode: WALK,
-      until: 0,
-      look: 0,
-      tall: 1,
-      pose: '',
-      phase: 0,
-      stuck: 0,
-      mark: 0,
-      ghost: 0,
-      stagger: 0,
-      hop: 0,
-      spot: -1,
-      tx: 0,
-      tz: 0,
-      face: 0,
-      near: null,
-      last: 0,
-      alive: false,
-      called: '',
-      d2: 0,
-      waved: 0,
-    }
-  }
-
   /* ----- groups on rails ----- */
   // Point a group at its next stop. Returns false if the way there has not been worked out yet.
   aimAt(g, node, hurry) {
@@ -255,6 +278,13 @@ export class Crowd {
       live: 0,
       hidden: false,
       over: false,
+      stopped: false,
+      met: false,
+      leaving: false,
+      front: -1, // how far the first of them has walked, once there is one
+      ring: -1,
+      rx: 0,
+      rz: 0,
     })
   }
   // Slide a group along by some seconds without anyone watching.
@@ -346,7 +376,7 @@ export class Crowd {
           continue
         }
         // Ways nobody has asked for yet are only worth waiting for close by.
-        const close = Math.hypot(door.x - px, door.z - pz) < this.reach + 420
+        const close = length(door.x - px, door.z - pz) < this.reach + 420
         if (!close && !this.net.trees.has(this.goal(g))) continue
         this.slide(g, (t - p.start) * 60, true)
         g.clock = t
@@ -355,7 +385,7 @@ export class Crowd {
     this.tally.fill(0)
     for (const g of this.groups) {
       this.spotOf(g, this.aim)
-      const d = Math.hypot(this.aim.x - px, this.aim.z - pz)
+      const d = length(this.aim.x - px, this.aim.z - pz)
       if (g.start <= t && d < this.reach) this.tally[Math.floor(d / 10)] += g.size
     }
     this.share()
@@ -382,7 +412,7 @@ export class Crowd {
   /* ----- groups turning into people, and back ----- */
   meet(g, px, pz) {
     this.spotOf(g, this.aim)
-    const d = Math.hypot(this.aim.x - px, this.aim.z - pz)
+    const d = length(this.aim.x - px, this.aim.z - pz)
     if (d >= this.reach) {
       g.hidden = false
       return
@@ -402,7 +432,7 @@ export class Crowd {
       r = chance(g.seed)
     g.live = g.size
     for (let i = 0; i < g.size; i++) {
-      const p = this.spare.pop() ?? this.person()
+      const p = this.spare.pop() ?? new Person()
       Object.assign(p, {
         id: ++this.serial,
         group: g,
@@ -426,6 +456,9 @@ export class Crowd {
         vx: 0,
         vz: 0,
         speed: 0,
+        sx: 0,
+        sz: 0,
+        jams: 0,
         near: null,
         last: this.now,
         alive: true,
@@ -447,7 +480,7 @@ export class Crowd {
         const node = g.node,
           dx = door.x - this.net.x[node],
           dz = door.z - this.net.z[node],
-          l = Math.hypot(dx, dz) || 1
+          l = length(dx, dz) || 1
         p.x = door.x + (dx / l) * 0.35
         p.z = door.z + (dz / l) * 0.35
         p.yaw = Math.atan2(dx, dz)
@@ -479,9 +512,7 @@ export class Crowd {
   drop(p) {
     if (!p.alive) return
     p.alive = false
-    if (p.spot >= 0) {
-      this.free(p)
-    }
+    if (p.spot >= 0) this.free(p)
     if (p.near) this.event(p, 'gone')
     const g = p.group
     p.group = null
@@ -585,7 +616,7 @@ export class Crowd {
         s = Math.min(len, p.s),
         bx = n.x[p.a] + dx * s,
         bz = n.z[p.a] + dz * s
-      if (g.ring === undefined) {
+      if (g.ring < 0) {
         g.ring = 0
         g.rx = bx
         g.rz = bz
@@ -662,7 +693,7 @@ export class Crowd {
       far = Infinity
     for (let i = 0; i < this.net.doors.length; i++) {
       const d = this.net.doors[i],
-        k = Math.hypot(d.x - p.x, d.z - p.z)
+        k = length(d.x - p.x, d.z - p.z)
       if (k > 25 && k < far && this.net.trees.has(d.node)) {
         far = k
         best = i
@@ -747,159 +778,184 @@ export class Crowd {
     return Math.floor(p.slot / row) * 0.95
   }
   steer(p, h, me) {
-    const { net } = this
-    let wx = 0,
-      wz = 0,
-      pace = p.pace,
-      solid = true
     if (p.mode === LIMP) return
     if (p.stagger > 0) p.stagger -= h
-    if (p.mode === TALK || p.mode === SIT || p.mode === QUEUE) {
-      p.vx = p.wx
-      p.vz = p.wz
-      p.wx *= Math.exp(-h * 5)
-      p.wz *= Math.exp(-h * 5)
-      p.yaw = turnTo(p.yaw, p.face, h * 5)
-      if (p.mode === QUEUE) {
-        const taken = this.taken.get(p.held) ?? 0
-        if (p.spot > 0 && !(taken & (1 << (p.spot - 1)))) {
-          this.free(p)
-          p.spot = this.take(p.held, 10)
-          this.queueAt(p, this.plan.halts[p.stop])
-        }
-        const dx = p.tx - p.x,
-          dz = p.tz - p.z,
-          d = Math.hypot(dx, dz)
-        if (d > 0.15) {
-          p.vx += (dx / d) * Math.min(0.8, d * 2)
-          p.vz += (dz / d) * Math.min(0.8, d * 2)
-        }
-        if (this.now > p.until) {
-          if (this.now > p.until + 160) this.divert(p)
-          else if (!this.seen(p.x, p.z)) p.gone = true
-        }
-      } else if (p.mode === TALK && Math.hypot(p.x - p.tx, p.z - p.tz) > 0.5) {
-        const dx = p.tx - p.x,
-          dz = p.tz - p.z,
-          d = Math.hypot(dx, dz)
-        p.vx += (dx / d) * 0.7
-        p.vz += (dz / d) * 0.7
+    if (p.mode === TALK || p.mode === SIT || p.mode === QUEUE) return this.stand(p, h)
+    const { way } = this
+    way.pace = p.pace
+    way.solid = true
+    const going =
+      p.mode === LEAVE
+        ? this.leave(p, way)
+        : p.mode === ENTER
+          ? this.enter(p, way)
+          : p.mode === GOTO
+            ? this.approach(p, way)
+            : this.follow(p, way)
+    if (going) this.weave(p, h, me, way)
+  }
+  // Standing about: talking, sitting or queueing. A shove moves them, and then they shuffle back.
+  stand(p, h) {
+    const fading = Math.exp(-h * 5),
+      shoved = Math.abs(p.wx) + Math.abs(p.wz) > 0.05
+    p.vx = p.wx
+    p.vz = p.wz
+    p.wx *= fading
+    p.wz *= fading
+    p.yaw = turnTo(p.yaw, p.face, h * 5)
+    if (shoved) this.solid.push(p, false)
+    if (p.mode === QUEUE) {
+      const taken = this.taken.get(p.held) ?? 0
+      if (p.spot > 0 && !(taken & (1 << (p.spot - 1)))) {
+        this.free(p)
+        p.spot = this.take(p.held, 10)
+        this.queueAt(p, this.plan.halts[p.stop])
       }
-      if (p.mode !== QUEUE && this.now > p.until) {
-        p.wx = p.wz = 0
-        this.goOn(p)
-      }
-      return
     }
-    if (p.mode === LEAVE) {
-      if (this.now < p.until) {
-        p.vx = p.vz = 0
-        return
-      }
-      const dx = net.x[p.a] - p.x,
-        dz = net.z[p.a] - p.z,
-        d = Math.hypot(dx, dz)
-      if (d < 0.5 || this.now > p.until + 12) {
-        if (p.tree || (p.tree = net.trees.get(this.goal(p.group)))) {
-          p.mode = WALK
-          p.mark = this.now
-        }
-        p.vx *= 0.5
-        p.vz *= 0.5
-        return
-      }
-      wx = dx / d
-      wz = dz / d
-      solid = d < 0.7
-      pace = Math.min(pace, 1.4)
-    } else if (p.mode === ENTER) {
-      const door = net.doors[p.goal],
-        nx = door.x - net.x[p.a],
-        nz = door.z - net.z[p.a],
-        l = Math.hypot(nx, nz) || 1,
-        dx = door.x + (nx / l) * 0.5 - p.x,
-        dz = door.z + (nz / l) * 0.5 - p.z,
-        d = Math.hypot(dx, dz)
-      if (d < 0.3 || this.now > p.until) {
-        p.gone = true
-        return
-      }
-      wx = dx / d
-      wz = dz / d
-      solid = false
-      pace = Math.min(pace, 1.4)
-    } else if (p.mode === GOTO) {
+    if (p.mode !== SIT) {
       const dx = p.tx - p.x,
         dz = p.tz - p.z,
-        d = Math.hypot(dx, dz)
-      if (d < 0.18 || this.now > p.until) {
-        p.mode = p.then
-        p.until = this.now + p.hold
-        if (p.then === SIT) {
-          p.x = p.tx
-          p.z = p.tz
-        }
-        p.vx = p.vz = p.wx = p.wz = 0
-        return
-      }
-      wx = dx / d
-      wz = dz / d
-      pace = Math.min(1.1, 0.3 + d * 1.4)
-      solid = p.then !== SIT
-    } else {
-      // Where along the path are we?
-      if (p.e < 0) {
-        p.e = p.tree ? p.tree[p.a] : -1
-        p.s = 0
-        if (p.e < 0) return this.finish(p)
-      }
-      for (let k = 0; k < 4; k++) {
-        const o = net.other(p.e, p.a),
-          len = net.len[p.e],
-          dx = (net.x[o] - net.x[p.a]) / len,
-          dz = (net.z[o] - net.z[p.a]) / len,
-          s = (p.x - net.x[p.a]) * dx + (p.z - net.z[p.a]) * dz
-        if (s > p.s) {
-          p.went += Math.min(s, len) - p.s
-          p.s = Math.min(s, len)
-        }
-        if (s < len - 0.35) break
-        const n = p.tree[o]
-        p.a = o
-        p.s = 0
-        p.e = n
-        if (n < 0) return this.finish(p)
-      }
-      if (p.stage === 0 && p.group.talk && p.went >= p.group.talk) return this.arrive(p)
-      this.ahead(p, 0.9 + p.pace * 0.6)
-      const dx = this.aim.x - p.x,
-        dz = this.aim.z - p.z,
-        d = Math.hypot(dx, dz) || 0.01
-      wx = dx / d
-      wz = dz / d
-      pace *= PACE[net.kind[p.e]]
-      // Stay level with the front of the group.
-      if (p.group.size > 1) {
-        const lead = p.slot ? (p.group.front ?? p.went) : p.went
-        if (!p.slot) p.group.front = p.went
-        else pace *= Math.max(0.6, Math.min(1.45, 1 + (lead - this.behind(p) - p.went) * 0.5))
-      }
-      // Not getting anywhere? Ignore posts and people for a moment and get back to the middle of the path.
-      if (this.now - p.mark > 1.6) {
-        if (Math.abs(p.went - p.stuck) < 0.5) {
-          p.ghost = this.now + 2.2
-          p.jams = (p.jams ?? 0) + 1
-        } else p.jams = 0
-        p.stuck = p.went
-        p.mark = this.now
-        if (p.jams > 5 && !this.seen(p.x, p.z)) {
-          p.jams = 0
-          this.ahead(p, 0)
-          p.x = this.aim.x
-          p.z = this.aim.z
-        }
+        d = length(dx, dz)
+      if (d > (p.mode === QUEUE ? 0.15 : 0.5)) {
+        const pace = p.mode === QUEUE ? Math.min(0.8, d * 2) : 0.7
+        p.vx += (dx / d) * pace
+        p.vz += (dz / d) * pace
       }
     }
+    if (this.now <= p.until) return
+    if (p.mode === QUEUE) {
+      if (this.now > p.until + 160) this.divert(p)
+      else if (!this.seen(p.x, p.z)) p.gone = true
+    } else {
+      p.wx = p.wz = 0
+      this.goOn(p)
+    }
+  }
+  // These four say which way someone wants to go and how fast, or false when there is nowhere to go this time.
+  leave(p, way) {
+    if (this.now < p.until) {
+      p.vx = p.vz = 0
+      return false
+    }
+    const dx = this.net.x[p.a] - p.x,
+      dz = this.net.z[p.a] - p.z,
+      d = length(dx, dz)
+    if (d < 0.5 || this.now > p.until + 12) {
+      p.tree ??= this.net.trees.get(this.goal(p.group)) ?? null
+      if (p.tree) {
+        p.mode = WALK
+        p.mark = this.now
+      }
+      p.vx *= 0.5
+      p.vz *= 0.5
+      return false
+    }
+    way.x = dx / d
+    way.z = dz / d
+    way.solid = d < 0.7
+    way.pace = Math.min(way.pace, 1.4)
+    return true
+  }
+  enter(p, way) {
+    const { net } = this,
+      door = net.doors[p.goal],
+      nx = door.x - net.x[p.a],
+      nz = door.z - net.z[p.a],
+      l = length(nx, nz) || 1,
+      dx = door.x + (nx / l) * 0.5 - p.x,
+      dz = door.z + (nz / l) * 0.5 - p.z,
+      d = length(dx, dz)
+    if (d < 0.3 || this.now > p.until) {
+      p.gone = true
+      return false
+    }
+    way.x = dx / d
+    way.z = dz / d
+    way.solid = false
+    way.pace = Math.min(way.pace, 1.4)
+    return true
+  }
+  approach(p, way) {
+    const dx = p.tx - p.x,
+      dz = p.tz - p.z,
+      d = length(dx, dz)
+    if (d < 0.18 || this.now > p.until) {
+      p.mode = p.then
+      p.until = this.now + p.hold
+      if (p.then === SIT) {
+        p.x = p.tx
+        p.z = p.tz
+      }
+      p.vx = p.vz = p.wx = p.wz = 0
+      return false
+    }
+    way.x = dx / d
+    way.z = dz / d
+    way.pace = Math.min(1.1, 0.3 + d * 1.4)
+    way.solid = p.then !== SIT
+    return true
+  }
+  follow(p, way) {
+    const { net } = this
+    // Where along the path are we?
+    if (p.e < 0) {
+      p.e = p.tree ? p.tree[p.a] : -1
+      p.s = 0
+      if (p.e < 0) return this.finish(p)
+    }
+    for (let k = 0; k < 4; k++) {
+      const o = net.other(p.e, p.a),
+        len = net.len[p.e],
+        dx = (net.x[o] - net.x[p.a]) / len,
+        dz = (net.z[o] - net.z[p.a]) / len,
+        s = (p.x - net.x[p.a]) * dx + (p.z - net.z[p.a]) * dz
+      if (s > p.s) {
+        p.went += Math.min(s, len) - p.s
+        p.s = Math.min(s, len)
+      }
+      if (s < len - 0.35) break
+      p.a = o
+      p.s = 0
+      p.e = p.tree[o]
+      if (p.e < 0) return this.finish(p)
+    }
+    const g = p.group
+    if (p.stage === 0 && g.talk && p.went >= g.talk) {
+      this.arrive(p)
+      return false
+    }
+    this.ahead(p, 0.9 + p.pace * 0.6)
+    const dx = this.aim.x - p.x,
+      dz = this.aim.z - p.z,
+      d = length(dx, dz) || 0.01
+    way.x = dx / d
+    way.z = dz / d
+    way.pace *= PACE[net.kind[p.e]]
+    // Stay level with the front of the group.
+    if (g.size > 1) {
+      if (!p.slot) g.front = p.went
+      else way.pace *= clamp(1 + ((g.front < 0 ? p.went : g.front) - this.behind(p) - p.went) * 0.5, 0.6, 1.45)
+    }
+    if (this.now - p.mark > 1.6) this.unstick(p)
+    return true
+  }
+  // Not getting anywhere? Ignore posts and people for a moment and get back to the middle of the path.
+  unstick(p) {
+    if (Math.abs(p.went - p.stuck) < 0.5) {
+      p.ghost = this.now + 2.2
+      p.jams++
+    } else p.jams = 0
+    p.stuck = p.went
+    p.mark = this.now
+    if (p.jams > 5 && !this.seen(p.x, p.z)) {
+      p.jams = 0
+      this.ahead(p, 0)
+      p.x = this.aim.x
+      p.z = this.aim.z
+    }
+  }
+  // The way they want to go, bent around whoever and whatever is in it.
+  weave(p, h, me, { x: wx, z: wz, pace, solid }) {
     // Other people. Step right for someone coming the other way, and around anyone slower.
     const ghost = this.now < p.ghost
     let side = 0,
@@ -940,7 +996,7 @@ export class Crowd {
     if (me) {
       const dx = me.x - p.x,
         dz = me.z - p.z,
-        d = Math.hypot(dx, dz)
+        d = length(dx, dz)
       if (d < 3.2 && d > 0.01) {
         const f = dx * wx + dz * wz,
           l = dz * wx - dx * wz
@@ -975,35 +1031,41 @@ export class Crowd {
           }
         }
     }
-    side = Math.max(-1.3, Math.min(1.3, side))
+    side = clamp(side, -1.3, 1.3)
     let gx = wx - wz * side,
       gz = wz + wx * side
-    const gl = Math.hypot(gx, gz) || 1
+    const gl = length(gx, gz) || 1
     if (p.stagger > 0) slow *= 0.25
     gx = (gx / gl) * pace * slow + px
     gz = (gz / gl) * pace * slow + pz
     const k = 1 - Math.exp(-h * 5)
     // p.wx and p.wz are shoves from outside, which fade.
-    p.sx = (p.sx ?? 0) + (gx - (p.sx ?? 0)) * k
-    p.sz = (p.sz ?? 0) + (gz - (p.sz ?? 0)) * k
-    if (p.fresh !== p.id) {
+    if (p.fresh === p.id) {
+      p.sx += (gx - p.sx) * k
+      p.sz += (gz - p.sz) * k
+    } else {
       p.fresh = p.id
       p.sx = p.vx || gx * 0.5
       p.sz = p.vz || gz * 0.5
     }
     p.vx = p.sx + p.wx
     p.vz = p.sz + p.wz
-    p.wx *= Math.exp(-h * 4)
-    p.wz *= Math.exp(-h * 4)
-    const v = Math.hypot(p.sx, p.sz)
+    const fading = Math.exp(-h * 4)
+    p.wx *= fading
+    p.wz *= fading
+    const v = length(p.sx, p.sz)
     if (v > 0.2) p.yaw = turnTo(p.yaw, Math.atan2(-p.sx, -p.sz), h * (p.stagger > 0 ? 1.5 : 5.5))
     if (solid) this.solid.push(p, !ghost)
   }
   finish(p) {
     const g = p.group
-    if ((p.stage === 0 && g.bench >= 0) || p.stop >= 0) return this.arrive(p)
+    if ((p.stage === 0 && g.bench >= 0) || p.stop >= 0) {
+      this.arrive(p)
+      return false
+    }
     p.mode = ENTER
     p.until = this.now + 5
+    return false
   }
 
   /* ----- every frame ----- */
@@ -1011,7 +1073,7 @@ export class Crowd {
     this.now += dt
     this.frame++
     const { people, groups } = this
-    if (!(Math.abs(t - this.t) < 0.5) || (me && Math.hypot(me.x - (this.px ?? me.x), me.z - (this.pz ?? me.z)) > 60)) {
+    if (!(Math.abs(t - this.t) < 0.5) || (me && length(me.x - (this.px ?? me.x), me.z - (this.pz ?? me.z)) > 60)) {
       this.px = me.x
       this.pz = me.z
       this.reset(t, me.x, me.z)
@@ -1097,10 +1159,10 @@ export class Crowd {
       if (p.mode === LIMP) continue
       p.x += p.vx * dt
       p.z += p.vz * dt
-      const v = Math.hypot(p.vx, p.vz)
+      const v = length(p.vx, p.vz)
       p.speed += (v - p.speed) * Math.min(1, dt * 8)
       p.phase += p.speed * dt * 3.1
-      if (p.leaving ? p.fade > 0 : p.fade < 1) p.fade = Math.max(0, Math.min(1, p.fade + (p.leaving ? -dt : dt) * 0.5))
+      if (p.leaving ? p.fade > 0 : p.fade < 1) p.fade = clamp(p.fade + (p.leaving ? -dt : dt) * 0.5)
       if (p.hop > 0) p.hop = Math.max(0, p.hop - dt)
     }
     for (let i = people.length - 1; i >= 0; i--)
@@ -1114,7 +1176,7 @@ export class Crowd {
     if (p.mode === SIT || p.mode === LIMP) return
     p.wx += vx
     p.wz += vz
-    const v = Math.hypot(p.wx, p.wz)
+    const v = length(p.wx, p.wz)
     if (v > 5) {
       p.wx *= 5 / v
       p.wz *= 5 / v

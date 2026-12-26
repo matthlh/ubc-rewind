@@ -1,6 +1,7 @@
 // Developer tools: fly, go fast, jump anywhere, make clones, and see what a frame costs.
 // Open with the ` key, or start with ?dev in the address. Extra settings: ?dev&fly&speed=5&clones=20
-import { makePerson } from './people.js'
+import { length, wrap } from './maths.js'
+import { drop, makePerson, stroll } from './people.js'
 
 const SPEEDS = [1, 2, 5, 12, 30],
   TIMES = [1, 0.5, 0.2, 0.05]
@@ -155,7 +156,7 @@ export default function make(game) {
   function clear() {
     for (const c of clones.splice(0)) {
       game.crowd.delete(c)
-      c.body.removeFromParent()
+      drop(c.body)
     }
     refresh()
   }
@@ -192,20 +193,19 @@ export default function make(game) {
         }
       }
       const k = 1 - Math.exp(-dt * 6),
-        was = p.clone()
+        { x, z } = p
       c.vx += (-Math.sin(c.aim) * speed - c.vx) * k
       c.vz += (-Math.cos(c.aim) * speed - c.vz) * k
       if (Math.hypot(c.vx, c.vz) > 0.02) {
         walls.step(p, c.vx * dt, c.vz * dt, 0.3, game.buildings, state.year)
         p.y = land.at(p.x, p.z)
       }
-      if (speed)
-        c.body.rotation.y += Math.atan2(Math.sin(c.aim - c.body.rotation.y), Math.cos(c.aim - c.body.rotation.y)) * k
-      const went = Math.hypot(p.x - was.x, p.z - was.z) / Math.max(dt, 0.001)
+      if (speed) c.body.rotation.y += wrap(c.aim - c.body.rotation.y) * k
+      const went = length(p.x - x, p.z - z) / Math.max(dt, 0.001)
       if (speed && went < speed * 0.2) c.aim += dt * 3
-      const pose = ['stand', 'wander', 'follow'].includes(c.act) ? '' : c.act
+      const pose = c.act === 'stand' || c.act === 'wander' || c.act === 'follow' ? '' : c.act
       if (c.body.userData.act !== pose) c.body.userData.pose(pose)
-      c.body.userData.walk(went, dt)
+      stroll(c.body, went, dt, away * away)
     }
   }
 
@@ -274,7 +274,7 @@ export default function make(game) {
         autocomplete: 'off',
       })
     const go = place => {
-      fly(false)
+      if (flying) fly(false)
       game.arrive(place.id)
       find.value = ''
       hits.replaceChildren()

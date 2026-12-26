@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as THREE from 'three'
-import { makePerson, RIG } from '../public/walk/people.js'
+import { makePerson, RIG, stroll } from '../public/walk/people.js'
 import { style } from '../public/walk/limbs-shape.js'
 import { POSES } from '../public/walk/mods.js'
 import makeLimbs from '../public/walk/limbs.js'
@@ -360,4 +360,25 @@ test('looking around in first person never cuts into your own body', () => {
       }
   }
   assert.deepEqual(worst, [])
+})
+
+test('further off you get a rougher shape in one piece, and the full one again up close', () => {
+  const p = makePerson(5),
+    [body, head] = p.children.filter(m => m.isSkinnedMesh),
+    full = body.geometry,
+    corners = g => g.index.count
+  stroll(p, 1.4, FRAME, 11 * 11)
+  assert.equal(body.geometry, full)
+  stroll(p, 1.4, FRAME, 13 * 13)
+  assert.ok(corners(body.geometry) < (corners(full) + corners(head.geometry)) * 0.4)
+  assert.equal(head.visible, false)
+  body.geometry.computeBoundingBox()
+  const { min, max } = body.geometry.boundingBox
+  assert.ok(Math.abs(min.y) < 0.03 && max.y > 1.7 && max.y < 2.1, `${min.y} to ${max.y}`)
+  for (const v of body.geometry.getAttribute('position').array) assert.ok(Number.isFinite(v))
+  stroll(p, 1.4, FRAME, 11 * 11)
+  assert.equal(head.visible, false, 'it does not flicker at the edge')
+  stroll(p, 1.4, FRAME, 9 * 9)
+  assert.equal(body.geometry, full)
+  assert.equal(head.visible, true)
 })
