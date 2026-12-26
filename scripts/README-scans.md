@@ -18,7 +18,7 @@ You only need this to rebuild the scan files. The finished ones are already in `
 4. `python scripts/scan-buildings.py`
 5. Save OpenStreetMap's answer to `scripts/extras.overpassql` as `~/Library/Caches/ubc-rewind/osm/osm.json`, then `python scripts/scan-extras.py` for the buildings, skybridges, canopies, fields and masts UBC's files leave out (ODbL, credit required)
 6. `python scripts/fetch-sky.py`, then `python scripts/scan-ground.py`
-7. `node scripts/build-street.mjs` for lamps, benches and stairs, and `node scripts/build-paths.mjs` for the paths students walk on, both from OpenStreetMap (ODbL, credit required)
+7. `node scripts/build-street.mjs` for lamps, benches and stairs, and `node scripts/build-paths.mjs` for the paths students walk on, both from OpenStreetMap (ODbL, credit required). `node scripts/build-bus.mjs` does the same for the 99’s route and stops, and `python scripts/scan-roads.py` for the roads east of Wesbrook Mall
 8. `python scripts/scan-roofs.py` for roof colours
 
 Set `SCANS` to keep the downloads somewhere else.

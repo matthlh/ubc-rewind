@@ -283,8 +283,8 @@ export default async function make(game) {
     placeBus()
     // Beside the bus, on its left, facing the same way.
     const yaw = p0.yaw,
-      x = p0.x - Math.cos(yaw) * 2.9,
-      z = p0.z + Math.sin(yaw) * 2.9
+      x = p0.x - Math.cos(yaw) * 3.7,
+      z = p0.z + Math.sin(yaw) * 3.7
     game.ride?.leave?.()
     me.pos.set(x, land.at(x, z), z)
     me.vx = me.vz = me.vy = me.up = me.speed = 0
@@ -358,7 +358,8 @@ export default async function make(game) {
   /* ---------- Signs that start a race: one by the loop, one at the start line ---------- */
   const signs = [
     [data.out.stops[0][0], data.out.stops[0][1]],
-    [line.at(race.start, spot).x, spot.z],
+    // On the right-hand verge, out of the road.
+    [line.at(race.start, spot).x + Math.cos(spot.yaw) * 7, spot.z - Math.sin(spot.yaw) * 7],
   ].map(at => {
     const s = standAt({ at, face: 0 }, null, (x, z) => [x, z], { buildings, walls }, 0.6),
       g = new THREE.Group(),

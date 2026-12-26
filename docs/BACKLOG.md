@@ -2,8 +2,6 @@
 
 ## First
 
-- **Race the 99.** Beat the bus to the loop on a scooter.
-- **Ride the 99.** Get on, find a seat if you can, get off at a stop.
 - **Photo quests.** The main way to progress. "Nobody has shown this room yet."
 
 ## Yes
