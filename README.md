@@ -4,8 +4,6 @@ A UBC you can walk around in, with other people, that fills up with what the com
 
 **[Walk around now](https://matthlh.github.io/ubc-rewind/)** (just you, no other players yet)
 
-Idea by Bill. Unofficial, not affiliated with UBC.
-
 ## Run it
 
 ```bash
