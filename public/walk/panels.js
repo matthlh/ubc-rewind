@@ -5,7 +5,14 @@ import { photoClues, shrink } from '/upload.js'
 export function makePanels(game) {
   const { $, el, id, campus, me, state, keys, walls, posters, others, store, unproject, toast } = game
   const THIS_YEAR = state.latest
-  const tokens = store.get('rewind-tokens', {})
+  // Proof that something is yours, so you can take it down. The map keeps its own here too, so look again before writing.
+  let tokens = store.get('rewind-tokens', {})
+  function setToken(id, token) {
+    tokens = store.get('rewind-tokens', tokens)
+    if (token) tokens[id] = token
+    else delete tokens[id]
+    store.set('rewind-tokens', tokens)
+  }
   // Shows a card with your own content in it. Closing it puts you back in the walk.
   function card(title, ...content) {
     document.exitPointerLock?.()
@@ -46,8 +53,7 @@ export function makePanels(game) {
     }).catch(() => null)
     if (!r?.ok) return toast('It is still up. Try again.')
     posters.remove(m.id)
-    delete tokens[m.id]
-    store.set('rewind-tokens', tokens)
+    setToken(m.id, null)
     $('card').close()
     toast('Taken down')
   }
@@ -129,8 +135,7 @@ export function makePanels(game) {
         }),
         out = await r.json()
       if (!r.ok) throw new Error(out.error)
-      tokens[out.memory.id] = out.token
-      store.set('rewind-tokens', tokens)
+      setToken(out.memory.id, out.token)
       posters.add(out.memory)
       $('post').close()
       toast(
