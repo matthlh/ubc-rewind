@@ -1,23 +1,22 @@
 #!/bin/bash
 # Downloads the surface photos and sky used in the 3D walk. All are from Poly Haven, CC0.
-# Needs ImageMagick. The results are committed, so you only run this to change them.
+# Needs ImageMagick. Only the walls use the third map (shade, roughness, metal). The results are committed, so you only run this to change them.
 set -euo pipefail
 cd "$(dirname "$0")/../public" && mkdir -p textures && cd textures
 UA="Mozilla/5.0"
-get() { # id, name
-  for map in diff:Diffuse nor_gl:nor_gl arm:arm; do
-    file=${map%%:*}
+get() { # id, name, and any maps beyond colour and bumps
+  for file in diff nor_gl ${3:-}; do
     curl -sf -A "$UA" "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/$1/$1_${file}_1k.jpg" -o "tmp.jpg"
     magick tmp.jpg -resize 1024x1024! -quality 82 "$2_${file%%_*}.webp"
   done
 }
-get concrete_layers_02 wall0      # board-formed concrete
-get concrete_wall_008 wall1       # smooth concrete
-get red_bricks_04 wall2           # red brick
-get red_brick_03 wall3            # dark brick
-get white_sandstone_bricks wall4  # stone
-get painted_plaster_wall wall5    # plaster and panels
-get japanese_cedar_planks wall6   # cedar
+get concrete_layers_02 wall0 arm      # board-formed concrete
+get concrete_wall_008 wall1 arm       # smooth concrete
+get red_bricks_04 wall2 arm           # red brick
+get red_brick_03 wall3 arm            # dark brick
+get white_sandstone_bricks wall4 arm  # stone
+get painted_plaster_wall wall5 arm    # plaster and panels
+get japanese_cedar_planks wall6 arm   # cedar
 get leafy_grass grass
 get asphalt_04 asphalt
 get concrete_pavement_02 paving

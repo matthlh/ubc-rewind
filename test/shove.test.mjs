@@ -440,3 +440,39 @@ test('G pushes the student in front of you, harder when you run', () => {
   assert.equal(mod.key('KeyX'), true)
   assert.ok(game.body.userData.limp)
 })
+
+test('a phone in the hand does not change how long an arm is', () => {
+  const plain = makePerson(7),
+    texting = makePerson(7)
+  texting.userData.pose('phone')
+  texting.userData.walk(0, 0.1)
+  const arms = body => {
+    const { rest } = measure(body)
+    return [rest[5].distanceTo(rest[7]), rest[6].distanceTo(rest[8])].map(m => m.toFixed(4))
+  }
+  assert.deepEqual(arms(texting), arms(plain))
+})
+
+test('nobody falls or pushes from the air, and taking off picks you up', () => {
+  const { game, mod, run, scene } = world(),
+    { me, body } = game,
+    hits = [],
+    b = makePerson(9)
+  b.position.set(me.pos.x, me.pos.y, me.pos.z - 1)
+  scene.add(b)
+  game.crowd.add({ body: b, name: 'Sam', pos: b.position, shove: (...a) => hits.push(a) })
+  run(0.1)
+  b.position.y -= 12
+  mod.key('KeyG')
+  run(0.5)
+  assert.equal(hits.length, 0, 'they are far below')
+  mod.key('KeyX')
+  run(0.3)
+  assert.ok(body.userData.limp)
+  game.cheat = { fly: true, speed: 1, jump: 1, time: 1 }
+  run(0.1)
+  assert.ok(!body.userData.limp)
+  assert.equal(me.act, '')
+  mod.key('KeyX')
+  assert.ok(!body.userData.limp)
+})

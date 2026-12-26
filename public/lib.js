@@ -3,6 +3,9 @@
 // Paused until the idea is worked out. Set to true to bring back the year slider, the rewind button and the R key.
 export const REWIND = false
 
+// The most the server takes in one file.
+export const MAX_UPLOAD = 60 * 1024 * 1024
+
 export const ringsOf = g => (g.type === 'Polygon' ? [g.coordinates] : g.coordinates)
 
 export function bounds(geometry) {

@@ -5,6 +5,7 @@ import { existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, dirname, resolve } from 'node:path'
 import { build } from '../scripts/build-pages.mjs'
+import { lightTrees, TREE_PHOTOS, TREES, VENDOR } from '../site.mjs'
 import { readForm } from '../public/api.js'
 
 test('the plain-files build has every file it asks for, one folder down', async () => {
@@ -26,8 +27,35 @@ test('the plain-files build has every file it asks for, one folder down', async 
     assert.match(html, /rewind-solo/)
     assert.match(html, /script-src 'self' 'sha256-/)
     assert.ok(existsSync(join(out, '.nojekyll')))
+    const early = html.indexOf('modulepreload')
+    assert.ok(early > html.indexOf('</script>', html.indexOf('importmap')), 'preloads have to follow the import map')
+    assert.match(html, /modulepreload" href="\/ubc-rewind\/walk\/roof\.js"/)
   } finally {
     await rm(out, { recursive: true })
+  }
+})
+
+test('the tree library keeps the photos the walk uses and drops the rest', async () => {
+  const code = await readFile(new URL('../' + VENDOR['ez-tree'] + '/' + TREES, import.meta.url), 'utf8'),
+    light = lightTrees(code),
+    photos = [...light.matchAll(/([\w$]+) = "data:image\/(\w+);base64,([^"]*)"/g)]
+  assert.equal(photos.length, 20)
+  assert.equal(photos.filter(p => p[3].length > 1000).length, 9)
+  assert.ok(light.length < code.length * 0.65, `${light.length} of ${code.length}`)
+  // Every kind of tree in the walk must still have its leaves and bark.
+  const walk = await readFile(new URL('../public/walk/trees.js', import.meta.url), 'utf8'),
+    presets = [...walk.matchAll(/preset: '([^']+)'/g)].map(m => m[1])
+  assert.ok(presets.length)
+  const part = name => {
+    const at = code.search(new RegExp(`[ ,]${name.replace(/\$/g, '\\$')} = \\{`))
+    return code.slice(at, code.indexOf('}', at))
+  }
+  for (const preset of presets) {
+    const tree = part(code.match(new RegExp(`"${preset}": ([\\w$]+)`))[1])
+    for (const use of ['bark', 'leaves']) {
+      const type = /type: "(\w+)"/.exec(part(new RegExp(`${use}: ([\\w$]+)`).exec(tree)[1]))[1]
+      assert.ok(TREE_PHOTOS[use].includes(type), `${preset} needs ${type} ${use}`)
+    }
   }
 })
 

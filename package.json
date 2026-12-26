@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "start": "node server.mjs",
-    "test": "node --test",
+    "test": "node --test \"test/*.test.mjs\"",
     "build:campus": "node scripts/build-campus.mjs",
     "build:pages": "node scripts/build-pages.mjs",
     "format": "prettier --write .",

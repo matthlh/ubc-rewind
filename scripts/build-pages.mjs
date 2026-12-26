@@ -1,20 +1,12 @@
 // Makes dist/: the walk and the map as plain files, for GitHub Pages or any other web host. No server, so no other players,
 // and what you leave stays in your own browser. Usage: node scripts/build-pages.mjs [/folder-it-will-live-in/]
-import { createHash } from 'node:crypto'
 import { cp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
 import { dirname, extname, join, posix } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { lightTrees, rules, TREES, VENDOR } from '../site.mjs'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
-export const VENDOR = {
-  three: 'node_modules/three',
-  'ez-tree': 'node_modules/@dgreenheck/ez-tree/build',
-  maplibre: 'node_modules/maplibre-gl/dist',
-  exifr: 'node_modules/exifr/dist',
-  hanken: 'node_modules/@fontsource-variable/hanken-grotesk/files',
-  dseg: 'node_modules/dseg/fonts/DSEG7-Classic',
-}
 const HOME = {
   three: 'three',
   'ez-tree': '@dgreenheck/ez-tree',
@@ -32,16 +24,35 @@ export const rebase = (text, base) =>
   )
 
 export function page(html, base) {
-  const out = rebase(html, base),
-    script = /<script type="importmap">([\s\S]*?)<\/script>/.exec(out)?.[1]
-  const allow = script ? ` 'sha256-${createHash('sha256').update(script).digest('base64')}'` : ''
-  const csp = `default-src 'self'; script-src 'self'${allow}; img-src 'self' blob: data:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; worker-src 'self' blob:; connect-src 'self' blob: data:; object-src 'none'; base-uri 'none'; frame-src https://embed.reddit.com`
+  const out = rebase(html, base)
   const charset = /<meta charset="utf-8"\s*\/?>/
   if (!charset.test(out)) throw new Error('No <meta charset="utf-8"> to put the security rules after')
   return out.replace(
     charset,
-    `<meta charset="utf-8">\n<meta http-equiv="Content-Security-Policy" content="${csp}">\n<meta name="rewind-solo" content="yes">`,
+    `<meta charset="utf-8">\n<meta http-equiv="Content-Security-Policy" content="${rules(out)}">\n<meta name="rewind-solo" content="yes">`,
   )
+}
+
+// Browsers only find out about an import once they have read the file that asks for it, one trip after another.
+// Naming every file up front lets them all come at once. These have to follow the import map, or some browsers ignore it.
+async function preload(out, base, name) {
+  const file = join(out, name),
+    html = await readFile(file, 'utf8'),
+    { imports = {} } = JSON.parse(/<script type="importmap">([\s\S]*?)<\/script>/.exec(html)?.[1] ?? '{}'),
+    found = new Set([...html.matchAll(/<script type="module" src="([^"]+)"/g)].map(m => m[1]))
+  const whole = (ask, from) => {
+    if (ask.startsWith('.')) return posix.join(posix.dirname(from), ask)
+    const key = Object.keys(imports).find(k => (k.endsWith('/') ? ask.startsWith(k) : ask === k))
+    return key ? imports[key] + ask.slice(key.length) : ask
+  }
+  const onDisk = path => join(out, path.slice(base.length))
+  for (const path of found)
+    for (const [, ask] of (await readFile(onDisk(path), 'utf8')).matchAll(/\bfrom\s*["']([^"'\n]+)["']/g)) {
+      const next = whole(ask, path)
+      if (next.startsWith(base) && existsSync(onDisk(next))) found.add(next)
+    }
+  const links = [...found].map(path => `<link rel="modulepreload" href="${path}">`)
+  await writeFile(file, html.replace('</head>', `${links.join('\n')}\n</head>`))
 }
 
 async function walk(dir) {
@@ -74,13 +85,15 @@ export async function build(out, base = '/') {
       to = join(out, 'vendor', path)
     if (!VENDOR[name] || !existsSync(from)) throw new Error(`Missing library file: ${path}`)
     await mkdir(dirname(to), { recursive: true })
-    await cp(from, to)
+    if (path.endsWith(TREES)) await writeFile(to, lightTrees(await readFile(from, 'utf8')))
+    else await cp(from, to)
     if (/\.m?js$/.test(path))
       for (const [, next] of (await readFile(from, 'utf8')).matchAll(
         /(?:from|import)\s*\(?\s*["'](\.{1,2}\/[^"']+)["']/g,
       ))
         want.add(posix.normalize(posix.join(posix.dirname(path), next)))
   }
+  for (const name of await readdir(out)) if (name.endsWith('.html')) await preload(out, base, name)
   // Their licences ask to travel with them.
   for (const [name, pkg] of Object.entries(HOME)) {
     const dir = join(root, 'node_modules', pkg)

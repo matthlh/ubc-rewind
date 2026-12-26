@@ -1,34 +1,19 @@
-import { test, before, after } from 'node:test'
+import test from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtemp, rm, readdir } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { closeSync, openSync, readdirSync, truncateSync } from 'node:fs'
+import { readdir } from 'node:fs/promises'
+import { connect } from 'node:net'
 import { join } from 'node:path'
-import { createApp, sniff } from '../server.mjs'
+import { sniff } from '../server.mjs'
 import { contains, nearest, thenAndNow } from '../public/lib.js'
-
-let dir, server, base
-before(async () => {
-  dir = await mkdtemp(join(tmpdir(), 'rewind-'))
-  server = createApp({ dataDir: dir })
-  await new Promise(r => server.listen(0, '127.0.0.1', r))
-  base = `http://127.0.0.1:${server.address().port}`
-})
-after(async () => {
-  server.closeAllConnections()
-  await new Promise(r => server.close(r))
-  await rm(dir, { recursive: true })
-})
+import { form, serve, until } from './helpers/server.mjs'
 
 const JPG = new Blob([new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4])])
-const post = (fields, file) => {
-  const d = new FormData()
-  for (const [k, v] of Object.entries({ campus: 'ubcv', kind: 'outside', year: 1999, permission: 'yes', ...fields }))
-    d.set(k, String(v))
-  if (file) d.set('file', file, 'x')
-  return fetch(`${base}/api/memories`, { method: 'POST', body: d })
-}
+const poster = base => (fields, file) => fetch(`${base}/api/memories`, { method: 'POST', body: form(fields, file) })
 
-test('a photo can be added, listed, served in ranges, and removed only by its owner', async () => {
+test('a photo can be added, listed, served in ranges, and removed only by its owner', async t => {
+  const { base, dir } = await serve(t),
+    post = poster(base)
   const res = await post({ placeId: 'VBL10376', body: 'Met here' }, JPG)
   assert.equal(res.status, 201)
   const { memory, token } = await res.json()
@@ -45,7 +30,8 @@ test('a photo can be added, listed, served in ranges, and removed only by its ow
   assert.deepEqual(await readdir(join(dir, 'media')), [])
 })
 
-test('a lost place gets a pin that others can add to', async () => {
+test('a lost place gets a pin that others can add to', async t => {
+  const post = poster((await serve(t)).base)
   const first = await (
     await post({ kind: 'words', placeName: 'Old hut', lng: -123.25, lat: 49.26, body: 'Gone now' })
   ).json()
@@ -54,7 +40,9 @@ test('a lost place gets a pin that others can add to', async () => {
   assert.deepEqual([second.memory.placeName, second.memory.lng], ['Old hut', -123.25])
 })
 
-test('bad submissions are refused', async () => {
+test('bad submissions are refused, and leave nothing behind', async t => {
+  const { base, dir } = await serve(t),
+    post = poster(base)
   const cases = [
     [{ placeId: 'VBL10376' }, null, 400],
     [{ placeId: 'nope' }, JPG, 400],
@@ -63,15 +51,85 @@ test('bad submissions are refused', async () => {
     [{ placeId: 'VBL10376', permission: 'no' }, JPG, 400],
     [{ campus: 'constructor', placeId: 'VBL10376' }, JPG, 400],
     [{ placeName: 'x' }, JPG, 400],
+    [{ placeId: 'VBL10376', kind: 'words' }, JPG, 400],
     [{ placeId: 'VBL10376' }, new Blob(['<svg onload=alert(1)>'], { type: 'image/jpeg' }), 415],
   ]
   for (const [fields, file, status] of cases)
     assert.equal((await post(fields, file)).status, status, JSON.stringify(fields))
+  assert.deepEqual(await readdir(join(dir, 'media')), [])
+  const elsewhere = { method: 'POST', headers: { origin: 'https://elsewhere.example' } }
+  const forged = await fetch(`${base}/api/memories`, {
+    ...elsewhere,
+    body: form({ placeId: 'VBL10376', kind: 'words', body: 'Hi' }),
+  })
+  assert.equal(forged.status, 403)
+  assert.deepEqual(await (await fetch(`${base}/api/memories?campus=ubcv`)).json(), [])
 })
 
-test('files outside the public folders are not served', async () => {
+test('files outside the public folders are not served', async t => {
+  const { base, port } = await serve(t)
   for (const p of ['/..%2fpackage.json', '/media/..%2frewind.db', '/vendor/maplibre/..%2f..%2f..%2fserver.mjs', '/%'])
     assert.notEqual((await fetch(base + p)).status, 200, p)
+  // Nonsense is the sender's mistake, not ours.
+  const said = await new Promise(done => {
+    const s = connect(port, '127.0.0.1', () => s.end('GET // HTTP/1.1\r\nhost: x\r\nconnection: close\r\n\r\n'))
+    s.once('data', d => done(String(d)))
+  })
+  assert.match(said, /^HTTP\/1.1 400/)
+})
+
+test('files are sent compressed, and only once if they have not changed', async t => {
+  const { base } = await serve(t),
+    url = `${base}/campuses/ubcv.json`
+  const plain = await fetch(url, { headers: { 'accept-encoding': 'identity' } }),
+    full = await plain.text()
+  assert.equal(plain.headers.get('content-encoding'), null)
+  const small = await fetch(url, { headers: { 'accept-encoding': 'gzip' } })
+  assert.equal(small.headers.get('content-encoding'), 'gzip')
+  assert.ok(Number(small.headers.get('content-length')) < full.length / 3)
+  assert.equal(await small.text(), full)
+  const etag = small.headers.get('etag')
+  assert.notEqual(etag, plain.headers.get('etag'), 'the two forms are told apart')
+  const again = await fetch(url, { headers: { 'accept-encoding': 'gzip', 'if-none-match': etag } })
+  assert.equal(again.status, 304)
+  assert.equal(await again.text(), '')
+  // The same goes for the list of memories, which does change.
+  const list = `${base}/api/memories?campus=ubcv`,
+    old = (await fetch(list)).headers.get('etag')
+  assert.equal((await fetch(list, { headers: { 'if-none-match': old } })).status, 304)
+  await poster(base)({ placeId: 'VBL10376', kind: 'words', body: 'New' })
+  const now = await fetch(list, { headers: { 'if-none-match': old } })
+  assert.equal(now.status, 200)
+  assert.equal((await now.json()).length, 1)
+})
+
+test('leaving a clip halfway closes its file', async t => {
+  const { port, dir } = await serve(t),
+    clip = join(dir, 'media', 'long.mp4')
+  closeSync(openSync(clip, 'w'))
+  truncateSync(clip, 50 * 1024 * 1024)
+  const open = () => readdirSync('/dev/fd').length,
+    before = open()
+  const watchers = Array.from({ length: 12 }, () => {
+    const s = connect(port, '127.0.0.1', () => s.write('GET /media/long.mp4 HTTP/1.1\r\nhost: x\r\n\r\n'))
+    s.on('error', () => {})
+    return s
+  })
+  await Promise.all(watchers.map(s => new Promise(done => s.once('data', done))))
+  assert.ok(open() >= before + 24)
+  for (const s of watchers) s.destroy()
+  await until(() => open() <= before + 2, 'the files to close')
+})
+
+test('a clip over the limit is refused with a reason', async t => {
+  const { base } = await serve(t)
+  // No length given up front, so it has to be counted as it comes in.
+  const piece = new Uint8Array(4 * 1024 * 1024)
+  let left = 16
+  const body = new ReadableStream({ pull: c => (left-- ? c.enqueue(piece) : c.close()) })
+  const res = await fetch(`${base}/api/memories`, { method: 'POST', body, duplex: 'half' })
+  assert.equal(res.status, 413)
+  assert.match((await res.json()).error, /over 60 MB/)
 })
 
 test('helpers', () => {
@@ -98,4 +156,6 @@ test('helpers', () => {
   )
   assert.equal(thenAndNow([shot(1970)]), null)
   assert.equal(sniff(Buffer.from('<html>')), null)
+  assert.equal(sniff(Buffer.from('....ftypisom....')).ext, '.mp4')
+  assert.equal(sniff(Buffer.from('....ftypheic....')), null, 'a photo a browser cannot show')
 })

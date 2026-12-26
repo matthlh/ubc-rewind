@@ -44,9 +44,14 @@ export function makeSound() {
     o.connect(f).connect(g).connect(out)
     o.start()
     motor = { o, g }
+    // Frames stop while the tab is hidden, but these would hum on.
+    document.addEventListener('visibilitychange', () => document.hidden && hush())
     return true
   }
   const ease = (param, to, over = 0.08) => param.setTargetAtTime(to, ctx.currentTime, over)
+  const hush = () => {
+    if (ctx) for (const n of [wind, rumble, skid, motor]) ease(n.g.gain, 0, 0.1)
+  }
   // A struck note that dies away.
   const ding = (hz, loud, long, at) => {
     const o = new OscillatorNode(ctx, { frequency: hz }),
@@ -118,8 +123,6 @@ export function makeSound() {
         s.start()
       }
     },
-    hush() {
-      if (ctx) for (const n of [wind, rumble, skid, motor]) ease(n.g.gain, 0, 0.1)
-    },
+    hush,
   }
 }

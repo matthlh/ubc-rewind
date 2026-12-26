@@ -24,6 +24,7 @@ Every push to `main` runs the tests, builds plain files with `scripts/build-page
 | `public/walk/people.js`, `limbs*.js` | Other players, bodies, walking and gestures |
 | `public/walk/shove.js` | Pushing and falling over |
 | `public/walk/rides*.js` | Bikes, scooters and longboards |
+| `public/walk/bus.js`, `bus-logic.js` | The 99: how it drives, riding it and racing it |
 | `public/walk/crowd*.js` | Students, the timetable and what they say |
 | `public/walk/spots.js`, `toys.js` | Boards for r/UBC posts, and things you can play with. The list is `public/campuses/ubcv.spots.json` |
 | `public/walk/dev.js` | Developer tools |
@@ -40,9 +41,9 @@ Run `npm test` before you push, and `npm run format` to tidy the code.
 
 ## What is real and what is guessed
 
-**Real, from open data:** ground heights, building footprints and most roof shapes, paths, doors, field positions, most tree positions, where landmarks stand.
+**Real, from open data:** ground heights, building footprints and most roof shapes, paths, doors, the 99’s route and stops, field positions, most tree positions, where landmarks stand.
 
-**Guessed:** most walls and windows, going by age and use. About 50 looks in `NAMED` in `facade.js` were matched by eye to photos. Also guessed: lamp and bench designs, shrubs, building signs, class start times, and how many students are about.
+**Guessed:** the bus’s look, its speed and how long it waits, most walls and windows, going by age and use. About 50 looks in `NAMED` in `facade.js` were matched by eye to photos. Also guessed: lamp and bench designs, shrubs, building signs, class start times, and how many students are about.
 
 **Simplified:** outdoor art is a plain stand-in, not a copy. Indigenous poles and posts are plain cedar with the right name and place, because their carving is not ours to imitate.
 
