@@ -54,8 +54,90 @@ export function readBuildings(campus, world, scan = null, tones = null) {
       q.tone = tones?.[p.id]?.[i]?.map(v => v / 1000) ?? null
     })
     const height = roofs ? Math.max(...parts.map(q => q.top)) - floor : p.height
-    return { ...p, height, record: p.height, polys, walls, box, parts, floor, low, doors: [], year: p.year ?? 0 }
+    const gates = passages(p.id),
+      lining = gates.flatMap(g => linings(g, polys)),
+      // What stops you: every wall, less the openings.
+      solid = gates.length ? [...walls.flatMap(w => cut(w, gates)).filter(w => !w.high), ...lining] : walls
+    return {
+      ...p,
+      ...{ height, record: p.height, polys, walls, solid, gates, lining, box, parts, floor, low },
+      doors: [],
+      year: p.year ?? 0,
+    }
   })
+}
+// Ways through at ground level, under the floors above: from one side to the other in metres, how wide and how high.
+const PASSAGES = {
+  // The buses to UBC Exchange drive in under the residence.
+  VBL10370: [{ from: [361, -376.6], to: [337.4, -365.6], wide: 9.5, high: 5 }],
+}
+const passages = id =>
+  (PASSAGES[id] ?? []).map(({ from, to, wide, high }) => {
+    const len = Math.hypot(to[0] - from[0], to[1] - from[1]),
+      dx = (to[0] - from[0]) / len,
+      dz = (to[1] - from[1]) / len
+    return {
+      high,
+      half: wide / 2,
+      len,
+      // How far along the passage a point is, and how far to its side.
+      along: (x, z) => (x - from[0]) * dx + (z - from[1]) * dz,
+      across: (x, z) => (z - from[1]) * dx - (x - from[0]) * dz,
+      at: (s, d) => new THREE.Vector2(from[0] + dx * s - dz * d, from[1] + dz * s + dx * d),
+    }
+  })
+const through = (g, x, z) => {
+  const s = g.along(x, z)
+  return s > 0 && s < g.len && Math.abs(g.across(x, z)) < g.half
+}
+// Cuts a wall where a passage goes through it. The piece above the opening comes back with high set.
+export function cut(wall, gates) {
+  let pieces = [wall]
+  for (const g of gates)
+    pieces = pieces.flatMap(w => {
+      const { a, b } = w,
+        da = g.across(a.x, a.y),
+        db = g.across(b.x, b.y)
+      if (w.high || Math.abs(da - db) < 0.01) return [w]
+      const [t0, t1] = [(-g.half - da) / (db - da), (g.half - da) / (db - da)]
+          .map(t => Math.max(0, Math.min(1, t)))
+          .sort((p, q) => p - q),
+        mid = a.clone().lerp(b, (t0 + t1) / 2)
+      if ((t1 - t0) * w.len < 0.05 || !through(g, mid.x, mid.y)) return [w]
+      return [
+        [0, t0],
+        [t0, t1, g.high],
+        [t1, 1],
+      ]
+        .filter(([p, q]) => (q - p) * w.len > 0.05)
+        .map(([p, q, high]) => ({ ...w, a: a.clone().lerp(b, p), b: a.clone().lerp(b, q), len: (q - p) * w.len, high }))
+    })
+  return pieces
+}
+// The two sides of a passage, only where the building is really there.
+function linings(g, polys) {
+  const out = []
+  for (const side of [-1, 1]) {
+    let from = null
+    for (let s = 0; s <= g.len + 0.25; s += 0.25) {
+      const p = g.at(s, side * (g.half + 0.02)),
+        solid = s <= g.len && inside({ polys }, p.x, p.y)
+      if (solid && from === null) from = s
+      if (!solid && from !== null) {
+        const a = g.at(from, side * g.half),
+          b = g.at(s, side * g.half),
+          len = a.distanceTo(b),
+          // Facing the middle of the passage.
+          m = g.at((from + s) / 2, 0),
+          nx = (m.x - (a.x + b.x) / 2) / g.half,
+          nz = (m.y - (a.y + b.y) / 2) / g.half,
+          flip = (b.x - a.x) * nz - (b.y - a.y) * nx < 0
+        if (len > 0.4) out.push({ a: flip ? b : a, b: flip ? a : b, len, nx, nz })
+        from = null
+      }
+    }
+  }
+  return out
 }
 function part(a, b, c, rings) {
   const o = rings[0],
@@ -125,6 +207,47 @@ export async function buildCampus({ scene, herds, buildings, world, land, unifor
   const fill = (to, value, n = 6) => {
     for (let i = 0; i < n; i++) to.push(...value)
   }
+  // Inside a passage: plain concrete sides and a ceiling.
+  function dressPassage(g, b) {
+    const top = s => {
+      const p = g.at(s, 0)
+      return land.at(p.x, p.y) + g.high
+    }
+    const plain = [KIND.plain, b.style.seed],
+      grey = [0.2, 0.2, 0.195]
+    const face = (corners, normal) => {
+      quad(roof.position, corners)
+      fill(roof.normal, normal)
+      fill(roof.uv, [0, 0])
+      fill(roof.color, grey)
+      fill(roof.aRoof, plain)
+      fill(roof.aYear, [b.year])
+      fill(roof.aTop, [b.height + 6])
+    }
+    for (const { a, b: z, nx, nz } of b.lining)
+      face(
+        [
+          [a.x, land.at(a.x, a.y) - 0.3, a.y],
+          [z.x, land.at(z.x, z.y) - 0.3, z.y],
+          [z.x, top(g.along(z.x, z.y)) + 0.1, z.y],
+          [a.x, top(g.along(a.x, a.y)) + 0.1, a.y],
+        ],
+        [nx, 0, nz],
+      )
+    const N = Math.ceil(g.len / 1.5)
+    for (let i = 0; i < N; i++) {
+      const [s, e] = [(i / N) * g.len, ((i + 1) / N) * g.len]
+      for (let d = -g.half; d < g.half - 0.01; d += g.half / 4) {
+        const mid = g.at((s + e) / 2, d + g.half / 8)
+        if (!inside(b, mid.x, mid.y)) continue
+        const at = (q, w) => {
+          const p = g.at(q, w)
+          return [p.x, top(q), p.y]
+        }
+        face([at(s, d), at(e, d), at(e, d + g.half / 4), at(s, d + g.half / 4)], [0, -1, 0])
+      }
+    }
+  }
   for (const b of buildings) {
     b.style = styleFor(b)
     const whole = [b.year],
@@ -162,8 +285,8 @@ export async function buildCampus({ scene, herds, buildings, world, land, unifor
         !plant &&
         !s.sloped &&
         eaves(roof, p, sides, { kind, cover, uv, trim: s.trim, year: b.year, deep: deep[0], seed: s.seed })
-      for (const e of sides) {
-        const { a, b: z, len, nx, nz, next } = e
+      for (const e of b.gates.length ? sides.flatMap(e => (e.next ? [e] : cut(e, b.gates))) : sides) {
+        const { a, b: z, len, nx, nz, next, high } = e
         const ta = p.at(a.x, a.y),
           tz = p.at(z.x, z.y)
         let ba, bz
@@ -173,7 +296,8 @@ export async function buildCampus({ scene, herds, buildings, world, land, unifor
           if (ta - ba < 0.12 && tz - bz < 0.12) continue
           ba = Math.min(ba, ta)
           bz = Math.min(bz, tz)
-        } else ba = bz = Math.min(b.low, land.at(a.x, a.y), land.at(z.x, z.y)) - 0.6
+        } else if (high) ba = bz = land.at((a.x + z.x) / 2, (a.y + z.y) / 2) + high
+        else ba = bz = Math.min(b.low, land.at(a.x, a.y), land.at(z.x, z.y)) - 0.6
         // Little steps in a roof are roofing, not wall.
         if (next && ta - ba < 1.5 && tz - bz < 1.5) {
           quad(roof.position, [
@@ -272,7 +396,7 @@ export async function buildCampus({ scene, herds, buildings, world, land, unifor
           fill(roof.aTop, deep, n)
           fill(roof.uv, [0, 0], n)
         }
-        if (!next) {
+        if (!next && !high) {
           const g = (q, k) => land.at(x(q, k), y(q, k)) + 0.04
           quad(shade.position, [
             [a.x, g(a, 0), a.y],
@@ -302,6 +426,7 @@ export async function buildCampus({ scene, herds, buildings, world, land, unifor
       }
     }
     equipment(roof, b, square, deep[0])
+    for (const g of b.gates) dressPassage(g, b)
   }
   const geometry = (o, sizes) => {
     const g = new THREE.BufferGeometry()
@@ -559,7 +684,7 @@ export class Walls {
     this.cells = new Map()
     this.size = 12
     for (const b of buildings)
-      for (const w of b.walls) {
+      for (const w of b.solid) {
         const x0 = Math.floor(Math.min(w.a.x, w.b.x) / 12),
           x1 = Math.floor(Math.max(w.a.x, w.b.x) / 12),
           z0 = Math.floor(Math.min(w.a.y, w.b.y) / 12),
@@ -615,7 +740,14 @@ export class Walls {
   // Is any building standing here? Only looks at buildings with a corner nearby.
   within(x, z, buildings, year) {
     return buildings.some(
-      b => b.year <= year && x > b.box[0] && x < b.box[1] && z > b.box[2] && z < b.box[3] && inside(b, x, z),
+      b =>
+        b.year <= year &&
+        x > b.box[0] &&
+        x < b.box[1] &&
+        z > b.box[2] &&
+        z < b.box[3] &&
+        inside(b, x, z) &&
+        !b.gates?.some(g => through(g, x, z)),
     )
   }
   // One small step. If two buildings touching each other would squeeze you through, you stay put.

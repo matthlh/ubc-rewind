@@ -2,7 +2,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { clock, drive, LENGTH, Line, newBus, raceOf, routeOf } from '../public/walk/bus-logic.js'
+import { Walls } from '../public/walk/campus.js'
 import { KINDS } from '../public/walk/rides-logic.js'
+import { buildings, read } from './helpers/campus.mjs'
 
 const route = routeOf(JSON.parse(readFileSync(new URL('../public/campuses/ubcv.bus.json', import.meta.url)))),
   race = raceOf(route)
@@ -83,4 +85,21 @@ test('a scooter can beat the bus, but only just', () => {
 test('times read like times', () => {
   assert.equal(clock(65.25), '1:05.3')
   assert.equal(clock(9), '0:09.0')
+})
+
+test('nothing is built across the route', () => {
+  const all = buildings({ extras: read('ubcv.extras') }),
+    walls = new Walls(all, []),
+    at = {}
+  for (let s = 0; s < route.line.length; s += 0.5) {
+    route.line.at(s, at)
+    for (const side of [-1.5, 0, 1.5]) {
+      const x = at.x + Math.cos(at.yaw) * side,
+        z = at.z - Math.sin(at.yaw) * side,
+        moved = { x, z }
+      assert.ok(!walls.within(x, z, all, 3000), `inside a building at ${s} m`)
+      walls.push(moved, 0.3, 3000)
+      assert.ok(Math.hypot(moved.x - x, moved.z - z) < 0.01, `a wall in the way at ${s} m`)
+    }
+  }
 })
