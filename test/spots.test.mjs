@@ -4,8 +4,8 @@ import { readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
 import { closest, inside, readBuildings, Walls } from '../public/walk/campus.js'
 import { Land } from '../public/walk/land.js'
-import { clear, compass, doorOf, said, standAt } from '../public/walk/spots.js'
-import { GAGS } from '../public/walk/gags.js'
+import { clear, compass, doorOf, embedOf, postOf, searchFor, standAt } from '../public/walk/spots.js'
+import { TOYS } from '../public/walk/toys.js'
 
 const read = name => JSON.parse(readFileSync(new URL(`../public/campuses/${name}.json`, import.meta.url)))
 const data = read('ubcv.spots'),
@@ -25,16 +25,45 @@ for (const [x, z, main, id] of world.doors) {
     w = b && b.walls.map(w => ({ w, ...closest(w, x, z) })).sort((p, q) => p.d - q.d)[0]
   if (w && w.d < 6) b.doors.push({ x: w.x, z: w.z, nx: w.w.nx, nz: w.w.nz, main: Boolean(main), wall: w.w })
 }
-const words = data.places.flatMap(p => p.lines.flatMap(l => said(l)))
 const SENSITIVE =
   /Longhouse|Residential School|Museum of Anthropology|First Nations|Saltwater|leləm̓|həm̓ləsəm̓|q̓ələχən|Hospice|Counselling|Child Care|RCMP|Chapel/
 
-test('there is plenty to read', () => {
+test('every spot is a board or a toy, and has what it needs', () => {
   assert.ok(data.places.length >= 60, `${data.places.length} places`)
-  const lines = data.places.reduce((n, p) => n + p.lines.length, 0)
-  assert.ok(lines >= 220, `${lines} lines`)
-  for (const p of data.places) assert.ok(p.lines.length >= 2, p.id)
   assert.equal(new Set(data.places.map(p => p.id)).size, data.places.length)
+  for (const p of data.places) {
+    assert.ok(['door', 'board', 'toy'].includes(p.kind), p.id)
+    if (p.kind === 'toy') assert.ok(TOYS[p.toy], `${p.id}: no toy ${p.toy}`)
+    else {
+      assert.ok(p.search, `${p.id} has nothing to search for`)
+      for (const post of p.posts) assert.equal(postOf(post), post, `${p.id}: ${post}`)
+    }
+    if (p.read) assert.ok(p.read.label && new URL(p.read.url).protocol === 'https:', p.id)
+    // Only addresses of real posts. No words of our own dressed up as somebody's.
+    assert.ok(!p.lines && !p.quote, p.id)
+  }
+})
+
+test('only r/UBC posts can be pinned', () => {
+  const clean = 'https://www.reddit.com/r/UBC/comments/abc123/a_title/'
+  assert.equal(postOf(' https://old.reddit.com/r/ubc/comments/abc123/a_title/?utm_source=share#x '), clean)
+  assert.equal(postOf('https://reddit.com/r/UBC/comments/abc123'), 'https://www.reddit.com/r/UBC/comments/abc123/_/')
+  assert.equal(postOf(`${clean}def4567/`), `${clean}def4567/`)
+  for (const bad of [
+    '',
+    'hello',
+    'javascript:alert(1)',
+    'http://www.reddit.com/r/UBC/comments/abc123/a/',
+    'https://www.reddit.com/r/UBC/s/AbCdEf',
+    'https://www.reddit.com/r/other/comments/abc123/a/',
+    'https://www.reddit.com.evil.example/r/UBC/comments/abc123/a/',
+    'https://evil.example/r/UBC/comments/abc123/a/',
+    'https://www.reddit.com@evil.example/r/UBC/comments/abc123/a/',
+    'https://www.reddit.com/r/UBC/comments/abc123/a/b/c/d',
+  ])
+    assert.equal(postOf(bad), null, bad)
+  assert.equal(new URL(embedOf(clean)).origin, 'https://embed.reddit.com')
+  assert.equal(new URL(searchFor('Buchanan & co')).searchParams.get('q'), 'Buchanan & co')
 })
 
 test('every place is a real building with a door, or a real spot on campus', () => {
@@ -64,14 +93,8 @@ test('things that stand on the ground have room, and never land inside a buildin
   const game = { buildings, walls },
     put = []
   for (const p of data.places) {
-    if (p.building && p.kind === 'talk') continue
-    const s = standAt(
-      p,
-      p.building && doorOf(p, byId.get(p.building), project),
-      project,
-      game,
-      p.kind === 'review' ? 0.85 : 1.1,
-    )
+    if (p.building && p.kind === 'door') continue
+    const s = standAt(p, p.building && doorOf(p, byId.get(p.building), project), project, game, 1.1)
     assert.ok(!buildings.some(b => inside(b, s.x, s.z)), `${p.id} is inside a building`)
     assert.ok(clear(s.x, s.z, 0.5, game), `${p.id} has no room`)
     for (const o of put) assert.ok(Math.hypot(o.x - s.x, o.z - s.z) > 2.2, `${p.id} is on top of ${o.id}`)
@@ -87,54 +110,12 @@ test('things that stand on the ground have room, and never land inside a buildin
   }
 })
 
-test('no line is used twice, and none is too long', () => {
-  const whole = data.places.flatMap(p => p.lines.map(l => said(l).join(' ').toLowerCase()))
-  assert.equal(new Set(whole).size, whole.length)
-  for (const w of words) {
-    assert.ok(w.length <= 200, `${w.length}: ${w}`)
-    assert.ok(w.trim() === w && w.length > 1, w)
-  }
-})
-
-test('each line has what its kind needs', () => {
-  for (const p of data.places) {
-    assert.ok(['talk', 'board', 'review', 'gag'].includes(p.kind), p.id)
-    if (p.kind === 'gag') {
-      assert.ok(GAGS[p.gag], `${p.id}: no gag ${p.gag}`)
-    }
-    for (const l of p.lines) {
-      if (l.type === 'talk') assert.ok(l.say.length > 1 && l.say.length < 7, p.id)
-      else if (l.type === 'sign') assert.ok(l.title && l.text, p.id)
-      else if (l.type === 'review') assert.ok(l.stars >= 1 && l.stars <= 5 && l.text && l.from, p.id)
-      else if (l.type === 'quote')
-        assert.ok(l.text && l.by && /^https:\/\//.test(l.url), `${p.id}: a real quote needs text, by and url`)
-      else assert.equal(l.type, 'fact', `${p.id}: unknown kind of line ${l.type}`)
-      if (l.type !== 'quote') assert.ok(!l.by && !l.url, `${p.id}: only real quotes are credited to someone`)
-    }
-    if (p.kind === 'review')
-      assert.ok(
-        p.lines.every(l => l.type === 'review' || l.type === 'quote'),
-        p.id,
-      )
-  }
-})
-
-test('links are https, and made-up lines never claim a source for their words', () => {
-  for (const p of data.places)
-    if (p.source) {
-      assert.ok(p.source.label, p.id)
-      assert.equal(new URL(p.source.url).protocol, 'https:')
-    }
-  for (const w of words) assert.doesNotMatch(w, /reddit|r\/ubc|u\/\w|ubyssey|https?:/i)
-})
-
-test('sensitive places have no jokes, and nothing silly stands beside them', () => {
-  const quiet = new Set(data.leaveAlone),
-    jokes = p => p.lines.some(l => l.type !== 'fact')
+test('no board or toy stands at or beside a sensitive place', () => {
+  const quiet = new Set(data.leaveAlone)
   for (const b of buildings)
     if (/Longhouse|Residential School|Museum of Anthropology|Saltwater|leləm̓|House of Learning/.test(b.name))
       assert.ok(quiet.has(b.id), `${b.name} should be on the leaveAlone list`)
-  for (const p of data.places.filter(jokes)) {
+  for (const p of data.places) {
     assert.ok(!quiet.has(p.building), p.id)
     assert.doesNotMatch(p.official ?? '', SENSITIVE)
     const [x, z] = p.at ? project(...p.at) : (d => [d.x, d.z])(doorOf(p, byId.get(p.building), project))
@@ -146,11 +127,6 @@ test('sensitive places have no jokes, and nothing silly stands beside them', () 
       for (const w of byId.get(id).walls)
         assert.ok(closest(w, x, z).d > 15, `${p.id} is too close to ${byId.get(id).name}`)
   }
-  for (const w of words)
-    assert.doesNotMatch(
-      w,
-      /musqueam|indigenous|first nations|reconciliation|residential school|totem pole|protest|strike|died|suicide|assault/i,
-    )
 })
 
 test('directions read the right way round', () => {
