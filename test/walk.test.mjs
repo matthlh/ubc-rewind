@@ -10,7 +10,7 @@ import { inside, readBuildings, Walls } from '../public/walk/campus.js'
 import { gunzipSync } from 'node:zlib'
 import { Land } from '../public/walk/land.js'
 import { equipment, heading, KIND, roofing } from '../public/walk/roof.js'
-import { offStairs } from '../public/walk/street.js'
+import { offRoads, offStairs } from '../public/walk/street.js'
 
 const read = name => JSON.parse(readFileSync(new URL(`../public/campuses/${name}.json`, import.meta.url)))
 const world = read('ubcv.world'),
@@ -184,6 +184,21 @@ test('lamps, benches and stairs stand on mapped ground', () => {
   assert.deepEqual(kept.slice(0, 50), land.trees.slice(0, 50), 'surveyed trees stay')
   assert.ok(kept.length < land.trees.length && kept.length > land.trees.length * 0.95)
   assert.equal(offStairs(land.trees, 0, null).length, land.trees.length, 'a campus with no street map keeps its trees')
+})
+
+test('no scanned tree grows in the roads east of Wesbrook Mall', () => {
+  const roads = read('ubcv.roads')
+  assert.match(roads.credit, /OpenStreetMap/)
+  const kept = offRoads(land.trees, world.trees.length, roads.hard),
+    gone = land.trees.length - kept.length
+  assert.deepEqual(kept.slice(0, world.trees.length), land.trees.slice(0, world.trees.length), 'surveyed trees stay')
+  assert.ok(gone > 20 && gone < 3000, `${gone} trees taken out`)
+  // Counted a second way, from the shapes themselves.
+  const on = roads.hard.map(([, ...rings]) => ({
+    polys: [rings.map(r => r.flatMap((v, i) => (i % 2 ? [] : [{ x: v, y: r[i + 1] }])))],
+  }))
+  assert.ok(kept.slice(world.trees.length).every(([x, z]) => !on.some(b => inside(b, x, z))))
+  assert.equal(offRoads(land.trees, 0, []), land.trees, 'a campus with no extra roads keeps its trees')
 })
 
 test('scanned trees stand where the survey says trees are', () => {

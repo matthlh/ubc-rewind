@@ -12,7 +12,7 @@ import { makePerson, Others } from './people.js'
 import { Posters } from './posters.js'
 import { Sharpness } from './sharpness.js'
 import { makeSky, skyPhotos } from './sky.js'
-import { dressStreets, offStairs, pavers } from './street.js'
+import { dressStreets, offRoads, offStairs, pavers } from './street.js'
 import { farSun, NearSun, takeFarSun } from './sunlight.js'
 import { plantTrees } from './trees.js'
 import { makeYou } from './you.js'
@@ -89,7 +89,7 @@ const get = async url => {
   if (!r.ok) throw new Error(url)
   return r.json()
 }
-const [campus, world, scan, tones, street, land, extras] = await Promise.all([
+const [campus, world, scan, tones, street, land, extras, roads] = await Promise.all([
   get(`/campuses/${id}.json`),
   get(`/campuses/${id}.world.json`),
   get(`/campuses/${id}.scan.json`).catch(() => null),
@@ -97,6 +97,7 @@ const [campus, world, scan, tones, street, land, extras] = await Promise.all([
   get(`/campuses/${id}.street.json`).catch(() => null),
   Land.load(id),
   get(`/campuses/${id}.extras.json`).catch(() => null),
+  get(`/campuses/${id}.roads.json`).catch(() => null),
   document.fonts.load('16px Hanken'),
   document.fonts.load('16px Stamp'),
 ]).catch(e => {
@@ -109,7 +110,12 @@ progress(0.1)
 await makeSky({ renderer, scene, camera, uniforms, photos })
 progress(0.25)
 const anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy())
-if (land.trees) land.trees = offStairs(land.trees, world.trees.length, street)
+// UBC's files have no roads east of Wesbrook Mall, so those come from OpenStreetMap.
+if (roads) world.hard.push(...roads.hard)
+if (land.trees) {
+  land.trees = offStairs(land.trees, world.trees.length, street)
+  land.trees = offRoads(land.trees, world.trees.length, roads?.hard ?? [])
+}
 // Buildings UBC's files leave out, and two parkades that are really under a lawn and a garden.
 if (extras) {
   campus.buildings.features = [

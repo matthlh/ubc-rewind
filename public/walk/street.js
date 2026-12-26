@@ -16,31 +16,36 @@ const rand = n => {
   const v = Math.sin(n * 127.1) * 43758.5453
   return v - Math.floor(v)
 }
-const within = (rings, x, z) => {
-  let hit = false
-  for (const r of rings)
-    for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2)
-      if (r[i + 1] > z !== r[j + 1] > z && x < ((r[j] - r[i]) * (z - r[i + 1])) / (r[j + 1] - r[i + 1]) + r[i])
-        hit = !hit
-  return hit
-}
-// Is this spot on one of these shapes? Checks boxes first.
+// Is this spot on one of these shapes, [kind, outer ring, ...holes]? Their edges are kept in strips 16 m tall, so only
+// the few level with the spot are looked at.
+const STRIP = 16
 function finder(shapes) {
-  const list = shapes.map(([, ...rings]) => {
-    const r = rings[0]
-    let a = 1e9,
-      b = -1e9,
-      c = 1e9,
-      d = -1e9
-    for (let i = 0; i < r.length; i += 2) {
-      a = Math.min(a, r[i])
-      b = Math.max(b, r[i])
-      c = Math.min(c, r[i + 1])
-      d = Math.max(d, r[i + 1])
+  const strips = new Map()
+  for (const [, ...rings] of shapes) {
+    const mine = new Map()
+    for (const r of rings)
+      for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) {
+        const [x0, z0, x1, z1] = [r[i], r[i + 1], r[j], r[j + 1]]
+        if (z0 === z1) continue
+        for (let k = Math.floor(Math.min(z0, z1) / STRIP); k <= Math.floor(Math.max(z0, z1) / STRIP); k++) {
+          if (!mine.has(k)) mine.set(k, [])
+          mine.get(k).push(x0, z0, x1, z1)
+        }
+      }
+    for (const [k, edges] of mine) {
+      if (!strips.has(k)) strips.set(k, [])
+      strips.get(k).push(edges)
     }
-    return { a, b, c, d, rings }
-  })
-  return (x, z) => list.some(s => x > s.a && x < s.b && z > s.c && z < s.d && within(s.rings, x, z))
+  }
+  // Count the edges to the right of the spot: an odd number means inside.
+  const crosses = (e, x, z) => {
+    let hit = false
+    for (let i = 0; i < e.length; i += 4)
+      if (e[i + 1] > z !== e[i + 3] > z && x < ((e[i + 2] - e[i]) * (z - e[i + 1])) / (e[i + 3] - e[i + 1]) + e[i])
+        hit = !hit
+    return hit
+  }
+  return (x, z) => strips.get(Math.floor(z / STRIP))?.some(e => crosses(e, x, z)) ?? false
 }
 
 // Paving stones: strips along the paths that have them, for the ground painter.
@@ -326,6 +331,13 @@ export function offStairs(trees, surveyed, street) {
       for (const j of [-4, 0, 4])
         for (const [px, pz, r] of cells.get(key(x + i, z + j)) ?? []) if (Math.hypot(px - x, pz - z) < r) return true
   }
+  return trees.filter(([x, z], i) => i < surveyed || !on(x, z))
+}
+
+// Roads UBC's own map leaves out were still scanned as treetops. The surveyed trees are real, so those stay.
+export function offRoads(trees, surveyed, roads) {
+  if (!roads.length) return trees
+  const on = finder(roads)
   return trees.filter(([x, z], i) => i < surveyed || !on(x, z))
 }
 
