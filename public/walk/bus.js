@@ -240,6 +240,8 @@ export default async function make(game) {
     me.yaw = aboard.yaw
     me.pitch = 0
     me.up = me.vy = 0
+    atPart(model.front, ...SEATED, seat)
+    me.pos.copy(seat)
     me.act = 'sit'
     body.userData.pose?.('sit')
     game.toast('E asks the driver to stop')
@@ -324,7 +326,7 @@ export default async function make(game) {
       }),
       (best !== null || record) &&
         el('p', { textContent: record ? 'That’s your best time.' : `Your best: ${clock(best)}` }),
-      !fair && el('p', { className: 'hint', textContent: 'Cheats were on, so this one isn’t saved.' }),
+      !fair && el('p', { className: 'hint', textContent: 'You cheated or used the map, so this one isn’t saved.' }),
       el('button', { className: 'primary', type: 'button', textContent: 'Race again', onclick: startRace }),
     )
   }
@@ -336,6 +338,10 @@ export default async function make(game) {
       return
     }
     if (cheat.speed > 1 || cheat.jump || cheat.fly || (cheat.time ?? 1) !== 1) run.fair = false
+    // Nobody covers 12 m between two frames without the map or a cheat.
+    if (Math.hypot(me.pos.x - run.at.x, me.pos.z - run.at.z) > 12) run.fair = false
+    run.at.x = me.pos.x
+    run.at.z = me.pos.z
     if (run.bus === null && bus.s >= race.end - 1) run.bus = run.t
     run.held = blocked && bus.v < 0.5 ? run.held + dt : 0
     if (run.held > 4) return endRace('You can’t win by standing in front of the bus.')
@@ -410,6 +416,7 @@ export default async function make(game) {
           : bus.hail
             ? null
             : offer('Ask to get off', 0, () => (bus.hail = true))
+      if (cheat.fly || body.userData.limp) return null
       if (far < 30 && bus.v < 0.4 && !bus.gone) {
         atPart(model.front, WIDE / 2 + 0.6, 0, 1.1, seat)
         const d = Math.hypot(seat.x - me.pos.x, seat.z - me.pos.z)
@@ -421,6 +428,8 @@ export default async function make(game) {
       }
       return null
     },
+    // No shoving or flopping from your seat.
+    key: code => Boolean(aboard) && (code === 'KeyG' || code === 'KeyX'),
     // Seated, or waiting for the race to start, your legs do nothing.
     move() {
       if (run && run.t < 0) {
@@ -436,6 +445,12 @@ export default async function make(game) {
         // Out of sight and out of mind: far away it only needs to keep time.
         far = Math.hypot(p0.x - me.pos.x, p0.z - me.pos.z)
         drive(bus, route, dt, far < 90 ? gapAhead() : Infinity)
+      }
+      // The map or a cheat took you somewhere else, or someone knocked you over.
+      if (aboard && (cheat.fly || body.userData.limp || seat.distanceTo(me.pos) > 1.5)) {
+        aboard = null
+        if (me.act === 'sit') me.act = ''
+        if (!body.userData.limp) body.userData.pose?.('')
       }
       if (aboard && (bus.gone > 0 || bus.s > line.length - 70)) {
         getOff()

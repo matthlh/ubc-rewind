@@ -13,7 +13,7 @@ import {
   vancouver,
   wave,
 } from '../public/walk/crowd-plan.js'
-import { Crowd, LIMP, Solid, WALK } from '../public/walk/crowd-walk.js'
+import { Crowd, LIMP, Solid, TALK, WALK } from '../public/walk/crowd-walk.js'
 import { LINES, NAMES } from '../public/walk/crowd-talk.js'
 
 const at = name => new URL(`../public/campuses/${name}`, import.meta.url),
@@ -203,11 +203,39 @@ test('someone knocked over gets up where they landed and carries on', () => {
   assert.ok(Math.hypot(p.x - x - 1.5, p.z - z) > 3, 'walked on')
 })
 
-test('there is plenty to say, and it fits in a bubble', () => {
-  const all = Object.values(LINES).flat()
-  assert.ok(all.length >= 80)
-  assert.ok(all.filter(Array.isArray).length >= 10)
+test('a shove never puts someone who is standing about through a wall', () => {
+  const crowd = new Crowd(net, plan, solid),
+    me = { x: -90, z: -190, speed: 0 }
+  let t = wed(14, 52),
+    tried = 0
+  crowd.step(0.05, t, me)
+  const p = crowd.people.find(p => p.mode === WALK)
+  for (const b of buildings) {
+    const w = b.walls.find(w => w.len > 12)
+    if (!w) continue
+    const x = (w.a.x + w.b.x) / 2 + w.nx * 0.45,
+      z = (w.a.y + w.b.y) / 2 + w.nz * 0.45
+    if (indoors(x, z)) continue
+    Object.assign(p, { x, z, tx: x, tz: z, face: 0, mode: TALK, until: Infinity, wx: 0, wz: 0, vx: 0, vz: 0 })
+    crowd.nudge(p, -w.nx * 3.4, -w.nz * 3.4)
+    for (let i = 0; i < 60; i++) {
+      crowd.steer(p, 1 / 60, null)
+      p.x += p.vx / 60
+      p.z += p.vz / 60
+    }
+    crowd.steer(p, 1 / 60, null)
+    assert.ok(!indoors(p.x, p.z), `inside ${b.name}`)
+    if (++tried > 60) break
+  }
+  assert.ok(tried > 40)
+})
+
+test('people react in a few words, and every line fits in a bubble', () => {
+  assert.deepEqual(Object.keys(LINES).sort(), ['blocked', 'bump', 'dodge', 'runby', 'stumble', 'up', 'witness'])
+  for (const [kind, list] of Object.entries(LINES)) {
+    assert.ok(list.length > 0, kind)
+    assert.equal(new Set(list).size, list.length, kind)
+    for (const s of list) assert.ok(typeof s === 'string' && s.length > 0 && s.length <= 100 && !/[—–]/.test(s), s)
+  }
   assert.ok(NAMES.length > 20)
-  for (const s of all.flat()) assert.ok(s.length <= 100 && !/[—–]/.test(s), s)
-  assert.equal(new Set(all.map(String)).size, all.length)
 })

@@ -3,6 +3,7 @@ import * as THREE from 'three'
 import { api, SOLO } from '../api.js'
 import { shapePerson } from './limbs-shape.js'
 import { makeMotion, RIG } from './limbs-motion.js'
+import { length, wrap } from './maths.js'
 
 export { RIG }
 
@@ -12,13 +13,27 @@ export { RIG }
 //   userData.limp = true      hands the joints to someone else. Set it back to false and the body eases out of it
 //   userData.up               metres off the ground   userData.seat  how high the seat is for sit, 0 for the ground
 //   userData.pedal            how far round the left pedal is, in radians. 0 is straight ahead, a quarter turn is up. It goes down as you ride
+//   userData.plain(true)      a rougher shape in one piece, for people more than a few steps away. false for the full one
 //   userData.crank = angle    sets the pedals yourself, for coasting. Leave it unset and they turn with speed
 export function makePerson(look = 0, ghost = false) {
   const root = new THREE.Group(),
     made = shapePerson(root, look, ghost)
   root.userData.head = made.head
+  root.userData.plain = made.plain
   makeMotion(root, made)
   return root
+}
+// Close up you get the full shape, and further off the rough one. d2 is metres away, squared.
+export const detail = (body, d2) => body.userData.plain(d2 > (body.userData.rough ? 100 : 144))
+// Everyone but you walks through here. d2 is how far they are from you, squared. The further off, the rougher their shape
+// and the fewer times a second their legs move. Nobody can tell from there.
+export function stroll(body, speed, dt, d2, seen = true) {
+  const ud = body.userData
+  detail(body, d2)
+  ud.owed += dt
+  if (!seen || ud.owed < (d2 < 324 ? 0 : d2 < 900 ? 0.024 : 0.045)) return
+  ud.walk(speed, Math.min(ud.owed, 0.25))
+  ud.owed = 0
 }
 
 export function label(text, { size = 26, ghost = false } = {}) {
@@ -51,10 +66,10 @@ export function label(text, { size = 26, ghost = false } = {}) {
   return sprite
 }
 
-const drop = o => {
+export const drop = o => {
   o.removeFromParent()
   o.traverse(m => {
-    m.geometry?.dispose?.()
+    if (!m.isSprite) m.geometry?.dispose?.() // every sprite shares one square
     m.skeleton?.dispose()
     m.material?.map?.dispose?.()
     m.material?.dispose?.()
@@ -131,23 +146,26 @@ export class Others {
   }
   async loadGhosts(campus) {
     const trails = await (await api(`/api/trails?campus=${campus}`)).json()
-    this.ghosts = trails.slice(0, 8).map((t, i) => {
-      const body = makePerson(0, true)
-      const days = Math.floor((Date.now() - Date.parse(t.createdAt)) / 864e5),
-        when =
-          days < 1
-            ? 'today'
-            : days < 2
-              ? 'yesterday'
-              : days < 14
-                ? `${days} days ago`
-                : days < 60
-                  ? `${Math.floor(days / 7)} weeks ago`
-                  : `${Math.floor(days / 30)} months ago`
-      body.add(label(`Walked here ${when}`, { size: 18, ghost: true }))
-      this.scene.add(body)
-      return { body, points: t.points, at: (i * 17) % Math.max(1, t.points.length - 1) }
-    })
+    this.ghosts = trails
+      .filter(t => t.points?.length > 1)
+      .slice(0, 8)
+      .map((t, i) => {
+        const body = makePerson(0, true)
+        const days = Math.floor((Date.now() - Date.parse(t.createdAt)) / 864e5),
+          when =
+            days < 1
+              ? 'today'
+              : days < 2
+                ? 'yesterday'
+                : days < 14
+                  ? `${days} days ago`
+                  : days < 60
+                    ? `${Math.floor(days / 7)} weeks ago`
+                    : `${Math.floor(days / 30)} months ago`
+        body.add(label(`Walked here ${when}`, { size: 18, ghost: true }))
+        this.scene.add(body)
+        return { body, points: t.points, at: (i * 17) % (t.points.length - 1) }
+      })
   }
   update(dt, me) {
     for (const p of this.people.values())
@@ -160,12 +178,14 @@ export class Others {
           b.visible = true
         }
         b.position.y = p.high
-        const before = b.position.clone()
+        const { x, z } = b.position,
+          high = p.high
         b.position.lerp(p.to, k)
         p.high = b.position.y
-        b.rotation.y += Math.atan2(Math.sin(p.to.r - b.rotation.y), Math.cos(p.to.r - b.rotation.y)) * k
-        p.speed += (Math.min(8, before.distanceTo(b.position) / Math.max(dt, 0.001)) - p.speed) * 0.2
-        b.userData.walk(p.speed, dt)
+        b.rotation.y += wrap(p.to.r - b.rotation.y) * k
+        const went = Math.hypot(b.position.x - x, p.high - high, b.position.z - z)
+        p.speed += (Math.min(8, went / Math.max(dt, 0.001)) - p.speed) * 0.2
+        stroll(b, p.speed, dt, b.position.distanceToSquared(me))
       }
     for (const g of this.ghosts) {
       g.at = Math.max(0, g.at + dt) % (g.points.length - 1)
@@ -173,13 +193,13 @@ export class Others {
         f = g.at - i,
         [x0, z0] = g.points[i],
         [x1, z1] = g.points[i + 1],
-        speed = Math.hypot(x1 - x0, z1 - z0)
+        speed = length(x1 - x0, z1 - z0)
       g.body.position.set(x0 + (x1 - x0) * f, 0, z0 + (z1 - z0) * f)
       g.body.position.y = this.land.at(g.body.position.x, g.body.position.z)
       if (speed > 0.1) g.body.rotation.y = Math.atan2(-(x1 - x0), -(z1 - z0))
-      g.body.userData.walk(speed, dt)
-      const d = g.body.position.distanceTo(me)
-      g.body.visible = speed < 12 && d > 1.5 && d < 160
+      const d2 = g.body.position.distanceToSquared(me)
+      g.body.visible = speed < 12 && d2 > 2.25 && d2 < 25600
+      if (g.body.visible) stroll(g.body, speed, dt, d2)
     }
   }
 }

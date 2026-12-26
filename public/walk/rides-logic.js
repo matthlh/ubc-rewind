@@ -1,4 +1,5 @@
 // How a ride moves, and where parked ones stand. No three.js here, so Node can test it.
+import { wrap } from './maths.js'
 
 // Speeds are m/s. easy is what W gives you, top is with Shift, fast is the most any hill gives you.
 // push and power limit how hard you can accelerate. tight is the smallest turning circle. grip is how hard you may corner.
@@ -177,7 +178,7 @@ export function scrape(s, dx, dz, gx, gz) {
   s.v *= Math.max(0, along - 0.08)
   if (along > 0.15) {
     const want = Math.atan2(-tx, -tz),
-      d = Math.atan2(Math.sin(want - s.yaw), Math.cos(want - s.yaw))
+      d = wrap(want - s.yaw)
     s.yaw += d * 0.25
   }
 }
