@@ -378,7 +378,7 @@ function plantClose({ herds, all, kinds, phone }) {
       const level = (bark, leaf, until) => ({
         until,
         parts: [
-          { geometry: bark, material: k.barkMaterial },
+          { geometry: bark, material: k.barkMaterial, plain: true },
           { geometry: leaf, material: k.leafMaterial, depth },
         ],
       })

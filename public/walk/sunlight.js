@@ -100,6 +100,8 @@ export class NearSun {
     this.moving = map()
     this.kept = map()
     sun.shadow.map = this.moving
+    // three only does this itself when it makes the map.
+    sun.shadow.camera.updateProjectionMatrix()
     // Sees the lights and nothing else, so the kept map can be drawn without drawing the campus.
     this.blind = new THREE.PerspectiveCamera()
     this.blind.layers.set(BLIND)

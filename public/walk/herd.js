@@ -50,14 +50,16 @@ class Level {
     this.count = this.shown = this.sent = 0
     this.moved = true
     this.data = Object.fromEntries(Object.entries(herd.data).map(([k, d]) => [k, buffer(herd.room, d.size)]))
-    this.meshes = parts.map(({ geometry, material, depth, cast = true, receive = true }) => {
+    this.meshes = parts.map(({ geometry, material, depth, cast = true, receive = true, plain = false }) => {
       const own = new THREE.BufferGeometry()
       own.index = geometry.index
       Object.assign(own.attributes, geometry.attributes)
       const mesh = new THREE.InstancedMesh(own, material, 1)
-      for (const k in this.data)
+      for (const k in this.data) {
+        if (plain && k === 'instanceColor') continue
         if (k in mesh) mesh[k] = this.data[k]
         else own.setAttribute(k, this.data[k])
+      }
       Object.assign(mesh, {
         count: 0,
         visible: false,
@@ -111,7 +113,8 @@ class Level {
 
 export class Herd {
   // room: the most copies there can be.  extras: { name: numbers per copy }, more shader attributes, or instanceColor.
-  // levels: nearest first, [{ until, parts: [{ geometry, material, depth, cast, receive }] }]. Beyond the last one nothing is drawn.
+  // levels: nearest first, [{ until, parts: [{ geometry, material, depth, cast, receive, plain }] }].
+  // plain: this part does not take the copy's colour. Beyond the last level nothing is drawn.
   constructor({ room, extras = {}, levels }) {
     this.room = room
     this.count = 0
