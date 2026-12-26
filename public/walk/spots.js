@@ -1,13 +1,32 @@
-// Funny things to read and poke at around campus. The words are in campuses/<id>.spots.json, where their rules are written down too.
+// Boards around campus where real r/UBC posts are pinned, and a few toys. The list is campuses/<id>.spots.json.
+// A post is only ever its address. Reddit's own embed shows it, so the words, the credit and any deletion stay theirs.
 import * as THREE from 'three'
 import { closest, inside } from './campus.js'
-import { boardFace, GAGS, model, reviewFace } from './gags.js'
+import { board, boardFace, TOYS } from './toys.js'
 
-const HEAR = 5,
-  READ = 3.6,
+const REACH = 4,
   SEE = 40,
-  STORE = 'rewind-spots'
-const VERB = { talk: 'Listen at', board: 'Read the board at', review: 'Read reviews of' }
+  FOUND = 'rewind-spots',
+  PINS = 'rewind-pins'
+
+/* ---------- Posts ---------- */
+// The one form we keep an address in, or null when it isn't an r/UBC post. Tracking bits after ? are dropped.
+export function postOf(text) {
+  let url
+  try {
+    url = new URL(text.trim())
+  } catch {
+    return null
+  }
+  if (url.protocol !== 'https:' || !/^((www|old|new|np|sh)\.)?reddit\.com$/.test(url.hostname)) return null
+  const m = /^\/r\/ubc\/comments\/([a-z0-9]{4,10})(?:\/([^/]*)(?:\/([a-z0-9]{4,10}))?)?\/?$/i.exec(url.pathname)
+  if (!m) return null
+  const slug = /^[\w%-]+$/.test(m[2] ?? '') ? m[2] : '_'
+  return `https://www.reddit.com/r/UBC/comments/${m[1]}/${slug}/${m[3] ? `${m[3]}/` : ''}`
+}
+export const embedOf = post => `${post.replace('//www.', '//embed.')}?embed=true&ref_source=embed&ref=share`
+export const searchFor = words =>
+  `https://www.reddit.com/r/UBC/search/?${new URLSearchParams({ q: words, restrict_sr: '1', sort: 'top' })}`
 
 /* ---------- Where each one goes ---------- */
 // Which door a place means: the one nearest its hint, else the main one.
@@ -82,88 +101,60 @@ export function standAt(p, door, project, game, r = 0.8) {
     }
   return spare ?? { x: x0, z: z0, turn }
 }
-// Everything a line says, in order, for bubbles, cards and tests alike.
-export const said = l => (l.type === 'talk' ? l.say : [l.text])
 export const compass = (dx, dz) =>
   ['north', 'northeast', 'east', 'southeast', 'south', 'southwest', 'west', 'northwest'][
     Math.round(Math.atan2(dx, -dz) / (Math.PI / 4) + 8) % 8
   ]
 
 export default async function make(game) {
-  const { scene, camera, land, walls, buildings, me, state, store, project, el, $, calm, phone } = game
+  const { scene, land, walls, buildings, me, state, store, project, el, $, calm } = game
   const data = await fetch(`/campuses/${game.id}.spots.json`)
     .then(r => (r.ok ? r.json() : null))
     .catch(() => null)
   if (!data?.places?.length) return {}
-  const mem = { found: {}, tally: {}, ...store.get(STORE, {}) },
-    save = () => store.set(STORE, mem)
+  const found = store.get(FOUND, {}).found ?? {},
+    pins = store.get(PINS, {})
   const byId = new Map(buildings.map(b => [b.id, b])),
-    claimed = new Set(),
     spots = []
+  const cap = t => t[0].toUpperCase() + t.slice(1)
+  const posts = p => [...new Set([...p.posts, ...(pins[p.id] ?? [])])]
 
   for (const p of data.places) {
     const b = byId.get(p.building)
     if (p.building && !b) continue
     const door = p.building ? doorOf(p, b, project) : null
     if (p.building && !door) continue
-    if (p.near) claimed.add(door)
-    spots.push({ p, b, door, year: b?.year ?? 0, next: 0 })
-  }
-  for (const s of spots) {
-    const { p, door } = s
-    if (p.kind === 'talk') {
-      const at = door ? { x: door.x + door.nx * 0.7, z: door.z + door.nz * 0.7 } : standAt(p, null, project, game, 0.5)
-      s.ears = door
-        ? s.b.doors.filter(d => d === door || !claimed.has(d)).map(d => ({ x: d.x + d.nx * 0.7, z: d.z + d.nz * 0.7 }))
-        : [at]
-      // The little marker hangs beside the doorframe, out from under the canopy's shadow.
-      s.mark = door ? { x: door.x + door.nx * 0.5 + door.nz * 1.75, z: door.z + door.nz * 0.5 - door.nx * 1.75 } : at
+    const s = { p, year: b?.year ?? 0 }
+    if (p.kind === 'door') {
+      // The marker hangs beside the doorframe, out from under the canopy's shadow.
+      s.mark = door
+        ? { x: door.x + door.nx * 0.5 + door.nz * 1.75, z: door.z + door.nz * 0.5 - door.nx * 1.75 }
+        : standAt(p, null, project, game, 0.5)
       s.top = 2.05
-    } else {
-      const at = standAt(p, door, project, game, p.kind === 'review' ? 0.85 : 1.1)
-      s.ears = [at]
-      s.mark = at
-      s.turn = at.turn
-      const y = land.at(at.x, at.z),
-        group = new THREE.Group()
-      group.position.set(at.x, y, at.z)
-      group.rotation.y = at.turn
-      group.visible = false
-      const made =
-        p.kind === 'gag'
-          ? GAGS[p.gag]({
-              ...game,
-              at: { ...at, y },
-              group,
-              tell: (...say) => talk(s, { type: 'talk', say }),
-              tally: (k, n) => {
-                mem.tally[k] = Math.round(((mem.tally[k] ?? 0) + n) * 100) / 100
-                save()
-                return mem.tally[k]
-              },
-              building: s.b,
-            })
-          : null
-      s.gag = made
-      s.top = made?.top ?? (p.kind === 'board' ? 2.15 : 1.35)
-      s.reach = made?.reach ?? READ
-      for (const [dx, r, dz = 0] of made?.solid ??
-        (p.kind === 'board'
-          ? [
-              [-0.6, 0.12],
-              [0, 0.12],
-              [0.6, 0.12],
-            ]
-          : [[0, 0.3]]))
-        walls.block(
-          at.x + Math.cos(at.turn) * dx + Math.sin(at.turn) * dz,
-          at.z - Math.sin(at.turn) * dx + Math.cos(at.turn) * dz,
-          r,
-        )
-      scene.add(group)
-      s.group = group
-    }
+    } else stand(s, standAt(p, door, project, game, 1.1), b)
     s.y = land.at(s.mark.x, s.mark.z)
+    spots.push(s)
+  }
+  // Something solid: a board, or a toy.
+  function stand(s, at, building) {
+    const y = land.at(at.x, at.z),
+      group = new THREE.Group()
+    group.position.set(at.x, y, at.z)
+    group.rotation.y = at.turn
+    group.visible = false
+    scene.add(group)
+    const toy = s.p.kind === 'toy' ? TOYS[s.p.toy]({ ...game, at: { ...at, y }, group, building }) : null
+    Object.assign(s, { mark: at, group, toy, top: toy?.top ?? 2.15 })
+    for (const [dx, r, dz = 0] of toy?.solid ?? [
+      [-0.6, 0.12],
+      [0, 0.12],
+      [0.6, 0.12],
+    ])
+      walls.block(
+        at.x + Math.cos(at.turn) * dx + Math.sin(at.turn) * dz,
+        at.z - Math.sin(at.turn) * dx + Math.cos(at.turn) * dz,
+        r,
+      )
   }
 
   /* ---- Markers ---- */
@@ -174,7 +165,7 @@ export default async function make(game) {
     map.colorSpace = THREE.SRGBColorSpace
     return new THREE.SpriteMaterial({ map, transparent: true, depthWrite: false, toneMapped: false })
   }
-  const bubble = fill =>
+  const note = fill =>
     icon(g => {
       g.fillStyle = fill
       g.beginPath()
@@ -201,204 +192,151 @@ export default async function make(game) {
       g.strokeStyle = '#fff'
       g.stroke()
     }),
-    fresh = bubble('#ff9a4d'),
-    heard = bubble('#ffffffcc')
+    fresh = note('#ff9a4d'),
+    seen = note('#ffffffcc')
   for (const s of spots) {
-    s.sprite = new THREE.Sprite(s.p.kind === 'talk' ? fresh : dot)
+    s.sprite = new THREE.Sprite(s.p.kind === 'door' ? fresh : dot)
     s.sprite.visible = false
-    s.sprite.position.set(s.mark.x, s.y + s.top + (s.p.kind === 'talk' ? 0 : 0.28), s.mark.z)
+    s.sprite.position.set(s.mark.x, s.y + s.top + (s.p.kind === 'door' ? 0 : 0.28), s.mark.z)
     scene.add(s.sprite)
   }
 
-  /* ---- Speech bubbles. Real text over the picture, so it stays sharp and screen readers get it too. ---- */
-  const box = el('div', { className: 'spots-say', role: 'status', hidden: true }),
-    spot = new THREE.Vector3()
-  $('hud').append(box)
-  let play = null
-  function talk(s, l, at = s.ears[0]) {
-    const parts = said(l),
-      sign = l.type !== 'talk'
-    box.replaceChildren()
-    box.hidden = false
-    box.classList.toggle('sign', sign)
-    if (l.title) box.append(el('strong', { textContent: l.title }))
-    play = {
-      s,
-      parts,
-      i: 0,
-      wait: 0,
-      left: 0,
-      sign,
-      by: l.type === 'quote' ? l.by : '',
-      at,
-      y: land.at(at.x, at.z) + (s.p.kind === 'talk' ? 2.5 : s.top + 0.5),
-    }
-    more()
-  }
-  function more() {
-    const i = play.i++,
-      text = play.parts[i]
-    box.append(el('p', { className: i % 2 ? 'b' : 'a', textContent: text }))
-    if (play.by) box.append(el('small', { textContent: play.by }))
-    play.wait = 0.75 + text.length * 0.032
-    play.left = 3.5 + text.length * 0.055
-    play.w = box.offsetWidth
-    play.h = box.offsetHeight
-  }
-  const hush = () => {
-    play = null
-    box.hidden = true
-  }
-  function follow(dt) {
-    if (!play) return
-    if (play.i < play.parts.length) {
-      play.wait -= dt
-      if (play.wait <= 0) more()
-    } else if ((play.left -= dt) <= 0) return hush()
-    if (Math.hypot(play.at.x - me.pos.x, play.at.z - me.pos.z) > 14) return hush()
-    spot.set(play.at.x, play.y, play.at.z).project(camera)
-    const behind = spot.z > 1,
-      W = innerWidth,
-      H = innerHeight,
-      half = play.w / 2 + 12
-    const x = behind ? W / 2 : Math.max(half, Math.min(W - half, (spot.x * 0.5 + 0.5) * W)),
-      floor = H * 0.7
-    const y = behind ? floor : Math.max(play.h + 76, Math.min(floor, (0.5 - spot.y * 0.5) * H))
-    box.style.transform = `translate(${Math.round(x - play.w / 2)}px, ${Math.round(y - play.h)}px)`
-  }
-
   /* ---- Cards ---- */
-  const stars = n =>
-    el(
-      'span',
-      { className: 'spots-stars', role: 'img', ariaLabel: `${n} out of 5 stars` },
-      el('i', { textContent: '★'.repeat(n) }),
-      '★'.repeat(5 - n),
-    )
   const link = (text, href) => el('a', { textContent: text, href, target: '_blank', rel: 'noopener noreferrer' })
-  const credit = l => el('p', { className: 'hint' }, 'Said by ', link(l.by, l.url))
-  // Words of our own are labelled as made up. Real quotes carry their credit instead.
-  const foot = p =>
-    el(
-      'footer',
-      {},
-      p.lines.some(l => l.type !== 'quote') &&
-        el('p', {
-          textContent: p.kind === 'review' ? 'Made-up reviews. Probably still true.' : 'Made up. Probably still true.',
-        }),
-      p.source && el('p', {}, 'What this is about: ', link(p.source.label, p.source.url)),
-    )
-  function show(l) {
-    if (l.type === 'review')
-      return el(
-        'div',
-        { className: 'spots-review' },
-        stars(l.stars),
-        el('p', { textContent: l.text }),
-        el('small', { textContent: l.from }),
-      )
-    if (l.type === 'talk')
-      return el(
-        'div',
-        { className: 'spots-talk' },
-        ...l.say.map((t, i) => el('p', { className: i % 2 ? 'b' : 'a', textContent: t })),
-      )
-    if (l.type === 'quote')
-      return el('div', { className: 'spots-note' }, el('p', { textContent: `“${l.text}”` }), credit(l))
+  function pinned(s, post) {
+    const own = pins[s.p.id]?.includes(post)
+    const frame = el('iframe', {
+      src: embedOf(post),
+      title: 'A post from r/UBC',
+      loading: 'lazy',
+      referrerPolicy: 'no-referrer',
+    })
+    frame.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox')
     return el(
-      'div',
-      { className: 'spots-note' },
-      l.title && el('h3', { textContent: l.title }),
-      el('p', { textContent: l.text }),
-    )
-  }
-  function open(title, ...nodes) {
-    hush()
-    game.card(title, ...nodes)
-    $('card').setAttribute('aria-label', title)
-    $('card').addEventListener('close', () => $('card').removeAttribute('aria-label'), { once: true })
-  }
-  const cap = t => t[0].toUpperCase() + t.slice(1)
-  const board = p =>
-    open(cap(p.name), el('ul', { className: 'spots-board' }, ...p.lines.map(l => el('li', {}, show(l)))), foot(p))
-  const all = p =>
-    open(cap(p.name), el('ul', { className: 'spots-all' }, ...p.lines.map(l => el('li', {}, show(l)))), foot(p))
-  function reviews(p) {
-    let i = 0
-    const page = el('div', { className: 'spots-page', ariaLive: 'polite' }),
-      count = el('span', { className: 'hint' })
-    const turn = n => {
-      i = (i + n + p.lines.length) % p.lines.length
-      page.replaceChildren(show(p.lines[i]))
-      count.textContent = `${i + 1} of ${p.lines.length}`
-    }
-    turn(0)
-    open(
-      cap(p.name),
-      page,
+      'li',
+      {},
+      frame,
       el(
-        'div',
-        { className: 'spots-turn' },
-        el('button', { className: 'primary', type: 'button', textContent: 'Next review', onclick: () => turn(1) }),
-        count,
+        'p',
+        { className: 'hint' },
+        link('Open on Reddit', post),
+        own &&
+          el('button', {
+            className: 'quiet',
+            type: 'button',
+            textContent: 'Unpin',
+            onclick: () => {
+              pin(
+                s,
+                posts(s.p).filter(q => q !== post && !s.p.posts.includes(q)),
+              )
+              open(s)
+            },
+          }),
       ),
-      foot(p),
     )
   }
-  function found(s) {
-    if (mem.found[s.p.id]) return
-    mem.found[s.p.id] = 1
-    save()
-    count()
-    const n = total()
-    game.toast(
-      n === spots.length
-        ? `That’s all ${n} spots. You may now graduate.`
-        : `Found ${s.p.name.replace(/^The /, 'the ')}. ${n} of ${spots.length} spots`,
-    )
+  function pin(s, list) {
+    if (list.length) pins[s.p.id] = list
+    else delete pins[s.p.id]
+    store.set(PINS, pins)
+    s.face?.redraw()
   }
-  const total = () => spots.filter(s => mem.found[s.p.id]).length
-  function list() {
-    const got = spots.filter(s => mem.found[s.p.id]),
-      left = spots
-        .filter(s => !mem.found[s.p.id])
-        .map(s => ({ s, dx: s.mark.x - me.pos.x, dz: s.mark.z - me.pos.z }))
-        .sort((a, b) => Math.hypot(a.dx, a.dz) - Math.hypot(b.dx, b.dz))
-    const t = mem.tally,
-      damage = [
-        t.lunch && `Lunches lost to a seagull: ${t.lunch}`,
-        t.vending && `Eaten by the vending machine: $${t.vending}`,
-        t.bus && `Minutes spent waiting for a 2-minute bus: ${t.bus}`,
-        t.umbrella && `Umbrellas gone: ${t.umbrella}`,
-        t.paint && `Coats of paint on the cairn: ${t.paint}`,
-      ].filter(Boolean)
-    open(
-      `${got.length} of ${spots.length} spots found`,
-      el('progress', { max: spots.length, value: got.length, ariaLabel: 'Spots found' }),
-      left[0] &&
-        el('p', {
-          textContent: `The nearest one you haven’t found is ${Math.max(5, Math.round(Math.hypot(left[0].dx, left[0].dz) / 5) * 5)} m ${compass(left[0].dx, left[0].dz)} of you. Look for an orange marker.`,
-        }),
-      got.length > 0 &&
-        el(
-          'ul',
-          { className: 'spots-list' },
-          ...got.map(s =>
-            el('li', {}, el('button', { type: 'button', textContent: cap(s.p.name), onclick: () => all(s.p) })),
-          ),
-        ),
-      damage.length > 0 &&
-        el(
-          'div',
-          { className: 'spots-damage' },
-          el('h3', { textContent: 'Damage so far' }),
-          ...damage.map(d => el('p', { textContent: d })),
-        ),
+  function open(s) {
+    const { p } = s,
+      list = posts(p),
+      problem = el('p', { className: 'error', role: 'alert' }),
+      field = el('input', {
+        type: 'url',
+        required: true,
+        placeholder: 'https://www.reddit.com/r/UBC/comments/…',
+        ariaLabel: 'Address of an r/UBC post',
+      })
+    const add = e => {
+      e.preventDefault()
+      const post = postOf(field.value)
+      if (!post)
+        problem.textContent = /\/s\//.test(field.value)
+          ? 'That’s a share link. Open it, then copy the address from the top of your browser.'
+          : 'That isn’t an r/UBC post. Open the post and copy its address.'
+      else if (list.includes(post)) problem.textContent = 'That one is already up.'
+      else {
+        pin(s, [...(pins[p.id] ?? []), post])
+        open(s)
+      }
+    }
+    game.card(
+      cap(p.name),
+      list.length
+        ? el('ul', { className: 'spots-posts' }, ...list.map(q => pinned(s, q)))
+        : el('p', { textContent: 'Nothing is pinned here yet. Know a good r/UBC post about this place?' }),
+      el(
+        'form',
+        { className: 'spots-pin', onsubmit: add },
+        field,
+        el('button', { className: 'primary', textContent: 'Pin it' }),
+        problem,
+      ),
       el(
         'footer',
         {},
-        el('p', { textContent: 'The jokes are made up. The buildings are real. This is not run by UBC.' }),
+        el('p', {}, link(`Search r/UBC for “${p.search}”`, searchFor(p.search))),
+        p.read && el('p', {}, 'About this place: ', link(p.read.label, p.read.url)),
       ),
+    )
+    $('card').setAttribute('aria-label', cap(p.name))
+    $('card').addEventListener('close', () => $('card').removeAttribute('aria-label'), { once: true })
+  }
+  const total = () => spots.filter(s => found[s.p.id]).length
+  function find(s) {
+    if (found[s.p.id]) return
+    found[s.p.id] = 1
+    store.set(FOUND, { found })
+    count()
+    game.toast(`Found ${s.p.name}. ${total()} of ${spots.length} spots`)
+  }
+  function list() {
+    const got = spots.filter(s => found[s.p.id]),
+      nearest = spots
+        .filter(s => !found[s.p.id])
+        .map(s => ({ dx: s.mark.x - me.pos.x, dz: s.mark.z - me.pos.z }))
+        .sort((a, b) => Math.hypot(a.dx, a.dz) - Math.hypot(b.dx, b.dz))[0]
+    const mine = Object.entries(pins)
+    game.card(
+      `${got.length} of ${spots.length} spots found`,
+      el('progress', { max: spots.length, value: got.length, ariaLabel: 'Spots found' }),
+      nearest &&
+        el('p', {
+          textContent: `The nearest one you haven’t found is ${Math.max(5, Math.round(Math.hypot(nearest.dx, nearest.dz) / 5) * 5)} m ${compass(nearest.dx, nearest.dz)} of you. Look for an orange marker.`,
+        }),
+      el(
+        'ul',
+        { className: 'spots-list' },
+        ...got.map(s =>
+          el(
+            'li',
+            {},
+            s.toy
+              ? el('span', { textContent: cap(s.p.name) })
+              : el('button', { type: 'button', textContent: cap(s.p.name), onclick: () => open(s) }),
+          ),
+        ),
+      ),
+      mine.length > 0 &&
+        el(
+          'footer',
+          {},
+          el('button', {
+            className: 'quiet',
+            type: 'button',
+            textContent: 'Copy the posts I pinned',
+            onclick: () =>
+              navigator.clipboard
+                .writeText(mine.map(([id, urls]) => `${id}\n${urls.join('\n')}`).join('\n\n'))
+                .then(() => game.toast('Copied'))
+                .catch(() => game.toast('Your browser didn’t allow copying')),
+          }),
+        ),
     )
   }
 
@@ -417,35 +355,16 @@ export default async function make(game) {
 
   /* ---- E ---- */
   let near = null,
-    ear = null,
     dist = 0,
     look = 0
   const offered = { text: '', d: 0, act }
   function act() {
     const s = near
     if (!s) return
-    const { p } = s,
-      first = !mem.found[p.id]
-    if (play?.s === s && p.kind === 'talk') {
-      if (play.i < play.parts.length) {
-        while (play.i < play.parts.length) more()
-        return
-      }
-    }
-    if (p.kind === 'board') board(p)
-    else if (p.kind === 'review') reviews(p)
-    else if (p.kind === 'gag') {
-      s.uses = (s.uses ?? 0) + 1
-      // Every third go, you overhear someone else's opinion of it instead.
-      const spoke = s.gag.act(s.uses)
-      if (spoke === false) s.uses--
-      else if (s.uses % 3 === 0 && !s.gag.busy?.()) talk(s, p.lines[s.next++ % p.lines.length])
-    } else if (s.next < p.lines.length) talk(s, p.lines[s.next++], ear)
-    else {
-      s.next = 0
-      all(p)
-    }
-    if (first) found(s)
+    find(s)
+    if (!s.toy) return open(s)
+    s.uses = (s.uses ?? 0) + 1
+    if (s.toy.act(s.uses) === false) s.uses--
   }
   function choose() {
     near = null
@@ -453,46 +372,30 @@ export default async function make(game) {
     const fx = -Math.sin(me.yaw),
       fz = -Math.cos(me.yaw)
     for (const s of spots) {
-      const mx = s.mark.x - me.pos.x,
-        mz = s.mark.z - me.pos.z,
-        far = Math.hypot(mx, mz)
-      s.far = far
+      const dx = s.mark.x - me.pos.x,
+        dz = s.mark.z - me.pos.z,
+        d = Math.hypot(dx, dz)
+      s.far = d
       if (s.group) {
-        s.group.visible = s.year <= state.year && far < (s.gag ? (s.gag.far ?? 150) : 90)
-        if (s.group.visible && !s.gag && !s.dressed) {
-          s.dressed = true
-          s.group.add(model(s.p.kind), s.p.kind === 'board' ? boardFace(s.p) : reviewFace(s.p))
-        }
+        s.group.visible = s.year <= state.year && d < (s.toy ? (s.toy.far ?? 150) : 90)
+        if (s.group.visible && !s.toy && !s.face)
+          s.group.add(board(), (s.face = boardFace(cap(s.p.name), () => posts(s.p).length)))
       }
-      if (s.year > state.year || far > 220) continue
-      const reach = s.p.kind === 'talk' ? HEAR : s.reach
-      for (const e of s.ears) {
-        const dx = e.x - me.pos.x,
-          dz = e.z - me.pos.z,
-          d = Math.hypot(dx, dz)
-        if (d > reach) continue
-        const score = d - ((dx * fx + dz * fz) / (d || 1)) * 1.5
-        if (score < best) {
-          best = score
-          near = s
-          ear = e
-          dist = d
-        }
+      if (s.year > state.year || d > (s.toy?.reach ?? REACH)) continue
+      // What you are facing wins over what is merely closest.
+      const score = d - ((dx * fx + dz * fz) / (d || 1)) * 1.5
+      if (score < best) {
+        best = score
+        near = s
+        dist = d
       }
     }
-  }
-  const label = s => {
-    if (s.p.kind === 'gag') return s.gag.label?.() ?? s.p.verb
-    if (s.p.kind !== 'talk') return `${VERB[s.p.kind]} ${s.p.name}`
-    if (play?.s === s && play.i < play.parts.length) return 'Skip ahead'
-    return s.next >= s.p.lines.length ? `Read it all again` : s.next ? 'Keep listening' : `Listen at ${s.p.name}`
   }
 
   return {
     spots,
     list,
-    talk,
-    open: all,
+    open,
     key(code) {
       if (code !== 'KeyL') return
       list()
@@ -500,7 +403,7 @@ export default async function make(game) {
     },
     offer() {
       if (!near) return null
-      offered.text = label(near)
+      offered.text = near.toy ? near.toy.label() : `Read the posts at ${near.p.name}`
       offered.d = dist
       return offered
     },
@@ -510,26 +413,18 @@ export default async function make(game) {
         choose()
       }
       for (const s of spots) {
-        const f = s.far,
-          got = mem.found[s.p.id],
-          range = got ? 14 : SEE,
-          on = f < range && s.year <= state.year && (!got || s.p.kind === 'talk') && play?.s !== s
-        s.sprite.visible = on
-        if (on) {
-          const k = Math.min(1, (range - f) / 8) * (s.p.kind === 'talk' ? (got ? 0.24 : 0.34) : 0.2)
+        const door = s.p.kind === 'door',
+          got = found[s.p.id],
+          range = got ? 14 : SEE
+        s.sprite.visible = s.far < range && s.year <= state.year && (!got || door)
+        if (s.sprite.visible) {
+          const k = Math.min(1, (range - s.far) / 8) * (door ? (got ? 0.24 : 0.34) : 0.2)
           s.sprite.scale.set(k, k, 1)
-          s.sprite.material = s.p.kind === 'talk' ? (got ? heard : fresh) : dot
-          if (!calm)
-            s.sprite.position.y =
-              s.y + s.top + (s.p.kind === 'talk' ? 0 : 0.28) + Math.sin(now / 700 + s.mark.x) * 0.035
+          s.sprite.material = door ? (got ? seen : fresh) : dot
+          if (!calm) s.sprite.position.y = s.y + s.top + (door ? 0 : 0.28) + Math.sin(now / 700 + s.mark.x) * 0.035
         }
-        if (s.gag?.update && f < (s.gag.far ?? 80)) s.gag.update(dt, now, f)
+        if (s.toy?.update && s.far < (s.toy.far ?? 80)) s.toy.update(dt, now, s.far)
       }
-    },
-    // After the camera is placed, or bubbles trail a frame behind.
-    camera(dt) {
-      camera.updateMatrixWorld()
-      follow(dt)
     },
   }
 }
