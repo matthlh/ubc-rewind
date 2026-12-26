@@ -1,6 +1,7 @@
 // The ground: laser-scanned heights, painted with UBC's survey of every road, path, lawn and bed.
 import * as THREE from 'three'
 import { NOISE, stack } from './facade.js'
+import { fixed } from './herd.js'
 import { farLight } from './sunlight.js'
 
 const N = 2049,
@@ -9,6 +10,10 @@ const N = 2049,
   Z0 = -1300,
   SIZE = (N - 1) * STEP
 export const SEA = 0.6
+// What stands on the ground is drawn first, at 0, so the ground behind it costs nothing. The sky and the mountains fill what is left.
+export const ORDER = { trees: 1, ground: 2, sea: 3, sky: 90, peaks: 91 }
+// Put these on the far wall of the view, behind everything that has depth.
+export const FAR_WALL = 'gl_Position.z = gl_Position.w;'
 
 async function unpack(url) {
   const res = await fetch(url)
@@ -150,16 +155,18 @@ export class Land {
   }
 }
 
-// Cut a big mesh into squares that share one set of points, so whatever is behind you is never drawn.
+// Cut a big mesh into pieces that share one set of points, so whatever is behind you is never drawn.
+// size is how wide each square is, or a function that names the piece a point belongs to.
 export function chunks(g, size) {
   const p = g.attributes.position,
     index = g.index?.array,
     n = index?.length ?? p.count,
     cells = new Map(),
-    id = i => (index ? index[i] : i)
+    id = i => (index ? index[i] : i),
+    name = typeof size === 'function' ? size : (x, z) => `${Math.floor(x / size)},${Math.floor(z / size)}`
   for (let i = 0; i < n; i += 3) {
     const a = id(i),
-      key = `${Math.floor(p.getX(a) / size)},${Math.floor(p.getZ(a) / size)}`
+      key = name(p.getX(a), p.getZ(a))
     let list = cells.get(key)
     if (!list) cells.set(key, (list = []))
     list.push(a, id(i + 1), id(i + 2))
@@ -440,7 +447,8 @@ export async function layLand({ scene, renderer, land, layers, trees, uniforms, 
   for (const part of land.flat ? [geometry] : chunks(geometry, 256)) {
     const mesh = new THREE.Mesh(part, material)
     mesh.receiveShadow = true
-    scene.add(mesh)
+    mesh.renderOrder = ORDER.ground
+    scene.add(fixed(mesh))
   }
   if (!land.flat) scene.add(sea(uniforms))
   return { follow: (x, z) => cover.follow(x, z), triangles: (geometry.index?.count ?? 0) / 3 }
@@ -467,8 +475,8 @@ function sea(uniforms) {
   }
   const m = new THREE.Mesh(new THREE.PlaneGeometry(90000, 90000).rotateX(-Math.PI / 2), material)
   m.position.y = SEA
-  m.renderOrder = -5
-  return m
+  m.renderOrder = ORDER.sea
+  return fixed(m)
 }
 
 /* ---------- The North Shore, Bowen Island and the city, from the national elevation model ---------- */
@@ -554,11 +562,18 @@ export function mountains(land, haze) {
         e = point(i + 1, j + 1)
       index.push(a, d, b, b, d, e)
     }
-  const g = new THREE.BufferGeometry()
+  const g = new THREE.BufferGeometry(),
+    material = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, depthWrite: false }),
+    peaks = new THREE.Group()
   g.setAttribute('position', new THREE.Float32BufferAttribute(position, 3))
   g.setAttribute('color', new THREE.Float32BufferAttribute(colour, 3))
   g.setIndex(index)
-  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, fog: false }))
-  m.frustumCulled = false
-  return m
+  material.onBeforeCompile = s => {
+    s.vertexShader = s.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>\n${FAR_WALL}`)
+  }
+  // Cut like a cake around campus, so only the slices in front of you are drawn.
+  const slice = (x, z) => Math.floor((Math.atan2(z, x) / Math.PI / 2 + 0.5) * 16)
+  for (const part of chunks(g, slice)) peaks.add(new THREE.Mesh(part, material))
+  peaks.renderOrder = ORDER.peaks
+  return peaks
 }

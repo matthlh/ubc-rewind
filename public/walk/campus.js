@@ -4,6 +4,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { chunks } from './land.js'
 import { farLight } from './sunlight.js'
 import { facadeMaterial, styleFor, SINK_V } from './facade.js'
+import { fixed, still } from './herd.js'
 import { eaves, equipment, heading, KIND, roofing, roofMaterial } from './roof.js'
 
 const pairs = flat => {
@@ -92,7 +93,7 @@ function edges(poly) {
   return out
 }
 
-export async function buildCampus({ scene, buildings, world, land, uniforms, anisotropy, progress }) {
+export async function buildCampus({ scene, herds, buildings, world, land, uniforms, anisotropy, progress }) {
   const loader = new THREE.TextureLoader()
   const tex = (name, srgb) => {
     const t = loader.load(`/textures/${name}.webp`)
@@ -362,7 +363,7 @@ export async function buildCampus({ scene, buildings, world, land, uniforms, ani
       const mesh = new THREE.Mesh(part, material)
       mesh.castShadow = mesh.receiveShadow = true
       mesh.customDepthMaterial = shadow
-      scene.add(mesh)
+      scene.add(still(mesh))
       solid.push(mesh)
     }
 
@@ -383,7 +384,7 @@ export async function buildCampus({ scene, buildings, world, land, uniforms, ani
   )
   shadeMesh.renderOrder = -4
   shadeMesh.frustumCulled = false
-  scene.add(shadeMesh)
+  scene.add(fixed(shadeMesh))
 
   /* ---- real door positions, set into the nearest wall ---- */
   const byId = new Map(buildings.map(b => [b.id, b]))
@@ -428,40 +429,29 @@ export async function buildCampus({ scene, buildings, world, land, uniforms, ani
     part(0.035, 0.9, 0.07, 0.13, 1.15, 0.15),
   ])
   const canopy = mergeGeometries([part(4.2, 0.16, 1.9, 0, 2.95, 0.95), part(4.2, 0.05, 0.06, 0, 2.84, 1.86)])
-  const instanced = (g, material, items, cast) => {
-    const mesh = new THREE.InstancedMesh(g, material, items.length),
-      m = new THREE.Matrix4()
-    items.forEach((d, i) => mesh.setMatrixAt(i, m.makeRotationY(Math.atan2(d.nx, d.nz)).setPosition(d.x, d.y, d.z)))
-    g.setAttribute(
-      'aYear',
-      new THREE.InstancedBufferAttribute(
-        Float32Array.from(items, d => d.year),
-        1,
-      ),
-    )
-    g.setAttribute(
-      'aTop',
-      new THREE.InstancedBufferAttribute(
-        Float32Array.from(items, () => 5),
-        1,
-      ),
-    )
-    Object.assign(mesh, { castShadow: cast, receiveShadow: true, frustumCulled: false, customDepthMaterial: depth() })
-    if (items.length) scene.add(mesh)
+  const doorways = (parts, items) => {
+    if (!items.length) return
+    const m = new THREE.Matrix4(),
+      herd = herds.add({ room: items.length, extras: { aYear: 1, aTop: 1 }, levels: [{ parts }] })
+    items.forEach((d, i) => {
+      herd.set(i, m.makeRotationY(Math.atan2(d.nx, d.nz)).setPosition(d.x, d.y, d.z), d.x, d.y + 1.5, d.z, 3)
+      herd.data.aYear.from[i] = d.year
+      herd.data.aTop.from[i] = 5
+    })
+    herd.changed(items.length)
   }
   const metal = () => sinking(new THREE.MeshStandardMaterial({ color: 0x24282b, roughness: 0.4, metalness: 0.6 }))
-  instanced(frame, metal(), list, false)
-  instanced(
-    new THREE.PlaneGeometry(2.2, 2.5).translate(0, 1.25, 0.045),
-    sinking(new THREE.MeshStandardMaterial({ color: 0x1a2226, roughness: 0.06, metalness: 0.75 })),
+  const glass = sinking(new THREE.MeshStandardMaterial({ color: 0x1a2226, roughness: 0.06, metalness: 0.75 }))
+  doorways(
+    [
+      { geometry: frame, material: metal(), cast: false },
+      { geometry: new THREE.PlaneGeometry(2.2, 2.5).translate(0, 1.25, 0.045), material: glass, cast: false },
+    ],
     list,
-    false,
   )
-  instanced(
-    canopy,
-    metal(),
+  doorways(
+    [{ geometry: canopy, material: metal(), depth: depth() }],
     list.filter(d => d.main && d.top > 4.5),
-    true,
   )
 
   /* ---- the clock on the clock tower ---- */

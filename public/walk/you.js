@@ -1,0 +1,126 @@
+// You: where you stand, how you move, and where the camera goes.
+import * as THREE from 'three'
+
+export function makeYou(game) {
+  const { me, body, camera, buildings, walls, land, state, project, mods, id, phone, calm } = game
+  function arrive(spot) {
+    const at = /^@(-?[\d.]+),(-?[\d.]+)(?:,(-?[\d.]+))?/.exec(spot ?? ''),
+      b = buildings.find(b => b.id === spot)
+    let x,
+      z,
+      yaw,
+      pitch = 0
+    if (at) {
+      ;[x, z] = project(Number(at[1]), Number(at[2]))
+      yaw = Number(at[3] ?? 0)
+    } else if (b) {
+      const d = b.doors.find(d => d.main) ?? b.doors[0],
+        w = d?.wall ?? [...b.walls].sort((p, q) => q.len - p.len)[0]
+      const px = d?.x ?? (w.a.x + w.b.x) / 2,
+        pz = d?.z ?? (w.a.y + w.b.y) / 2,
+        nx = w.nx,
+        nz = w.nz
+      // Step back far enough to take the building in, but not through the one opposite.
+      let back = Math.min(26, 8 + b.height)
+      const blocked = walls.look(px + nx * 0.5, pz + nz * 0.5, nx, nz, back, state.latest)
+      if (blocked) back = Math.max(2, blocked.t * 0.7)
+      x = px + nx * back
+      z = pz + nz * back
+      yaw = Math.atan2(nx, nz)
+    } else if (id === 'ubcv') {
+      x = -135
+      z = -205
+      yaw = -1.57
+      pitch = 0.1
+    } else {
+      const c = buildings.reduce((a, b) => (b.area > a.area ? b : a))
+      return arrive(c.id)
+    }
+    me.pos.set(x, 0, z)
+    me.yaw = yaw
+    me.pitch = pitch
+    me.vy = me.up = 0
+    walls.eject(me.pos, buildings, state.year)
+    walls.step(me.pos, 0, 0, 0.45, buildings, state.year)
+    me.pos.y = land.at(me.pos.x, me.pos.z)
+  }
+
+  function move(dt, wish) {
+    const { f, s, run } = wish
+    if (mods.some(m => m.move?.(dt, wish))) return
+    const pace = (run ? 7.2 : phone && Math.hypot(f, s) > 0.95 ? 4.6 : 2.6) * (game.cheat.speed ?? 1),
+      sin = Math.sin(me.yaw),
+      cos = Math.cos(me.yaw),
+      k = 1 - Math.exp(-dt * 10)
+    me.vx += ((-sin * f + cos * s) * pace - me.vx) * k
+    me.vz += ((-cos * f - sin * s) * pace - me.vz) * k
+    glide(dt)
+  }
+  // Moves you by your speed, around walls and trunks, and stops at cliffs and the sea.
+  function glide(dt) {
+    const before = me.pos.clone(),
+      steps = Math.ceil((Math.hypot(me.vx, me.vz) * dt) / 0.2) || 1
+    for (let i = 0; i < steps; i++)
+      walls.step(me.pos, (me.vx * dt) / steps, (me.vz * dt) / steps, 0.38, buildings, state.year)
+    // Cliffs and the sea are where campus ends.
+    const rise = land.at(me.pos.x, me.pos.z) - land.at(before.x, before.z),
+      went = Math.hypot(me.pos.x - before.x, me.pos.z - before.z)
+    if (went > 0.001 && (Math.abs(rise) / went > 1.5 || land.at(me.pos.x, me.pos.z) < 1)) {
+      me.pos.x = before.x
+      me.pos.z = before.z
+      me.vx *= 0.3
+      me.vz *= 0.3
+    }
+    if (me.vy || me.up > 0) {
+      me.vy -= 12 * dt
+      me.up = Math.max(0, me.up + me.vy * dt)
+      if (!me.up) me.vy = 0
+    }
+    me.pos.y = land.at(me.pos.x, me.pos.z) + me.up
+    me.speed = Math.hypot(me.pos.x - before.x, me.pos.z - before.z) / Math.max(dt, 0.001)
+  }
+  function frameCamera(dt) {
+    me.bob += me.speed * dt
+    const bob = calm ? 0 : Math.sin(me.bob * 3.4) * 0.022 * Math.min(1, me.speed / 2.6),
+      eye = me.pos.y + 1.66 + bob
+    camera.rotation.set(me.pitch, me.yaw, 0, 'YXZ')
+    if (me.third) {
+      const d = new THREE.Vector3(0, 0, 1).applyEuler(camera.rotation),
+        hit = walls.look(me.pos.x, me.pos.z, d.x, d.z, 4, state.year),
+        back = Math.min(3.4, hit ? hit.t - 0.3 : 9)
+      camera.position.set(
+        me.pos.x + d.x * back + Math.cos(me.yaw) * 0.45,
+        Math.max(land.at(me.pos.x + d.x * back, me.pos.z + d.z * back) + 0.3, eye + 0.15 + d.y * back),
+        me.pos.z + d.z * back - Math.sin(me.yaw) * 0.45,
+      )
+    } else camera.position.set(me.pos.x, eye, me.pos.z)
+    body.visible = me.third
+    body.position.copy(me.pos)
+    body.rotation.y = me.yaw
+    body.userData.walk(me.speed, dt)
+    for (const m of mods) m.camera?.(dt)
+  }
+
+  function nearestBuilding() {
+    let best = null,
+      far = 70
+    const ox = me.pos.x - Math.sin(me.yaw) * 8,
+      oz = me.pos.z - Math.cos(me.yaw) * 8
+    for (const b of buildings) {
+      if (b.year > state.year) continue
+      // Skip the ones whose box is too far off for any wall to win.
+      const [x0, x1, z0, z1] = b.box,
+        most = far + Math.hypot(x1 - x0, z1 - z0) / 2
+      if (ox < x0 - most || ox > x1 + most || oz < z0 - most || oz > z1 + most) continue
+      for (const w of b.walls) {
+        const d = Math.hypot((w.a.x + w.b.x) / 2 - ox, (w.a.y + w.b.y) / 2 - oz) - w.len / 2
+        if (d < far) {
+          far = d
+          best = b
+        }
+      }
+    }
+    return best
+  }
+  return { arrive, move, glide, frameCamera, nearestBuilding }
+}

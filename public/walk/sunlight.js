@@ -1,7 +1,10 @@
 // Sharp shadows are only worked out close to you. For everything further off, one picture of the whole
 // campus is taken from where the sun is, once, and used from then on.
 import * as THREE from 'three'
+import { SHADE, STILL } from './herd.js'
 
+// A layer nothing but the lights is on.
+const BLIND = 31
 const HALF = 1500,
   AT = [150, 420]
 export function farSun(phone) {
@@ -51,6 +54,7 @@ export function takeFarSun({ renderer, far, sun, height, meshes }) {
     centre = new THREE.Vector3(AT[0], height, AT[1])
   camera.position.copy(centre).addScaledVector(sun, 2600)
   camera.lookAt(centre)
+  camera.layers.enable(STILL)
   camera.updateMatrixWorld()
   camera.updateProjectionMatrix()
   far.uFarAt.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
@@ -70,5 +74,83 @@ export function takeFarSun({ renderer, far, sun, height, meshes }) {
   for (const [m, material, parent] of home) {
     m.material = material
     parent.add(m)
+  }
+}
+
+/* ---------- Sharp shadows around you ---------- */
+// Nearly everything that casts a shadow never moves, and neither does the sun. So the still things are drawn into a shadow map
+// once and kept, and each frame starts from a copy of that with only the people and bikes drawn on top.
+// The box around you jumps along in big steps. Every jump means drawing the still things again.
+export class NearSun {
+  constructor({ renderer, scene, sun, reach, slack, uniforms, herds, land }) {
+    Object.assign(this, { renderer, scene, sun, reach, slack, uniforms, herds, land })
+    this.at = new THREE.Vector3(NaN, 0, 0)
+    this.year = NaN
+    this.stale = true
+    const size = Math.min(sun.shadow.mapSize.x, renderer.capabilities.maxTextureSize),
+      map = () => {
+        const depth = new THREE.DepthTexture(size, size, THREE.UnsignedIntType)
+        depth.compareFunction = THREE.LessEqualCompare
+        depth.minFilter = depth.magFilter = THREE.LinearFilter
+        // Nothing reads the colour, so keep it as small as it goes.
+        return new THREE.WebGLRenderTarget(size, size, { depthTexture: depth, format: THREE.RedFormat })
+      }
+    sun.shadow.mapSize.setScalar(size)
+    this.texel = (reach * 2) / size
+    this.moving = map()
+    this.kept = map()
+    sun.shadow.map = this.moving
+    // Sees the lights and nothing else, so the kept map can be drawn without drawing the campus.
+    this.blind = new THREE.PerspectiveCamera()
+    this.blind.layers.set(BLIND)
+    this.spare = new THREE.WebGLRenderTarget(1, 1)
+    scene.traverse(o => o.isLight && o.layers.enable(BLIND))
+    const wipe = renderer.clear
+    renderer.clear = (...what) => {
+      if (renderer.getRenderTarget() !== this.moving) return wipe.apply(renderer, what)
+      renderer.copyTextureToTexture(this.kept.depthTexture, this.moving.depthTexture)
+      renderer.setRenderTarget(this.moving)
+    }
+  }
+  // you: { pos, yaw }. Most of the box goes in front of you.
+  follow({ pos, yaw }) {
+    const { at, reach, slack, uniforms } = this,
+      x = pos.x - Math.sin(yaw) * reach * 0.55,
+      z = pos.z - Math.cos(yaw) * reach * 0.55
+    // The sharp part ends short of the box, by as much as the box may lag behind, so its edge glides along with you.
+    uniforms.far.uClose.value.set(x, z, reach - slack)
+    const sinking = !(Math.abs(this.year - uniforms.uYear.value) < 0.002),
+      strayed = !(Math.hypot(x - at.x, z - at.z) < slack)
+    if (!this.sun.castShadow || !(this.stale || sinking || strayed)) return
+    this.stale = false
+    this.year = uniforms.uYear.value
+    if (strayed) this.aim(x, z)
+    this.herds.shade(at.x, at.z, reach * 1.2, pos)
+    this.keep()
+  }
+  // Whole texels, measured across the sun's view, or shadow edges crawl.
+  aim(x, z) {
+    const { at, sun, texel } = this,
+      s = this.uniforms.uSun.value
+    at.set(x, this.land.at(x, z), z)
+    const right = new THREE.Vector3(s.z, 0, -s.x).normalize(),
+      up = new THREE.Vector3().crossVectors(s, right)
+    for (const a of [right, up]) at.addScaledVector(a, Math.round(at.dot(a) / texel) * texel - at.dot(a))
+    sun.target.position.copy(at)
+    sun.position.copy(at).addScaledVector(s, 320)
+  }
+  keep() {
+    const { renderer, scene, blind } = this,
+      shadow = this.sun.shadow
+    shadow.map = this.kept
+    shadow.camera.layers.set(STILL)
+    shadow.camera.layers.enable(SHADE)
+    renderer.setRenderTarget(this.spare)
+    renderer.render(scene, blind)
+    renderer.setRenderTarget(null)
+    shadow.map = this.moving
+    // From here on, only what moves.
+    shadow.camera.layers.set(0)
+    shadow.camera.layers.enable(BLIND)
   }
 }

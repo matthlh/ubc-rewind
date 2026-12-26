@@ -2,6 +2,9 @@
 // The closest ones are full 3D. The rest are pictures of those same trees, taken when the page loads.
 import * as THREE from 'three'
 import { Tree } from '/vendor/ez-tree/ez-tree.es.js'
+import { MATTE } from './grass.js'
+import { still } from './herd.js'
+import { ORDER } from './land.js'
 
 // Kinds match treeKind() in scripts/build-campus.mjs.
 const KINDS = [
@@ -20,8 +23,6 @@ const ready = async t => {
   return t
 }
 
-// Leaves and grass scatter light. Without this the sky glints off them like plastic.
-const MATTE = 'material.specularColor = material.specularColorBlended = vec3(.012); material.specularF90 = .06;'
 const WIND = `
   { vec3 at = (instanceMatrix * vec4(transformed, 1.)).xyz;
     float sway = sin(uTime * 1.3 + at.x * .22 + at.z * .17) + .5 * sin(uTime * 3.1 + at.x * 1.1 + at.y);
@@ -38,6 +39,13 @@ async function grow(kind, uniforms, phone) {
   if (phone) {
     o.leaves.count = Math.ceil(o.leaves.count * 0.6)
     o.leaves.size *= 1.25
+  }
+  // Remember how each branch is built, to make a simpler one from the same points.
+  const branches = [],
+    index = tree.generateBranchIndices
+  tree.generateBranchIndices = function (first, b) {
+    branches.push({ first, rings: b.sectionCount, sides: b.segmentCount })
+    return index.call(this, first, b)
   }
   tree.generate()
   const bark = tree.branchesMesh,
@@ -67,6 +75,8 @@ async function grow(kind, uniforms, phone) {
     n.setXYZ(i, v.x, v.y, v.z)
   }
   leaf.geometry.setAttribute('shade', new THREE.BufferAttribute(shade, 1))
+  // Every two crossed cards, 8 points, are one leaf.
+  const thin = thinner(leaf.geometry, 8)
   const leafMaterial = new THREE.MeshStandardMaterial({ map, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.8 })
   leafMaterial.color.setRGB(...kind.tint)
   const wind = (material, leafy) => {
@@ -103,14 +113,63 @@ async function grow(kind, uniforms, phone) {
   return {
     bark: bark.geometry,
     leaf: leaf.geometry,
+    farBark: straighter(bark.geometry, branches),
+    farLeaf: thin,
     barkMaterial,
     leafMaterial: wind(leafMaterial, true),
     map,
     barkMap,
     width: width / height,
     kind,
-    triangles: (bark.geometry.index.count + leaf.geometry.index.count) / 3,
   }
+}
+
+// Half the leaves, each drawn bigger. From 30 m away nobody can tell.
+function thinner(g, points) {
+  const keep = [],
+    n = g.attributes.position.count,
+    out = new THREE.BufferGeometry()
+  for (let i = 0; i < n; i += points * 2) for (let k = 0; k < points; k++) keep.push(i + k)
+  for (const [name, a] of Object.entries(g.attributes)) {
+    const to = new THREE.BufferAttribute(new Float32Array(keep.length * a.itemSize), a.itemSize)
+    keep.forEach((from, i) => {
+      for (let c = 0; c < a.itemSize; c++) to.setComponent(i, c, from < n ? a.getComponent(from, c) : 0)
+    })
+    out.setAttribute(name, to)
+  }
+  const p = out.attributes.position,
+    mid = new THREE.Vector3(),
+    v = new THREE.Vector3()
+  for (let i = 0; i < p.count; i += points) {
+    mid.set(0, 0, 0)
+    for (let k = 0; k < points; k++) mid.add(v.fromBufferAttribute(p, i + k))
+    mid.divideScalar(points)
+    for (let k = 0; k < points; k++) {
+      v.fromBufferAttribute(p, i + k)
+        .sub(mid)
+        .multiplyScalar(1.36)
+        .add(mid)
+      p.setXYZ(i + k, v.x, v.y, v.z)
+    }
+  }
+  const index = []
+  for (let i = 0; i < p.count; i += 4) index.push(i, i + 1, i + 2, i, i + 2, i + 3)
+  return out.setIndex(index)
+}
+// The same branches with every second ring of points left out.
+function straighter(g, branches) {
+  const index = []
+  for (const { first, rings, sides } of branches) {
+    const row = sides + 1
+    for (let r = 0; r < rings; r += 2) {
+      const a = first + r * row,
+        b = first + Math.min(rings, r + 2) * row
+      for (let s = 0; s < sides; s++) index.push(a + s, b + s, a + s + 1, a + s + 1, b + s, b + s + 1)
+    }
+  }
+  const out = new THREE.BufferGeometry()
+  Object.assign(out.attributes, g.attributes)
+  return out.setIndex(index)
 }
 
 // Take a flat picture of each kind, side by side.
@@ -167,7 +226,7 @@ function photograph(renderer, kinds) {
   return target.texture
 }
 
-export async function plantTrees({ scene, renderer, uniforms, world, campus, land, phone, progress }) {
+export async function plantTrees({ scene, herds, renderer, uniforms, world, campus, land, phone, progress }) {
   const kinds = []
   for (const k of KINDS) {
     kinds.push(await grow(k, uniforms, phone))
@@ -176,7 +235,7 @@ export async function plantTrees({ scene, renderer, uniforms, world, campus, lan
   }
   const picture = photograph(renderer, kinds)
 
-  const all = (land.trees ?? world.trees).map(([x, z, h, kind], i) => ({
+  let all = (land.trees ?? world.trees).map(([x, z, h, kind], i) => ({
     x,
     z,
     kind,
@@ -184,44 +243,53 @@ export async function plantTrees({ scene, renderer, uniforms, world, campus, lan
     i,
   }))
   if (!land.trees) all.push(...forest(campus, world, all.length, phone))
-  else if (phone) {
-    const keep = all.filter((t, i) => i < world.trees.length || i % 2)
-    all.length = 0
-    all.push(...keep)
-  }
+  else if (phone) all = all.filter((t, i) => i < world.trees.length || i % 2)
   for (const t of all) t.y = land.at(t.x, t.z) - 0.08
-  const dummy = new THREE.Matrix4(),
-    q = new THREE.Quaternion(),
-    up = new THREE.Vector3(0, 1, 0),
-    colour = new THREE.Color()
-  const paint = t => {
-    // Mostly green, with the odd tree turning early.
-    const a = rand(t.i + 11),
-      b = rand(t.i * 3 + 5),
-      turning = t.kind !== 2 && a > 0.9
-    return turning
-      ? colour.setRGB(1.5 + b * 0.5, 0.92 + b * 0.2, 0.5)
-      : colour.setRGB(0.82 + a * 0.32, 0.85 + b * 0.26, 0.8 + a * 0.2)
-  }
 
-  const quad = new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0)
-  quad.setAttribute(
-    'slot',
-    new THREE.InstancedBufferAttribute(
-      Float32Array.from(all, t => t.kind),
-      1,
-    ),
-  )
+  const cards = plantCards({ scene, all, kinds, picture, uniforms }),
+    close = plantClose({ herds, all, kinds, phone })
+  return {
+    count: all.length,
+    far: cards.meshes,
+    leaf: kinds[1].map,
+    // Swap pictures for full trees as you walk. True if anything changed.
+    follow(x, z) {
+      const swap = close.follow(x, z)
+      if (!swap) return false
+      for (const t of swap.gone) cards.show(t, true)
+      for (const t of swap.come) cards.show(t, false)
+      return true
+    },
+  }
+}
+
+const tint = new THREE.Color()
+// Mostly green, with the odd tree turning early.
+function paint(t) {
+  const a = rand(t.i + 11),
+    b = rand(t.i * 3 + 5),
+    turning = t.kind !== 2 && a > 0.9
+  return turning
+    ? tint.setRGB(1.5 + b * 0.5, 0.92 + b * 0.2, 0.5)
+    : tint.setRGB(0.82 + a * 0.32, 0.85 + b * 0.26, 0.8 + a * 0.2)
+}
+function squares(all, size) {
+  const cells = new Map()
+  for (const t of all) {
+    const k = `${Math.floor(t.x / size)},${Math.floor(t.z / size)}`
+    if (!cells.has(k)) cells.set(k, [])
+    cells.get(k).push(t)
+  }
+  return cells
+}
+
+// Every tree as a flat picture that turns to face you, in big squares so the ones behind you are not drawn.
+function plantCards({ scene, all, kinds, picture, uniforms }) {
   const FACE = facing => `
     vec3 transformed = position;
     vec3 c0 = instanceMatrix[3].xyz, sc = vec3(instanceMatrix[0][0], instanceMatrix[1][1], instanceMatrix[2][2]);
     vec3 look = ${facing}; vec3 right = normalize(vec3(look.z, 0., -look.x) + vec3(1e-4, 0., 0.));
     transformed = vec3(right.x * position.x, position.y, right.z * position.x * sc.x / max(sc.z, 1e-5));`
-  const far = new THREE.InstancedMesh(
-    quad,
-    new THREE.MeshStandardMaterial({ map: picture, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.85 }),
-    all.length,
-  )
   const slots = (s, facing, lit) => {
     Object.assign(s.uniforms, { uSun: uniforms.uSun })
     s.vertexShader = s.vertexShader
@@ -243,98 +311,121 @@ export async function plantTrees({ scene, renderer, uniforms, world, campus, lan
         'vec3 normal = normalize((viewMatrix * vec4(vRound, 0.)).xyz); vec3 nonPerturbedNormal = normal; float faceDirection = 1.;',
       )
   }
-  far.material.onBeforeCompile = s => {
+  const look = { map: picture, alphaTest: 0.4, side: THREE.DoubleSide },
+    material = new THREE.MeshStandardMaterial({ ...look, roughness: 0.85 }),
+    depth = new THREE.MeshDepthMaterial({ ...look, depthPacking: THREE.RGBADepthPacking })
+  material.onBeforeCompile = s => {
     slots(s, 'cameraPosition - c0', true)
     s.fragmentShader = s.fragmentShader.replace(
       '#include <lights_physical_fragment>',
       `#include <lights_physical_fragment>\n${MATTE}`,
     )
   }
-  far.customDepthMaterial = new THREE.MeshDepthMaterial({
-    depthPacking: THREE.RGBADepthPacking,
-    map: picture,
-    alphaTest: 0.4,
-    side: THREE.DoubleSide,
-  })
-  far.customDepthMaterial.onBeforeCompile = s => slots(s, 'uSun', false)
-  const place = (t, show) => {
-    const k = kinds[t.kind],
-      s = t.h * k.half * 2
-    far.setMatrixAt(t.slot, show ? dummy.makeScale(s, t.h, s).setPosition(t.x, t.y, t.z) : dummy.makeScale(0, 0, 0))
-  }
-  all.forEach((t, i) => {
-    t.slot = i
-    place(t, true)
-    far.setColorAt(i, paint(t))
-  })
-  Object.assign(far, { castShadow: true, receiveShadow: false, frustumCulled: false })
-  scene.add(far)
+  depth.onBeforeCompile = s => slots(s, 'uSun', false)
 
+  const quad = new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0),
+    m = new THREE.Matrix4(),
+    place = (t, shown) => {
+      const wide = t.h * kinds[t.kind].half * 2
+      t.card.setMatrixAt(t.slot, shown ? m.makeScale(wide, t.h, wide).setPosition(t.x, t.y, t.z) : m.makeScale(0, 0, 0))
+    }
+  const meshes = [...squares(all, 200).values()].map(list => {
+    const g = quad.clone(),
+      mesh = new THREE.InstancedMesh(g, material, list.length),
+      box = new THREE.Box3(),
+      v = new THREE.Vector3()
+    g.setAttribute(
+      'slot',
+      new THREE.InstancedBufferAttribute(
+        Float32Array.from(list, t => t.kind),
+        1,
+      ),
+    )
+    list.forEach((t, i) => {
+      Object.assign(t, { card: mesh, slot: i })
+      place(t, true)
+      mesh.setColorAt(i, paint(t))
+      const r = t.h * kinds[t.kind].half
+      box.expandByPoint(v.set(t.x - r, t.y, t.z - r)).expandByPoint(v.set(t.x + r, t.y + t.h, t.z + r))
+    })
+    mesh.boundingSphere = box.getBoundingSphere(new THREE.Sphere())
+    Object.assign(mesh, { castShadow: true, customDepthMaterial: depth, renderOrder: ORDER.trees })
+    scene.add(still(mesh))
+    return mesh
+  })
+  return {
+    meshes,
+    show(t, shown) {
+      place(t, shown)
+      t.card.instanceMatrix.addUpdateRange(t.slot * 16, 16)
+      t.card.instanceMatrix.needsUpdate = true
+    },
+  }
+}
+
+// The full trees around you.
+function plantClose({ herds, all, kinds, phone }) {
   const room = phone ? 14 : 60,
-    reach = phone ? 24 : 72
-  const close = kinds.map(k =>
-    [
-      [k.bark, k.barkMaterial],
-      [k.leaf, k.leafMaterial],
-    ].map(([g, m]) => {
-      const mesh = new THREE.InstancedMesh(g, m, room)
-      Object.assign(mesh, { castShadow: true, receiveShadow: true, frustumCulled: false, count: 0 })
-      if (m === k.leafMaterial) {
-        mesh.setColorAt(0, colour)
-        mesh.customDepthMaterial = new THREE.MeshDepthMaterial({
-          depthPacking: THREE.RGBADepthPacking,
-          map: k.map,
-          alphaTest: 0.45,
-          side: THREE.DoubleSide,
-        })
-      }
-      scene.add(mesh)
-      return mesh
-    }),
-  )
+    reach = phone ? 24 : 72,
+    cells = squares(all, reach),
+    herd = kinds.map(k => {
+      const depth = new THREE.MeshDepthMaterial({
+        depthPacking: THREE.RGBADepthPacking,
+        map: k.map,
+        alphaTest: 0.45,
+        side: THREE.DoubleSide,
+      })
+      const level = (bark, leaf, until) => ({
+        until,
+        parts: [
+          { geometry: bark, material: k.barkMaterial },
+          { geometry: leaf, material: k.leafMaterial, depth },
+        ],
+      })
+      return herds.add({
+        room,
+        extras: { instanceColor: 3 },
+        levels: [level(k.bark, k.leaf, 34), level(k.farBark, k.farLeaf)],
+      })
+    })
+  const m = new THREE.Matrix4(),
+    q = new THREE.Quaternion(),
+    up = new THREE.Vector3(0, 1, 0),
+    at = new THREE.Vector3(),
+    size = new THREE.Vector3()
   let shown = new Set(),
     last = null
   return {
-    count: all.length,
-    far,
-    leaf: kinds[1].map,
-    // Swap pictures for full trees as you walk.
     follow(x, z) {
-      if (last && Math.hypot(x - last[0], z - last[1]) < 5) return
+      if (last && Math.hypot(x - last[0], z - last[1]) < 5) return null
       last = [x, z]
-      const near = []
-      for (const t of all) {
-        const d = Math.abs(t.x - x) < reach ? Math.hypot(t.x - x, t.z - z) : reach
-        if (d < reach) near.push([d, t])
-      }
+      const near = [],
+        i = Math.floor(x / reach),
+        j = Math.floor(z / reach)
+      for (let a = i - 1; a <= i + 1; a++)
+        for (let b = j - 1; b <= j + 1; b++)
+          for (const t of cells.get(`${a},${b}`) ?? []) {
+            const d = Math.hypot(t.x - x, t.z - z)
+            if (d < reach) near.push([d, t])
+          }
       near.sort((a, b) => a[0] - b[0])
       const next = new Set(),
         used = kinds.map(() => 0)
       for (const [, t] of near) {
         if (used[t.kind] >= room) continue
-        const i = used[t.kind]++,
-          [bark, leaf] = close[t.kind]
-        dummy.compose(
-          new THREE.Vector3(t.x, t.y, t.z),
-          q.setFromAxisAngle(up, rand(t.i) * 6.28),
-          new THREE.Vector3(t.h, t.h, t.h),
-        )
-        bark.setMatrixAt(i, dummy)
-        leaf.setMatrixAt(i, dummy)
-        leaf.setColorAt(i, paint(t))
+        const n = used[t.kind]++,
+          h = herd[t.kind]
+        m.compose(at.set(t.x, t.y, t.z), q.setFromAxisAngle(up, rand(t.i) * 6.28), size.setScalar(t.h))
+        h.set(n, m, t.x, t.y + t.h / 2, t.z, t.h * Math.hypot(0.52, kinds[t.kind].width))
+        paint(t).toArray(h.data.instanceColor.from, n * 3)
         next.add(t)
       }
-      close.forEach((pair, k) =>
-        pair.forEach(m => {
-          m.count = used[k]
-          m.instanceMatrix.needsUpdate = true
-          if (m.instanceColor) m.instanceColor.needsUpdate = true
-        }),
-      )
-      for (const t of shown) if (!next.has(t)) place(t, true)
-      for (const t of next) if (!shown.has(t)) place(t, false)
-      far.instanceMatrix.needsUpdate = true
+      const come = [...next].filter(t => !shown.has(t)),
+        gone = [...shown].filter(t => !next.has(t))
+      if (!come.length && !gone.length) return null
+      herd.forEach((h, k) => h.changed(used[k]))
       shown = next
+      return { come, gone }
     },
   }
 }
@@ -384,116 +475,4 @@ function forest(campus, world, from, phone) {
       })
     }
   return out
-}
-
-/* ---------- Grass blades around your feet ---------- */
-export function growGrass({ scene, world, land, uniforms, phone, covers = [] }) {
-  const lawns = world.soft.filter(s => s[0] === 'lawn')
-  if (!lawns.length) return { follow() {} }
-  const half = 1700,
-    canvas = Object.assign(document.createElement('canvas'), { width: half * 2, height: half * 2 }),
-    ctx = canvas.getContext('2d', { willReadFrequently: true })
-  for (const [, ...rings] of lawns) {
-    ctx.beginPath()
-    for (const r of rings) {
-      for (let i = 0; i < r.length; i += 2) ctx[i ? 'lineTo' : 'moveTo'](r[i] + half, r[i + 1] + half)
-      ctx.closePath()
-    }
-    ctx.fill('evenodd')
-  }
-  // Turf and courts are mapped as lawn too. Nothing grows through them.
-  ctx.globalCompositeOperation = 'destination-out'
-  for (const rings of covers) {
-    ctx.beginPath()
-    for (const r of rings) {
-      for (let i = 0; i < r.length; i += 2) ctx[i ? 'lineTo' : 'moveTo'](r[i] + half, r[i + 1] + half)
-      ctx.closePath()
-    }
-    ctx.fill('evenodd')
-  }
-  const rgba = ctx.getImageData(0, 0, half * 2, half * 2).data,
-    mask = new Uint8Array(rgba.length / 4)
-  for (let i = 0; i < mask.length; i++) mask[i] = rgba[i * 4 + 3]
-  const blades = []
-  for (let k = 0; k < 7; k++) {
-    const a = rand(k) * 6.28,
-      d = rand(k + 20) * 0.15,
-      h = 0.6 + rand(k + 40) * 0.5,
-      w = 0.009,
-      lean = (rand(k + 60) - 0.5) * 0.11,
-      x = Math.cos(a) * d,
-      z = Math.sin(a) * d,
-      cx = Math.cos(a * 3) * w,
-      cz = Math.sin(a * 3) * w
-    const l = [x - cx, 0, z - cz],
-      r = [x + cx, 0, z + cz],
-      l2 = [x - cx * 0.7 + lean * 0.35, h * 0.55, z - cz * 0.7],
-      r2 = [x + cx * 0.7 + lean * 0.35, h * 0.55, z + cz * 0.7],
-      tip = [x + lean, h, z + lean * 0.5]
-    blades.push(...l, ...r, ...r2, ...l, ...r2, ...l2, ...l2, ...r2, ...tip)
-  }
-  const g = new THREE.BufferGeometry()
-  g.setAttribute('position', new THREE.Float32BufferAttribute(blades, 3))
-  g.setAttribute(
-    'normal',
-    new THREE.Float32BufferAttribute(
-      Float32Array.from(blades, (_, i) => (i % 3 === 1 ? 1 : 0)),
-      3,
-    ),
-  )
-  const material = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.8, color: 0xffffff })
-  material.onBeforeCompile = s => {
-    s.uniforms.uTime = uniforms.uTime
-    s.vertexShader = s.vertexShader
-      .replace('#include <common>', '#include <common>\nuniform float uTime; varying float vH;')
-      .replace(
-        '#include <begin_vertex>',
-        `#include <begin_vertex>
-      vH = position.y; { vec3 at = instanceMatrix[3].xyz; transformed.xz += vH * vH * .1 * vec2(sin(uTime * 1.9 + at.x * .9 + at.z * .4), cos(uTime * 1.4 + at.z)); }`,
-      )
-    s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying float vH;')
-      .replace('#include <map_fragment>', 'diffuseColor.rgb *= mix(vec3(.064, .087, .026), vec3(.14, .19, .06), vH);')
-      .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>\n${MATTE}`)
-      .replace(
-        '#include <normal_fragment_begin>',
-        'vec3 normal = normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz); vec3 nonPerturbedNormal = normal; float faceDirection = 1.;',
-      )
-  }
-  const R = phone ? 9 : 19,
-    step = phone ? 0.4 : 0.27,
-    max = Math.ceil((Math.PI * R * R) / (step * step))
-  const mesh = new THREE.InstancedMesh(g, material, max),
-    m = new THREE.Matrix4()
-  mesh.setColorAt(0, new THREE.Color())
-  Object.assign(mesh, { frustumCulled: false, receiveShadow: true, count: 0 })
-  scene.add(mesh)
-  let last = null
-  const c = new THREE.Color()
-  return {
-    follow(x, z) {
-      if (last && Math.hypot(x - last[0], z - last[1]) < 1.5) return
-      last = [x, z]
-      let n = 0
-      for (let i = Math.floor((x - R) / step); i < (x + R) / step; i++)
-        for (let j = Math.floor((z - R) / step); j < (z + R) / step; j++) {
-          const a = Math.sin(i * 12.9898 + j * 78.233) * 43758.5453,
-            r1 = a - Math.floor(a),
-            r2 = (r1 * 97.3) % 1,
-            px = (i + r1) * step,
-            pz = (j + r2) * step,
-            d = Math.hypot(px - x, pz - z)
-          if (d > R || n >= max || mask[Math.floor(pz + half) * half * 2 + Math.floor(px + half)] < 250) continue
-          const s = (0.055 + r2 * 0.045) * Math.min(1, (R - d) / 5)
-          m.makeRotationY(r1 * 6.28)
-            .scale(new THREE.Vector3(1.15, s, 1.15))
-            .setPosition(px, land.at(px, pz), pz)
-          mesh.setMatrixAt(n, m)
-          mesh.setColorAt(n++, c.setScalar(0.75 + r2 * 0.5))
-        }
-      mesh.count = n
-      mesh.instanceMatrix.needsUpdate = true
-      mesh.instanceColor.needsUpdate = true
-    },
-  }
 }

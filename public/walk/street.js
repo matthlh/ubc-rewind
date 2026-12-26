@@ -3,6 +3,9 @@
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { inside } from './campus.js'
+import { still } from './herd.js'
+import { chunks } from './land.js'
+import { mask } from './mask.js'
 
 const pairs = flat => {
   const out = []
@@ -136,6 +139,18 @@ const SHAPES = {
     tube(0.11, 0.05, 17, 0, 0, 0, 0xdadcdc, 10),
     painted(new THREE.SphereGeometry(0.13, 10, 8).translate(0, 17.1, 0), 0xb7a05a),
   ],
+  // The same things from further away, where thin round parts can be cruder.
+  lampFar: () => [
+    tube(0.12, 0.1, 0.5, 0, 0, 0, DARK, 4),
+    tube(0.06, 0.045, 3.7, 0, 0.5, 0, DARK, 4),
+    painted(new THREE.SphereGeometry(0.23, 7, 4, 0, Math.PI * 2, 0, Math.PI * 0.36).translate(0, 4.46, 0), DARK),
+  ],
+  globeFar: () => [painted(new THREE.SphereGeometry(0.215, 7, 5).translate(0, 4.45, 0), 0xffffff)],
+  rackFar: () => [
+    painted(new THREE.TorusGeometry(0.3, 0.025, 3, 5, Math.PI).rotateY(Math.PI / 2).translate(0, 0.55, 0), STEEL),
+    tube(0.025, 0.025, 0.55, 0, 0, 0.3, STEEL, 3),
+    tube(0.025, 0.025, 0.55, 0, 0, -0.3, STEEL, 3),
+  ],
   post: () => [box(0.09, 1.75, 0.09, -0.72, 0.87, 0, 0xb9bdc0), box(0.09, 1.75, 0.09, 0.72, 0.87, 0, 0xb9bdc0)],
 }
 const shape = name => mergeGeometries(SHAPES[name]())
@@ -172,7 +187,7 @@ function flag() {
   return map
 }
 
-export function dressStreets({ scene, world, street, land, buildings, walls, uniforms, leaf, phone }) {
+export function dressStreets({ scene, herds, world, street, land, buildings, walls, uniforms, leaf, phone }) {
   const built = (x, z) =>
     buildings.some(b => x > b.box[0] && x < b.box[1] && z > b.box[2] && z < b.box[3] && inside(b, x, z))
   const m = new THREE.Matrix4(),
@@ -182,28 +197,42 @@ export function dressStreets({ scene, world, street, land, buildings, walls, uni
   const plain = (rough, metal = 0) =>
     new THREE.MeshStandardMaterial({ vertexColors: true, roughness: rough, metalness: metal })
   const solid = plain(0.6, 0.1)
-  const put = (geometry, material, spots, cast = true) => {
+  // far: a simpler shape and where it takes over.  gone: how far off it is too small to see.
+  const put = (geometry, material, spots, { cast = true, far, from = 45, gone = Infinity, extras } = {}) => {
     if (!spots.length) return
-    const mesh = new THREE.InstancedMesh(geometry, material, spots.length)
-    spots.forEach(([x, z, r = 0], i) =>
-      mesh.setMatrixAt(i, m.compose(new THREE.Vector3(x, land.at(x, z), z), q.setFromAxisAngle(UP, r), one)),
-    )
-    Object.assign(mesh, { castShadow: cast, receiveShadow: true })
-    mesh.computeBoundingSphere()
-    scene.add(mesh)
-    return mesh
+    geometry.computeBoundingSphere()
+    const { center, radius } = geometry.boundingSphere,
+      part = g => [{ geometry: g, material, cast }],
+      herd = herds.add({
+        room: spots.length,
+        extras,
+        levels: far
+          ? [
+              { until: from, parts: part(geometry) },
+              { until: gone, parts: part(far) },
+            ]
+          : [{ until: gone, parts: part(geometry) }],
+      }),
+      at = new THREE.Vector3()
+    spots.forEach(([x, z, r = 0], i) => {
+      m.compose(at.set(x, land.at(x, z), z), q.setFromAxisAngle(UP, r), one)
+      at.copy(center).applyMatrix4(m)
+      herd.set(i, m, at.x, at.y, at.z, radius)
+    })
+    herd.changed(spots.length)
+    return herd
   }
   const clear = list => (list ?? []).filter(p => p && !built(p[0], p[1]))
   const s = street ?? {}
   if (street) {
     const lamps = clear(s.lamps),
       benches = clear(s.benches)
-    put(shape('lamp'), solid, lamps)
+    put(shape('lamp'), solid, lamps, { far: shape('lampFar') })
     put(
       shape('globe'),
       new THREE.MeshStandardMaterial({ color: 0xf4f1e8, roughness: 0.25, emissive: 0xfff2d8, emissiveIntensity: 0.12 }),
       lamps,
-      false,
+      { cast: false, far: shape('globeFar') },
     )
     put(
       shape('bench'),
@@ -224,6 +253,7 @@ export function dressStreets({ scene, world, street, land, buildings, walls, uni
           return [x + Math.cos(r) * d, z - Math.sin(r) * d, r]
         }),
       ),
+      { far: shape('rackFar'), gone: 350 },
     )
     put(shape('bin'), solid, clear(s.bins))
     const stops = clear(s.stops)
@@ -241,7 +271,7 @@ export function dressStreets({ scene, world, street, land, buildings, walls, uni
         depthWrite: false,
       }),
       roofs,
-      false,
+      { cast: false },
     )
     const poles = clear(s.flags)
     put(shape('pole'), plain(0.4, 0.5), poles)
@@ -270,7 +300,7 @@ export function dressStreets({ scene, world, street, land, buildings, walls, uni
     scene.add(...solids(s, land, built, walls), ...paint(s, world, land))
   }
   signs({ scene, buildings, land, world, built, put, walls, solid, phone })
-  return planting({ scene, world, land, buildings, leaf, uniforms, phone, hedges: s.hedges ?? [], built, walls })
+  return planting({ herds, world, land, buildings, leaf, uniforms, phone, hedges: s.hedges ?? [], built, walls })
 }
 
 // Scanned treetops sit over the trails below them. Keep every surveyed tree, and move the rest off the stairs.
@@ -427,14 +457,16 @@ function solids(s, land, built, walls) {
   const mesh = (o, material) => {
     const g = new THREE.BufferGeometry()
     for (const k in o) g.setAttribute(k, new THREE.Float32BufferAttribute(o[k], 3))
-    return Object.assign(new THREE.Mesh(g, material), { castShadow: true, receiveShadow: true })
+    return chunks(g, 120).map(part =>
+      still(Object.assign(new THREE.Mesh(part, material), { castShadow: true, receiveShadow: true })),
+    )
   }
   return [
-    mesh(
+    ...mesh(
       stone,
       new THREE.MeshStandardMaterial({ vertexColors: true, color: 0x7c7972, roughness: 0.9, side: THREE.DoubleSide }),
     ),
-    mesh(
+    ...mesh(
       metal,
       new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.5, side: THREE.DoubleSide }),
     ),
@@ -635,83 +667,24 @@ function signs({ scene, buildings, land, world, built, put, walls, solid, phone 
     new THREE.PlaneGeometry(1.36, 0.88).translate(0, 1.24, 0.031),
     new THREE.PlaneGeometry(1.36, 0.88).rotateY(Math.PI).translate(0, 1.24, -0.031),
   ])
-  panel.setAttribute('cell', new THREE.InstancedBufferAttribute(cell, 2))
-  put(panel, material, spots)
+  put(panel, material, spots, { extras: { cell: 2 } }).data.cell.from.set(cell)
   put(shape('post'), solid, spots)
   for (const [x, z, r] of spots)
     for (const d of [-0.7, 0, 0.7]) walls.block(x + Math.cos(r) * d, z - Math.sin(r) * d, 0.1)
 }
 
 /* ---------- Shrubs in the beds UBC surveyed, and hedges ---------- */
-function planting({ scene, world, land, buildings, leaf, uniforms, phone, hedges, built, walls }) {
+function planting({ herds, world, land, buildings, leaf, uniforms, phone, hedges, built, walls }) {
   const beds = world.soft.filter(s => s[0] === 'bed')
   if (!beds.length || !leaf) return { follow() {} }
-  const half = 1700,
-    canvas = Object.assign(document.createElement('canvas'), { width: half * 2, height: half * 2 }),
-    ctx = canvas.getContext('2d', { willReadFrequently: true })
-  for (const [, ...rings] of beds) {
-    ctx.beginPath()
-    for (const r of rings) {
-      for (let i = 0; i < r.length; i += 2) ctx[i ? 'lineTo' : 'moveTo'](r[i] + half, r[i + 1] + half)
-      ctx.closePath()
-    }
-    ctx.fill('evenodd')
-  }
   // Keep doorways clear.
-  ctx.globalCompositeOperation = 'destination-out'
-  for (const b of buildings)
-    for (const d of b.doors) {
-      ctx.beginPath()
-      ctx.arc(d.x + half, d.z + half, 3, 0, 7)
-      ctx.fill()
-    }
-  const rgba = ctx.getImageData(0, 0, half * 2, half * 2).data,
-    mask = new Uint8Array(rgba.length / 4)
-  for (let i = 0; i < mask.length; i++) mask[i] = rgba[i * 4 + 3]
+  const doors = buildings.flatMap(b => b.doors.map(d => [d.x, d.z, 3])),
+    bed = mask(
+      beds.map(s => s.slice(1)),
+      [],
+      doors,
+    )
 
-  // A mound of leafy sprays, one unit wide and tall.
-  const sprays = phone ? 26 : 46,
-    position = [],
-    normal = [],
-    uv = [],
-    a = new THREE.Vector3(),
-    t = new THREE.Vector3(),
-    w = new THREE.Vector3(),
-    n = new THREE.Vector3()
-  for (let i = 0; i < sprays; i++) {
-    const y = 1 - ((i + 0.5) / sprays) * 1.05,
-      r = Math.sqrt(Math.max(0, 1 - y * y)),
-      turn = i * 2.39996
-    n.set(Math.cos(turn) * r, y, Math.sin(turn) * r).normalize()
-    a.copy(n).multiplyScalar(0.3 + 0.1 * rand(i))
-    a.y = a.y * 1.5 + 0.28
-    t.set(rand(i + 9) - 0.5, rand(i + 19) + 0.2, rand(i + 29) - 0.5)
-      .addScaledVector(n, 0.7)
-      .normalize()
-    w.crossVectors(t, n).normalize()
-    const s = 0.27 + 0.1 * rand(i + 50),
-      v = (u, k) => [
-        a.x + w.x * u * s + t.x * k * s,
-        Math.max(0, a.y + w.y * u * s + t.y * k * s),
-        a.z + w.z * u * s + t.z * k * s,
-      ]
-    const q = [v(-1, -1), v(1, -1), v(1, 1), v(-1, 1)],
-      k = [
-        [0, 0],
-        [1, 0],
-        [1, 1],
-        [0, 1],
-      ]
-    for (const j of [0, 1, 2, 0, 2, 3]) {
-      position.push(...q[j])
-      normal.push(n.x, n.y * 0.8 + 0.35, n.z)
-      uv.push(...k[j])
-    }
-  }
-  const g = new THREE.BufferGeometry()
-  g.setAttribute('position', new THREE.Float32BufferAttribute(position, 3))
-  g.setAttribute('normal', new THREE.Float32BufferAttribute(normal, 3))
-  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2))
   const material = new THREE.MeshStandardMaterial({
     map: leaf,
     alphaTest: 0.42,
@@ -741,6 +714,16 @@ function planting({ scene, world, land, buildings, leaf, uniforms, phone, hedges
         '#include <lights_physical_fragment>\nmaterial.specularColor = material.specularColorBlended = vec3(.014); material.specularF90 = .08;',
       )
   }
+  const plant = (x, z, wide, tall, tint, r) => ({
+    x,
+    z,
+    y: land.at(x, z) - 0.06,
+    wide,
+    tall,
+    sin: Math.sin(r * 6.28),
+    cos: Math.cos(r * 6.28),
+    colour: tint.map(v => v * (0.75 + r * 0.45)),
+  })
   // Hedges are the same leaves, planted in a tight row.
   const rows = new Map()
   for (const [high, ...flat] of hedges)
@@ -750,28 +733,24 @@ function planting({ scene, world, land, buildings, leaf, uniforms, phone, hedges
       if (built(x, z)) continue
       const k = `${Math.floor(x / 40)},${Math.floor(z / 40)}`
       if (!rows.has(k)) rows.set(k, [])
-      rows.get(k).push([x, z, Math.min(2.4, high)])
+      rows.get(k).push(plant(x, z, 1.25, Math.min(2.4, high), [0.42, 0.6, 0.36], rand(x * 3 + z)))
       walls.block(x, z, 0.4)
     }
   const reach = phone ? 32 : 78,
     step = phone ? 1.6 : 1.15,
-    max = phone ? 700 : 5200
-  const mesh = new THREE.InstancedMesh(g, material, max),
-    m = new THREE.Matrix4(),
-    q = new THREE.Quaternion(),
-    UP = new THREE.Vector3(0, 1, 0),
-    c = new THREE.Color(),
-    size = new THREE.Vector3(),
-    at = new THREE.Vector3()
-  mesh.customDepthMaterial = new THREE.MeshDepthMaterial({
-    depthPacking: THREE.RGBADepthPacking,
-    map: leaf,
-    alphaTest: 0.42,
-    side: THREE.DoubleSide,
-  })
-  mesh.setColorAt(0, c)
-  Object.assign(mesh, { frustumCulled: false, castShadow: !phone, receiveShadow: true, count: 0 })
-  scene.add(mesh)
+    room = phone ? 700 : 5200,
+    depth = new THREE.MeshDepthMaterial({
+      depthPacking: THREE.RGBADepthPacking,
+      map: leaf,
+      alphaTest: 0.42,
+      side: THREE.DoubleSide,
+    }),
+    part = (sprays, size) => [{ geometry: mound(sprays, size), material, depth, cast: !phone }],
+    herd = herds.add({
+      room,
+      extras: { instanceColor: 3 },
+      levels: phone ? [{ parts: part(26, 1) }] : [{ until: 30, parts: part(46, 1) }, { parts: part(22, 1.36) }],
+    })
   // Neighbours tend to be the same plant, so pick by patch rather than one at a time.
   const PLANTS = [
     [1.25, 1.5, [0.36, 0.46, 0.34]],
@@ -781,46 +760,109 @@ function planting({ scene, world, land, buildings, leaf, uniforms, phone, hedges
     [0.6, 1, [0.9, 0.5, 0.34]],
     [0.42, 1, [0.6, 0.7, 0.5]],
   ]
-  let last = null
+  // The beds are planted in square tiles, each worked out once and kept while you are near.
+  const side = 8,
+    tile = side * step
+  const sow = (a, b) => {
+    const out = []
+    for (let i = a * side; i < (a + 1) * side; i++)
+      for (let j = b * side; j < (b + 1) * side; j++) {
+        const r1 = rand(i * 12.9898 + j * 78.233),
+          r2 = (r1 * 97.3) % 1,
+          x = (i + r1 * 0.8) * step,
+          z = (j + r2 * 0.8) * step
+        if (!bed(x, z)) continue
+        const patch = rand(Math.floor(x / 7 + 0.3 * Math.sin(z)) * 7.1 + Math.floor(z / 6) * 3.3)
+        if (patch > 0.93 || r2 > 0.82) continue // bare soil
+        const [tall, wide, tint] = PLANTS[Math.floor(patch * 1.07 * PLANTS.length) % PLANTS.length]
+        out.push(plant(x, z, wide * (0.8 + r2 * 0.6), tall * (0.7 + r1 * 0.55), tint, r1))
+      }
+    return out
+  }
+  const around = (x, z, size, visit) => {
+    for (let i = Math.floor((x - reach) / size); i <= (x + reach) / size; i++)
+      for (let j = Math.floor((z - reach) / size); j <= (z + reach) / size; j++) visit(i, j)
+  }
+  let last = null,
+    tiles = new Map()
   return {
-    mesh,
+    // Replant as you walk. True if anything changed.
     follow(x, z) {
-      if (last && Math.hypot(x - last[0], z - last[1]) < 6) return
+      if (last && Math.hypot(x - last[0], z - last[1]) < 6) return false
       last = [x, z]
       let n = 0
-      const add = (px, pz, wide, tall, tint, r) => {
-        const d = Math.hypot(px - x, pz - z),
-          k = Math.min(1, (reach - d) / 14)
-        if (k <= 0 || n >= max) return
-        mesh.setMatrixAt(
-          n,
-          m.compose(
-            at.set(px, land.at(px, pz) - 0.06, pz),
-            q.setFromAxisAngle(UP, r * 6.28),
-            size.set(wide * k, tall * k, wide * k),
-          ),
+      const add = p => {
+        const k = Math.min(1, (reach - Math.hypot(p.x - x, p.z - z)) / 14)
+        if (k <= 0 || n >= room) return
+        const w = p.wide * k,
+          h = p.tall * k
+        // A turn about the upright and a stretch, written straight in.
+        herd.data.instanceMatrix.from.set(
+          [w * p.cos, 0, -w * p.sin, 0, 0, h, 0, 0, w * p.sin, 0, w * p.cos, 0, p.x, p.y, p.z, 1],
+          n * 16,
         )
-        mesh.setColorAt(n++, c.setRGB(...tint).multiplyScalar(0.75 + r * 0.45))
+        herd.data.instanceColor.from.set(p.colour, n * 3)
+        herd.balls.set([p.x, p.y + h / 2, p.z, w * 0.75 + h * 0.6], n * 4)
+        n++
       }
-      for (let i = Math.floor((x - reach) / 40); i <= (x + reach) / 40; i++)
-        for (let j = Math.floor((z - reach) / 40); j <= (z + reach) / 40; j++)
-          for (const [hx, hz, high] of rows.get(`${i},${j}`) ?? [])
-            add(hx, hz, 1.25, high, [0.42, 0.6, 0.36], rand(hx * 3 + hz))
-      for (let i = Math.floor((x - reach) / step); i < (x + reach) / step; i++)
-        for (let j = Math.floor((z - reach) / step); j < (z + reach) / step; j++) {
-          const r1 = rand(i * 12.9898 + j * 78.233),
-            r2 = (r1 * 97.3) % 1,
-            px = (i + r1 * 0.8) * step,
-            pz = (j + r2 * 0.8) * step
-          if (mask[Math.floor(pz + half) * half * 2 + Math.floor(px + half)] < 250) continue
-          const patch = rand(Math.floor(px / 7 + 0.3 * Math.sin(pz)) * 7.1 + Math.floor(pz / 6) * 3.3)
-          if (patch > 0.93 || r2 > 0.82) continue // bare soil
-          const [tall, wide, tint] = PLANTS[Math.floor(patch * 1.07 * PLANTS.length) % PLANTS.length]
-          add(px, pz, wide * (0.8 + r2 * 0.6), tall * (0.7 + r1 * 0.55), tint, r1)
-        }
-      mesh.count = n
-      mesh.instanceMatrix.needsUpdate = true
-      mesh.instanceColor.needsUpdate = true
+      around(x, z, 40, (i, j) => rows.get(`${i},${j}`)?.forEach(add))
+      const next = new Map()
+      around(x, z, tile, (i, j) => {
+        const k = `${i},${j}`,
+          list = tiles.get(k) ?? sow(i, j)
+        next.set(k, list)
+        list.forEach(add)
+      })
+      tiles = next
+      if (!n && !herd.count) return false
+      herd.changed(n)
+      return true
     },
   }
+}
+
+// A mound of leafy sprays, one unit wide and tall.
+function mound(sprays, bigger) {
+  const position = [],
+    normal = [],
+    uv = [],
+    index = [],
+    a = new THREE.Vector3(),
+    t = new THREE.Vector3(),
+    w = new THREE.Vector3(),
+    n = new THREE.Vector3()
+  for (let i = 0; i < sprays; i++) {
+    const y = 1 - ((i + 0.5) / sprays) * 1.05,
+      r = Math.sqrt(Math.max(0, 1 - y * y)),
+      turn = i * 2.39996
+    n.set(Math.cos(turn) * r, y, Math.sin(turn) * r).normalize()
+    a.copy(n).multiplyScalar(0.3 + 0.1 * rand(i))
+    a.y = a.y * 1.5 + 0.28
+    t.set(rand(i + 9) - 0.5, rand(i + 19) + 0.2, rand(i + 29) - 0.5)
+      .addScaledVector(n, 0.7)
+      .normalize()
+    w.crossVectors(t, n).normalize()
+    const s = (0.27 + 0.1 * rand(i + 50)) * bigger
+    for (const [u, k] of [
+      [-1, -1],
+      [1, -1],
+      [1, 1],
+      [-1, 1],
+    ]) {
+      position.push(
+        a.x + w.x * u * s + t.x * k * s,
+        Math.max(0, a.y + w.y * u * s + t.y * k * s),
+        a.z + w.z * u * s + t.z * k * s,
+      )
+      normal.push(n.x, n.y * 0.8 + 0.35, n.z)
+      uv.push((u + 1) / 2, (k + 1) / 2)
+    }
+    const c = i * 4
+    index.push(c, c + 1, c + 2, c, c + 2, c + 3)
+  }
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.Float32BufferAttribute(position, 3))
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(normal, 3))
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2))
+  return g.setIndex(index)
 }
