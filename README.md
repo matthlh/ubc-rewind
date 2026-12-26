@@ -1,129 +1,108 @@
 # UBC Rewind
 
-A UBC you can walk around in, at real scale, with real hills and real buildings. Ride a bike down Main Mall, get caught in the class-change crowd, push a friend over, and leave a photo on the wall where it happened.
-
-**[Walk around now](https://matthlh.github.io/ubc-rewind/)** in your browser. Nothing to install. The live version is single player for now.
+**[Play now](https://matthlh.github.io/ubc-rewind/)** in your browser. Free, nothing to install.
 
 ![Riding a bike down Main Mall as students walk past](docs/main-mall.jpg)
 
-| ![The Engineers' Cairn on Main Mall](docs/engineers-e.jpg) | ![University Boulevard from the air](docs/university-boulevard.jpg) |
+You are a student loose on the real UBC campus, at its real size. Get around, get in the way, and pin up what happened.
+
+## Start
+
+1. Open the game and press **Start walking**.
+2. Click the screen to look around with your mouse. Press `Esc` to get the mouse back.
+3. Look for **orange markers**. Walk up and press `E`.
+
+## Controls
+
+**Moving**
+
+| Key | What it does |
 | --- | --- |
-| The engineers' E, on Main Mall | University Boulevard |
+| `W` `A` `S` `D` | Walk |
+| Mouse | Look |
+| `Shift` | Run |
+| `Space` | Jump |
+| `V` | See yourself |
 
-## Run it yourself
+**Doing things**
 
-You need Node 24 or newer.
+| Key | What it does |
+| --- | --- |
+| `E` | Use what is in front of you |
+| `G` | Push someone |
+| `X` | Flop on the ground. Again to get up |
+| `1` `2` `3` `4` | Wave, dance, cheer, sit |
+| `F` | Leave a photo or note right here |
+| `T` | Talk to players near you |
+
+**Getting around**
+
+| Key | What it does |
+| --- | --- |
+| `M` | Map. Pick a building to go there |
+| `L` | Spots you have found, and the way to the next one |
+| `N` | Skip to the next class change. Again to come back |
+
+**On a phone:** left thumb walks, right thumb looks. Everything else is a button.
+
+## Rides
+
+Bikes, scooters and longboards wait at bike racks. Press `E` to get on or off.
+
+| Key | What it does |
+| --- | --- |
+| `W` | Go |
+| `S` | Brake |
+| `A` `D` | Steer |
+| `Q` | Bell |
+
+Hit something fast and you fly off. Downhill is quicker.
+
+## Things to do
+
+- **Survive a class change.** Students flood the paths when classes let out, like 2:50. Then it clears.
+- **Knock people over.** They get up. They are not happy.
+- **Find every spot.** There are 79 around campus.
+- **Pin a Reddit post.** Each board takes real r/UBC posts about that place. Copy a post’s address and paste it in.
+- **Paint the Engineers’ Cairn.** The engineers will paint it back.
+- **Leave your mark.** Press `F` and your photo stays on that wall.
+
+![The Engineers' Cairn on Main Mall](docs/engineers-e.jpg)
+
+## Play with friends
+
+The online version is just you for now. To share one campus, run it on your computer. You need [Node 24](https://nodejs.org) or newer.
 
 ```bash
 npm install
 npm start
 ```
 
-Then open http://localhost:4173. `npm test` runs the checks.
+Open http://localhost:4173 in two windows to try it. Friends can't join from other computers yet.
 
-## What you can do
+## Cheats
 
-- **Explore.** Laser-scanned ground, 488 buildings, 49,868 trees, sports fields, skybridges, fountains, outdoor art, the sea cliffs, and the North Shore mountains across the water.
-- **Ride.** Bikes, shared scooters and longboards stand at the real bike racks. Hit something hard and you fall off.
-- **Push people over.** They tumble, get up and complain. Other players can push you too, unless you switch that off in the top corner.
-- **Meet students.** They walk between real doors on real paths. The timetable runs on Vancouver time, so the paths flood after class at 2:50 and clear about 15 minutes later. Weekends, exams and holidays are quieter.
-- **Find 85 funny spots.** Signs, reviews and small scenes at real places, 11 of them things you can play with. The jokes are original, not quotes from real people.
-- **Leave something.** Pin a photo or a note to the exact spot you are looking at.
-- **Walk together.** When you run the server, everyone on it shares one campus and can chat.
+Press `` ` `` (above Tab) for the cheat menu.
 
-## Controls
-
-| Key | Does |
+| Key | What it does |
 | --- | --- |
-| `W A S D`, mouse | Walk and look. `Shift` runs, `Space` jumps |
-| `E` | Use what is in front of you: ride, read, play, look closer |
-| `G` / `X` | Push / flop |
-| `1` `2` `3` `4` | Wave, dance, cheer, sit |
-| `Q` | Bike bell. While riding, `S` brakes and `E` gets off |
-| `N` | Skip to the next class change. Again to come back to now |
-| `L` | Funny spots you have found, and the nearest one you have not |
-| `F` / `T` | Leave a photo or note / talk to people nearby |
-| `V` / `M` | Third person / map |
+| `B` | Fly. `Space` goes up, `C` goes down |
+| `K` | Clone yourself |
 
-On a phone, your left thumb walks, your right thumb looks, and the rest are buttons.
+The menu also has super speed, super jump, slow motion, no falling over, instant crowds and teleporting.
 
-## Developer tools
+To start with cheats on, add them to the address: `?dev&fly&speed=5&clones=20`
 
-Press `` ` `` to open the panel, or add `?dev` to the address. You can fly (`B`, with `C` to go down), go up to 30 times faster, jump higher, slow time, be impossible to knock over, clone yourself (`K`), fill the place with strangers, knock everyone over, jump to any building or coordinates, skip to a class change, and time a frame.
+## Stuck?
 
-Start with settings already on: `?dev&fly&speed=5&clones=20`
+- **Slow?** Close other tabs. The game also lowers its own sharpness until it runs smoothly.
+- **Mouse won’t look around?** Click the picture.
+- **Fell in the sea or got wedged?** Press `M` and pick a building.
 
-## Live site and server
+## More
 
-Every push to `main` runs the tests, builds plain files with `scripts/build-pages.mjs`, and publishes them to GitHub Pages.
-
-| | Live site | `npm start` |
-| --- | --- | --- |
-| Other players and chat | No | Yes |
-| What you leave | Saved in your own browser | Saved in `data/` for everyone on the server |
-| Everything else | Yes | Yes |
-
-## How it fits together
-
-| Path | What it does |
-| --- | --- |
-| `public/walk/main.js` | The walk: loading, light, controls, every frame |
-| `public/walk/mods.js` | The list of features, and what each one can plug into. Start here to add your own |
-| `public/walk/land.js`, `trees.js` | Ground, sea, mountains, trees and grass |
-| `public/walk/campus.js`, `facade.js`, `roof.js` | Buildings, walls and windows, roofs, and what you bump into |
-| `public/walk/street.js`, `fields.js`, `landmarks.js` | Lamps and benches, sports fields, outdoor art and other landmarks |
-| `public/walk/people.js`, `limbs*.js` | Other players, bodies, walking and gestures |
-| `public/walk/shove.js` | Pushing and falling over |
-| `public/walk/rides*.js` | Bikes, scooters and longboards |
-| `public/walk/crowd*.js` | Students, the timetable and what they say |
-| `public/walk/spots.js`, `gags.js` | Funny spots, and the ones you can play with. The words are in `public/campuses/ubcv.spots.json` |
-| `public/walk/dev.js` | Developer tools |
-| `public/map.*`, `lib.js`, `upload.js`, `api.js` | The map, photo clean-up, and saving with or without a server |
-| `server.mjs` | Pages, uploads, saved posts, and passing positions between players |
-| `scripts/` | Turns open data into `public/campuses/`. See [README-scans.md](scripts/README-scans.md) |
-| `data/` | Uploads and the database. Not in git. Back this up |
-
-To add a feature, make a file in `public/walk/` that exports `make(game)`, then add it to the list in `mods.js`.
-
-To add a real quote to a spot, use `quote`, `by` and `url` in `ubcv.spots.json`, and link to where it was said.
-
-## What is real and what is guessed
-
-**Real, from open data:** ground heights, building footprints and most roof shapes, paths, doors, field positions, most tree positions, where landmarks stand.
-
-**Guessed:** most walls and windows, going by age and use. About 50 looks in `NAMED` in `facade.js` were matched by eye to photos. Also guessed: lamp and bench designs, shrubs, building signs, class start times, and how many students are about.
-
-**Simplified:** outdoor art is a plain stand-in, not a copy. Indigenous poles and posts are plain cedar with the right name and place, because their carving is not ours to imitate. Those places have no jokes.
-
-**Missing or wrong:**
-
-- You cannot go inside buildings yet.
-- 33 buildings, mostly newer than the scans, are flat-topped blocks.
-- Some outdoor art is not there, because we could not find its size or shape.
-- Some building years are renovation dates.
-- A few buildings, including the Gage towers, send no students out, because their doors cannot be reached on the mapped paths.
-- Each player sees different students, and a bike you move only moves for you.
-- The Okanagan campus has buildings only, on flat ground.
-- HEIC photos open in Safari but not in most other browsers.
-
-## Paused
-
-Rewind: turn back the year and campus un-builds itself, back to 1911. It is built but hidden. Set `REWIND` to `true` in `public/lib.js` to see it.
-
-## Add a campus
-
-Add an entry to `campuses/sources.json`, then run `npm run build:campus -- <id>`. The builder expects UBC's field names (`BLDG_UID`, `NAME`, `OCCU_DATE`, `BLDG_HEIGHT` and so on), so another university needs a small field mapping first.
-
-## Before you put the server online
-
-The server only answers on this computer, on purpose. Posts go live immediately, so before strangers can reach it, it needs:
-
-1. A review queue, so nothing shows until someone approves it
-2. A report button and a takedown contact
-3. Sign-in or rate limits against spam
-4. A way to mute or remove people from chat
-5. Location data removed from clips (photos are already cleaned in the browser)
-6. Hosting with storage that is backed up
+- [What’s coming next](docs/BACKLOG.md)
+- [How it’s built, and what is real or guessed](docs/BUILDING.md)
 
 ## Credits
 

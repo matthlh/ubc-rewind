@@ -29,5 +29,6 @@ import shove from './shove.js'
 import rides from './rides.js'
 import spots from './spots.js'
 import crowd from './crowd.js'
+import bus from './bus.js'
 // shove goes last: it bends the joints of people who are falling, after everyone else has moved theirs.
-export const MODS = [dev, limbs, rides, spots, crowd, shove]
+export const MODS = [dev, limbs, bus, rides, spots, crowd, shove]

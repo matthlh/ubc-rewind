@@ -1,0 +1,78 @@
+# How UBC Rewind is built
+
+To play, read the [game manual](../README.md). This page is for anyone who wants to change the game.
+
+## Live site and server
+
+Every push to `main` runs the tests, builds plain files with `scripts/build-pages.mjs`, and publishes them to GitHub Pages.
+
+| | Live site | `npm start` |
+| --- | --- | --- |
+| Other players and chat | No | Yes |
+| What you leave | Saved in your own browser | Saved in `data/` for everyone on the server |
+| Everything else | Yes | Yes |
+
+## How it fits together
+
+| Path | What it does |
+| --- | --- |
+| `public/walk/main.js` | The walk: loading, light, controls, every frame |
+| `public/walk/mods.js` | The list of features, and what each one can plug into. Start here to add your own |
+| `public/walk/land.js`, `trees.js` | Ground, sea, mountains, trees and grass |
+| `public/walk/campus.js`, `facade.js`, `roof.js` | Buildings, walls and windows, roofs, and what you bump into |
+| `public/walk/street.js`, `fields.js`, `landmarks.js` | Lamps and benches, sports fields, outdoor art and other landmarks |
+| `public/walk/people.js`, `limbs*.js` | Other players, bodies, walking and gestures |
+| `public/walk/shove.js` | Pushing and falling over |
+| `public/walk/rides*.js` | Bikes, scooters and longboards |
+| `public/walk/crowd*.js` | Students, the timetable and what they say |
+| `public/walk/spots.js`, `toys.js` | Boards for r/UBC posts, and things you can play with. The list is `public/campuses/ubcv.spots.json` |
+| `public/walk/dev.js` | Developer tools |
+| `public/map.*`, `lib.js`, `upload.js`, `api.js` | The map, photo clean-up, and saving with or without a server |
+| `server.mjs` | Pages, uploads, saved posts, and passing positions between players |
+| `scripts/` | Turns open data into `public/campuses/`. See [README-scans.md](../scripts/README-scans.md) |
+| `data/` | Uploads and the database. Not in git. Back this up |
+
+To add a feature, make a file in `public/walk/` that exports `make(game)`, then add it to the list in `mods.js`.
+
+To pin a Reddit post for everyone, add its address to `posts` for that place in `ubcv.spots.json`. The game shows it through Reddit’s own embed, so the author keeps the credit, and a deleted post disappears here too.
+
+Run `npm test` before you push, and `npm run format` to tidy the code.
+
+## What is real and what is guessed
+
+**Real, from open data:** ground heights, building footprints and most roof shapes, paths, doors, field positions, most tree positions, where landmarks stand.
+
+**Guessed:** most walls and windows, going by age and use. About 50 looks in `NAMED` in `facade.js` were matched by eye to photos. Also guessed: lamp and bench designs, shrubs, building signs, class start times, and how many students are about.
+
+**Simplified:** outdoor art is a plain stand-in, not a copy. Indigenous poles and posts are plain cedar with the right name and place, because their carving is not ours to imitate.
+
+**Missing or wrong:**
+
+- You cannot go inside buildings yet.
+- 33 buildings, mostly newer than the scans, are flat-topped blocks.
+- Some outdoor art is not there, because we could not find its size or shape.
+- Some building years are renovation dates.
+- A few buildings, including the Gage towers, send no students out, because their doors cannot be reached on the mapped paths.
+- Each player sees different students, and a bike you move only moves for you.
+- The Okanagan campus has buildings only, on flat ground.
+- HEIC photos open in Safari but not in most other browsers.
+
+## Paused
+
+Rewind: turn back the year and campus un-builds itself, back to 1911. It is built but hidden. Set `REWIND` to `true` in `public/lib.js` to see it.
+
+## Add a campus
+
+Add an entry to `campuses/sources.json`, then run `npm run build:campus -- <id>`. The builder expects UBC's field names (`BLDG_UID`, `NAME`, `OCCU_DATE`, `BLDG_HEIGHT` and so on), so another university needs a small field mapping first.
+
+## Before you put the server online
+
+The server only answers on this computer, on purpose. Posts go live immediately, so before strangers can reach it, it needs:
+
+1. A review queue, so nothing shows until someone approves it
+2. A report button and a takedown contact
+3. Sign-in or rate limits against spam
+4. A way to mute or remove people from chat
+5. Location data removed from clips (photos are already cleaned in the browser)
+6. Hosting with storage that is backed up
+
