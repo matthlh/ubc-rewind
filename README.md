@@ -10,8 +10,6 @@ A UBC you can walk around in, at real scale, with real hills and real buildings.
 | --- | --- |
 | The engineers' E, on Main Mall | University Boulevard |
 
-Idea by Bill. Unofficial, not affiliated with UBC.
-
 ## Run it yourself
 
 You need Node 24 or newer.
