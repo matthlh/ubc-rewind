@@ -32,6 +32,10 @@
 body.rolling #prompt {
   display: none;
 }
+/* The speed sits where the walking keys are. */
+.riding .keys {
+  display: none;
+}
 @media (pointer: coarse), (max-width: 760px) {
   .ride-keys {
     display: none;
