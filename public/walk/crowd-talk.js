@@ -30,7 +30,12 @@ export const LINES = {
     ['Nice jacket.', 'Thanks, it is the same one everybody has.'],
     ['Did you do the reading?', 'There was a reading?'],
     ['Do you want to join intramurals?', 'I run for the 99 every day. That is my sport.'],
-    ['Wreck Beach after class?', 'Do you know how many stairs that is?', 'Going down is fine.', 'I live in the future, where we go up.'],
+    [
+      'Wreck Beach after class?',
+      'Do you know how many stairs that is?',
+      'Going down is fine.',
+      'I live in the future, where we go up.',
+    ],
     ['Which way is the Rose Garden?', 'Walk until it is pretty.'],
     ['Did you get a seat in that course?', 'I am number 84 on the waitlist.', 'Out of?', 'A class of 40.'],
     ['Is this the line for coffee?', 'I hope so, I have been in it for ten minutes.'],
@@ -145,12 +150,65 @@ export const LINES = {
   friday: ['Friday! I plan to do nothing, and do it well.', ['Any plans tonight?', 'Laundry.', 'Wild.']],
 
   // When you get in the way, run past, or push.
-  bump: ['Oof, sorry!', 'Whoa, sorry. My fault. Wait, was it?', 'Hey, watch it!', 'Sorry! Reflex.', 'Personal bubble!', 'Ah, my coffee! Never mind, I finished it.', 'We could have both gone right.', 'Sorry. I say sorry to doors too.'],
-  blocked: ['Um. Excuse me?', 'Are we doing the thing where we both step the same way?', 'You first. No, you. Okay, me.', 'Hi. I need to be where you are standing.', 'Is this a survey? I already did the survey.', 'Just going to squeeze by here.'],
-  runby: ['Somebody is late!', 'No running! Kidding. Run.', 'You can still make it!', 'The bus is that way!', 'Slow down, they take attendance at the end!', 'Whoa, speedy.'],
-  stumble: ['Hey!', 'Rude.', 'What was that for?', 'I have a balance problem and the problem is you.', 'I nearly dropped my bubble tea!', 'Wow. Okay.', 'Do I know you?'],
-  up: ['I am okay! My pride is not.', 'Ow. That is going in the group chat.', 'Grass stains. On laundry week.', 'Ten out of ten, no notes. Ow.', 'I did not have that on my calendar.', 'Tell my prof this is why I am late.', 'I meant to do that.'],
-  witness: ['Did you see that?', 'Oh no. Are you all right?', 'I give that fall a nine.', 'This is why I take the bus.'],
-  dodge: ['Yikes!', 'Bike! Bike!', 'Whoa, whoa!', 'There is a bell for a reason. Oh, you used it.', 'I value my shins!'],
+  bump: [
+    'Oof, sorry!',
+    'Whoa, sorry. My fault. Wait, was it?',
+    'Hey, watch it!',
+    'Sorry! Reflex.',
+    'Personal bubble!',
+    'Ah, my coffee! Never mind, I finished it.',
+    'We could have both gone right.',
+    'Sorry. I say sorry to doors too.',
+  ],
+  blocked: [
+    'Um. Excuse me?',
+    'Are we doing the thing where we both step the same way?',
+    'You first. No, you. Okay, me.',
+    'Hi. I need to be where you are standing.',
+    'Is this a survey? I already did the survey.',
+    'Just going to squeeze by here.',
+  ],
+  runby: [
+    'Somebody is late!',
+    'No running! Kidding. Run.',
+    'You can still make it!',
+    'The bus is that way!',
+    'Slow down, they take attendance at the end!',
+    'Whoa, speedy.',
+  ],
+  stumble: [
+    'Hey!',
+    'Rude.',
+    'What was that for?',
+    'I have a balance problem and the problem is you.',
+    'I nearly dropped my bubble tea!',
+    'Wow. Okay.',
+    'Do I know you?',
+  ],
+  up: [
+    'I am okay! My pride is not.',
+    'Ow. That is going in the group chat.',
+    'Grass stains. On laundry week.',
+    'Ten out of ten, no notes. Ow.',
+    'I did not have that on my calendar.',
+    'Tell my prof this is why I am late.',
+    'I meant to do that.',
+  ],
+  witness: [
+    'Did you see that?',
+    'Oh no. Are you all right?',
+    'I give that fall a nine.',
+    'This is why I take the bus.',
+  ],
+  dodge: [
+    'Yikes!',
+    'Bike! Bike!',
+    'Whoa, whoa!',
+    'There is a bell for a reason. Oh, you used it.',
+    'I value my shins!',
+  ],
 }
-export const NAMES = 'Aisha Amir Anika Arjun Ben Bianca Caleb Carmen Chloe Daniel Devon Diego Elena Emeka Ethan Farah Felix Grace Hana Harpreet Hugo Imani Isla Jae Jasmine Jordan Kai Kiran Leila Leo Lucas Mai Marcus Maya Mei Mina Nadia Noah Nora Omar Paige Priya Quinn Ravi Rosa Sam Sana Sofia Tariq Theo Tina Uma Victor Wei Yasmin Yuki Zara Zoe'.split(' ')
+export const NAMES =
+  'Aisha Amir Anika Arjun Ben Bianca Caleb Carmen Chloe Daniel Devon Diego Elena Emeka Ethan Farah Felix Grace Hana Harpreet Hugo Imani Isla Jae Jasmine Jordan Kai Kiran Leila Leo Lucas Mai Marcus Maya Mei Mina Nadia Noah Nora Omar Paige Priya Quinn Ravi Rosa Sam Sana Sofia Tariq Theo Tina Uma Victor Wei Yasmin Yuki Zara Zoe'.split(
+    ' ',
+  )

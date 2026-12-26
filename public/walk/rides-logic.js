@@ -3,19 +3,94 @@
 // Speeds are m/s. easy is what W gives you, top is with Shift, fast is the most any hill gives you.
 // push and power limit how hard you can accelerate. tight is the smallest turning circle. grip is how hard you may corner.
 export const KINDS = {
-  bike: { name: 'bike', easy: 5, top: 6.95, fast: 11, push: 1.7, easyPower: 4, power: 6, roll: .16, drag: .0055, brake: 4.8, tight: 1.8, grip: 5.8, quick: 6.5, rough: .62, wheel: .34, front: .78, back: .3, hop: 2.6, skids: true },
-  scooter: { name: 'e-scooter', easy: 6.11, top: 6.11, fast: 7.2, push: 1.9, easyPower: 6, power: 7.5, roll: .42, drag: .006, brake: 4.2, tight: 1.5, grip: 4.6, quick: 8, rough: .5, wheel: .11, front: .52, back: .5, hop: 1.9, skids: true },
-  board: { name: 'longboard', easy: 3.3, top: 4.4, fast: 8.33, push: 1.5, easyPower: 5, power: 7, roll: .1, drag: .0045, brake: 2.6, tight: 2.2, grip: 4.2, quick: 4.5, rough: .28, wheel: .036, front: .36, back: .36, hop: 3.1, skids: false },
+  bike: {
+    name: 'bike',
+    easy: 5,
+    top: 6.95,
+    fast: 11,
+    push: 1.7,
+    easyPower: 4,
+    power: 6,
+    roll: 0.16,
+    drag: 0.0055,
+    brake: 4.8,
+    tight: 1.8,
+    grip: 5.8,
+    quick: 6.5,
+    rough: 0.62,
+    wheel: 0.34,
+    front: 0.78,
+    back: 0.3,
+    hop: 2.6,
+    skids: true,
+  },
+  scooter: {
+    name: 'e-scooter',
+    easy: 6.11,
+    top: 6.11,
+    fast: 7.2,
+    push: 1.9,
+    easyPower: 6,
+    power: 7.5,
+    roll: 0.42,
+    drag: 0.006,
+    brake: 4.2,
+    tight: 1.5,
+    grip: 4.6,
+    quick: 8,
+    rough: 0.5,
+    wheel: 0.11,
+    front: 0.52,
+    back: 0.5,
+    hop: 1.9,
+    skids: true,
+  },
+  board: {
+    name: 'longboard',
+    easy: 3.3,
+    top: 4.4,
+    fast: 8.33,
+    push: 1.5,
+    easyPower: 5,
+    power: 7,
+    roll: 0.1,
+    drag: 0.0045,
+    brake: 2.6,
+    tight: 2.2,
+    grip: 4.2,
+    quick: 4.5,
+    rough: 0.28,
+    wheel: 0.036,
+    front: 0.36,
+    back: 0.36,
+    hop: 3.1,
+    skids: false,
+  },
 }
-const G = 9.81, H = 1 / 120
+const G = 9.81,
+  H = 1 / 120
 
 // Fresh off the stand: standing still with a foot down.
-export const newRide = (yaw = 0) => ({ v: 0, yaw, rate: 0, lean: 0, foot: true, rest: false, skid: false, stroke: 0, dx: 0, dz: 0, went: 0, drive: 0 })
+export const newRide = (yaw = 0) => ({
+  v: 0,
+  yaw,
+  rate: 0,
+  lean: 0,
+  foot: true,
+  rest: false,
+  skid: false,
+  stroke: 0,
+  dx: 0,
+  dz: 0,
+  went: 0,
+  drive: 0,
+})
 
 // One frame. input: { gas 0..1, brake 0..1, turn -1..1 (left is +), sprint, rough, slope (rise over run, straight ahead), air }.
 // Cut into tiny steps, so a slow machine and a fast one ride the same.
 export function ride(s, input, k, dt) {
-  const n = Math.max(1, Math.ceil(dt / H - 1e-6)), h = dt / n
+  const n = Math.max(1, Math.ceil(dt / H - 1e-6)),
+    h = dt / n
   s.dx = s.dz = s.went = s.drive = 0
   for (let i = 0; i < n; i++) tick(s, input, k, h)
   return s
@@ -23,21 +98,33 @@ export function ride(s, input, k, dt) {
 function tick(s, { gas = 0, brake = 0, turn = 0, sprint = false, rough = false, slope = 0, air = false }, k, h) {
   const was = s.v
   if (!air) {
-    const limit = (sprint ? k.top : k.easy) * (rough ? k.rough : 1), pull = -G * Math.max(-.3, Math.min(.3, slope))
-    const drag = k.roll + k.drag * s.v * s.v + (rough ? .9 : 0)
-    if (brake && s.v <= 0 && (s.rest || s.v < 0)) { s.v = Math.max(-.9, s.v - 1.6 * h); s.foot = true }           // walk it backwards
+    const limit = (sprint ? k.top : k.easy) * (rough ? k.rough : 1),
+      pull = -G * Math.max(-0.3, Math.min(0.3, slope))
+    const drag = k.roll + k.drag * s.v * s.v + (rough ? 0.9 : 0)
+    if (brake && s.v <= 0 && (s.rest || s.v < 0)) {
+      s.v = Math.max(-0.9, s.v - 1.6 * h)
+      s.foot = true
+    } // walk it backwards
     else if (s.v < 0) s.v = Math.min(0, s.v + 4 * h)
     else {
       if (gas) s.foot = false
       let a = 0
-      if (brake) { a = pull - drag - k.brake * brake; s.skid = k.skids && (s.skid ? s.v > 1.2 : brake > .8 && s.v > 4.4) }
-      else {
+      if (brake) {
+        a = pull - drag - k.brake * brake
+        s.skid = k.skids && (s.skid ? s.v > 1.2 : brake > 0.8 && s.v > 4.4)
+      } else {
         s.skid = false
         if (gas) {
           // A longboard goes in shoves, one foot at a time.
-          s.stroke = (s.stroke + h * (sprint ? 1.25 : .95)) % 1
-          const kick = k === KINDS.board ? (s.stroke < .45 ? 1.9 : 0) : 1
-          a = Math.max(0, Math.min(drag - pull + (limit - s.v) * 2.5, gas * kick * Math.min(k.push, (sprint ? k.power : k.easyPower) / Math.max(.5, s.v))))
+          s.stroke = (s.stroke + h * (sprint ? 1.25 : 0.95)) % 1
+          const kick = k === KINDS.board ? (s.stroke < 0.45 ? 1.9 : 0) : 1
+          a = Math.max(
+            0,
+            Math.min(
+              drag - pull + (limit - s.v) * 2.5,
+              gas * kick * Math.min(k.push, (sprint ? k.power : k.easyPower) / Math.max(0.5, s.v)),
+            ),
+          )
           s.drive = Math.max(s.drive, a)
         }
         a += pull - drag
@@ -46,100 +133,224 @@ function tick(s, { gas = 0, brake = 0, turn = 0, sprint = false, rough = false, 
       if (!(s.foot && !s.v) && (s.v > 0 || a > 0)) s.v = Math.max(0, Math.min(k.fast, s.v + a * h))
       if (!s.v && !gas && (was > 0 || brake)) s.foot = true
     }
-    if (!s.v) { s.skid = false; if (!brake) s.rest = true } else if (s.v > 0) s.rest = false
+    if (!s.v) {
+      s.skid = false
+      if (!brake) s.rest = true
+    } else if (s.v > 0) s.rest = false
     // Faster means wider turns. Nearly stopped, you shuffle it round with your feet.
-    const speed = Math.abs(s.v), most = Math.max(Math.min(speed / k.tight, k.grip / Math.max(speed, .1)), 1.15 * (1 - speed))
+    const speed = Math.abs(s.v),
+      most = Math.max(Math.min(speed / k.tight, k.grip / Math.max(speed, 0.1)), 1.15 * (1 - speed))
     s.rate += (turn * most * (s.skid ? 1.25 : 1) - s.rate) * (1 - Math.exp(-h * k.quick))
   }
   s.yaw += s.rate * h
   const mean = (was + s.v) / 2
-  s.dx -= Math.sin(s.yaw) * mean * h; s.dz -= Math.cos(s.yaw) * mean * h; s.went += mean * h
+  s.dx -= Math.sin(s.yaw) * mean * h
+  s.dz -= Math.cos(s.yaw) * mean * h
+  s.went += mean * h
   s.lean += (Math.atan((s.v * s.rate) / G) - s.lean) * (1 - Math.exp(-h * 14))
 }
 
 // You meant to move by (dx, dz) and moved by (gx, gz) instead. Which way were you pushed, and how hard did you hit?
 export function bump(s, dx, dz, gx, gz) {
-  const ox = gx - dx, oz = gz - dz, off = Math.hypot(ox, oz)
+  const ox = gx - dx,
+    oz = gz - dz,
+    off = Math.hypot(ox, oz)
   if (off < 1e-3) return 0
-  const nx = ox / off, nz = oz / off, into = Math.sin(s.yaw) * nx + Math.cos(s.yaw) * nz
+  const nx = ox / off,
+    nz = oz / off,
+    into = Math.sin(s.yaw) * nx + Math.cos(s.yaw) * nz
   return Math.max(0, into * s.v)
 }
 // Scrape along what you hit: lose the speed that went into it and turn a little to run beside it.
 export function scrape(s, dx, dz, gx, gz) {
   const off = Math.hypot(gx - dx, gz - dz)
   if (off < 1e-3 || s.v <= 0) return
-  const nx = (gx - dx) / off, nz = (gz - dz) / off, fx = -Math.sin(s.yaw), fz = -Math.cos(s.yaw), into = -(fx * nx + fz * nz)
+  const nx = (gx - dx) / off,
+    nz = (gz - dz) / off,
+    fx = -Math.sin(s.yaw),
+    fz = -Math.cos(s.yaw),
+    into = -(fx * nx + fz * nz)
   if (into <= 0) return
-  const tx = fx + nx * into, tz = fz + nz * into, along = Math.hypot(tx, tz)
-  s.v *= Math.max(0, along - .08)
-  if (along > .15) { const want = Math.atan2(-tx, -tz), d = Math.atan2(Math.sin(want - s.yaw), Math.cos(want - s.yaw)); s.yaw += d * .25 }
+  const tx = fx + nx * into,
+    tz = fz + nz * into,
+    along = Math.hypot(tx, tz)
+  s.v *= Math.max(0, along - 0.08)
+  if (along > 0.15) {
+    const want = Math.atan2(-tx, -tz),
+      d = Math.atan2(Math.sin(want - s.yaw), Math.cos(want - s.yaw))
+    s.yaw += d * 0.25
+  }
 }
 
 // Is a spot on one of these shapes? world.soft and world.hard are lists of [kind, outer ring, ...holes], rings flat.
 export function finder(shapes) {
-  const list = shapes.map(([, ...rings]) => { const r = rings[0]; let a = 1e9, b = -1e9, c = 1e9, d = -1e9; for (let i = 0; i < r.length; i += 2) { a = Math.min(a, r[i]); b = Math.max(b, r[i]); c = Math.min(c, r[i + 1]); d = Math.max(d, r[i + 1]) } return { a, b, c, d, rings } })
-  const within = (rings, x, z) => { let hit = false; for (const r of rings) for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) if ((r[i + 1] > z) !== (r[j + 1] > z) && x < ((r[j] - r[i]) * (z - r[i + 1])) / (r[j + 1] - r[i + 1]) + r[i]) hit = !hit; return hit }
-  return (x, z) => { for (const s of list) if (x > s.a && x < s.b && z > s.c && z < s.d && within(s.rings, x, z)) return true; return false }
+  const list = shapes.map(([, ...rings]) => {
+    const r = rings[0]
+    let a = 1e9,
+      b = -1e9,
+      c = 1e9,
+      d = -1e9
+    for (let i = 0; i < r.length; i += 2) {
+      a = Math.min(a, r[i])
+      b = Math.max(b, r[i])
+      c = Math.min(c, r[i + 1])
+      d = Math.max(d, r[i + 1])
+    }
+    return { a, b, c, d, rings }
+  })
+  const within = (rings, x, z) => {
+    let hit = false
+    for (const r of rings)
+      for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2)
+        if (r[i + 1] > z !== r[j + 1] > z && x < ((r[j] - r[i]) * (z - r[i + 1])) / (r[j + 1] - r[i + 1]) + r[i])
+          hit = !hit
+    return hit
+  }
+  return (x, z) => {
+    for (const s of list) if (x > s.a && x < s.b && z > s.c && z < s.d && within(s.rings, x, z)) return true
+    return false
+  }
 }
 
 /* ---------- Where parked ones stand ---------- */
 // Whole-number hashing, so every browser agrees on every bike.
 const hash = (x, z, salt = 0) => {
-  let a = (Math.imul(Math.round(x * 10), 73856093) ^ Math.imul(Math.round(z * 10), 19349663) ^ Math.imul(salt + 1, 83492791)) >>> 0
-  a = Math.imul(a ^ (a >>> 15), 1 | a); a ^= a + Math.imul(a ^ (a >>> 7), 61 | a)
+  let a =
+    (Math.imul(Math.round(x * 10), 73856093) ^
+      Math.imul(Math.round(z * 10), 19349663) ^
+      Math.imul(salt + 1, 83492791)) >>>
+    0
+  a = Math.imul(a ^ (a >>> 15), 1 | a)
+  a ^= a + Math.imul(a ^ (a >>> 7), 61 | a)
   return ((a ^ (a >>> 14)) >>> 0) / 4294967296
 }
 // Bike frame colours. Plain dark ones are the most common, as on any real rack.
-export const PAINTS = [0x15181b, 0x23262a, 0x8d9499, 0x1f4068, 0x7c1f22, 0x1d5a4c, 0xd8d3c4, 0x5c7f93, 0xb5651d, 0x46325c]
+export const PAINTS = [
+  0x15181b, 0x23262a, 0x8d9499, 0x1f4068, 0x7c1f22, 0x1d5a4c, 0xd8d3c4, 0x5c7f93, 0xb5651d, 0x46325c,
+]
 export const DECKS = [0xc98f4e, 0xa9643a, 0xd9b27a, 0x7c4a2c]
 
 // open(x, z) says if a spot is free of buildings, trees and posts. road(x, z) says if it is where cars drive.
 // Doors are world.doors: [x, z, main, building id]. Each entry out is { id, kind, x, z, r, paint, basket, wall, lean }.
 // x, z is halfway between its wheels. r is the way it faces, like yaw. lean is how far it tips to its left. wall means it leans upright against a wall that way.
-export function layRides({ racks = [], stops = [], doors = [], buildings = [], open = () => true, road = () => false }) {
-  const out = [], cells = new Set()
+export function layRides({
+  racks = [],
+  stops = [],
+  doors = [],
+  buildings = [],
+  open = () => true,
+  road = () => false,
+}) {
+  const out = [],
+    cells = new Set()
   const put = (kind, x, z, r, extra = {}) => {
-    const fx = -Math.sin(r), fz = -Math.cos(r), half = extra.wall ? .3 : .85
-    for (const [a, b] of [[0, 0], [half, 0], [-half, 0], [0, .3], [0, -.3]]) if (!open(x + fx * a - fz * b, z + fz * a + fx * b)) return false
-    const c = `${Math.round(x / .55)},${Math.round(z / .55)}`
+    const fx = -Math.sin(r),
+      fz = -Math.cos(r),
+      half = extra.wall ? 0.3 : 0.85
+    for (const [a, b] of [
+      [0, 0],
+      [half, 0],
+      [-half, 0],
+      [0, 0.3],
+      [0, -0.3],
+    ])
+      if (!open(x + fx * a - fz * b, z + fz * a + fx * b)) return false
+    const c = `${Math.round(x / 0.55)},${Math.round(z / 0.55)}`
     if (cells.has(c)) return false
-    cells.add(c); out.push({ id: out.length, kind, x, z, r, paint: 0, basket: false, wall: false, lean: kind === 'board' ? 0 : .08, ...extra })
+    cells.add(c)
+    out.push({
+      id: out.length,
+      kind,
+      x,
+      z,
+      r,
+      paint: 0,
+      basket: false,
+      wall: false,
+      lean: kind === 'board' ? 0 : 0.08,
+      ...extra,
+    })
     return true
   }
   for (const [x, z, r, n] of racks) {
-    const busy = .22 + .6 * hash(x, z)
+    const busy = 0.22 + 0.6 * hash(x, z)
     for (let i = 0; i < n; i++) {
       if (hash(x, z, i + 10) > busy) continue
-      const d = (i - (n - 1) / 2) * .75 + .15, a = hash(x, z, i + 50), p = hash(x, z, i + 90)
+      const d = (i - (n - 1) / 2) * 0.75 + 0.15,
+        a = hash(x, z, i + 50),
+        p = hash(x, z, i + 90)
       // Beside its hoop, most facing one way, a few the other.
-      const slide = (hash(x, z, i + 130) - .5) * .24
-      put('bike', x + Math.cos(r) * d + Math.sin(r) * slide, z - Math.sin(r) * d + Math.cos(r) * slide, r + (a < .3 ? Math.PI : 0) + (p - .5) * .09, { paint: PAINTS[Math.floor(p ** 1.35 * PAINTS.length)], basket: hash(x, z, i + 170) < .3, lean: a < .3 ? -.05 : .05 })
+      const slide = (hash(x, z, i + 130) - 0.5) * 0.24
+      put(
+        'bike',
+        x + Math.cos(r) * d + Math.sin(r) * slide,
+        z - Math.sin(r) * d + Math.cos(r) * slide,
+        r + (a < 0.3 ? Math.PI : 0) + (p - 0.5) * 0.09,
+        {
+          paint: PAINTS[Math.floor(p ** 1.35 * PAINTS.length)],
+          basket: hash(x, z, i + 170) < 0.3,
+          lean: a < 0.3 ? -0.05 : 0.05,
+        },
+      )
     }
   }
   // Shared scooters gather in short, not quite straight rows.
-  const row = (x, z, tx, tz, r, n, seed) => { for (let i = 0; i < n; i++) { const d = i * .62, w = (hash(x, z, seed + i) - .5) * .3, px = x + tx * d, pz = z + tz * d; if (!road(px, pz)) put('scooter', px, pz, r + w) } }
+  const row = (x, z, tx, tz, r, n, seed) => {
+    for (let i = 0; i < n; i++) {
+      const d = i * 0.62,
+        w = (hash(x, z, seed + i) - 0.5) * 0.3,
+        px = x + tx * d,
+        pz = z + tz * d
+      if (!road(px, pz)) put('scooter', px, pz, r + w)
+    }
+  }
   stops.forEach(([x, z, r]) => {
-    if (hash(x, z, 3) > .5) return
-    const cx = Math.cos(r), cz = -Math.sin(r), bx = -Math.sin(r), bz = -Math.cos(r)
-    row(x - cx * 1.4 + bx * .9, z - cz * 1.4 + bz * .9, -cx, -cz, r, 1 + Math.floor(hash(x, z, 4) * 3), 20)
+    if (hash(x, z, 3) > 0.5) return
+    const cx = Math.cos(r),
+      cz = -Math.sin(r),
+      bx = -Math.sin(r),
+      bz = -Math.cos(r)
+    row(x - cx * 1.4 + bx * 0.9, z - cz * 1.4 + bz * 0.9, -cx, -cz, r, 1 + Math.floor(hash(x, z, 4) * 3), 20)
   })
   const byId = new Map(buildings.map(b => [b.id, b]))
   for (const [x, z, main, id] of doors) {
     const b = byId.get(id)
     if (!main || !b || b.area < 250) continue
-    let w = null, far = 6, t = 0
+    let w = null,
+      far = 6,
+      t = 0
     for (const v of b.walls) {
       if (v.len <= 1.6) continue
-      const k = Math.max(0, Math.min(1, ((x - v.a.x) * (v.b.x - v.a.x) + (z - v.a.y) * (v.b.y - v.a.y)) / (v.len * v.len))), d = Math.hypot(x - v.a.x - (v.b.x - v.a.x) * k, z - v.a.y - (v.b.y - v.a.y) * k)
-      if (d < far) { far = d; w = v; t = k * v.len }
+      const k = Math.max(
+          0,
+          Math.min(1, ((x - v.a.x) * (v.b.x - v.a.x) + (z - v.a.y) * (v.b.y - v.a.y)) / (v.len * v.len)),
+        ),
+        d = Math.hypot(x - v.a.x - (v.b.x - v.a.x) * k, z - v.a.y - (v.b.y - v.a.y) * k)
+      if (d < far) {
+        far = d
+        w = v
+        t = k * v.len
+      }
     }
     if (!w) continue
-    const tx = (w.b.x - w.a.x) / w.len, tz = (w.b.y - w.a.y) / w.len, lived = b.home || b.use === 'Housing' || /Residence|House|Commons/.test(b.name), side = hash(x, z, 5) < .5 ? -1 : 1
-    const at = (along, off) => [w.a.x + tx * along + w.nx * off, w.a.y + tz * along + w.nz * off], face = Math.atan2(w.nx, w.nz)
-    if (hash(x, z, 6) < (lived ? .3 : .24)) row(...at(t + side * 5.1, 1.7), tx * side, tz * side, face, 1 + Math.floor(hash(x, z, 7) * 3.4), 40)
-    if (hash(x, z, 8) < (lived ? .3 : .16)) {
+    const tx = (w.b.x - w.a.x) / w.len,
+      tz = (w.b.y - w.a.y) / w.len,
+      lived = b.home || b.use === 'Housing' || /Residence|House|Commons/.test(b.name),
+      side = hash(x, z, 5) < 0.5 ? -1 : 1
+    const at = (along, off) => [w.a.x + tx * along + w.nx * off, w.a.y + tz * along + w.nz * off],
+      face = Math.atan2(w.nx, w.nz)
+    if (hash(x, z, 6) < (lived ? 0.3 : 0.24))
+      row(...at(t + side * 5.1, 1.7), tx * side, tz * side, face, 1 + Math.floor(hash(x, z, 7) * 3.4), 40)
+    if (hash(x, z, 8) < (lived ? 0.3 : 0.16)) {
       const k = 1 + Math.floor(hash(x, z, 9) * 1.6)
-      for (let i = 0; i < k; i++) { const along = t - side * (1.75 + i * .42); if (along > .3 && along < w.len - .3) put('board', ...at(along, .36), face, { wall: true, paint: DECKS[Math.floor(hash(x, z, 60 + i) * DECKS.length)] }) }
+      for (let i = 0; i < k; i++) {
+        const along = t - side * (1.75 + i * 0.42)
+        if (along > 0.3 && along < w.len - 0.3)
+          put('board', ...at(along, 0.36), face, {
+            wall: true,
+            paint: DECKS[Math.floor(hash(x, z, 60 + i) * DECKS.length)],
+          })
+      }
     }
   }
   return out

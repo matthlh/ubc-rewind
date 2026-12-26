@@ -1,56 +1,88 @@
 // Your own body: seeing it in first person, and waving, dancing, cheering and sitting.
 import { unseen } from './limbs-shape.js'
 
-const EMOTES = { Digit1: 'wave', Digit2: 'dance', Digit3: 'cheer', Digit4: 'sit' }, LASTS = { wave: 2.6, cheer: 3.4 }, SEATED = new Set(['bike', 'scooter', 'board', 'sit'])
+const EMOTES = { Digit1: 'wave', Digit2: 'dance', Digit3: 'cheer', Digit4: 'sit' },
+  LASTS = { wave: 2.6, cheer: 3.4 },
+  SEATED = new Set(['bike', 'scooter', 'board', 'sit'])
 // How far your eyes sit ahead of your neck: back a little on a bike so you can see your hands, forward on a board so your shoulder stays out of the way.
-const EYES = { bike: -.02, board: .15 }
+const EYES = { bike: -0.02, board: 0.15 }
 
 export default function make(game) {
-  const { THREE, me, body, camera } = game, ud = body.userData, head = ud.head, seen = head.material, bones = ud.bones, neck = new THREE.Vector3(), eye = new THREE.Vector3()
-  let mine = '', left = 0, was = '', wasMoving = false, moving = false, ride = 0, cycle = 0
+  const { THREE, me, body, camera } = game,
+    ud = body.userData,
+    head = ud.head,
+    seen = head.material,
+    bones = ud.bones,
+    neck = new THREE.Vector3(),
+    eye = new THREE.Vector3()
+  let mine = '',
+    left = 0,
+    was = '',
+    wasMoving = false,
+    moving = false,
+    ride = 0,
+    cycle = 0
 
   // Only takes over your pose when nothing else is using it, and only gives back its own.
   function emote(name) {
     if (me.act && me.act !== mine) return false
-    if (mine === name) return stop(), true
+    if (mine === name) return (stop(), true)
     // You can wave and cheer on the move. Dancing and sitting need you to stand still first.
     if (moving && !LASTS[name]) return false
     if (name === 'sit') ud.seat = 0
-    me.act = mine = name; left = LASTS[name] ?? Infinity; wasMoving = moving
+    me.act = mine = name
+    left = LASTS[name] ?? Infinity
+    wasMoving = moving
     return true
   }
-  function stop() { if (mine && me.act === mine) me.act = ''; mine = '' }
+  function stop() {
+    if (mine && me.act === mine) me.act = ''
+    mine = ''
+  }
 
-  if (game.phone) game.button('Emote', () => { const list = Object.values(EMOTES); if (mine) stop(); else emote(list[cycle++ % list.length]) })
+  if (game.phone)
+    game.button('Emote', () => {
+      const list = Object.values(EMOTES)
+      if (mine) stop()
+      else emote(list[cycle++ % list.length])
+    })
   else game.$('keys')?.append(' ', game.el('kbd', { textContent: '1 to 4' }), ' wave, dance, cheer, sit')
 
   return {
     key: code => Boolean(EMOTES[code]) && emote(EMOTES[code]),
     move(dt, { f, s, jump }) {
-      moving = Math.hypot(f, s) > .1 || me.up > 0 || jump
+      moving = Math.hypot(f, s) > 0.1 || me.up > 0 || jump
       if (mine && ((moving && !wasMoving) || (left -= dt) < 0 || me.act !== mine)) stop()
       wasMoving = moving
     },
     camera(dt) {
       const first = !me.third
-      if (me.act !== was) ud.pose(was = me.act)
+      if (me.act !== was) ud.pose((was = me.act))
       body.visible = true
-      ud.up = SEATED.has(me.act) ? 0 : me.up; ud.first = first ? 1 : 0; ud.hands = Math.min(1, Math.max(0, (me.pitch + .8) / .5)); ud.tilt = first ? 0 : me.pitch
+      ud.up = SEATED.has(me.act) ? 0 : me.up
+      ud.first = first ? 1 : 0
+      ud.hands = Math.min(1, Math.max(0, (me.pitch + 0.8) / 0.5))
+      ud.tilt = first ? 0 : me.pitch
       ride += ((SEATED.has(me.act) ? 1 : 0) - ride) * (1 - Math.exp(-dt * 8))
       if (!first || ud.limp) return
       // Standing, your body sits just behind your eyes, so looking down shows your front. Seated or riding, your eyes go where your head goes.
-      const sin = Math.sin(me.yaw), cos = Math.cos(me.yaw), down = Math.max(0, -Math.sin(me.pitch)), back = (.15 + .07 * down) * (1 - ride) // heads tip forward to look down
+      const sin = Math.sin(me.yaw),
+        cos = Math.cos(me.yaw),
+        down = Math.max(0, -Math.sin(me.pitch)),
+        back = (0.15 + 0.07 * down) * (1 - ride) // heads tip forward to look down
       body.updateMatrixWorld(true)
       bones.head.getWorldPosition(neck)
-      const ahead = (EYES[me.act] ?? .03) + .2 * down
-      eye.set(neck.x - sin * ahead, neck.y + .18, neck.z - cos * ahead)
+      const ahead = (EYES[me.act] ?? 0.03) + 0.2 * down
+      eye.set(neck.x - sin * ahead, neck.y + 0.18, neck.z - cos * ahead)
       camera.position.lerp(eye, ride)
-      body.position.x += sin * back; body.position.z += cos * back
+      body.position.x += sin * back
+      body.position.z += cos * back
     },
     // After every camera has been placed: hide your head whenever the camera is in or right behind it. It still casts a shadow.
     update() {
-      bones.head.getWorldPosition(neck); neck.y += .18
-      head.material = neck.distanceTo(camera.position) < .42 ? unseen : seen
+      bones.head.getWorldPosition(neck)
+      neck.y += 0.18
+      head.material = neck.distanceTo(camera.position) < 0.42 ? unseen : seen
     },
   }
 }

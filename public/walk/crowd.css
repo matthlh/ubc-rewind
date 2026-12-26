@@ -1,2 +1,8 @@
-.where #clock { display: block; font-variant-numeric: tabular-nums }
-.where #clock kbd { margin-left: 5px; pointer-events: auto }
+.where #clock {
+  display: block;
+  font-variant-numeric: tabular-nums;
+}
+.where #clock kbd {
+  margin-left: 5px;
+  pointer-events: auto;
+}

@@ -17,10 +17,22 @@
       "pools": "landscape/geojson/ubcv_municipal_waterfeatures.geojson"
     },
     "corrections": {
-      "VBL10235": { "year": 1976, "why": "UBC's record gives 2009, the expansion. The building opened 30 May 1976: https://moa.ubc.ca/about/" },
-      "VBL10067": { "year": 1965, "why": "UBC's record gives 2009, the renovation. https://www.library.ubc.ca/archives/bldgs/henryangus.htm" },
-      "VBL10154": { "year": 1997, "why": "UBC's record gives 1972, for Sedgewick Library underneath it. https://www.library.ubc.ca/archives/bldgs/koernerlibr.htm" },
-      "VBL10093": { "year": 1959, "why": "UBC's record gives 2008, a renovation. https://www.library.ubc.ca/archives/bldgs/leontheakoerunivercentre.htm" }
+      "VBL10235": {
+        "year": 1976,
+        "why": "UBC's record gives 2009, the expansion. The building opened 30 May 1976: https://moa.ubc.ca/about/"
+      },
+      "VBL10067": {
+        "year": 1965,
+        "why": "UBC's record gives 2009, the renovation. https://www.library.ubc.ca/archives/bldgs/henryangus.htm"
+      },
+      "VBL10154": {
+        "year": 1997,
+        "why": "UBC's record gives 1972, for Sedgewick Library underneath it. https://www.library.ubc.ca/archives/bldgs/koernerlibr.htm"
+      },
+      "VBL10093": {
+        "year": 1959,
+        "why": "UBC's record gives 2008, a renovation. https://www.library.ubc.ca/archives/bldgs/leontheakoerunivercentre.htm"
+      }
     }
   },
   "ubco": {

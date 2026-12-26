@@ -14,23 +14,35 @@ export { RIG }
 //   userData.pedal            how far round the left pedal is, in radians. 0 is straight ahead, a quarter turn is up. It goes down as you ride
 //   userData.crank = angle    sets the pedals yourself, for coasting. Leave it unset and they turn with speed
 export function makePerson(look = 0, ghost = false) {
-  const root = new THREE.Group(), made = shapePerson(root, look, ghost)
+  const root = new THREE.Group(),
+    made = shapePerson(root, look, ghost)
   root.userData.head = made.head
   makeMotion(root, made)
   return root
 }
 
 export function label(text, { size = 26, ghost = false } = {}) {
-  const canvas = document.createElement('canvas'), ctx = canvas.getContext('2d'), font = `600 ${size * 2}px Hanken, sans-serif`
+  const canvas = document.createElement('canvas'),
+    ctx = canvas.getContext('2d'),
+    font = `600 ${size * 2}px Hanken, sans-serif`
   ctx.font = font
   const lines = []
-  for (const word of text.split(' ')) { const t = lines.length ? `${lines.at(-1)} ${word}` : word; if (lines.length && ctx.measureText(t).width < 640) lines[lines.length - 1] = t; else lines.push(word) }
-  canvas.width = Math.min(1000, Math.max(...lines.map(l => ctx.measureText(l).width)) + 48); canvas.height = lines.length * size * 2.5 + 28
+  for (const word of text.split(' ')) {
+    const t = lines.length ? `${lines.at(-1)} ${word}` : word
+    if (lines.length && ctx.measureText(t).width < 640) lines[lines.length - 1] = t
+    else lines.push(word)
+  }
+  canvas.width = Math.min(1000, Math.max(...lines.map(l => ctx.measureText(l).width)) + 48)
+  canvas.height = lines.length * size * 2.5 + 28
   ctx.font = font
   ctx.fillStyle = ghost ? '#18232999' : '#182329e0'
-  ctx.beginPath(); ctx.roundRect(0, 0, canvas.width, canvas.height, 18); ctx.fill()
-  ctx.fillStyle = ghost ? '#ffd9bd' : '#fff'; ctx.textBaseline = 'middle'; ctx.textAlign = 'center'
-  lines.forEach((l, i) => ctx.fillText(l, canvas.width / 2, 14 + (i + .5) * size * 2.5))
+  ctx.beginPath()
+  ctx.roundRect(0, 0, canvas.width, canvas.height, 18)
+  ctx.fill()
+  ctx.fillStyle = ghost ? '#ffd9bd' : '#fff'
+  ctx.textBaseline = 'middle'
+  ctx.textAlign = 'center'
+  lines.forEach((l, i) => ctx.fillText(l, canvas.width / 2, 14 + (i + 0.5) * size * 2.5))
   const map = new THREE.CanvasTexture(canvas)
   map.colorSpace = THREE.SRGBColorSpace
   const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map, depthWrite: false, fog: false, toneMapped: false }))
@@ -39,55 +51,132 @@ export function label(text, { size = 26, ghost = false } = {}) {
   return sprite
 }
 
-const drop = o => { o.removeFromParent(); o.traverse(m => { m.geometry?.dispose?.(); m.skeleton?.dispose(); m.material?.map?.dispose?.(); m.material?.dispose?.() }) }
+const drop = o => {
+  o.removeFromParent()
+  o.traverse(m => {
+    m.geometry?.dispose?.()
+    m.skeleton?.dispose()
+    m.material?.map?.dispose?.()
+    m.material?.dispose?.()
+  })
+}
 
 export class Others {
-  constructor(scene, { land, onCount, onMemory }) { Object.assign(this, { scene, land, onCount, onMemory, people: new Map(), ghosts: [], wait: 1000 }) }
+  constructor(scene, { land, onCount, onMemory }) {
+    Object.assign(this, { scene, land, onCount, onMemory, people: new Map(), ghosts: [], wait: 1000 })
+  }
   join(campus, name, look) {
     if (SOLO) return
     Object.assign(this, { campus, name, look })
-    const ws = this.ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/live`)
-    ws.onopen = () => { this.wait = 1000; ws.send(JSON.stringify({ t: 'hi', campus, name, look })) }
+    const ws = (this.ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/live`))
+    ws.onopen = () => {
+      this.wait = 1000
+      ws.send(JSON.stringify({ t: 'hi', campus, name, look }))
+    }
     ws.onmessage = e => this.hear(JSON.parse(e.data))
-    ws.onclose = () => { for (const id of [...this.people.keys()]) this.leave(id); this.onCount(null); setTimeout(() => this.join(this.campus, this.name, this.look), this.wait); this.wait = Math.min(20000, this.wait * 2) }
+    ws.onclose = () => {
+      for (const id of [...this.people.keys()]) this.leave(id)
+      this.onCount(null)
+      setTimeout(() => this.join(this.campus, this.name, this.look), this.wait)
+      this.wait = Math.min(20000, this.wait * 2)
+    }
   }
   hear(m) {
-    if (m.t === 'who') { this.leave(m.id); const body = makePerson(m.look); if (m.name) body.add(label(m.name)); body.visible = false; this.scene.add(body); this.people.set(m.id, { body, to: null, speed: 0 }) }
+    if (m.t === 'who') {
+      this.leave(m.id)
+      const body = makePerson(m.look)
+      if (m.name) body.add(label(m.name))
+      body.visible = false
+      this.scene.add(body)
+      this.people.set(m.id, { body, to: null, speed: 0 })
+    }
     if (m.t === 'bye') this.leave(m.id)
-    if (m.t === 'all') for (const [id, x, y, z, r, a = ''] of m.people) { const p = this.people.get(id); if (p) { p.body.userData.pose(p.act = a); p.body.userData.up = y } if (p) p.to = { x, y: y + this.land.at(x, z), z, r } }
-    if (m.t === 'say') { const p = this.people.get(m.id); if (p) { if (p.bubble) drop(p.bubble); p.bubble = label(m.text, { size: 22 }); p.bubble.position.y += .55; p.body.add(p.bubble); clearTimeout(p.timer); p.timer = setTimeout(() => { drop(p.bubble); p.bubble = null }, 7000) } }
+    if (m.t === 'all')
+      for (const [id, x, y, z, r, a = ''] of m.people) {
+        const p = this.people.get(id)
+        if (p) {
+          p.body.userData.pose((p.act = a))
+          p.body.userData.up = y
+        }
+        if (p) p.to = { x, y: y + this.land.at(x, z), z, r }
+      }
+    if (m.t === 'say') {
+      const p = this.people.get(m.id)
+      if (p) {
+        if (p.bubble) drop(p.bubble)
+        p.bubble = label(m.text, { size: 22 })
+        p.bubble.position.y += 0.55
+        p.body.add(p.bubble)
+        clearTimeout(p.timer)
+        p.timer = setTimeout(() => {
+          drop(p.bubble)
+          p.bubble = null
+        }, 7000)
+      }
+    }
     if (m.t === 'do') this.onDo?.(m.id, m)
     if (m.t === 'memory') this.onMemory(m.memory)
     this.onCount(this.people.size)
   }
-  leave(id) { const p = this.people.get(id); if (p) { clearTimeout(p.timer); drop(p.body); this.people.delete(id) } }
-  send(m) { if (this.ws?.readyState === 1) this.ws.send(JSON.stringify(m)) }
+  leave(id) {
+    const p = this.people.get(id)
+    if (p) {
+      clearTimeout(p.timer)
+      drop(p.body)
+      this.people.delete(id)
+    }
+  }
+  send(m) {
+    if (this.ws?.readyState === 1) this.ws.send(JSON.stringify(m))
+  }
   async loadGhosts(campus) {
     const trails = await (await api(`/api/trails?campus=${campus}`)).json()
     this.ghosts = trails.slice(0, 8).map((t, i) => {
       const body = makePerson(0, true)
-      const days = Math.floor((Date.now() - Date.parse(t.createdAt)) / 864e5), when = days < 1 ? 'today' : days < 2 ? 'yesterday' : days < 14 ? `${days} days ago` : days < 60 ? `${Math.floor(days / 7)} weeks ago` : `${Math.floor(days / 30)} months ago`
+      const days = Math.floor((Date.now() - Date.parse(t.createdAt)) / 864e5),
+        when =
+          days < 1
+            ? 'today'
+            : days < 2
+              ? 'yesterday'
+              : days < 14
+                ? `${days} days ago`
+                : days < 60
+                  ? `${Math.floor(days / 7)} weeks ago`
+                  : `${Math.floor(days / 30)} months ago`
       body.add(label(`Walked here ${when}`, { size: 18, ghost: true }))
       this.scene.add(body)
       return { body, points: t.points, at: (i * 17) % Math.max(1, t.points.length - 1) }
     })
   }
   update(dt, me) {
-    for (const p of this.people.values()) if (p.to) {
-      const b = p.body, k = 1 - Math.exp(-dt * 9)
-      if (!b.visible || b.position.distanceTo(p.to) > 25) { b.position.copy(p.to); p.high = p.to.y; b.visible = true }
-      b.position.y = p.high
-      const before = b.position.clone()
-      b.position.lerp(p.to, k); p.high = b.position.y
-      b.rotation.y += Math.atan2(Math.sin(p.to.r - b.rotation.y), Math.cos(p.to.r - b.rotation.y)) * k
-      p.speed += (Math.min(8, before.distanceTo(b.position) / Math.max(dt, .001)) - p.speed) * .2
-      b.userData.walk(p.speed, dt)
-    }
+    for (const p of this.people.values())
+      if (p.to) {
+        const b = p.body,
+          k = 1 - Math.exp(-dt * 9)
+        if (!b.visible || b.position.distanceTo(p.to) > 25) {
+          b.position.copy(p.to)
+          p.high = p.to.y
+          b.visible = true
+        }
+        b.position.y = p.high
+        const before = b.position.clone()
+        b.position.lerp(p.to, k)
+        p.high = b.position.y
+        b.rotation.y += Math.atan2(Math.sin(p.to.r - b.rotation.y), Math.cos(p.to.r - b.rotation.y)) * k
+        p.speed += (Math.min(8, before.distanceTo(b.position) / Math.max(dt, 0.001)) - p.speed) * 0.2
+        b.userData.walk(p.speed, dt)
+      }
     for (const g of this.ghosts) {
       g.at = Math.max(0, g.at + dt) % (g.points.length - 1)
-      const i = Math.floor(g.at), f = g.at - i, [x0, z0] = g.points[i], [x1, z1] = g.points[i + 1], speed = Math.hypot(x1 - x0, z1 - z0)
-      g.body.position.set(x0 + (x1 - x0) * f, 0, z0 + (z1 - z0) * f); g.body.position.y = this.land.at(g.body.position.x, g.body.position.z)
-      if (speed > .1) g.body.rotation.y = Math.atan2(-(x1 - x0), -(z1 - z0))
+      const i = Math.floor(g.at),
+        f = g.at - i,
+        [x0, z0] = g.points[i],
+        [x1, z1] = g.points[i + 1],
+        speed = Math.hypot(x1 - x0, z1 - z0)
+      g.body.position.set(x0 + (x1 - x0) * f, 0, z0 + (z1 - z0) * f)
+      g.body.position.y = this.land.at(g.body.position.x, g.body.position.z)
+      if (speed > 0.1) g.body.rotation.y = Math.atan2(-(x1 - x0), -(z1 - z0))
       g.body.userData.walk(speed, dt)
       const d = g.body.position.distanceTo(me)
       g.body.visible = speed < 12 && d > 1.5 && d < 160

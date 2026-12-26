@@ -2,13 +2,13 @@
 
 You only need this to rebuild the scan files. The finished ones are already in `public/campuses/`.
 
-| Source | Used for | Licence |
-| --- | --- | --- |
-| [HRDEM 1 m](https://open.canada.ca/data/en/dataset/0fe65119-e96e-4a57-8bfe-9d9245fba06b), Natural Resources Canada (2016 laser scan here) | Ground height, and roofs of buildings missing below | Open Government Licence - Canada |
-| [MRDEM 30 m](https://open.canada.ca/data/en/dataset/18752265-bda3-498c-a4ba-9dfb68cb98da), Natural Resources Canada | North Shore mountains, Bowen Island | Open Government Licence - Canada |
-| [Historically changed 3D UBC buildings and landscapes](https://doi.org/10.5683/SP3/QBKO8S), Nan Wang (2021 laser scan) | Roof shapes, 9,668 more trees | CC BY 4.0, credit required |
-| [UBC geospatial open data](https://github.com/UBCGeodata/ubc-geospatial-opendata) | Footprints, paths, roads, lawns, doors, 9,324 trees | Public domain (PDDL) |
-| [Copernicus Sentinel-2](https://dataspace.copernicus.eu/), 23 clear summer views | Roof colours, and which scanned trees are still there | Free and open. Credit: contains modified Copernicus Sentinel data |
+| Source                                                                                                                                    | Used for                                              | Licence                                                           |
+| ----------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- | ----------------------------------------------------------------- |
+| [HRDEM 1 m](https://open.canada.ca/data/en/dataset/0fe65119-e96e-4a57-8bfe-9d9245fba06b), Natural Resources Canada (2016 laser scan here) | Ground height, and roofs of buildings missing below   | Open Government Licence - Canada                                  |
+| [MRDEM 30 m](https://open.canada.ca/data/en/dataset/18752265-bda3-498c-a4ba-9dfb68cb98da), Natural Resources Canada                       | North Shore mountains, Bowen Island                   | Open Government Licence - Canada                                  |
+| [Historically changed 3D UBC buildings and landscapes](https://doi.org/10.5683/SP3/QBKO8S), Nan Wang (2021 laser scan)                    | Roof shapes, 9,668 more trees                         | CC BY 4.0, credit required                                        |
+| [UBC geospatial open data](https://github.com/UBCGeodata/ubc-geospatial-opendata)                                                         | Footprints, paths, roads, lawns, doors, 9,324 trees   | Public domain (PDDL)                                              |
+| [Copernicus Sentinel-2](https://dataspace.copernicus.eu/), 23 clear summer views                                                          | Roof colours, and which scanned trees are still there | Free and open. Credit: contains modified Copernicus Sentinel data |
 
 ## Rebuild
 

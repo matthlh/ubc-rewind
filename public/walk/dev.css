@@ -1,11 +1,110 @@
-.dev { position: fixed; left: 12px; top: 84px; width: 292px; max-height: calc(100dvh - 100px); overflow: auto; z-index: 4; padding: 12px 14px; border-radius: 12px; background: #182329ee; color: #e8eeef; font-size: .84rem }
-.dev[hidden] { display: none }
-.dev header { display: flex; justify-content: space-between; align-items: center } .dev h2 { font-size: 1rem } .dev h3 { margin: 12px 0 6px; font-size: .84rem; font-weight: 600; color: #a9b9bf }
-.dev section > div { display: flex; flex-wrap: wrap; gap: 6px }
-.dev button { border: 0; border-radius: 7px; padding: 6px 9px; background: #33434b; color: inherit; font: inherit; cursor: pointer } .dev button:hover { background: #45575f } .dev button[aria-pressed="true"] { background: #ff7a1a; color: #182329 }
-.dev input { font: inherit; width: 100% } .dev input[type="search"] { padding: 6px 8px; border: 0; border-radius: 7px; background: #fff; color: #182329 } .dev input[type="range"] { accent-color: #ff7a1a }
-.dev ul { list-style: none; margin: 0; padding: 0; width: 100% } .dev li button { width: 100%; text-align: left; margin-bottom: 3px }
-.dev pre { margin: 8px 0 0; font: .78rem/1.45 ui-monospace, Menlo, monospace; white-space: pre-wrap } .dev p { margin: 12px 0 0; color: #a9b9bf }
-body.bare .hud, body.bare .dev, body.bare .toast { display: none }
-@media (max-width: 760px) { .dev { top: auto; bottom: 8px; left: 8px; right: 8px; width: auto; max-height: 46dvh } }
-@media (max-width: 760px) { body:has(.dev:not([hidden])) .toast { bottom: auto; top: 84px } }
+.dev {
+  position: fixed;
+  left: 12px;
+  top: 84px;
+  width: 292px;
+  max-height: calc(100dvh - 100px);
+  overflow: auto;
+  z-index: 4;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #182329ee;
+  color: #e8eeef;
+  font-size: 0.84rem;
+}
+.dev[hidden] {
+  display: none;
+}
+.dev header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.dev h2 {
+  font-size: 1rem;
+}
+.dev h3 {
+  margin: 12px 0 6px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: #a9b9bf;
+}
+.dev section > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.dev button {
+  border: 0;
+  border-radius: 7px;
+  padding: 6px 9px;
+  background: #33434b;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.dev button:hover {
+  background: #45575f;
+}
+.dev button[aria-pressed='true'] {
+  background: #ff7a1a;
+  color: #182329;
+}
+.dev input {
+  font: inherit;
+  width: 100%;
+}
+.dev input[type='search'] {
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 7px;
+  background: #fff;
+  color: #182329;
+}
+.dev input[type='range'] {
+  accent-color: #ff7a1a;
+}
+.dev ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+}
+.dev li button {
+  width: 100%;
+  text-align: left;
+  margin-bottom: 3px;
+}
+.dev pre {
+  margin: 8px 0 0;
+  font:
+    0.78rem/1.45 ui-monospace,
+    Menlo,
+    monospace;
+  white-space: pre-wrap;
+}
+.dev p {
+  margin: 12px 0 0;
+  color: #a9b9bf;
+}
+body.bare .hud,
+body.bare .dev,
+body.bare .toast {
+  display: none;
+}
+@media (max-width: 760px) {
+  .dev {
+    top: auto;
+    bottom: 8px;
+    left: 8px;
+    right: 8px;
+    width: auto;
+    max-height: 46dvh;
+  }
+}
+@media (max-width: 760px) {
+  body:has(.dev:not([hidden])) .toast {
+    bottom: auto;
+    top: 84px;
+  }
+}

@@ -1,9 +1,55 @@
-.hud .ride-info { left: 50%; bottom: 20px; transform: translateX(-50%); color: #fff; text-align: center; text-shadow: 0 1px 5px #000b, 0 0 2px #0009; pointer-events: none; max-width: 92vw }
-.ride-info p { font-weight: 600 } .ride-info b { font-size: 2rem; line-height: 1; font-weight: 800; letter-spacing: -.03em; font-variant-numeric: tabular-nums }
-.ride-keys { display: block; font-size: .86rem; margin-top: 4px } .ride-keys:empty { display: none }
+.hud .ride-info {
+  left: 50%;
+  bottom: 20px;
+  transform: translateX(-50%);
+  color: #fff;
+  text-align: center;
+  text-shadow:
+    0 1px 5px #000b,
+    0 0 2px #0009;
+  pointer-events: none;
+  max-width: 92vw;
+}
+.ride-info p {
+  font-weight: 600;
+}
+.ride-info b {
+  font-size: 2rem;
+  line-height: 1;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.ride-keys {
+  display: block;
+  font-size: 0.86rem;
+  margin-top: 4px;
+}
+.ride-keys:empty {
+  display: none;
+}
 /* The get-off prompt would sit in your eyes the whole way, so it only shows once you slow down. */
-body.rolling #prompt { display: none }
-@media (pointer: coarse), (max-width: 760px) { .ride-keys { display: none } .hud .ride-info { left: 24px; transform: none; text-align: left; bottom: max(24px, env(safe-area-inset-bottom)) } .hud:has(#tape:not([hidden])) .ride-info { bottom: 84px } }
+body.rolling #prompt {
+  display: none;
+}
+@media (pointer: coarse), (max-width: 760px) {
+  .ride-keys {
+    display: none;
+  }
+  .hud .ride-info {
+    left: 24px;
+    transform: none;
+    text-align: left;
+    bottom: max(24px, env(safe-area-inset-bottom));
+  }
+  .hud:has(#tape:not([hidden])) .ride-info {
+    bottom: 84px;
+  }
+}
 /* Hands are on the bars: only the two buttons you need. */
-.riding .acts button:not(.ride-act) { display: none }
-.acts button[hidden] { display: none }
+.riding .acts button:not(.ride-act) {
+  display: none;
+}
+.acts button[hidden] {
+  display: none;
+}

@@ -1,0 +1,8 @@
+node_modules
+dist
+data
+public/campuses
+public/textures
+package-lock.json
+README.md
+docs

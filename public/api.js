@@ -5,24 +5,57 @@ export const mediaUrl = m => m.src ?? `/media/${m.media}`
 
 const LIMIT = 60 * 1024 * 1024
 let opened
-const store = () => (opened ??= new Promise((done, fail) => {
-  const r = indexedDB.open('ubc-rewind', 1)
-  r.onupgradeneeded = () => r.result.createObjectStore('memories', { keyPath: 'id' })
-  r.onsuccess = () => done(r.result); r.onerror = () => { opened = null; fail(r.error) }
-}))
-const run = async (mode, act) => { const s = (await store()).transaction('memories', mode).objectStore('memories'), r = act(s); return new Promise((done, fail) => { r.onsuccess = () => done(r.result); r.onerror = () => fail(r.error) }) }
+const store = () =>
+  (opened ??= new Promise((done, fail) => {
+    const r = indexedDB.open('ubc-rewind', 1)
+    r.onupgradeneeded = () => r.result.createObjectStore('memories', { keyPath: 'id' })
+    r.onsuccess = () => done(r.result)
+    r.onerror = () => {
+      opened = null
+      fail(r.error)
+    }
+  }))
+const run = async (mode, act) => {
+  const s = (await store()).transaction('memories', mode).objectStore('memories'),
+    r = act(s)
+  return new Promise((done, fail) => {
+    r.onsuccess = () => done(r.result)
+    r.onerror = () => fail(r.error)
+  })
+}
 const answer = (body, status = 200) => ({ ok: status < 400, status, json: async () => body })
 const urls = new Map()
-const show = ({ blob, ...m }) => { if (blob && !urls.has(m.id)) urls.set(m.id, URL.createObjectURL(blob)); return blob ? { ...m, src: urls.get(m.id) } : m }
+const show = ({ blob, ...m }) => {
+  if (blob && !urls.has(m.id)) urls.set(m.id, URL.createObjectURL(blob))
+  return blob ? { ...m, src: urls.get(m.id) } : m
+}
 
 // Turns the form into the same shape the server would answer with, or says what is missing.
 export function readForm(data, places, old = [], now = new Date()) {
-  const text = (k, max) => String(data.get(k) ?? '').trim().slice(0, max), num = k => { const v = text(k, 24); return v && Number.isFinite(Number(v)) ? Number(v) : null }
-  const file = data.get('file'), blob = file && typeof file === 'object' && file.size ? file : null, kind = text('kind', 10), body = text('body', 600), year = Number(text('year', 4))
-  if (!Number.isInteger(year) || year < 1900 || year > now.getFullYear()) return { error: 'Enter a year from 1900 to today.' }
-  if (kind === 'words' ? !body : !blob) return { error: kind === 'words' ? 'Write the memory first.' : 'Add a photo or clip.' }
-  if (blob && (blob.size > LIMIT || !/^(image|video)\//.test(blob.type))) return { error: 'Use a photo or clip under 60 MB.' }
-  let placeId = text('placeId', 60), placeName, lng = num('lng'), lat = num('lat'), facing = num('facing')
+  const text = (k, max) =>
+      String(data.get(k) ?? '')
+        .trim()
+        .slice(0, max),
+    num = k => {
+      const v = text(k, 24)
+      return v && Number.isFinite(Number(v)) ? Number(v) : null
+    }
+  const file = data.get('file'),
+    blob = file && typeof file === 'object' && file.size ? file : null,
+    kind = text('kind', 10),
+    body = text('body', 600),
+    year = Number(text('year', 4))
+  if (!Number.isInteger(year) || year < 1900 || year > now.getFullYear())
+    return { error: 'Enter a year from 1900 to today.' }
+  if (kind === 'words' ? !body : !blob)
+    return { error: kind === 'words' ? 'Write the memory first.' : 'Add a photo or clip.' }
+  if (blob && (blob.size > LIMIT || !/^(image|video)\//.test(blob.type)))
+    return { error: 'Use a photo or clip under 60 MB.' }
+  let placeId = text('placeId', 60),
+    placeName,
+    lng = num('lng'),
+    lat = num('lat'),
+    facing = num('facing')
   const pin = placeId.startsWith('pin-') && old.find(m => m.placeId === placeId)
   if (pin) ({ placeName, lng, lat, facing } = pin)
   else if (placeId) {
@@ -32,24 +65,62 @@ export function readForm(data, places, old = [], now = new Date()) {
     placeName = place.name
   } else {
     placeName = text('placeName', 80)
-    if (!placeName || lng === null || lat === null) return { error: placeName ? 'Click the map to show where it was.' : 'Name the place.' }
+    if (!placeName || lng === null || lat === null)
+      return { error: placeName ? 'Click the map to show where it was.' : 'Name the place.' }
     placeId = `pin-${crypto.randomUUID()}`
   }
   const id = crypto.randomUUID()
-  return { memory: { id, campus: text('campus', 20), placeId, placeName, lng, lat, facing, year, kind, body, author: text('author', 60), media: blob ? id : null, mediaType: blob ? blob.type.split('/')[0] : null, createdAt: now.toISOString(), ...(blob && { blob }) } }
+  return {
+    memory: {
+      id,
+      campus: text('campus', 20),
+      placeId,
+      placeName,
+      lng,
+      lat,
+      facing,
+      year,
+      kind,
+      body,
+      author: text('author', 60),
+      media: blob ? id : null,
+      mediaType: blob ? blob.type.split('/')[0] : null,
+      createdAt: now.toISOString(),
+      ...(blob && { blob }),
+    },
+  }
 }
 
 async function solo(path, { method = 'GET', body } = {}) {
-  const url = new URL(path, 'http://x'), campus = url.searchParams.get('campus')
-  if (url.pathname === '/api/campuses') return answer([{ id: 'ubcv', name: 'UBC Vancouver', short: 'Vancouver' }, { id: 'ubco', name: 'UBC Okanagan', short: 'Okanagan' }])
+  const url = new URL(path, 'http://x'),
+    campus = url.searchParams.get('campus')
+  if (url.pathname === '/api/campuses')
+    return answer([
+      { id: 'ubcv', name: 'UBC Vancouver', short: 'Vancouver' },
+      { id: 'ubco', name: 'UBC Okanagan', short: 'Okanagan' },
+    ])
   if (url.pathname === '/api/trails') return answer([])
   // Private windows can refuse storage. The walk should still open.
   const all = await run('readonly', s => s.getAll()).catch(() => [])
-  if (method === 'GET') return answer(all.filter(m => m.campus === campus).sort((a, b) => a.year - b.year || a.createdAt.localeCompare(b.createdAt)).map(show))
-  if (method === 'DELETE') { await run('readwrite', s => s.delete(url.pathname.split('/').pop())); return answer({ ok: true }) }
-  const file = await (await fetch(`/campuses/${/^[a-z]+$/.exec(body.get('campus'))?.[0]}.json`)).json(), got = readForm(body, new Map(file.buildings.features.map(f => [f.properties.id, f.properties])), all)
+  if (method === 'GET')
+    return answer(
+      all
+        .filter(m => m.campus === campus)
+        .sort((a, b) => a.year - b.year || a.createdAt.localeCompare(b.createdAt))
+        .map(show),
+    )
+  if (method === 'DELETE') {
+    await run('readwrite', s => s.delete(url.pathname.split('/').pop()))
+    return answer({ ok: true })
+  }
+  const file = await (await fetch(`/campuses/${/^[a-z]+$/.exec(body.get('campus'))?.[0]}.json`)).json(),
+    got = readForm(body, new Map(file.buildings.features.map(f => [f.properties.id, f.properties])), all)
   if (got.error) return answer(got, 400)
-  try { await run('readwrite', s => s.put(got.memory)) } catch { return answer({ error: 'This browser would not save it. It may be a private window, or out of space.' }, 507) }
+  try {
+    await run('readwrite', s => s.put(got.memory))
+  } catch {
+    return answer({ error: 'This browser would not save it. It may be a private window, or out of space.' }, 507)
+  }
   return answer({ memory: show(got.memory), token: 'mine' }, 201)
 }
 export const api = (path, options) => (SOLO ? solo(path, options) : fetch(path, options))

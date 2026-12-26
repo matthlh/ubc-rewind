@@ -5,22 +5,40 @@ import { gunzipSync } from 'node:zlib'
 import { bump, KINDS, layRides, newRide, ride, scrape } from '../public/walk/rides-logic.js'
 import { inside, readBuildings, Walls } from '../public/walk/campus.js'
 
-const go = (k, input, seconds, fps = 60, s = newRide()) => { let x = 0, z = 0, most = 0; for (let i = 0; i < seconds * fps; i++) { ride(s, input, k, 1 / fps); x += s.dx; z += s.dz; most = Math.max(most, s.v) } return { s, x, z, most } }
+const go = (k, input, seconds, fps = 60, s = newRide()) => {
+  let x = 0,
+    z = 0,
+    most = 0
+  for (let i = 0; i < seconds * fps; i++) {
+    ride(s, input, k, 1 / fps)
+    x += s.dx
+    z += s.dz
+    most = Math.max(most, s.v)
+  }
+  return { s, x, z, most }
+}
 
 test('each ride gets up to its top speed on the flat, and never past it', () => {
   for (const [name, k] of Object.entries(KINDS)) {
-    const hard = go(k, { gas: 1, sprint: true }, 60), easy = go(k, { gas: 1 }, 60)
-    assert.ok(hard.most <= k.top + 1e-6 && hard.most > k.top * .94, `${name} reached ${hard.most}`)
-    assert.ok(easy.most <= k.easy + 1e-6 && easy.most > k.easy * .93, `${name} reached ${easy.most}`)
+    const hard = go(k, { gas: 1, sprint: true }, 60),
+      easy = go(k, { gas: 1 }, 60)
+    assert.ok(hard.most <= k.top + 1e-6 && hard.most > k.top * 0.94, `${name} reached ${hard.most}`)
+    assert.ok(easy.most <= k.easy + 1e-6 && easy.most > k.easy * 0.93, `${name} reached ${easy.most}`)
     assert.ok(hard.z < -100 && Math.abs(hard.x) < 1e-9, 'yaw 0 rides towards -z')
   }
-  assert.ok(Math.abs(KINDS.bike.top * 3.6 - 25) < .5 && Math.abs(KINDS.scooter.top * 3.6 - 22) < .5 && Math.abs(KINDS.board.fast * 3.6 - 30) < .5)
+  assert.ok(
+    Math.abs(KINDS.bike.top * 3.6 - 25) < 0.5 &&
+      Math.abs(KINDS.scooter.top * 3.6 - 22) < 0.5 &&
+      Math.abs(KINDS.board.fast * 3.6 - 30) < 0.5,
+  )
   assert.ok(go(KINDS.bike, { gas: 1, sprint: true }, 6).s.v > 5.5, 'a bike is quick off the line')
 })
 
 test('letting go coasts to a stop, and brakes stop you much sooner', () => {
   for (const [name, k] of Object.entries(KINDS)) {
-    const start = () => Object.assign(newRide(), { v: k.top, foot: false }), coast = go(k, {}, 90, 60, start()), brake = go(k, { brake: 1 }, 4, 60, start())
+    const start = () => Object.assign(newRide(), { v: k.top, foot: false }),
+      coast = go(k, {}, 90, 60, start()),
+      brake = go(k, { brake: 1 }, 4, 60, start())
     assert.equal(coast.s.v, 0, name)
     assert.ok(-coast.z > 15, `${name} rolled ${-coast.z} m`)
     assert.equal(brake.s.v, 0)
@@ -32,148 +50,329 @@ test('holding the brake stops you first, and only a second press walks backwards
   const s = Object.assign(newRide(), { v: 5, foot: false })
   go(KINDS.bike, { brake: 1 }, 5, 60, s)
   assert.equal(s.v, 0)
-  go(KINDS.bike, {}, .2, 60, s); go(KINDS.bike, { brake: 1 }, 2, 60, s)
-  assert.ok(s.v < -.5 && s.v >= -.9)
+  go(KINDS.bike, {}, 0.2, 60, s)
+  go(KINDS.bike, { brake: 1 }, 2, 60, s)
+  assert.ok(s.v < -0.5 && s.v >= -0.9)
   go(KINDS.bike, {}, 1, 60, s)
   assert.equal(s.v, 0)
 })
 
 test('hills pull', () => {
   for (const [name, k] of Object.entries(KINDS)) {
-    const roll = go(k, { slope: -.08 }, 60, 60, Object.assign(newRide(), { foot: false }))
+    const roll = go(k, { slope: -0.08 }, 60, 60, Object.assign(newRide(), { foot: false }))
     assert.ok(roll.s.v > 2.5 && roll.most <= k.fast, `${name} rolled at ${roll.s.v}`)
-    assert.equal(go(k, { slope: -.08 }, 5).s.v, 0, 'a foot on the ground holds it')
-    const up = go(k, { gas: 1, slope: .06 }, 40).s.v
-    assert.ok(up > 1 && up < k.easy * .97, `${name} climbs at ${up}`)
-    assert.equal(go(k, { slope: .1 }, 20, 60, Object.assign(newRide(), { v: 4, foot: false })).s.v, 0, 'it does not roll back down')
+    assert.equal(go(k, { slope: -0.08 }, 5).s.v, 0, 'a foot on the ground holds it')
+    const up = go(k, { gas: 1, slope: 0.06 }, 40).s.v
+    assert.ok(up > 1 && up < k.easy * 0.97, `${name} climbs at ${up}`)
+    assert.equal(
+      go(k, { slope: 0.1 }, 20, 60, Object.assign(newRide(), { v: 4, foot: false })).s.v,
+      0,
+      'it does not roll back down',
+    )
   }
-  assert.ok(go(KINDS.board, { slope: -.08 }, 60, 60, Object.assign(newRide(), { foot: false })).most > 8, 'a longboard flies downhill')
+  assert.ok(
+    go(KINDS.board, { slope: -0.08 }, 60, 60, Object.assign(newRide(), { foot: false })).most > 8,
+    'a longboard flies downhill',
+  )
   assert.ok(go(KINDS.bike, { gas: 1, sprint: true, rough: true }, 30).most < 4.5, 'grass is slow')
 })
 
 test('the same ride at any frame rate', () => {
   for (const k of Object.values(KINDS)) {
-    const trip = fps => { const s = newRide(); let x = 0, z = 0; for (const [input, t] of [[{ gas: 1, sprint: true }, 6], [{ gas: 1, turn: .6 }, 3], [{ turn: -1 }, 2], [{ brake: 1 }, 1]]) { const r = go(k, input, t, fps, s); x += r.x; z += r.z } return [x, z, s.v, s.yaw] }
+    const trip = fps => {
+      const s = newRide()
+      let x = 0,
+        z = 0
+      for (const [input, t] of [
+        [{ gas: 1, sprint: true }, 6],
+        [{ gas: 1, turn: 0.6 }, 3],
+        [{ turn: -1 }, 2],
+        [{ brake: 1 }, 1],
+      ]) {
+        const r = go(k, input, t, fps, s)
+        x += r.x
+        z += r.z
+      }
+      return [x, z, s.v, s.yaw]
+    }
     const best = trip(120)
-    for (const fps of [20, 30, 60, 144]) trip(fps).forEach((v, i) => assert.ok(Math.abs(v - best[i]) < .25, `${k.name} at ${fps}: ${v} not ${best[i]}`))
+    for (const fps of [20, 30, 60, 144])
+      trip(fps).forEach((v, i) => assert.ok(Math.abs(v - best[i]) < 0.25, `${k.name} at ${fps}: ${v} not ${best[i]}`))
   }
 })
 
 test('turning left leans left, and going faster turns wider', () => {
-  const at = v => go(KINDS.bike, { gas: 1, sprint: v > 5, turn: 1 }, 5, 60, Object.assign(newRide(), { v, foot: false })).s
-  const slow = go(KINDS.bike, { turn: 1 }, .6, 60, Object.assign(newRide(), { v: 2, foot: false })).s, fast = at(6.9)
-  assert.ok(fast.yaw > 0 && fast.lean > .4 && fast.lean < .65)
+  const at = v =>
+    go(KINDS.bike, { gas: 1, sprint: v > 5, turn: 1 }, 5, 60, Object.assign(newRide(), { v, foot: false })).s
+  const slow = go(KINDS.bike, { turn: 1 }, 0.6, 60, Object.assign(newRide(), { v: 2, foot: false })).s,
+    fast = at(6.9)
+  assert.ok(fast.yaw > 0 && fast.lean > 0.4 && fast.lean < 0.65)
   assert.ok(slow.v / slow.rate < fast.v / fast.rate)
 })
 
 test('a wall takes the speed you put into it', () => {
   // Riding -z into a wall that pushes back along +z, then at a glance.
   const s = Object.assign(newRide(), { v: 6 })
-  assert.ok(Math.abs(bump(s, 0, -.1, 0, 0) - 6) < 1e-9)
-  scrape(s, 0, -.1, 0, 0); assert.equal(s.v, 0)
-  const g = Object.assign(newRide(1.4), { v: 6 }), dx = -Math.sin(1.4) * .1, dz = -Math.cos(1.4) * .1
+  assert.ok(Math.abs(bump(s, 0, -0.1, 0, 0) - 6) < 1e-9)
+  scrape(s, 0, -0.1, 0, 0)
+  assert.equal(s.v, 0)
+  const g = Object.assign(newRide(1.4), { v: 6 }),
+    dx = -Math.sin(1.4) * 0.1,
+    dz = -Math.cos(1.4) * 0.1
   assert.ok(bump(g, dx, dz, dx, 0) < 1.2)
-  scrape(g, dx, dz, dx, 0); assert.ok(g.v > 5 && g.yaw > 1.4)
-  assert.equal(bump(s, .1, .1, .1, .1), 0)
+  scrape(g, dx, dz, dx, 0)
+  assert.ok(g.v > 5 && g.yaw > 1.4)
+  assert.equal(bump(s, 0.1, 0.1, 0.1, 0.1), 0)
 })
 
 const read = name => JSON.parse(readFileSync(new URL(`../public/campuses/${name}.json`, import.meta.url)))
 test('parked rides are the same for everyone, and none is inside a building', () => {
-  const world = read('ubcv.world'), street = read('ubcv.street'), buildings = readBuildings(read('ubcv'), world, read('ubcv.scan')), walls = new Walls(buildings, [])
-  const open = (x, z) => !walls.within(x, z, buildings, 9999), lay = () => layRides({ ...street, doors: world.doors, buildings, open }), all = lay()
+  const world = read('ubcv.world'),
+    street = read('ubcv.street'),
+    buildings = readBuildings(read('ubcv'), world, read('ubcv.scan')),
+    walls = new Walls(buildings, [])
+  const open = (x, z) => !walls.within(x, z, buildings, 9999),
+    lay = () => layRides({ ...street, doors: world.doors, buildings, open }),
+    all = lay()
   assert.deepEqual(all, lay())
   const count = k => all.filter(p => p.kind === k).length
   assert.ok(count('bike') > 500 && count('bike') < 1200, `${count('bike')} bikes`)
   assert.ok(count('scooter') > 60 && count('board') > 30, `${count('scooter')} scooters, ${count('board')} boards`)
   for (const p of all) {
-    assert.ok(!buildings.some(b => p.x > b.box[0] && p.x < b.box[1] && p.z > b.box[2] && p.z < b.box[3] && inside(b, p.x, p.z)), `${p.kind} at ${p.x}, ${p.z}`)
+    assert.ok(
+      !buildings.some(b => p.x > b.box[0] && p.x < b.box[1] && p.z > b.box[2] && p.z < b.box[3] && inside(b, p.x, p.z)),
+      `${p.kind} at ${p.x}, ${p.z}`,
+    )
     assert.ok([p.x, p.z, p.r].every(Number.isFinite))
   }
   assert.deepEqual(layRides({}), [], 'a campus with no street map has none')
 })
 
 // The whole feature, driven without a browser: real ground, real walls, and just enough of a page.
-const unpack = name => { const b = gunzipSync(readFileSync(new URL(`../public/campuses/ubcv.${name}.gz`, import.meta.url))); return new Int16Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)) }
+const unpack = name => {
+  const b = gunzipSync(readFileSync(new URL(`../public/campuses/ubcv.${name}.gz`, import.meta.url)))
+  return new Int16Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length))
+}
 let ubc = null
 async function campus() {
-  const THREE = await import('three'), { Land } = await import('../public/walk/land.js'), { default: make } = await import('../public/walk/rides.js')
-  if (!ubc) { const world = read('ubcv.world'), buildings = readBuildings(read('ubcv'), world, read('ubcv.scan')), land = new Land(unpack('ground'), null, unpack('trees')); ubc = { world, buildings, land, street: read('ubcv.street'), walls: new Walls(buildings, land.trees) } }
+  const THREE = await import('three'),
+    { Land } = await import('../public/walk/land.js'),
+    { default: make } = await import('../public/walk/rides.js')
+  if (!ubc) {
+    const world = read('ubcv.world'),
+      buildings = readBuildings(read('ubcv'), world, read('ubcv.scan')),
+      land = new Land(unpack('ground'), null, unpack('trees'))
+    ubc = { world, buildings, land, street: read('ubcv.street'), walls: new Walls(buildings, land.trees) }
+  }
   const { world, street, buildings, land, walls } = ubc
   const thing = () => ({ hidden: false, textContent: '', append() {} })
-  globalThis.document ??= { body: { classList: { toggle() {}, remove() {} } } }; globalThis.innerWidth ??= 1600; globalThis.innerHeight ??= 900
-  const me = { pos: new THREE.Vector3(), yaw: 0, pitch: 0, vx: 0, vz: 0, vy: 0, up: 0, speed: 0, act: '', third: true }, body = new THREE.Group(), sent = [], state = { year: 2026 }
-  body.userData = { bones: {}, pose(name) { this.act = name }, walk() {} }
+  globalThis.document ??= { body: { classList: { toggle() {}, remove() {} } } }
+  globalThis.innerWidth ??= 1600
+  globalThis.innerHeight ??= 900
+  const me = { pos: new THREE.Vector3(), yaw: 0, pitch: 0, vx: 0, vz: 0, vy: 0, up: 0, speed: 0, act: '', third: true },
+    body = new THREE.Group(),
+    sent = [],
+    state = { year: 2026 }
+  body.userData = {
+    bones: {},
+    pose(name) {
+      this.act = name
+    },
+    walk() {},
+  }
   const others = { people: new Map(), send: m => sent.push(m) }
   // The same steps main.js takes.
   const glide = dt => {
-    const before = me.pos.clone(), steps = Math.ceil((Math.hypot(me.vx, me.vz) * dt) / .2) || 1
-    for (let i = 0; i < steps; i++) walls.step(me.pos, (me.vx * dt) / steps, (me.vz * dt) / steps, .38, buildings, state.year)
-    const rise = land.at(me.pos.x, me.pos.z) - land.at(before.x, before.z), went = Math.hypot(me.pos.x - before.x, me.pos.z - before.z)
-    if (went > .001 && (Math.abs(rise) / went > 1.5 || land.at(me.pos.x, me.pos.z) < 1)) { me.pos.x = before.x; me.pos.z = before.z; me.vx *= .3; me.vz *= .3 }
-    if (me.vy || me.up > 0) { me.vy -= 12 * dt; me.up = Math.max(0, me.up + me.vy * dt); if (!me.up) me.vy = 0 }
+    const before = me.pos.clone(),
+      steps = Math.ceil((Math.hypot(me.vx, me.vz) * dt) / 0.2) || 1
+    for (let i = 0; i < steps; i++)
+      walls.step(me.pos, (me.vx * dt) / steps, (me.vz * dt) / steps, 0.38, buildings, state.year)
+    const rise = land.at(me.pos.x, me.pos.z) - land.at(before.x, before.z),
+      went = Math.hypot(me.pos.x - before.x, me.pos.z - before.z)
+    if (went > 0.001 && (Math.abs(rise) / went > 1.5 || land.at(me.pos.x, me.pos.z) < 1)) {
+      me.pos.x = before.x
+      me.pos.z = before.z
+      me.vx *= 0.3
+      me.vz *= 0.3
+    }
+    if (me.vy || me.up > 0) {
+      me.vy -= 12 * dt
+      me.up = Math.max(0, me.up + me.vy * dt)
+      if (!me.up) me.vy = 0
+    }
     me.pos.y = land.at(me.pos.x, me.pos.z) + me.up
   }
-  const game = { THREE, scene: new THREE.Scene(), camera: new THREE.PerspectiveCamera(), land, walls, buildings, me, body, state, street, world, others, crowd: new Set(), phone: false, calm: false, el: thing, $: thing, busy: () => false, glide, button: thing, ragdoll: null }
-  const mod = make(game), frame = (input = {}, dt = 1 / 60) => { const i = { f: 0, s: 0, run: false, jump: false, ...input }; const took = mod.move(dt, i); mod.camera(dt); mod.update(dt, 0); return took }
+  const game = {
+    THREE,
+    scene: new THREE.Scene(),
+    camera: new THREE.PerspectiveCamera(),
+    land,
+    walls,
+    buildings,
+    me,
+    body,
+    state,
+    street,
+    world,
+    others,
+    crowd: new Set(),
+    phone: false,
+    calm: false,
+    el: thing,
+    $: thing,
+    busy: () => false,
+    glide,
+    button: thing,
+    ragdoll: null,
+  }
+  const mod = make(game),
+    frame = (input = {}, dt = 1 / 60) => {
+      const i = { f: 0, s: 0, run: false, jump: false, ...input }
+      const took = mod.move(dt, i)
+      mod.camera(dt)
+      mod.update(dt, 0)
+      return took
+    }
   return { game, mod, me, land, walls, buildings, sent, frame, state }
 }
 
 test('get on, ride, and get off beside it', async () => {
-  const { mod, me, frame, sent } = await campus(), bike = mod.peek.park.find(p => p.kind === 'bike' && Math.hypot(p.x + 100, p.z) < 400)
-  me.pos.set(bike.x + .5, 0, bike.z); frame()
+  const { mod, me, frame, sent } = await campus(),
+    bike = mod.peek.park.find(p => p.kind === 'bike' && Math.hypot(p.x + 100, p.z) < 400)
+  me.pos.set(bike.x + 0.5, 0, bike.z)
+  frame()
   assert.equal(frame(), false, 'walking is left alone')
   const offer = mod.offer()
-  assert.equal(offer.text, 'Ride this bike'); offer.act()
-  assert.equal(me.act, 'bike'); assert.ok(bike.gone)
+  assert.equal(offer.text, 'Ride this bike')
+  offer.act()
+  assert.equal(me.act, 'bike')
+  assert.ok(bike.gone)
   assert.equal(mod.key('KeyE'), true)
-  assert.equal(me.act, ''); assert.equal(mod.peek.loose.length, 1); frame()
-  assert.ok(Math.hypot(mod.peek.loose[0].x - me.pos.x, mod.peek.loose[0].z - me.pos.z) > .3)
+  assert.equal(me.act, '')
+  assert.equal(mod.peek.loose.length, 1)
+  frame()
+  assert.ok(Math.hypot(mod.peek.loose[0].x - me.pos.x, mod.peek.loose[0].z - me.pos.z) > 0.3)
   assert.equal(mod.key('KeyQ'), false, 'no bell on foot')
-  mod.offer().act(); assert.equal(me.act, 'bike'); assert.equal(mod.key('KeyQ'), true)
+  mod.offer().act()
+  assert.equal(me.act, 'bike')
+  assert.equal(mod.key('KeyQ'), true)
   assert.equal(sent.at(-1).k, 'bell')
   // Knocked over by someone else, then handed the old pose back while standing up.
-  me.act = 'down'; frame(); assert.equal(mod.peek.riding, null); me.act = 'bike'; frame(); assert.equal(me.act, '')
+  me.act = 'down'
+  frame()
+  assert.equal(mod.peek.riding, null)
+  me.act = 'bike'
+  frame()
+  assert.equal(me.act, '')
 })
 
 test('hitting a wall or a person hard throws you off, and gently does not', async () => {
   const { game, mod, me, land, walls, buildings, frame } = await campus()
-  const start = (x, z, yaw, v) => { if (mod.peek.riding) mod.peek.getOff(); mod.peek.getOn(mod.peek.park.find(p => p.kind === 'bike' && !p.gone)); const r = mod.peek.riding; me.pos.set(x, land.at(x, z), z); r.x = x; r.z = z; r.s.yaw = r.cam = r.shown = me.yaw = yaw; r.off = 0; Object.assign(r.s, { v, foot: false }) }
-  let hard = 0, soft = 0
+  const start = (x, z, yaw, v) => {
+    if (mod.peek.riding) mod.peek.getOff()
+    mod.peek.getOn(mod.peek.park.find(p => p.kind === 'bike' && !p.gone))
+    const r = mod.peek.riding
+    me.pos.set(x, land.at(x, z), z)
+    r.x = x
+    r.z = z
+    r.s.yaw = r.cam = r.shown = me.yaw = yaw
+    r.off = 0
+    Object.assign(r.s, { v, foot: false })
+  }
+  let hard = 0,
+    soft = 0
   for (const b of buildings) {
-    const w = b.walls.find(w => w.len > 20), x = w && (w.a.x + w.b.x) / 2 + w.nx * 4, z = w && (w.a.y + w.b.y) / 2 + w.nz * 4
-    if (!w || walls.look(x, z, -w.nx, -w.nz, 9, 2026)?.w !== w || [0, 1, 2, 3].some(d => { const p = { x: x - w.nx * d, z: z - w.nz * d }; walls.push(p, .6, 2026); return Math.hypot(p.x - x + w.nx * d, p.z - z + w.nz * d) > .01 }) || Math.abs(land.at(x, z) - land.at(x - w.nx * 3, z - w.nz * 3)) > .4) continue
+    const w = b.walls.find(w => w.len > 20),
+      x = w && (w.a.x + w.b.x) / 2 + w.nx * 4,
+      z = w && (w.a.y + w.b.y) / 2 + w.nz * 4
+    if (
+      !w ||
+      walls.look(x, z, -w.nx, -w.nz, 9, 2026)?.w !== w ||
+      [0, 1, 2, 3].some(d => {
+        const p = { x: x - w.nx * d, z: z - w.nz * d }
+        walls.push(p, 0.6, 2026)
+        return Math.hypot(p.x - x + w.nx * d, p.z - z + w.nz * d) > 0.01
+      }) ||
+      Math.abs(land.at(x, z) - land.at(x - w.nx * 3, z - w.nz * 3)) > 0.4
+    )
+      continue
     let thrown = null
-    game.ragdoll = (who, v, up) => { thrown = v; up(me.pos.x, me.pos.z) }
-    start(x, z, Math.atan2(w.nx, w.nz), 6.5); for (let i = 0; i < 60; i++) frame({ f: 1, run: true })
+    game.ragdoll = (who, v, up) => {
+      thrown = v
+      up(me.pos.x, me.pos.z)
+    }
+    start(x, z, Math.atan2(w.nx, w.nz), 6.5)
+    for (let i = 0; i < 60; i++) frame({ f: 1, run: true })
     if (thrown) hard++
-    assert.ok(thrown, `sailed into ${b.name}`); assert.equal(me.act, ''); assert.equal(mod.peek.riding, null)
-    thrown = null; start(x, z, Math.atan2(w.nx, w.nz), 1.5); for (let i = 0; i < 90; i++) frame()
-    assert.equal(thrown, null); soft++
+    assert.ok(thrown, `sailed into ${b.name}`)
+    assert.equal(me.act, '')
+    assert.equal(mod.peek.riding, null)
+    thrown = null
+    start(x, z, Math.atan2(w.nx, w.nz), 1.5)
+    for (let i = 0; i < 90; i++) frame()
+    assert.equal(thrown, null)
+    soft++
     if (hard > 12) break
   }
   assert.ok(hard > 5, `${hard} walls`)
-  let hit = null, thrown = null
-  game.ragdoll = (who, v, up) => { thrown = v; up() }
-  const x = -308, z = -165, yaw = 2.09, who = { pos: { x: x - Math.sin(yaw) * 3, y: land.at(x, z), z: z - Math.cos(yaw) * 3 }, shove: (vx, vz, power) => { hit = { vx, vz, power } } }
-  game.crowd.add(who); start(x, z, yaw, 6.5); for (let i = 0; i < 40; i++) frame()
-  assert.ok(hit && thrown && hit.power > .8 && hit.vx < 0)
+  let hit = null,
+    thrown = null
+  game.ragdoll = (who, v, up) => {
+    thrown = v
+    up()
+  }
+  const x = -308,
+    z = -165,
+    yaw = 2.09,
+    who = {
+      pos: { x: x - Math.sin(yaw) * 3, y: land.at(x, z), z: z - Math.cos(yaw) * 3 },
+      shove: (vx, vz, power) => {
+        hit = { vx, vz, power }
+      },
+    }
+  game.crowd.add(who)
+  start(x, z, yaw, 6.5)
+  for (let i = 0; i < 40; i++) frame()
+  assert.ok(hit && thrown && hit.power > 0.8 && hit.vx < 0)
 })
 
 test('wild riding never ends inside a building or in the sea, and you can always back out', async () => {
-  const { mod, me, land, walls, buildings, frame, state } = await campus(), turn = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(7)
+  const { mod, me, land, walls, buildings, frame, state } = await campus(),
+    turn = (
+      s => () =>
+        (s = (s * 16807) % 2147483647) / 2147483647
+    )(7)
   let far = 0
   for (const p of mod.peek.park.filter((p, i) => i % 14 === 0)) {
     if (p.gone) continue
     mod.peek.getOn(p)
-    let x = me.pos.x, z = me.pos.z
-    for (let i = 0; i < 40 && mod.peek.riding; i++) { const input = { f: turn() < .85 ? 1 : -1, s: (turn() - .5) * 1.6, run: turn() < .5 }; for (let j = 0; j < 12; j++) { frame(input, 1 / 30); assert.ok(!walls.within(me.pos.x, me.pos.z, buildings, state.year)); assert.ok(land.at(me.pos.x, me.pos.z) >= 1) } }
+    let x = me.pos.x,
+      z = me.pos.z
+    for (let i = 0; i < 40 && mod.peek.riding; i++) {
+      const input = { f: turn() < 0.85 ? 1 : -1, s: (turn() - 0.5) * 1.6, run: turn() < 0.5 }
+      for (let j = 0; j < 12; j++) {
+        frame(input, 1 / 30)
+        assert.ok(!walls.within(me.pos.x, me.pos.z, buildings, state.year))
+        assert.ok(land.at(me.pos.x, me.pos.z) >= 1)
+      }
+    }
     if (!mod.peek.riding) continue
     // Jammed against whatever it is: stop, back up while turning, and see if that frees you.
-    x = me.pos.x; z = me.pos.z
+    x = me.pos.x
+    z = me.pos.z
     for (let i = 0; i < 30; i++) frame({}, 1 / 30)
     let best = 0
-    for (const s of [0, 1, -1]) { for (let i = 0; i < 60; i++) { frame({ f: i < 5 ? 0 : -1, s }, 1 / 30); best = Math.max(best, Math.hypot(me.pos.x - x, me.pos.z - z)) } for (let i = 0; i < 40; i++) { frame({ f: 1, s }, 1 / 30); best = Math.max(best, Math.hypot(me.pos.x - x, me.pos.z - z)) } }
-    assert.ok(best > .5, `${p.kind} stuck at ${me.pos.x}, ${me.pos.z}`)
+    for (const s of [0, 1, -1]) {
+      for (let i = 0; i < 60; i++) {
+        frame({ f: i < 5 ? 0 : -1, s }, 1 / 30)
+        best = Math.max(best, Math.hypot(me.pos.x - x, me.pos.z - z))
+      }
+      for (let i = 0; i < 40; i++) {
+        frame({ f: 1, s }, 1 / 30)
+        best = Math.max(best, Math.hypot(me.pos.x - x, me.pos.z - z))
+      }
+    }
+    assert.ok(best > 0.5, `${p.kind} stuck at ${me.pos.x}, ${me.pos.z}`)
     far++
     if (mod.peek.riding) mod.peek.getOff()
   }

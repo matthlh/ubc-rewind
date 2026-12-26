@@ -7,20 +7,29 @@ export const ringsOf = g => (g.type === 'Polygon' ? [g.coordinates] : g.coordina
 
 export function bounds(geometry) {
   const b = [Infinity, Infinity, -Infinity, -Infinity]
-  for (const poly of ringsOf(geometry)) for (const [x, y] of poly[0]) {
-    b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], y); b[2] = Math.max(b[2], x); b[3] = Math.max(b[3], y)
-  }
+  for (const poly of ringsOf(geometry))
+    for (const [x, y] of poly[0]) {
+      b[0] = Math.min(b[0], x)
+      b[1] = Math.min(b[1], y)
+      b[2] = Math.max(b[2], x)
+      b[3] = Math.max(b[3], y)
+    }
   return b
 }
-export const centre = geometry => { const [w, s, e, n] = bounds(geometry); return [(w + e) / 2, (s + n) / 2] }
+export const centre = geometry => {
+  const [w, s, e, n] = bounds(geometry)
+  return [(w + e) / 2, (s + n) / 2]
+}
 
 export function contains(geometry, [x, y]) {
   return ringsOf(geometry).some(poly => {
     let inside = false
-    for (const ring of poly) for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-      const [xi, yi] = ring[i], [xj, yj] = ring[j]
-      if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside
-    }
+    for (const ring of poly)
+      for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+        const [xi, yi] = ring[i],
+          [xj, yj] = ring[j]
+        if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside
+      }
     return inside
   })
 }
@@ -32,13 +41,18 @@ export function metres([ax, ay], [bx, by]) {
 
 // The building a photo was taken at: the one it is inside, else the nearest edge within `limit` metres.
 export function nearest(features, point, limit = 80) {
-  let best = null, distance = limit
+  let best = null,
+    distance = limit
   for (const f of features) {
     if (contains(f.geometry, point)) return f
-    for (const poly of ringsOf(f.geometry)) for (const p of poly[0]) {
-      const d = metres(p, point)
-      if (d < distance) { distance = d; best = f }
-    }
+    for (const poly of ringsOf(f.geometry))
+      for (const p of poly[0]) {
+        const d = metres(p, point)
+        if (d < distance) {
+          distance = d
+          best = f
+        }
+      }
   }
   return best
 }
@@ -55,6 +69,7 @@ export function groupByPlace(memories) {
 // The oldest and newest outside photos, when they are from different years.
 export function thenAndNow(memories) {
   const shots = memories.filter(m => m.kind === 'outside' && m.mediaType === 'image').sort((a, b) => a.year - b.year)
-  const first = shots[0], last = shots.at(-1)
+  const first = shots[0],
+    last = shots.at(-1)
   return first && first.year !== last.year ? [first, last] : null
 }
