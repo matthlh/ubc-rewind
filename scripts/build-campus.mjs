@@ -1,4 +1,8 @@
-// Turns a university's open building data into the one small file the map reads.
+// Turns a university's open building data into the files the pages read, in public/campuses/:
+//   <id>.json        buildings and forest, for both the walk and the map
+//   <id>.map.json    lawns, trees, roads and water as the map draws them. The walk never asks for these
+//   <id>.world.json  the same ground in far more detail, in metres, for the walk
+//
 //   npm run build:campus            builds every campus listed in campuses/sources.json
 //   npm run build:campus -- ubcv    builds just one
 // To add a campus: add an entry to campuses/sources.json, then run this.
@@ -129,6 +133,9 @@ for (const [id, src] of Object.entries(sources)) {
           }
         }),
     ),
+    forest: shapes(forest, 0.00003),
+  }
+  const drawn = {
     green: shapes(
       green.filter(
         f =>
@@ -140,10 +147,13 @@ for (const [id, src] of Object.entries(sources)) {
     trees: trees.map(f => f.geometry.coordinates.map(n => Math.round(n * 1e5) / 1e5)),
     roads: shapes(roads, 0.00001, f => ({ name: f.properties.ROADNAME ?? f.properties.NAME ?? '' })),
     water: shapes(water, 0.00003),
-    forest: shapes(forest, 0.00003),
   }
-  const text = JSON.stringify(out)
-  await writeFile(new URL(`public/campuses/${id}.json`, root), text)
+  const save = async (name, value) => {
+    const text = JSON.stringify(value)
+    await writeFile(new URL(`public/campuses/${name}.json`, root), text)
+    return `${name} ${Math.round(text.length / 1024)} KB`
+  }
+  const sizes = [await save(id, out), await save(`${id}.map`, drawn)]
   // The walk needs far more ground detail than the map, in metres from the campus centre.
   // x runs east and z runs south, which is how three.js lays out a floor.
   const [lng0, lat0] = src.view.center
@@ -186,6 +196,6 @@ for (const [id, src] of Object.entries(sources)) {
         f.properties.BLDG_UID,
       ]),
   }
-  await writeFile(new URL(`public/campuses/${id}.world.json`, root), JSON.stringify(world))
-  console.log(id, out.buildings.features.length, 'buildings,', Math.round(text.length / 1024), 'KB')
+  sizes.push(await save(`${id}.world`, world))
+  console.log(out.buildings.features.length, 'buildings:', sizes.join(', '))
 }

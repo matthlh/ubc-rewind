@@ -1,15 +1,20 @@
 // UBC Rewind server: serves the map, stores memories in SQLite and media on disk.
 import { createServer } from 'node:http'
 import { createReadStream, mkdirSync, readFileSync } from 'node:fs'
-import { stat, writeFile, unlink } from 'node:fs/promises'
+import { readFile, stat, unlink, writeFile } from 'node:fs/promises'
 import { DatabaseSync } from 'node:sqlite'
 import { randomBytes, randomUUID, createHash } from 'node:crypto'
-import { createGzip } from 'node:zlib'
-import { WebSocketServer } from 'ws'
+import { pipeline } from 'node:stream'
+import { promisify } from 'node:util'
+import { gzip } from 'node:zlib'
 import { extname, join, normalize, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { goLive } from './live.mjs'
+import { MAX_UPLOAD } from './public/lib.js'
+import { lightTrees, rules, TREES, VENDOR } from './site.mjs'
 
 const root = fileURLToPath(new URL('.', import.meta.url))
+const squeeze = promisify(gzip)
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript',
@@ -25,21 +30,11 @@ const TYPES = {
   '.hdr': 'application/octet-stream',
   '.mov': 'video/quicktime',
 }
-const VENDOR = {
-  '/vendor/three/': 'node_modules/three/',
-  '/vendor/ez-tree/': 'node_modules/@dgreenheck/ez-tree/build/',
-  '/vendor/maplibre/': 'node_modules/maplibre-gl/dist/',
-  '/vendor/exifr/': 'node_modules/exifr/dist/',
-  '/vendor/hanken/': 'node_modules/@fontsource-variable/hanken-grotesk/files/',
-  '/vendor/dseg/': 'node_modules/dseg/fonts/DSEG7-Classic/',
-}
-const MAX_UPLOAD = 60 * 1024 * 1024
-// Pages carry one inline script, the import map. Allow exactly that text and nothing else.
-const INLINE = [
-  ...readFileSync(join(root, 'public/index.html'), 'utf8').matchAll(/<script type="importmap">([\s\S]*?)<\/script>/g),
-]
-  .map(m => `'sha256-${createHash('sha256').update(m[1]).digest('base64')}'`)
-  .join(' ')
+const TEXT = ['.html', '.js', '.mjs', '.css', '.json', '.svg']
+const TOO_BIG = 'That file is over 60 MB. Trim the clip and try again.'
+const TOO_BUSY = 'A lot of people are adding things right now. Try again in a minute.'
+const MAX_ARRIVING = 240 * 1024 * 1024 // for all uploads at once, since each is held in memory until it is checked
+const MAX_PACKED = 48 * 1024 * 1024 // bytes of compressed files kept ready in memory
 const KINDS = ['outside', 'inside', 'words']
 
 class Problem extends Error {
@@ -52,13 +47,49 @@ class Problem extends Error {
 // Trust the bytes, not the file name or the declared type.
 export function sniff(b) {
   if (b.length > 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return { ext: '.jpg', type: 'image' }
-  if (b.length > 12 && b.toString('latin1', 4, 8) === 'ftyp')
-    return { ext: b.toString('latin1', 8, 12) === 'qt  ' ? '.mov' : '.mp4', type: 'video' }
+  if (b.length > 12 && b.toString('latin1', 4, 8) === 'ftyp') {
+    const brand = b.toString('latin1', 8, 12)
+    // iPhone photos start the same way as MP4 clips, and would never play.
+    if (/^(hei|hev|avi[fs]|mif1|msf1)/.test(brand)) return null
+    return { ext: brand === 'qt  ' ? '.mov' : '.mp4', type: 'video' }
+  }
   if (b.length > 4 && b.readUInt32BE(0) === 0x1a45dfa3) return { ext: '.webm', type: 'video' }
   return null
 }
 
-export function createApp({ dataDir = join(root, 'data') } = {}) {
+function locate(asked) {
+  try {
+    const url = new URL(asked, 'http://localhost')
+    return { path: decodeURIComponent(url.pathname), query: url.searchParams }
+  } catch {
+    throw new Problem(400, 'That address does not make sense.')
+  }
+}
+
+// The whole of an upload. Past the limit the rest is read and dropped, so the browser stays to hear why.
+function receive(req, take) {
+  if (Number(req.headers['content-length'] || 0) > MAX_UPLOAD) throw new Problem(413, TOO_BIG)
+  return new Promise((done, fail) => {
+    let chunks = [],
+      size = 0
+    const refuse = problem => {
+      chunks = null
+      fail(problem)
+    }
+    req.on('data', c => {
+      if (!chunks) return
+      size += c.length
+      if (size > MAX_UPLOAD) return refuse(new Problem(413, TOO_BIG))
+      if (!take(c.length)) return refuse(new Problem(503, TOO_BUSY))
+      chunks.push(c)
+    })
+    req.on('end', () => chunks && done(Buffer.concat(chunks)))
+    req.on('error', () => fail(new Problem(400, 'The form did not arrive in one piece. Try again.')))
+  })
+}
+
+// players: settings for live.mjs, such as crowd, the most connections at once.
+export function createApp({ dataDir = join(root, 'data'), players = {} } = {}) {
   const mediaDir = join(dataDir, 'media')
   mkdirSync(mediaDir, { recursive: true })
   const db = new DatabaseSync(join(dataDir, 'rewind.db'))
@@ -66,8 +97,11 @@ export function createApp({ dataDir = join(root, 'data') } = {}) {
     id TEXT PRIMARY KEY, campus TEXT NOT NULL, place_id TEXT NOT NULL, place_name TEXT NOT NULL,
     lng REAL, lat REAL, year INTEGER NOT NULL, kind TEXT NOT NULL, body TEXT NOT NULL,
     author TEXT NOT NULL, media TEXT, media_type TEXT, token_hash TEXT NOT NULL, created_at TEXT NOT NULL
-  ); CREATE INDEX IF NOT EXISTS by_campus ON memories (campus, year);
-  CREATE TABLE IF NOT EXISTS trails (id INTEGER PRIMARY KEY, campus TEXT NOT NULL, points TEXT NOT NULL, created_at TEXT NOT NULL);`)
+  ); DROP INDEX IF EXISTS by_campus;
+  CREATE INDEX IF NOT EXISTS by_time ON memories (campus, year, created_at);
+  CREATE INDEX IF NOT EXISTS by_place ON memories (campus, place_id);
+  CREATE TABLE IF NOT EXISTS trails (id INTEGER PRIMARY KEY, campus TEXT NOT NULL, points TEXT NOT NULL, created_at TEXT NOT NULL);
+  CREATE INDEX IF NOT EXISTS trails_by_campus ON trails (campus, id);`)
   if (
     !db
       .prepare('PRAGMA table_info(memories)')
@@ -88,19 +122,62 @@ export function createApp({ dataDir = join(root, 'data') } = {}) {
   const COLUMNS =
     'id, campus, place_id AS placeId, place_name AS placeName, lng, lat, facing, year, kind, body, author, media, media_type AS mediaType, created_at AS createdAt'
 
+  const sql = {
+    list: db.prepare(`SELECT ${COLUMNS} FROM memories WHERE campus = ? ORDER BY year, created_at`),
+    one: db.prepare(`SELECT ${COLUMNS} FROM memories WHERE id = ?`),
+    pin: db.prepare('SELECT place_name, lng, lat, facing FROM memories WHERE campus = ? AND place_id = ? LIMIT 1'),
+    owner: db.prepare('SELECT campus, media, token_hash FROM memories WHERE id = ?'),
+    add: db.prepare(
+      `INSERT INTO memories (id, campus, place_id, place_name, lng, lat, facing, year, kind, body, author, media, media_type, token_hash, created_at)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+    ),
+    remove: db.prepare('DELETE FROM memories WHERE id = ?'),
+    trails: db.prepare('SELECT points, created_at AS createdAt FROM trails WHERE campus = ? ORDER BY id DESC LIMIT 12'),
+    walked: db.prepare('INSERT INTO trails (campus, points, created_at) VALUES (?,?,?)'),
+    forget: db.prepare(
+      'DELETE FROM trails WHERE campus = ?1 AND id <= (SELECT id FROM trails WHERE campus = ?1 ORDER BY id DESC LIMIT 1 OFFSET 60)',
+    ),
+  }
+  // Everyone who opens the walk asks for the same list, so keep the answer until it changes.
+  const lists = new Map()
+  function memories(campus) {
+    if (!Object.hasOwn(places, campus)) return Buffer.from('[]')
+    if (!lists.has(campus)) lists.set(campus, Buffer.from(JSON.stringify(sql.list.all(campus))))
+    return lists.get(campus)
+  }
+  // A real walk leaves a trace for the next person. No name is kept.
+  function keepWalk(campus, trail) {
+    const far = trail.reduce((s, p, i, a) => {
+      const d = i ? Math.hypot(p[0] - a[i - 1][0], p[1] - a[i - 1][1]) : 0
+      return s + (d < 12 ? d : 0)
+    }, 0)
+    if (far <= 40 || !db.isOpen) return
+    sql.walked.run(campus, JSON.stringify(trail), new Date().toISOString())
+    sql.forget.run(campus)
+  }
+
+  let arriving = 0
   async function add(req) {
-    if (Number(req.headers['content-length'] || 0) > MAX_UPLOAD)
-      throw new Problem(413, 'That file is over 60 MB. Trim the clip and try again.')
-    const chunks = []
-    let size = 0
-    for await (const c of req) {
-      size += c.length
-      if (size > MAX_UPLOAD) throw new Problem(413, 'That file is over 60 MB. Trim the clip and try again.')
-      chunks.push(c)
+    // A page on another site could otherwise post here from a visitor's browser.
+    const { origin, host } = req.headers
+    if (origin && (!URL.canParse(origin) || new URL(origin).host !== host)) throw new Problem(403, 'Not allowed')
+    let mine = 0
+    const take = n => {
+      if (arriving + n > MAX_ARRIVING) return false
+      arriving += n
+      mine += n
+      return true
     }
+    try {
+      return await save(req, await receive(req, take))
+    } finally {
+      arriving -= mine
+    }
+  }
+  async function save(req, sent) {
     let form
     try {
-      form = await new Response(Buffer.concat(chunks), {
+      form = await new Response(sent, {
         headers: { 'content-type': req.headers['content-type'] || '' },
       }).formData()
     } catch {
@@ -143,9 +220,7 @@ export function createApp({ dataDir = join(root, 'data') } = {}) {
       placeName = place.name
       spot() // where on the building it hangs, if they chose
     } else if (placeId) {
-      const pin = db
-        .prepare('SELECT place_name, lng, lat, facing FROM memories WHERE campus = ? AND place_id = ? LIMIT 1')
-        .get(campus, placeId)
+      const pin = sql.pin.get(campus, placeId)
       if (!pin) throw new Problem(400, 'That pin is no longer on the map.')
       placeName = pin.place_name
       lng = pin.lng
@@ -160,52 +235,100 @@ export function createApp({ dataDir = join(root, 'data') } = {}) {
 
     const body = text('body', 600)
     const file = form.get('file')
-    let media = null,
-      mediaType = null
-    if (file && typeof file === 'object' && file.size) {
-      const bytes = Buffer.from(await file.arrayBuffer())
-      const found = sniff(bytes)
-      if (!found) throw new Problem(415, 'Use a photo, or an MP4, MOV or WebM clip.')
-      media = randomUUID() + found.ext
-      mediaType = found.type
-      await writeFile(join(mediaDir, media), bytes)
-    }
+    const bytes = file && typeof file === 'object' && file.size ? Buffer.from(await file.arrayBuffer()) : null
+    const found = bytes && sniff(bytes)
+    if (bytes && !found) throw new Problem(415, 'Use a photo, or an MP4, MOV or WebM clip.')
     if (kind === 'words' && !body) throw new Problem(400, 'Write the memory first.')
-    if (kind !== 'words' && !media) throw new Problem(400, 'Add a photo or clip.')
+    if (kind !== 'words' && !bytes) throw new Problem(400, 'Add a photo or clip.')
 
     const id = randomUUID(),
-      token = randomBytes(24).toString('base64url')
-    db.prepare(
-      `INSERT INTO memories (id, campus, place_id, place_name, lng, lat, facing, year, kind, body, author, media, media_type, token_hash, created_at)
-      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-    ).run(
-      id,
-      campus,
-      placeId,
-      placeName,
-      lng,
-      lat,
-      facing,
-      year,
-      kind,
-      body,
-      text('author', 60),
-      media,
-      mediaType,
-      hash(token),
-      new Date().toISOString(),
-    )
-    const memory = db.prepare(`SELECT ${COLUMNS} FROM memories WHERE id = ?`).get(id)
+      token = randomBytes(24).toString('base64url'),
+      media = found && randomUUID() + found.ext
+    if (media) await writeFile(join(mediaDir, media), bytes)
+    try {
+      sql.add.run(
+        id,
+        campus,
+        placeId,
+        placeName,
+        lng,
+        lat,
+        facing,
+        year,
+        kind,
+        body,
+        text('author', 60),
+        media,
+        found && found.type,
+        hash(token),
+        new Date().toISOString(),
+      )
+    } catch (error) {
+      if (media) await unlink(join(mediaDir, media)).catch(() => {})
+      throw error
+    }
+    lists.delete(campus)
+    const memory = sql.one.get(id)
     live.tell(campus, { t: 'memory', memory })
     return { memory, token }
   }
 
   async function remove(id, token) {
-    const row = db.prepare('SELECT media, token_hash FROM memories WHERE id = ?').get(id)
+    const row = sql.owner.get(id)
     if (!row) throw new Problem(404, 'That memory is already gone.')
     if (hash(token) !== row.token_hash) throw new Problem(403, 'Only the person who added this can remove it.')
-    db.prepare('DELETE FROM memories WHERE id = ?').run(id)
+    sql.remove.run(id)
+    lists.delete(row.campus)
     if (row.media) await unlink(join(mediaDir, row.media)).catch(() => {})
+  }
+
+  // Compressed copies of our own text files, made once each. The least recently used go when there are too many.
+  const packed = new Map()
+  let held = 0
+  async function pack(path, tag) {
+    const old = packed.get(path)
+    if (old?.tag === tag) {
+      packed.delete(path)
+      packed.set(path, old)
+      return old.body
+    }
+    const entry = {
+      tag,
+      size: 0,
+      body: readFile(path).then(b => squeeze(path.endsWith(TREES) ? lightTrees(b.toString()) : b, { level: 6 })),
+    }
+    held -= old?.size ?? 0
+    packed.delete(path)
+    packed.set(path, entry)
+    try {
+      const { length } = await entry.body
+      if (packed.get(path) === entry) held += entry.size = length
+    } catch (error) {
+      if (packed.get(path) === entry) packed.delete(path)
+      throw error
+    }
+    for (const [key, { size }] of packed) {
+      if (held <= MAX_PACKED) break
+      packed.delete(key)
+      held -= size
+    }
+    return entry.body
+  }
+  const takesGzip = req => /\bgzip\b/.test(req.headers['accept-encoding'] ?? '')
+  // True if the browser already has this exact copy, and has been told so.
+  function unchanged(req, res, headers) {
+    const have = req.headers['if-none-match']
+    if (!have?.split(/,\s*/).some(t => t.replace(/^W\//, '') === headers.etag)) return false
+    res.writeHead(304, headers).end()
+    return true
+  }
+  async function sendJson(req, res, body) {
+    const zip = body.length > 4096 && takesGzip(req),
+      etag = `"${createHash('sha1').update(body).digest('base64url')}${zip ? '-gz' : ''}"`,
+      headers = { 'content-type': TYPES['.json'], 'cache-control': 'no-cache', vary: 'accept-encoding', etag }
+    if (unchanged(req, res, headers)) return
+    if (zip) headers['content-encoding'] = 'gzip'
+    res.writeHead(200, headers).end(zip ? await squeeze(body) : body)
   }
 
   async function sendFile(req, res, base, name) {
@@ -213,13 +336,26 @@ export function createApp({ dataDir = join(root, 'data') } = {}) {
     if (!path.startsWith(normalize(base + sep))) throw new Problem(404, 'Not found')
     const info = await stat(path).catch(() => null)
     if (!info?.isFile()) throw new Problem(404, 'Not found')
+    const ext = extname(path),
+      zip = TEXT.includes(ext) && info.size > 1024 && !req.headers.range && takesGzip(req),
+      tag = `${info.size.toString(36)}-${Math.round(info.mtimeMs).toString(36)}`
     const headers = {
-      'content-type': TYPES[extname(path)] ?? 'application/octet-stream',
+      'content-type': TYPES[ext] ?? 'application/octet-stream',
       'accept-ranges': 'bytes',
-      'cache-control': 'no-cache',
+      // Check for a newer copy every time, which costs a few bytes. Uploads never change: a new one gets a new name.
+      'cache-control': base === mediaDir ? 'private, max-age=31536000, immutable' : 'no-cache',
+      etag: `"${tag}${zip ? '-gz' : ''}"`,
+    }
+    if (TEXT.includes(ext)) headers.vary = 'accept-encoding'
+    if (unchanged(req, res, headers)) return
+    if (zip) {
+      const body = await pack(path, tag)
+      res.writeHead(200, { ...headers, 'content-encoding': 'gzip', 'content-length': body.length })
+      return res.end(req.method === 'HEAD' ? undefined : body)
     }
     // Browsers ask for video in ranges, and Safari will not play without them.
-    const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range ?? '')
+    const fresh = !req.headers['if-range'] || req.headers['if-range'] === headers.etag
+    const range = fresh && /^bytes=(\d*)-(\d*)$/.exec(req.headers.range ?? '')
     let start = 0,
       end = info.size - 1,
       status = 200
@@ -233,61 +369,36 @@ export function createApp({ dataDir = join(root, 'data') } = {}) {
       status = 206
       headers['content-range'] = `bytes ${start}-${end}/${info.size}`
     }
-    // Campus files and libraries are text, and shrink to about a quarter.
-    if (
-      status === 200 &&
-      info.size > 4096 &&
-      ['.json', '.js', '.mjs', '.css'].includes(extname(path)) &&
-      /\bgzip\b/.test(req.headers['accept-encoding'] ?? '')
-    ) {
-      res.writeHead(200, { ...headers, 'content-encoding': 'gzip', vary: 'accept-encoding' })
-      if (req.method === 'HEAD') return res.end()
-      createReadStream(path)
-        .on('error', () => res.destroy())
-        .pipe(createGzip({ level: 5 }))
-        .pipe(res)
-      return
-    }
     headers['content-length'] = info.size ? end - start + 1 : 0
     res.writeHead(status, headers)
     if (req.method === 'HEAD' || !info.size) {
       res.end()
       return
     }
-    createReadStream(path, { start, end })
-      .on('error', () => res.destroy())
-      .pipe(res)
+    // Closes the file too when someone stops watching halfway.
+    pipeline(createReadStream(path, { start, end }), res, () => {})
   }
 
+  const policy = `${rules(readFileSync(join(root, 'public/index.html'), 'utf8'))}; frame-ancestors 'self'`
   const server = createServer(async (req, res) => {
     res.setHeader('x-content-type-options', 'nosniff')
     res.setHeader('referrer-policy', 'same-origin')
-    res.setHeader(
-      'content-security-policy',
-      `default-src 'self'; script-src 'self' ${INLINE}; img-src 'self' blob: data:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; worker-src 'self' blob:; connect-src 'self' blob: data:; object-src 'none'; base-uri 'none'; frame-src https://embed.reddit.com; frame-ancestors 'self'`,
-    )
+    res.setHeader('cross-origin-resource-policy', 'same-origin')
+    res.setHeader('content-security-policy', policy)
     const json = (status, value) =>
       res.writeHead(status, { 'content-type': 'application/json' }).end(JSON.stringify(value))
     try {
-      const url = new URL(req.url, 'http://localhost')
-      const path = decodeURIComponent(url.pathname)
+      const { path, query } = locate(req.url)
       if (path === '/api/campuses' && req.method === 'GET') return json(200, campuses)
       if (path === '/api/memories' && req.method === 'GET')
-        return json(
-          200,
-          db
-            .prepare(`SELECT ${COLUMNS} FROM memories WHERE campus = ? ORDER BY year, created_at`)
-            .all(url.searchParams.get('campus') ?? ''),
-        )
+        return await sendJson(req, res, memories(query.get('campus') ?? ''))
       if (path === '/api/memories' && req.method === 'POST') return json(201, await add(req))
-      if (path === '/api/trails' && req.method === 'GET')
-        return json(
-          200,
-          db
-            .prepare('SELECT points, created_at AS createdAt FROM trails WHERE campus = ? ORDER BY id DESC LIMIT 12')
-            .all(url.searchParams.get('campus') ?? '')
-            .map(t => ({ ...t, points: JSON.parse(t.points) })),
-        )
+      if (path === '/api/trails' && req.method === 'GET') {
+        // The points are already JSON. No need to read them only to write them again.
+        const rows = sql.trails.all(query.get('campus') ?? '')
+        const body = rows.map(t => `{"createdAt":"${t.createdAt}","points":${t.points}}`)
+        return await sendJson(req, res, Buffer.from(`[${body}]`))
+      }
       const one = /^\/api\/memories\/([\w-]+)$/.exec(path)
       if (one && req.method === 'DELETE') {
         await remove(one[1], String(req.headers['x-memory-token'] ?? ''))
@@ -295,177 +406,40 @@ export function createApp({ dataDir = join(root, 'data') } = {}) {
       }
       if (!['GET', 'HEAD'].includes(req.method)) throw new Problem(405, 'Not allowed')
       if (path.startsWith('/media/')) return await sendFile(req, res, mediaDir, path.slice(7))
-      for (const [prefix, dir] of Object.entries(VENDOR))
-        if (path.startsWith(prefix)) return await sendFile(req, res, join(root, dir), path.slice(prefix.length))
+      const [, name, rest] = /^\/vendor\/([^/]+)\/(.+)$/.exec(path) ?? []
+      if (Object.hasOwn(VENDOR, name)) return await sendFile(req, res, join(root, VENDOR[name]), rest)
       return await sendFile(req, res, join(root, 'public'), path === '/' ? 'index.html' : path)
     } catch (error) {
       if (res.headersSent) return res.destroy()
-      if (!(error instanceof Problem) && !(error instanceof URIError)) console.error(error)
-      json(error.status ?? 500, {
-        error: error instanceof Problem ? error.message : 'Something went wrong. Try again.',
-      })
+      if (error instanceof Problem) return json(error.status, { error: error.message })
+      console.error(error)
+      json(500, { error: 'Something went wrong. Try again.' })
     }
   })
-  const live = goLive(server, { campuses: places, db })
-  server.on('close', () => {
+  const live = goLive(server, { ...players, campuses: places, onWalk: keepWalk })
+  server.once('close', () => {
     live.stop()
     db.close()
   })
+  // Open connections would keep close() waiting for ever, so let everyone go first.
+  let stopping
+  server.stop = () =>
+    (stopping ??= new Promise(done => {
+      live.stop()
+      server.close(done)
+      server.closeAllConnections()
+    }))
   return server
-}
-
-// Who is walking around right now. Positions are passed on, never tied to a name on disk.
-function goLive(server, { campuses, db }) {
-  const wss = new WebSocketServer({ noServer: true, maxPayload: 2048 })
-  const people = new Map()
-  let nextId = 1
-  server.on('upgrade', (req, socket, head) => {
-    // Only pages from this same site may connect.
-    let same = false
-    try {
-      same = new URL(req.headers.origin).host === req.headers.host
-    } catch {}
-    if (req.url !== '/live' || !same) return socket.destroy()
-    wss.handleUpgrade(req, socket, head, ws => wss.emit('connection', ws))
-  })
-  const send = (ws, m) => {
-    if (ws.readyState === 1 && ws.bufferedAmount < 65536) ws.send(JSON.stringify(m))
-  }
-  const tell = (campus, m, except) => {
-    for (const p of people.values()) if (p.campus === campus && p.id !== except) send(p.ws, m)
-  }
-  const near = v => Number.isFinite(v) && Math.abs(v) < 5000
-  wss.on('connection', ws => {
-    let me = null
-    ws.alive = true
-    ws.on('pong', () => {
-      ws.alive = true
-    })
-    ws.on('error', () => {})
-    ws.on('message', raw => {
-      let m
-      try {
-        m = JSON.parse(raw)
-      } catch {
-        return
-      }
-      if (m?.t === 'hi' && !me && Object.hasOwn(campuses, m.campus)) {
-        me = {
-          id: nextId++,
-          ws,
-          campus: m.campus,
-          name: String(m.name ?? '')
-            .trim()
-            .slice(0, 24),
-          look: Math.abs(Number(m.look) | 0) % 100000,
-          at: null,
-          act: '',
-          trail: [],
-          said: 0,
-          did: 0,
-        }
-        const who = p => ({ t: 'who', id: p.id, name: p.name, look: p.look })
-        for (const p of people.values()) if (p.campus === me.campus) send(ws, who(p))
-        people.set(me.id, me)
-        tell(me.campus, who(me), me.id)
-      } else if (me && m?.t === 'at' && [m.x, m.y, m.z, m.r].every(near)) {
-        me.at = [m.x, m.y, m.z, m.r].map(v => Math.round(v * 100) / 100)
-        me.act = typeof m.a === 'string' && /^[a-z-]{1,16}$/.test(m.a) ? m.a : ''
-      }
-      // Something you did that others should see, like a push: a short name, up to six numbers, and maybe who it was aimed at.
-      else if (
-        me &&
-        m?.t === 'do' &&
-        typeof m.k === 'string' &&
-        /^[a-z-]{1,16}$/.test(m.k) &&
-        Date.now() - me.did > 100
-      ) {
-        me.did = Date.now()
-        tell(
-          me.campus,
-          {
-            t: 'do',
-            id: me.id,
-            k: m.k,
-            n: (Array.isArray(m.n) ? m.n : [])
-              .slice(0, 6)
-              .map(Number)
-              .map(v => (near(v) ? v : 0)),
-            to: Number.isInteger(m.to) ? m.to : 0,
-          },
-          me.id,
-        )
-      } else if (me && m?.t === 'say' && Date.now() - me.said > 800) {
-        const text = String(m.text ?? '')
-          .trim()
-          .slice(0, 140)
-        if (text) {
-          me.said = Date.now()
-          tell(me.campus, { t: 'say', id: me.id, text }, me.id)
-        }
-      }
-    })
-    ws.on('close', () => {
-      if (!me) return
-      people.delete(me.id)
-      tell(me.campus, { t: 'bye', id: me.id })
-      // A real walk leaves a trace for the next person. No name is kept.
-      const far = me.trail.reduce((s, p, i, a) => {
-        const d = i ? Math.hypot(p[0] - a[i - 1][0], p[1] - a[i - 1][1]) : 0
-        return s + (d < 12 ? d : 0)
-      }, 0)
-      if (far > 40 && db.isOpen) {
-        db.prepare('INSERT INTO trails (campus, points, created_at) VALUES (?,?,?)').run(
-          me.campus,
-          JSON.stringify(me.trail),
-          new Date().toISOString(),
-        )
-        db.prepare(
-          'DELETE FROM trails WHERE campus = ? AND id NOT IN (SELECT id FROM trails WHERE campus = ? ORDER BY id DESC LIMIT 60)',
-        ).run(me.campus, me.campus)
-      }
-    })
-  })
-  const pulse = setInterval(() => {
-    for (const campus of Object.keys(campuses)) {
-      const here = [...people.values()].filter(p => p.campus === campus && p.at)
-      for (const p of here) {
-        const others = here.filter(o => o !== p).map(o => [o.id, ...o.at, ...(o.act ? [o.act] : [])])
-        if (others.length) send(p.ws, { t: 'all', people: others })
-      }
-    }
-  }, 100)
-  const breadcrumbs = setInterval(() => {
-    for (const p of people.values())
-      if (p.at && p.trail.length < 600) {
-        const last = p.trail.at(-1)
-        // Standing still is not worth replaying.
-        if (!last || Math.hypot(last[0] - p.at[0], last[1] - p.at[2]) > 0.4) p.trail.push([p.at[0], p.at[2]])
-      }
-  }, 1000)
-  const check = setInterval(() => {
-    for (const ws of wss.clients) {
-      if (!ws.alive) ws.terminate()
-      else {
-        ws.alive = false
-        ws.ping()
-      }
-    }
-  }, 20000)
-  return {
-    tell,
-    stop() {
-      for (const t of [pulse, breadcrumbs, check]) clearInterval(t)
-      for (const ws of wss.clients) ws.terminate()
-      wss.close()
-    },
-  }
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const port = Number(process.env.PORT || 4173)
+  const app = createApp(process.env.DATA_DIR ? { dataDir: process.env.DATA_DIR } : {})
   // Local only until there is a review queue. See README, "Before you share it".
-  createApp(process.env.DATA_DIR ? { dataDir: process.env.DATA_DIR } : {}).listen(port, '127.0.0.1', () =>
-    console.log(`UBC Rewind is at http://localhost:${port}`),
-  )
+  app.listen(port, '127.0.0.1', () => console.log(`UBC Rewind is at http://localhost:${port}`))
+  for (const signal of ['SIGINT', 'SIGTERM'])
+    process.once(signal, async () => {
+      await app.stop()
+      process.exit()
+    })
 }

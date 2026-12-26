@@ -1,9 +1,10 @@
+import { MAX_UPLOAD } from './lib.js'
+
 // Where memories live. With the server running, that is the server. On a plain web host such as GitHub Pages there
 // is nothing to send them to, so they stay in this browser and only you see them. scripts/build-pages.mjs adds the tag.
 export const SOLO = Boolean(globalThis.document?.querySelector('meta[name="rewind-solo"]'))
 export const mediaUrl = m => m.src ?? `/media/${m.media}`
 
-const LIMIT = 60 * 1024 * 1024
 let opened
 const store = () =>
   (opened ??= new Promise((done, fail) => {
@@ -15,12 +16,13 @@ const store = () =>
       fail(r.error)
     }
   }))
+// Waits until it is safely on disk. A full disk is only noticed at the end, after the request itself has worked.
 const run = async (mode, act) => {
-  const s = (await store()).transaction('memories', mode).objectStore('memories'),
-    r = act(s)
+  const tx = (await store()).transaction('memories', mode),
+    r = act(tx.objectStore('memories'))
   return new Promise((done, fail) => {
-    r.onsuccess = () => done(r.result)
-    r.onerror = () => fail(r.error)
+    tx.oncomplete = () => done(r.result)
+    tx.onerror = tx.onabort = () => fail(tx.error ?? r.error)
   })
 }
 const answer = (body, status = 200) => ({ ok: status < 400, status, json: async () => body })
@@ -49,7 +51,7 @@ export function readForm(data, places, old = [], now = new Date()) {
     return { error: 'Enter a year from 1900 to today.' }
   if (kind === 'words' ? !body : !blob)
     return { error: kind === 'words' ? 'Write the memory first.' : 'Add a photo or clip.' }
-  if (blob && (blob.size > LIMIT || !/^(image|video)\//.test(blob.type)))
+  if (blob && (blob.size > MAX_UPLOAD || !/^(image|video)\//.test(blob.type)))
     return { error: 'Use a photo or clip under 60 MB.' }
   let placeId = text('placeId', 60),
     placeName,
@@ -110,7 +112,10 @@ async function solo(path, { method = 'GET', body } = {}) {
         .map(show),
     )
   if (method === 'DELETE') {
-    await run('readwrite', s => s.delete(url.pathname.split('/').pop()))
+    const id = url.pathname.split('/').pop()
+    await run('readwrite', s => s.delete(id))
+    URL.revokeObjectURL(urls.get(id))
+    urls.delete(id)
     return answer({ ok: true })
   }
   const file = await (await fetch(`/campuses/${/^[a-z]+$/.exec(body.get('campus'))?.[0]}.json`)).json(),

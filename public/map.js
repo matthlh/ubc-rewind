@@ -1,7 +1,7 @@
 import * as maplibregl from '/vendor/maplibre/maplibre-gl.mjs'
 import { api, mediaUrl, SOLO } from './api.js'
 import { photoClues, shrink } from '/upload.js'
-import { bounds, centre, groupByPlace, nearest, REWIND, ringsOf, thenAndNow } from '/lib.js'
+import { bounds, centre, groupByPlace, MAX_UPLOAD, nearest, REWIND, ringsOf, thenAndNow } from '/lib.js'
 
 const $ = id => document.getElementById(id)
 const THIS_YEAR = new Date().getFullYear()
@@ -18,7 +18,29 @@ const state = {
   selected: null,
   first: 1925,
 }
-const tokens = JSON.parse(localStorage.getItem('rewind-tokens') || '{}')
+// What this browser remembers. Some private windows refuse to, and the map should still open.
+const kept = {
+  get(key, otherwise) {
+    try {
+      return JSON.parse(localStorage.getItem(key)) ?? otherwise
+    } catch {
+      return otherwise
+    }
+  },
+  set(key, value) {
+    try {
+      localStorage.setItem(key, JSON.stringify(value))
+    } catch {}
+  },
+}
+// Proof that a memory is yours, so you can remove it. The walk keeps its own here too, so look again before writing.
+let tokens = kept.get('rewind-tokens', {})
+function setToken(id, token) {
+  tokens = kept.get('rewind-tokens', tokens)
+  if (token) tokens[id] = token
+  else delete tokens[id]
+  kept.set('rewind-tokens', tokens)
+}
 
 // el('p', {class: 'x', onclick: f}, 'text', child): text is always inserted as text, never as HTML.
 function el(tag, props = {}, ...children) {
@@ -169,7 +191,17 @@ const mapReady = new Promise(done => map.once('style.load', done))
 const standing = p => p.year === null || p.year <= state.year
 const seen = id => (state.byPlace.get(id) ?? []).filter(m => m.year <= state.year)
 
+// Picking a place, moving the year and loading all ask for this, often together. Draw once for the lot.
+let painting = false
 function paint() {
+  if (painting) return
+  painting = true
+  queueMicrotask(() => {
+    painting = false
+    draw()
+  })
+}
+function draw() {
   const { selected, year } = state
   const flat = state.view === 'fill'
   const filled = [...state.byPlace.keys()].filter(id => seen(id).length)
@@ -274,20 +306,27 @@ function drawPhotos(show) {
           'outlines',
         )
       })
-      .catch(() => tiles.delete(id))
+      .catch(() => tiles.get(id) === photo.media && tiles.delete(id))
   }
 }
 
 /* Campus view: small prints float over places that have a photo. */
-let prints = []
+const prints = new Map() // place: { photo, marker }
 function drawPrints(flat) {
-  prints.forEach(p => p.remove())
-  prints = []
-  if (flat) return
-  for (const id of state.byPlace.keys()) {
-    const photo = latestPhoto(id),
-      feature = state.byId.get(id)
-    if (!photo || (feature && !standing(feature.properties)) || prints.length >= 80) continue
+  const wanted = new Map()
+  if (!flat)
+    for (const id of state.byPlace.keys()) {
+      const photo = latestPhoto(id),
+        feature = state.byId.get(id)
+      if (photo && (!feature || standing(feature.properties)) && wanted.size < 80) wanted.set(id, { photo, feature })
+    }
+  for (const [id, { photo, marker }] of prints)
+    if (wanted.get(id)?.photo.id !== photo.id) {
+      marker.remove()
+      prints.delete(id)
+    }
+  for (const [id, { photo, feature }] of wanted) {
+    if (prints.has(id)) continue
     const node = el(
       'button',
       {
@@ -301,28 +340,24 @@ function drawPrints(flat) {
       },
       el('img', { src: mediaUrl(photo), alt: '' }),
     )
-    prints.push(
-      new maplibregl.Marker({ element: node, anchor: 'bottom', offset: [0, -34] })
-        .setLngLat(feature ? centre(feature.geometry) : [photo.lng, photo.lat])
-        .addTo(map),
-    )
+    const marker = new maplibregl.Marker({ element: node, anchor: 'bottom', offset: [0, -34] })
+      .setLngLat(feature ? centre(feature.geometry) : [photo.lng, photo.lat])
+      .addTo(map)
+    prints.set(id, { photo, marker })
   }
 }
 
+const placeAt = point =>
+  map.queryRenderedFeatures(point, { layers: ['pins', state.view === 'fill' ? 'footprints' : 'solid'] })[0]?.properties
+    .id
 map.on('click', e => {
   if (placing) return finishPlacing([e.lngLat.lng, e.lngLat.lat])
-  const hit = map.queryRenderedFeatures(e.point, {
-    layers: ['pins', state.view === 'fill' ? 'footprints' : 'solid'],
-  })[0]
-  select(hit?.properties.id ?? null, false)
+  select(placeAt(e.point) ?? null, false)
 })
 map.on('mousemove', e => {
-  if (placing) return
-  map.getCanvas().style.cursor = map.queryRenderedFeatures(e.point, {
-    layers: ['pins', state.view === 'fill' ? 'footprints' : 'solid'],
-  }).length
-    ? 'pointer'
-    : ''
+  // Looking up what is under the pointer is slow, and pointless while the map is being dragged.
+  if (placing || map.isMoving()) return
+  map.getCanvas().style.cursor = placeAt(e.point) ? 'pointer' : ''
 })
 
 /* ---------- Side panel ---------- */
@@ -521,8 +556,7 @@ async function removeMemory(m) {
     headers: { 'x-memory-token': tokens[m.id] },
   }).catch(() => null)
   if (!res?.ok) return toast('It was not removed. Try again.')
-  delete tokens[m.id]
-  localStorage.setItem('rewind-tokens', JSON.stringify(tokens))
+  setToken(m.id, null)
   await loadMemories()
   if (!placeInfo(m.placeId)) state.selected = null
   refresh()
@@ -650,7 +684,7 @@ function openForm({ kind: k, place } = {}) {
   $('place').value = place?.name ?? ''
   $('place-row').hidden = Boolean(draft.pin)
   $('when').value = state.year < THIS_YEAR ? state.year : ''
-  $('author').value = localStorage.getItem('rewind-author') ?? ''
+  $('author').value = kept.get('rewind-author', '')
   $('error').textContent = ''
   $('form-title').textContent = draft.pin ? `Add to ${place.name}` : 'Add a memory'
   syncForm()
@@ -744,6 +778,9 @@ $('form').onsubmit = async e => {
   const place = findPlace($('place').value),
     year = Number($('when').value)
   if (!words && !draft.file) return fail('Add a photo or clip, or switch to words only.', 'file')
+  // Photos are made smaller before they go, so only a clip can be too big.
+  if (!words && !draft.file.type.startsWith('image/') && draft.file.size > MAX_UPLOAD)
+    return fail('That file is over 60 MB. Trim the clip and try again.', 'file')
   if (!draft.pin && !lost && !place)
     return fail('Pick a building from the list, or tick the box if it’s gone.', 'place')
   if (lost && !$('place').value.trim()) return fail('Name the place.', 'place')
@@ -775,9 +812,8 @@ $('form').onsubmit = async e => {
     })
     const out = await res.json()
     if (!res.ok) throw new Error(out.error)
-    tokens[out.memory.id] = out.token
-    localStorage.setItem('rewind-tokens', JSON.stringify(tokens))
-    localStorage.setItem('rewind-author', $('author').value)
+    setToken(out.memory.id, out.token)
+    kept.set('rewind-author', $('author').value)
     $('dialog').close()
     await loadMemories()
     if (out.memory.year > state.year) setYear(out.memory.year)
@@ -794,9 +830,12 @@ $('form').onsubmit = async e => {
 
 /* ---------- Loading ---------- */
 async function loadMemories() {
-  const res = await api(`/api/memories?campus=${state.campus.id}`)
+  const { id } = state.campus,
+    res = await api(`/api/memories?campus=${id}`)
   if (!res.ok) throw new Error('memories')
-  state.memories = await res.json()
+  const list = await res.json()
+  if (state.campus.id !== id) return
+  state.memories = list
   state.byPlace = groupByPlace(state.memories)
 }
 function refresh() {
@@ -805,17 +844,24 @@ function refresh() {
   renderPanel()
 }
 
+const getFile = async name => {
+  const res = await fetch(`/campuses/${name}.json`)
+  if (!res.ok) throw new Error(name)
+  return res.json()
+}
+let loading = 0
 async function loadCampus(id, selected) {
   if (playing) stop()
-  const res = await fetch(`/campuses/${id}.json`)
-  if (!res.ok) throw new Error('campus')
-  const campus = await res.json()
-  await mapReady
+  const mine = ++loading
+  const [campus, drawn] = await Promise.all([getFile(id), getFile(`${id}.map`), mapReady])
+  // Someone picked another campus while this one was on its way.
+  if (mine !== loading) return
   for (const key of [...tiles.keys()]) dropTile(key)
   state.campus = campus
   state.selected = null
   state.byId = new Map(campus.buildings.features.map(f => [f.properties.id, f]))
   await loadMemories()
+  if (mine !== loading) return
   const years = campus.buildings.features.map(f => f.properties.year).filter(Boolean)
   // Start at the oldest building still standing.
   state.first = Math.min(...years)
@@ -823,10 +869,11 @@ async function loadCampus(id, selected) {
   Object.assign($('slider'), { min: state.first, max: THIS_YEAR })
   $('from').textContent = state.first
   $('to').textContent = THIS_YEAR
-  for (const k of ['water', 'forest', 'green', 'roads', 'buildings']) map.getSource(k).setData(campus[k])
+  for (const k of ['forest', 'buildings']) map.getSource(k).setData(campus[k])
+  for (const k of ['water', 'green', 'roads']) map.getSource(k).setData(drawn[k])
   map
     .getSource('trees')
-    .setData({ type: 'Feature', properties: {}, geometry: { type: 'MultiPoint', coordinates: campus.trees } })
+    .setData({ type: 'Feature', properties: {}, geometry: { type: 'MultiPoint', coordinates: drawn.trees } })
   map.getSource('labels').setData({
     type: 'FeatureCollection',
     features: campus.buildings.features
