@@ -1,25 +1,15 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
-import { once } from 'node:events'
-import { join } from 'node:path'
-import { tmpdir } from 'node:os'
-import WebSocket from 'ws'
-import { createApp } from '../server.mjs'
 import { inside, readBuildings, Walls } from '../public/walk/campus.js'
-import { gunzipSync } from 'node:zlib'
 import { Land } from '../public/walk/land.js'
 import { equipment, heading, KIND, roofing } from '../public/walk/roof.js'
 import { offStairs } from '../public/walk/street.js'
+import * as campus from './helpers/campus.mjs'
 
-const read = name => JSON.parse(readFileSync(new URL(`../public/campuses/${name}.json`, import.meta.url)))
+const { read } = campus
 const world = read('ubcv.world'),
-  buildings = readBuildings(read('ubcv'), world, read('ubcv.scan'), read('ubcv.roofs'))
-const unpack = name => {
-  const b = gunzipSync(readFileSync(new URL(`../public/campuses/ubcv.${name}.gz`, import.meta.url)))
-  return new Int16Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length))
-}
-const land = new Land(unpack('ground'), unpack('far'), unpack('trees')),
+  buildings = campus.buildings(),
+  land = campus.land(),
   walls = new Walls(buildings, land.trees)
 const random = (
   s => () =>
@@ -59,82 +49,6 @@ test('standing where a building appears moves you outside it', () => {
     walls.eject(pos, buildings, 2026)
     assert.ok(!buildings.some(o => inside(o, pos.x, pos.z)), b.name)
   }
-})
-
-test('people see each other, and only from the same site', async t => {
-  const dataDir = mkdtempSync(join(tmpdir(), 'rewind-')),
-    app = createApp({ dataDir })
-  app.listen(0, '127.0.0.1')
-  await once(app, 'listening')
-  const { port } = app.address(),
-    origin = `http://127.0.0.1:${port}`
-  t.after(() => {
-    app.close()
-    app.closeAllConnections()
-    rmSync(dataDir, { recursive: true, force: true })
-  })
-  const join_ = async (name, campus = 'ubcv') => {
-    const ws = new WebSocket(`ws://127.0.0.1:${port}/live`, { origin }),
-      got = []
-    ws.on('message', m => got.push(JSON.parse(m)))
-    await once(ws, 'open')
-    ws.send(JSON.stringify({ t: 'hi', campus, name, look: 5 }))
-    return { ws, got, send: m => ws.send(JSON.stringify(m)) }
-  }
-  const until = async (p, t) => {
-    for (let i = 0; i < 100; i++) {
-      const m = p.got.find(m => m.t === t)
-      if (m) return m
-      await new Promise(r => setTimeout(r, 20))
-    }
-    assert.fail(`never heard "${t}"`)
-  }
-
-  const stranger = new WebSocket(`ws://127.0.0.1:${port}/live`, { origin: 'https://elsewhere.example' })
-  await once(stranger, 'error')
-
-  const a = await join_('Ada'),
-    b = await join_('Bo'),
-    far = await join_('Cy', 'ubco')
-  assert.equal((await until(a, 'who')).name, 'Bo')
-  assert.equal((await until(b, 'who')).name, 'Ada')
-  a.ws.send('not json')
-  a.send({ t: 'at', x: 'NaN', y: 0, z: 0, r: 0 })
-  a.send(null)
-  a.send({ t: 'at', x: 10, y: 0, z: 20, r: 1 })
-  b.send({ t: 'at', x: 1, y: 0, z: 2, r: 0 })
-  assert.deepEqual((await until(b, 'all')).people[0].slice(1), [10, 0, 20, 1])
-  a.send({ t: 'say', text: 'x'.repeat(500) })
-  assert.equal((await until(b, 'say')).text.length, 140)
-
-  const data = new FormData()
-  for (const [k, v] of Object.entries({
-    campus: 'ubcv',
-    kind: 'words',
-    year: 2020,
-    body: 'Hello',
-    permission: 'yes',
-    placeId: buildings.find(x => !x.home).id,
-    lng: '-123.25',
-    lat: '49.26',
-    facing: '1.5',
-  }))
-    data.set(k, String(v))
-  const { memory } = await (await fetch(`${origin}/api/memories`, { method: 'POST', body: data })).json()
-  assert.deepEqual([memory.lng, memory.lat, memory.facing], [-123.25, 49.26, 1.5])
-  assert.equal((await until(b, 'memory')).memory.id, memory.id)
-  assert.equal(far.got.length, 0, 'another campus hears nothing')
-
-  a.ws.close()
-  await until(b, 'bye')
-  // A few steps is not a walk, so nothing is kept.
-  assert.deepEqual(await (await fetch(`${origin}/api/trails?campus=ubcv`)).json(), [])
-  b.ws.close()
-  far.ws.close()
-
-  const page = await fetch(origin)
-  assert.equal(page.status, 200)
-  assert.match(page.headers.get('content-security-policy'), /script-src 'self' 'sha256-/)
 })
 
 test('the ground is the real height, and every building stands on it', () => {
