@@ -325,35 +325,95 @@ export const MODELS = {
     [C.old, new THREE.TorusGeometry(0.2, 0.05, 8, 20).translate(0, 3.2, 0)],
     [C.old, new THREE.TorusGeometry(1, 0.11, 8, 24, Math.PI * 0.8).rotateZ(Math.PI * 1.1).translate(0, 1.45, 0)],
   ],
-  // Wartime concrete: a stubby three-storey tower with slot windows, painted all over by whoever got there last.
+  // Wartime concrete: a curved front toward the sea with one wide opening upstairs, flat sides and back, and a thin roof.
+  // The paint is only patches of colour. The real one changes all the time and is other people's work.
   searchlight: () => {
+    const R = 2.85,
+      back = 2.5,
+      high = 7.65,
+      sill = 4.7,
+      head = 7.15,
+      open = 1.05,
+      curve = Math.PI * R,
+      // Bends a flat drawing, x along the wall from the middle of the front and y up, around the outside.
+      wrap = (g, out) => {
+        const p = g.attributes.position
+        for (let i = 0; i < p.count; i++) {
+          const x = p.getX(i),
+            a = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, x / R)),
+            past = Math.max(0, Math.abs(x) - curve / 2)
+          p.setXYZ(i, Math.sin(a) * (R + out), p.getY(i), Math.cos(a) * (R + out) - past)
+        }
+        g.computeVertexNormals()
+        return g
+      },
+      wall = (from, to, low, top, out = 0) =>
+        wrap(
+          new THREE.PlaneGeometry(to - from, top - low, Math.ceil((to - from) / 0.25), 1).translate(
+            (from + to) / 2,
+            (low + top) / 2,
+            0,
+          ),
+          out,
+        ),
+      blob = (w, n) => {
+        const g = new THREE.CircleGeometry(w * 0.75, 14),
+          p = g.attributes.position
+        for (let i = 1; i < p.count; i++) {
+          const k = 0.45 + rand(n * 31 + (i % 14)) * 0.55
+          p.setXY(i, p.getX(i) * k * 1.5, p.getY(i) * k * 0.7)
+        }
+        return g
+      },
+      end = curve / 2 + back,
+      gap = open * R,
+      roof = new THREE.Shape()
+    roof.absarc(0, 0, R + 0.28, Math.PI, 0, true)
+    roof.lineTo(R + 0.28, back + 0.2)
+    roof.lineTo(-R - 0.28, back + 0.2)
     const out = [
-      [C.old, box(4.6, 9, 4.6)],
-      [C.old, box(5.3, 0.35, 5.3, 0, 9)],
-      [C.old, box(5, 0.25, 5, 0, 5.7)],
+      [[0.27, 0.3, 0.24], wall(-end, end, -1, sill)],
+      [C.old, wall(-end, -gap, sill, high)],
+      [C.old, wall(gap, end, sill, high)],
+      [C.old, wall(-gap, gap, head, high)],
+      [C.old, box(R * 2, high + 1, 0.05, 0, -1, -back)],
+      [
+        [0.12, 0.118, 0.108],
+        new THREE.ExtrudeGeometry(roof, { depth: 0.16, bevelEnabled: false, curveSegments: 20 })
+          .rotateX(-Math.PI / 2)
+          .rotateY(Math.PI)
+          .scale(-1, 1, 1)
+          .translate(0, high, 0),
+      ],
+      // Behind the opening: dark, with a floor.
+      [C.dark, tube(R * 0.8, R * 0.8, head - sill, 0, sill, 0, 28)],
+      [
+        C.dark,
+        new THREE.CircleGeometry(R, 24, 0, Math.PI)
+          .rotateX(-Math.PI / 2)
+          .rotateY(Math.PI)
+          .translate(0, sill, 0),
+      ],
+      [C.dark, new THREE.CircleGeometry(R, 24, 0, Math.PI).rotateX(Math.PI / 2).translate(0, head, 0)],
+      [C.dark, box(0.95, 2.05, 0.03, 0.4, 0, -back - 0.03)],
     ]
-    for (const [x, z, w, d] of [
-      [0, 2.31, 3, 0.06],
-      [0, -2.31, 3, 0.06],
-      [2.31, 0, 0.06, 3],
-      [-2.31, 0, 0.06, 3],
-    ])
-      out.push([C.dark, box(w, 1.5, d, x, 6.6, z)], [C.dark, box(w * 0.3, 0.9, d, x, 3.5, z)])
-    for (let i = 0; i < 260; i++) {
-      const a = ((i % 4) * Math.PI) / 2,
-        hue = new THREE.Color().setHSL(rand(i + 7), 0.7, 0.12 + rand(i + 3) * 0.3),
-        r = 0.12 + rand(i + 20) * 0.3,
-        g =
-          i % 3
-            ? new THREE.RingGeometry(r * 0.72, r, 14, 1, rand(i) * 6, 2 + rand(i + 1) * 4)
-            : new THREE.PlaneGeometry(r * 3, r * 0.8),
-        u = (rand(i + 11) - 0.5) * 3.4
+    for (let i = 0; i < 150; i++) {
+      const hue = new THREE.Color().setHSL(rand(i + 7), 0.25 + rand(i + 9) * 0.45, 0.06 + rand(i + 3) ** 1.6 * 0.42),
+        w = 0.35 + rand(i + 20) * 1.1,
+        round = i % 3 === 0,
+        g = round
+          ? blob(w, i)
+          : i % 3 === 1
+            ? new THREE.PlaneGeometry(w * 1.7, w * 0.7, 5, 1)
+            : new THREE.RingGeometry(w * 0.4, w * 0.55, 14, 1, rand(i) * 6, 2.5 + rand(i + 1) * 3.6)
       out.push([
         [hue.r, hue.g, hue.b],
-        g
-          .rotateZ((rand(i + 2) - 0.5) * 0.7)
-          .translate(u, 0.5 + rand(i + 60) ** 1.4 * 2.7, 2.312 + i * 0.0002)
-          .rotateY(a),
+        wrap(
+          g
+            .rotateZ((rand(i + 2) - 0.5) * 0.5)
+            .translate((rand(i + 11) - 0.5) * (end * 2 - 1.6), 0.45 + rand(i + 60) ** 1.7 * 2.6, 0),
+          0.004 + i * 0.0003,
+        ),
       ])
     }
     return out

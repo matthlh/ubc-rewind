@@ -379,16 +379,17 @@ const PLACE = [
     model: 'searchlight',
     x: -659.4,
     z: -604.2,
-    turn: 0.3,
+    turn: -1.9,
     solid: 3.1,
   },
   {
     name: 'Searchlight tower',
     by: 'Built for the Second World War',
     model: 'searchlight',
-    x: -297.2,
-    z: -917.7,
-    turn: 0.1,
+    // Where the 2016 laser scan sees its roof, 8 m from where OpenStreetMap has it.
+    x: -295.4,
+    z: -926,
+    turn: -2.3,
     solid: 3.1,
   },
   {

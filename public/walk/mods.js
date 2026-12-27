@@ -21,6 +21,7 @@
 //   cheat                  set by dev.js: speed, jump and time multiply yours, god means nothing knocks you over
 //   ragdoll                null until shove.js sets it: ragdoll(body, { vx, vy, vz }, onUp). Makes a makePerson body fall over,
 //                          then stand up where it landed; onUp(x, z) runs when it is standing again. Always call as game.ragdoll?.()
+//   traffic                set by cars.js: cars is a list of { x, z, yaw, v, body: 3 points along it }
 //   ride                   set by rides.js. kind: 'bike', 'scooter', 'board' or null, whatever you are riding now.
 //                          mount(kind, yaw) puts a fresh one under you, standing still. False if you are falling or flying.
 //                          leave() gets off normally, with no fall
@@ -43,5 +44,7 @@ import rides from './rides.js'
 import spots from './spots.js'
 import crowd from './crowd.js'
 import bus from './bus.js'
+import edge from './edge.js'
+import cars from './cars.js'
 // shove goes last: it bends the joints of people who are falling, after everyone else has moved theirs.
-export const MODS = [dev, limbs, bus, rides, spots, artCard, crowd, board, phone, minimap, shove]
+export const MODS = [dev, limbs, bus, rides, spots, artCard, crowd, edge, cars, board, phone, minimap, shove]

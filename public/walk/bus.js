@@ -211,6 +211,7 @@ export default async function make(game) {
     if (!aboard) check(me.pos.x, me.pos.z)
     const you = gap
     for (const c of crowd) check(c.pos.x, c.pos.z)
+    for (const c of game.traffic?.cars ?? []) for (const p of c.body) check(p.x, p.z)
     blocked = you < 6 && you <= gap
     return gap
   }
@@ -415,6 +416,12 @@ export default async function make(game) {
     where: () => (bus.gone ? null : { x: p0.x, z: p0.z, yaw: p0.yaw }),
     get bus() {
       return bus
+    },
+    // For the cars, which keep out of its way.
+    line,
+    long: LENGTH,
+    get racing() {
+      return Boolean(run)
     },
     offer() {
       if (run) return null

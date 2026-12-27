@@ -675,6 +675,23 @@ export function closest(w, x, z) {
     cz = w.a.y + dz * t
   return { x: cx, z: cz, t, d: Math.hypot(x - cx, z - cz) }
 }
+// The buildings whose outline could cover this spot, from a grid of 32 m squares. Asking all 900 each time was slow.
+const grids = new WeakMap()
+export function buildingsNear(buildings, x, z) {
+  let grid = grids.get(buildings)
+  if (!grid) {
+    grids.set(buildings, (grid = new Map()))
+    for (const b of buildings)
+      for (let i = Math.floor(b.box[0] / 32); i <= b.box[1] / 32; i++)
+        for (let j = Math.floor(b.box[2] / 32); j <= b.box[3] / 32; j++) {
+          const k = i * 4096 + j
+          if (!grid.has(k)) grid.set(k, [])
+          grid.get(k).push(b)
+        }
+  }
+  return grid.get(Math.floor(x / 32) * 4096 + Math.floor(z / 32)) ?? NONE
+}
+const NONE = []
 export function inside(b, x, z) {
   return b.polys.some(poly => {
     let hit = false
@@ -750,7 +767,7 @@ export class Walls {
   }
   // Is any building standing here? Only looks at buildings with a corner nearby.
   within(x, z, buildings, year) {
-    return buildings.some(
+    return buildingsNear(buildings, x, z).some(
       b =>
         b.year <= year &&
         x > b.box[0] &&

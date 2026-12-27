@@ -32,6 +32,9 @@ Every push to `main` runs the tests, builds plain files with `scripts/build-page
 | `public/walk/shove.js` | Pushing and falling over |
 | `public/walk/rides*.js` | Bikes, scooters and longboards |
 | `public/walk/bus.js`, `bus-logic.js` | The 99: how it drives, riding it and racing it |
+| `public/walk/cars*.js` | Cars: `cars-logic.js` drives them, `cars-models.js` builds them, `cars.js` puts them in the world |
+| `public/walk/edge.js`, `edge-logic.js` | Where the map ends, and how it turns you back |
+| `public/walk/beach.js` | Wreck Beach: sand, trails, stairs, logs and the old searchlight towers |
 | `public/walk/crowd*.js` | Students, the timetable and what they say |
 | `public/walk/spots.js`, `toys.js` | Boards for r/UBC posts, and things you can play with. The list is `public/campuses/ubcv.spots.json` |
 | `public/walk/dev.js` | Developer tools |
@@ -48,11 +51,44 @@ To pin a Reddit post for everyone, add its address to `posts` for that place in 
 
 Run `npm test` before you push, and `npm run format` to tidy the code.
 
+## Where the map ends
+
+You can walk all of campus, Wesbrook Village, UBC Farm, Acadia Park, the streets of the University Endowment Lands next to campus, and Wreck Beach. Every side ends in something that is really there:
+
+| Side | What stops you |
+| --- | --- |
+| West and north | The sea, along the beach from just past the second searchlight tower round to Trail 7 |
+| South-west | The bluff below Marine Drive |
+| North-east, east and south | The forest of Pacific Spirit Regional Park |
+| University Boulevard, going east | The golf course |
+
+We stopped there because the detailed ground, roads and trees stop soon after, and Vancouver itself would be a second city to build. The line is `EDGE` in `edge-logic.js`. Close to it you slow down and turn along it, and a short note says what lies beyond. Nobody hits a wall or sees the ground end. `test/edge.test.mjs` walks into it from all round.
+
+The one empty place inside the line was the streets east of campus. 448 houses, shops and flats now stand there.
+
+## Wreck Beach
+
+Trails 3, 4, 6 and 7 go down to the sand, and the sand joins them all. `test/beach.test.mjs` walks from Main Mall to the sand and back up, and looks for spots you could get stuck in.
+
+Wreck Beach is on Musqueam territory. UBC says its Vancouver campus is on the [traditional, ancestral and unceded territory of the Musqueam people](https://indigenous.ubc.ca/indigenous-engagement/musqueam-and-ubc). The game shows no text about this yet. If you add some, keep it this plain and link a source.
+
+- **Real:** the ground, the trails' routes, the toilets' places, and 99 logs and 56 boulders, each where a laser scan saw it in 2016. The two concrete towers held searchlights for the [Point Grey battery](https://vancouvergunners.ca/point-grey-fort.html) in the Second World War.
+- **Guessed:** how wide the trails are, how the stairs and toilets look, and the first tower, which trees hide from the scan. It uses the second tower's shape. The towers are covered in street art that keeps changing, so ours is only patches of colour. The tide never moves.
+- Everyone on the beach has clothes on.
+
+## Cars
+
+Lanes, speed limits, crossings, stop signs and car parks come from OpenStreetMap, moved to sit on the road drawn from UBC's plan. Cars keep right and stop for people, crossings, the 99 and each other. There are more around class changes and few at night, and their lights follow the real sun in Vancouver. While you race the 99, its road is kept clear.
+
+- **Guessed:** how many cars there are, what they look like, and which parking stalls are full. The cars are no real make.
+- **Simplified:** no traffic lights. Cars take turns at every junction. Nobody drives faster than 54 km/h.
+- Each player sees different cars, like the students. Only the ones near you exist.
+
 ## What is real and what is guessed
 
 **Real, from open data:** ground heights, building footprints and most roof shapes, paths, roads, doors, the 99’s route and stops, field positions, most tree positions, where landmarks stand.
 
-**Guessed:** the bus’s look, its speed and how long it waits, most walls and windows, going by age and use. About 50 looks in `NAMED` in `facade.js` were matched by eye to photos. Also guessed: lamp and bench designs, shrubs, building signs, class start times, and how many students are about.
+**Guessed:** the bus’s look, its speed and how long it waits, most walls and windows, going by age and use. About 50 looks in `NAMED` in `facade.js` were matched by eye to photos. Also guessed: the colours and windows of the houses east of campus, 260 trees that hide the end of the scanned ground in the north, lamp and bench designs, shrubs, building signs, class start times, and how many students are about.
 
 **Simplified:** outdoor art. Shapes and sizes follow the makers, museums and galleries linked on each card, but they are models, not copies. Works by Indigenous artists show who and what each figure is, in plain carved shapes, and leave out painted and engraved designs we could not follow closely. Nobody from these Nations has checked them yet. If one is wrong or should not be here, take it out.
 

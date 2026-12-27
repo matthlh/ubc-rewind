@@ -495,7 +495,22 @@ export function styleFor(p, x = 0, z = 0, sloped = false) {
     s = named[1]
     if (s.core && Math.hypot(x - s.core.x, z - s.core.z) < s.core.r) s = { ...s, ...s.core.look }
     if (sloped && s.sloped) s = { ...s, ...s.sloped, accent: null }
-  } else if (p.use === 'Parking') s = look(W.concrete, warm, DECK, 2, 5.5)
+  } else if (p.near && p.home)
+    // The houses beside campus: painted siding, stucco and a little brick.
+    s = look(
+      pick([W.panel, W.panel, W.panel, W.brick]),
+      pick([
+        [1.05, 1.03, 0.98],
+        [0.95, 0.88, 0.76],
+        [0.72, 0.77, 0.8],
+        [0.7, 0.74, 0.66],
+        [0.82, 0.74, 0.64],
+      ]),
+      [0.42, 0.46, 0.27, 0.18],
+      0,
+      3.8,
+    )
+  else if (p.use === 'Parking') s = look(W.concrete, warm, DECK, 2, 5.5)
   else if (p.use === 'Operations' || p.area < 250)
     s = look(pick([W.panel, W.cedar, W.concrete]), pick([grey, warm, [0.8, 0.84, 0.86]]), [0.3, 0.32, 0.42, 0.14], 0, 4)
   else if (p.use === 'Housing' || (p.use === 'StudentHousing' && p.built === 'Wood'))

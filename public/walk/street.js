@@ -2,7 +2,8 @@
 // Positions are real, from OpenStreetMap (scripts/build-street.mjs) and UBC's survey. Which shrub grows where is a guess.
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { inside } from './campus.js'
+import { dressBeach } from './beach.js'
+import { buildingsNear, inside } from './campus.js'
 import { still } from './herd.js'
 import { chunks } from './land.js'
 import { mask } from './mask.js'
@@ -194,7 +195,9 @@ function flag() {
 
 export function dressStreets({ scene, herds, world, street, land, buildings, walls, uniforms, leaf, phone }) {
   const built = (x, z) =>
-    buildings.some(b => x > b.box[0] && x < b.box[1] && z > b.box[2] && z < b.box[3] && inside(b, x, z))
+    buildingsNear(buildings, x, z).some(
+      b => x > b.box[0] && x < b.box[1] && z > b.box[2] && z < b.box[3] && inside(b, x, z),
+    )
   const m = new THREE.Matrix4(),
     q = new THREE.Quaternion(),
     UP = new THREE.Vector3(0, 1, 0),
@@ -304,6 +307,7 @@ export function dressStreets({ scene, herds, world, street, land, buildings, wal
       for (const d of [-0.6, 0, 0.6]) walls.block(x + Math.cos(r) * d, z - Math.sin(r) * d, 0.28)
     scene.add(...solids(s, land, built, walls), ...paint(s, world, land))
   }
+  if (land.beach) dressBeach({ scene, herds, land, walls })
   signs({ scene, buildings, land, world, built, put, walls, solid, phone })
   return planting({ herds, world, land, buildings, leaf, uniforms, phone, hedges: s.hedges ?? [], built, walls })
 }
@@ -388,6 +392,8 @@ function solids(s, land, built, walls) {
         yb = land.at(...b),
         climb = Math.abs(yb - ya)
       if (climb < 0.15 || built((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)) continue
+      // beach.js builds the ones down the cliff.
+      if (land.deck((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)) continue
       // As many steps as the map counts, or enough that each is a comfortable height.
       const n = Math.max(
         1,
