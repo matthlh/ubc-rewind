@@ -240,6 +240,14 @@ test('voice is only set up between two people who are close, both want it, and h
   assert.equal(types(far, 'talk').length, 0, 'too far to hear')
   assert.equal(types(b, 'rtc').length, 1)
 
+  // Someone who walks up while a is talking finds out too, since a says it again.
+  far.send({ t: 'at', x: 30, y: 0, z: 0, r: 0 })
+  a.send({ t: 'talk', on: true })
+  await wait(1050)
+  assert.equal(types(far, 'talk').length, 0, 'not more than once a second')
+  a.send({ t: 'talk', on: true })
+  await far.heard('talk')
+
   b.send({ t: 'mute', to: aId, on: true })
   assert.deepEqual((await b.heard('shut')).mutes, [aId])
   offer(bId)

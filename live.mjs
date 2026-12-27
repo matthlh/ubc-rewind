@@ -155,7 +155,7 @@ export function goLive(server, { campuses, safety, voice = null, onWalk = () => 
       room: lobby.code,
       open: lobby.open,
       seats: lobby.seats,
-      voice: Boolean(voice),
+      voice: voice && (voice.hidden ? 'relay' : 'direct'),
       ...(got.moved && { moved: true }),
       ...lobby.rules(),
     })
@@ -300,7 +300,8 @@ export function goLive(server, { campuses, safety, voice = null, onWalk = () => 
     },
     talk(me, m) {
       const on = m.on === true
-      if (!me.voice || on === me.talking || (on && Date.now() - me.talked < 100)) return
+      // Said again every so often while they talk, for people who have just come close.
+      if (!me.voice || (!on && !me.talking) || (on && Date.now() - me.talked < (me.talking ? 1000 : 100))) return
       if (on && me.lobby.hushed.has(me.uid)) return void send(me, { t: 'unsaid', why: 'hushed' })
       me.talking = on
       me.talked = Date.now()

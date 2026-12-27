@@ -1,0 +1,284 @@
+// The people list, on Tab: who is here, inviting friends, and what to do about someone you would rather not hear.
+import { api, SOLO } from '../api.js'
+import { length } from './maths.js'
+
+export const REASONS = [
+  ['harassment', 'Bothering or threatening someone'],
+  ['hate', 'Hate or slurs'],
+  ['sexual', 'Sexual messages'],
+  ['voice', 'Something they said out loud'],
+  ['spam', 'Spam'],
+  ['other', 'Something else'],
+]
+
+export default function make(game) {
+  if (SOLO) return {}
+  const { $, el, id, me, others, lobby, toast, phone, state } = game
+  const button = (text, act, className = 'people-button') =>
+    el('button', { type: 'button', textContent: text, className, onclick: act })
+  const send = (t, more) => others.send({ t, ...more })
+
+  async function invite() {
+    const link = `${location.origin}${location.pathname}#${id}${lobby.tail()}`
+    try {
+      await navigator.clipboard.writeText(link)
+      toast('Link copied. It brings friends into this lobby.')
+    } catch {
+      history.replaceState(null, '', link)
+      toast('The link to this lobby is in the address bar.')
+    }
+  }
+
+  function report(who) {
+    const words = el('textarea', { rows: 3, maxLength: 300, id: 'people-words' }),
+      form = el(
+        'form',
+        { className: 'people-report' },
+        el(
+          'fieldset',
+          {},
+          el('legend', { textContent: 'What happened?' }),
+          ...REASONS.map(([value, text]) => {
+            const pick = el('input', { type: 'radio', name: 'why', value, required: true })
+            return el('label', {}, pick, text)
+          }),
+        ),
+        el('label', { htmlFor: 'people-words', textContent: 'Anything else we should know? (optional)' }),
+        words,
+        el('p', {
+          className: 'hint',
+          textContent:
+            'We save your report, both names, and the last few minutes of chat in this lobby. They are not told who reported them.',
+        }),
+        el('button', { className: 'primary', textContent: 'Send report' }),
+      )
+    form.onsubmit = e => {
+      e.preventDefault()
+      send('report', { to: who.id, why: new FormData(form).get('why'), words: words.value })
+      $('card').close()
+    }
+    game.card(`Report ${who.name || 'someone'}`, form)
+  }
+
+  // Draws the list into any element, and keeps it up to date for as long as that element is on the page.
+  function draw(root) {
+    const rows = new Map(), // id: { li, about, act }
+      top = el('div', { className: 'people-top' }),
+      host = el('div', { className: 'people-do' }),
+      list = el('ul', { className: 'people-list' }),
+      rest = el('div', { className: 'people-rest' }),
+      more = el('div', { className: 'people-rest' })
+    root.classList.add('people')
+    root.replaceChildren(top, host, list, rest, more)
+
+    const far = p => (p.to ? length(p.to.x - me.pos.x, p.to.z - me.pos.z) : Infinity)
+    function row(id) {
+      const about = el('span', { className: 'hint' }),
+        name = el('strong', { textContent: others.people.get(id)?.name || 'No name' }),
+        acts = {
+          mute: button('Mute', () => send('mute', { to: id, on: !lobby.mutes.includes(id) })),
+          report: button('Report', () => report({ id, name: others.people.get(id)?.name })),
+          kick: button('Kick', () => confirm(`Remove ${lobby.name(id)} from this lobby?`) && send('kick', { to: id })),
+          block: button(
+            'Block',
+            () =>
+              confirm(`Block ${lobby.name(id)}? Neither of you will see or hear the other.`) &&
+              send('block', { to: id }),
+          ),
+          hush: button('', () => send('hush', { to: id, on: !lobby.hushed.includes(id) })),
+          host: button('Make host', () => confirm(`Make ${lobby.name(id)} the host?`) && send('host', { to: id })),
+        }
+      const extra = el('div', { className: 'people-do', hidden: true }, acts.block, acts.hush, acts.host),
+        open = button('More', () => {
+          extra.hidden = !extra.hidden
+          open.setAttribute('aria-expanded', !extra.hidden)
+        })
+      open.setAttribute('aria-expanded', false)
+      const li = el(
+        'li',
+        {},
+        el('div', {}, name, about),
+        el('div', { className: 'people-do' }, acts.mute, acts.report, acts.kick, open),
+        extra,
+      )
+      return { li, about, acts }
+    }
+    // Only what changed is touched, so a button does not vanish from under a finger or lose the keyboard.
+    const put = (node, text) => node.textContent === text || (node.textContent = text)
+    let drawn = ''
+    function refresh() {
+      const { hosting } = lobby,
+        joined = Boolean(others.ws && lobby.id),
+        n = others.people.size + 1,
+        near = game.voice?.near().length
+      const key = JSON.stringify([
+        joined, lobby.room, n, hosting, lobby.locked, lobby.blocks, lobby.gone.map(g => g.id), game.voice?.on, near,
+        lobby.voice,
+      ]) // prettier-ignore
+      if (key !== drawn) {
+        drawn = key
+        top.replaceChildren(
+          el('p', {
+            textContent: !joined
+              ? 'You’re walking by yourself.'
+              : `${lobby.open ? 'Public' : lobby.locked ? 'Locked private' : 'Private'} lobby. ${n === 1 ? 'Just you so far' : `${n} people`}, room for ${lobby.seats}.`,
+          }),
+          ...(joined ? [button('Copy invite link', invite, 'primary')] : []),
+        )
+        host.replaceChildren(
+          ...[
+            hosting && button(lobby.locked ? 'Unlock' : 'Lock', () => send('lock', { on: !lobby.locked })),
+            game.voice &&
+              lobby.voice &&
+              joined &&
+              button(game.voice.on ? 'Turn off voice' : 'Turn on voice', game.voice.toggle),
+            hosting && el('span', { className: 'hint', textContent: 'You’re the host.' }),
+            game.voice?.on &&
+              el('span', {
+                className: 'hint',
+                textContent: `Connected to ${near} ${near === 1 ? 'person' : 'people'} nearby.`,
+              }),
+          ].filter(Boolean),
+        )
+        rest.replaceChildren(
+          ...(lobby.gone.length
+            ? [
+                el('h3', { textContent: 'Just left' }),
+                el(
+                  'ul',
+                  { className: 'people-list' },
+                  ...lobby.gone.map(g =>
+                    el(
+                      'li',
+                      {},
+                      el('div', {}, el('strong', { textContent: g.name || 'No name' })),
+                      button('Report', () => report(g)),
+                    ),
+                  ),
+                ),
+              ]
+            : []),
+          ...(lobby.blocks.length
+            ? [
+                el('h3', { textContent: 'Blocked' }),
+                el(
+                  'ul',
+                  { className: 'people-list' },
+                  ...lobby.blocks.map(b =>
+                    el(
+                      'li',
+                      {},
+                      el('div', {}, el('strong', { textContent: b.name || 'No name' })),
+                      button('Unblock', () => send('unblock', { ref: b.ref })),
+                    ),
+                  ),
+                ),
+              ]
+            : []),
+        )
+      }
+      for (const [id, r] of rows)
+        if (!others.people.has(id)) {
+          r.li.remove()
+          rows.delete(id)
+        }
+      for (const [id, p] of others.people) {
+        let r = rows.get(id)
+        if (!r) {
+          r = row(id)
+          rows.set(id, r)
+          // Nearest first when the list opens. After that people stay where they are, so you can aim.
+          const d = far(p),
+            next = [...rows].find(([o, q]) => q !== r && q.li.isConnected && far(others.people.get(o)) > d)
+          list.insertBefore(r.li, next?.[1].li ?? null)
+        }
+        const d = far(p)
+        put(
+          r.about,
+          [
+            Number.isFinite(d) && (d < 1000 ? `${Math.round(d / 5) * 5} m away` : `${(d / 1000).toFixed(1)} km away`),
+            id === lobby.host && 'host',
+            p.talking ? 'talking' : p.voice && 'voice on',
+            lobby.hushed.includes(id) && 'muted by the host',
+          ]
+            .filter(Boolean)
+            .join(', '),
+        )
+        put(r.acts.mute, lobby.mutes.includes(id) ? 'Unmute' : 'Mute')
+        put(r.acts.hush, lobby.hushed.includes(id) ? 'Unmute for all' : 'Mute for all')
+        for (const k of ['kick', 'hush', 'host']) r.acts[k].hidden = !hosting
+      }
+    }
+    async function lobbies() {
+      const all = await api(`/api/lobbies?campus=${id}`)
+        .then(r => r.json())
+        .catch(() => [])
+      const other = all.filter(l => l.room !== lobby.room)
+      const leave = act => () => {
+        if ($('card').open) $('card').close()
+        act()
+      }
+      more.replaceChildren(
+        el('h3', { textContent: 'Other lobbies' }),
+        el(
+          'ul',
+          { className: 'people-list' },
+          ...other.map(l =>
+            el(
+              'li',
+              {},
+              el(
+                'div',
+                {},
+                el('strong', { textContent: `Public, ${l.people} ${l.people === 1 ? 'person' : 'people'}` }),
+              ),
+              l.people < l.seats
+                ? button(
+                    'Go there',
+                    leave(() => lobby.go(l.room)),
+                  )
+                : el('span', { className: 'hint', textContent: 'Full' }),
+            ),
+          ),
+        ),
+        el(
+          'div',
+          { className: 'people-do' },
+          (!lobby.open || !lobby.room) &&
+            !other.length &&
+            button(
+              'Join a public lobby',
+              leave(() => lobby.go()),
+            ),
+          button('Start a private lobby', leave(lobby.start)),
+        ),
+      )
+    }
+    refresh()
+    lobbies()
+    lobby.changed.add(refresh)
+    const timer = setInterval(() => {
+      if (root.isConnected) return refresh()
+      clearInterval(timer)
+      lobby.changed.delete(refresh)
+    }, 1000)
+  }
+  function open() {
+    const root = el('div')
+    game.card('People', root)
+    draw(root)
+  }
+
+  ;(game.apps ??= []).push({ id: 'people', name: 'People', open: draw })
+  // Tab also moves between buttons, for anyone using the keyboard. It only opens the list while you are walking.
+  addEventListener('keydown', e => {
+    const on = document.activeElement
+    if (e.code !== 'Tab' || e.shiftKey || e.metaKey || e.ctrlKey || e.altKey) return
+    if (!state.started || game.busy() || (on !== document.body && on !== game.canvas)) return
+    e.preventDefault()
+    if (!e.repeat) open()
+  })
+  if (phone) game.button('People', open)
+  else $('keys')?.append(' ', el('kbd', { textContent: 'Tab' }), ' people')
+  return {}
+}
