@@ -280,6 +280,7 @@ export class Rag {
         p[a] = prev[a]
         p[a + 2] = prev[a + 2]
       } else ground[i] = h
+      this.indoors(i, true)
     }
     for (let i = 0; i < LOOPS; i++) this.solve(i < LOOPS - 2)
     let touching = 0,
@@ -363,6 +364,20 @@ export class Rag {
       prev.set(p)
     }
   }
+  // The walls inside a building are thin, so where a part came from matters too.
+  indoors(i, flew) {
+    const inn = this.around.indoors
+    if (!inn) return
+    const { p, last } = this,
+      a = i * 3,
+      r = this.shape.radius[i] * this.scale,
+      spot = { x: p[a], y: p[a + 1], z: p[a + 2], ox: last[a], oz: last[a + 2] }
+    if (flew) inn.stop(spot, r)
+    inn.push(spot, r)
+    p[a] = spot.x
+    p[a + 1] = Math.min(spot.y, inn.lid(spot.x, spot.z) - r)
+    p[a + 2] = spot.z
+  }
   solve(joints = true) {
     const { p, scale, shape, fall, n, place, around } = this,
       { ends, loose } = shape
@@ -398,6 +413,7 @@ export class Rag {
         p[a + 2] += n[2] * deep
         fall[i] += deep
       }
+      this.indoors(i)
       for (let w = 0; w < around.walls.length; w++) {
         const q = around.walls[w],
           dx = q.b.x - q.a.x,
@@ -854,10 +870,11 @@ export default function make(game) {
     at,
     flat: land.flat,
     near(x, z, r) {
-      const out = { walls: [], trunks: [] }
+      const out = { walls: [], trunks: [], indoors: null }
       for (const c of walls.near(x, z, r)) {
+        if (c.indoors?.year <= state.year) out.indoors = c.indoors.indoors
         for (const { w, b } of c.walls)
-          if (b.year <= state.year) {
+          if (b.year <= state.year && !b.indoors) {
             const dx = w.b.x - w.a.x,
               dz = w.b.y - w.a.y,
               t = clamp(((x - w.a.x) * dx + (z - w.a.y) * dz) / (w.len * w.len), 0, 1)
@@ -1305,7 +1322,7 @@ export default function make(game) {
         back = Math.min(3.9, hit ? Math.max(0.6, (hit.t - 0.3) / flat) : 9)
       eye.copy(r.cam).addScaledVector(d, back)
       eye.y += 0.35
-      eye.y = Math.max(eye.y, at(eye.x, eye.z) + 0.35)
+      eye.y = Math.max(Math.min(eye.y, (game.lid?.(eye.x, eye.z) ?? Infinity) - 0.25), at(eye.x, eye.z) + 0.35)
       camera.position.lerp(eye, w)
       camera.quaternion.slerp(tilt, w)
       if (!me.third) mine.visible = w > 0.3

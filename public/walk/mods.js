@@ -11,6 +11,7 @@
 //
 // game has: THREE scene camera renderer canvas uniforms id campus world street land walls buildings me body state keys others
 //   posters phone calm store project unproject toast el $ busy glide(dt) nearestBuilding(at, yaw) mods
+//   indoors(x, z)          set by inside.js: the building you, or a spot, are inside of, or null. lid(x, z) is the ceiling's height
 //   button(text, act)      a touch button, only shown on phones
 //   card(title, ...nodes)  opens a dialog
 //   crowd                  a Set of everyone who can be bumped or pushed:
@@ -102,6 +103,7 @@ import wardrobe from './wardrobe.js'
 import guide from './guide.js'
 import startView from './start-view.js'
 import menu from './menu.js'
+import inside from './inside.js'
 // achievements goes first, so the others can call award. lobby, voice and peopleList each use the one before.
 // shove goes last: it bends the joints of people who are falling, after everyone else has moved theirs.
 export const MODS = [
@@ -132,6 +134,7 @@ export const MODS = [
   phone,
   minimap,
   guide,
+  inside,
   startView,
   menu,
   shove,

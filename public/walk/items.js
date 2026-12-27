@@ -234,7 +234,13 @@ export default function make(game) {
     const o = mine,
       sin = Math.sin(me.yaw),
       cos = Math.cos(me.yaw),
-      from = { x: me.pos.x - sin * OUT + cos * 0.18, y: me.pos.y + 1.5, z: me.pos.z - cos * OUT - sin * 0.18 }
+      from = {
+        x: me.pos.x - sin * OUT + cos * 0.18,
+        y: me.pos.y + 1.5,
+        z: me.pos.z - cos * OUT - sin * 0.18,
+        ox: me.pos.x,
+        oz: me.pos.z,
+      }
     // Your arm may be through a wall, but what you throw is not.
     world.block(from, o.k.r)
     const n = [from.x, from.y, from.z, ...v].map(round)
@@ -294,8 +300,10 @@ export default function make(game) {
       }
       const low = land.at(p.x, p.z)
       for (const c of walls.near(p.x, p.z, 0.8)) {
+        const rooms = c.indoors
+        if (rooms?.year <= state.year && p.y <= rooms.floor + rooms.height) n = rooms.indoors.stop(p, r) ?? n
         for (const { w, b } of c.walls) {
-          if (b.year > state.year || p.y > b.floor + b.height) continue
+          if (b.year > state.year || b.indoors || p.y > b.floor + b.height) continue
           const at = closest(w, p.x, p.z),
             side = (p.x - at.x) * w.nx + (p.z - at.z) * w.nz
           if (at.d >= r || side < -0.6) continue
@@ -315,7 +323,13 @@ export default function make(game) {
             n = [dx / d, 0, dz / d]
           }
       }
-      if (n || p.y < low + 2.5 || p.vy > 0) return n
+      // Indoors there is a ceiling instead of a roof.
+      const lid = game.lid?.(p.x, p.z) ?? Infinity
+      if (p.y < lid + 1 && p.y > lid - r) {
+        p.y = lid - r
+        return n ?? [0, -1, 0]
+      }
+      if (n || p.y < low + 2.5 || p.vy > 0 || (lid < Infinity && p.y < lid)) return n
       // Coming down on a roof.
       for (const b of buildings) {
         const top = b.floor + b.height + r

@@ -147,6 +147,8 @@ export function makeYou(game) {
   }
 
   function nearestBuilding(at = me.pos, yaw = me.yaw) {
+    const within = buildings.find(b => b.year <= state.year && b.indoors?.open(at.x, at.z))
+    if (within) return within
     let best = null,
       far = 70
     const ox = at.x - Math.sin(yaw) * 8,

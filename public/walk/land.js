@@ -6,6 +6,7 @@ import { onto } from './lines.js'
 import { groundMesh, N, STEP, X0, Z0 } from './ground-mesh.js'
 import { NOISE, pictures, stack } from './facade.js'
 import { fixed } from './herd.js'
+import { cutGround } from './inside-logic.js'
 import { farLight } from './sunlight.js'
 
 const SIZE = (N - 1) * STEP
@@ -148,6 +149,7 @@ export class Land {
   }
   at(x, z) {
     if (this.flat) return 0
+    if (this.floors) for (const f of this.floors) if (f.near(x, z)) return f.floorAt(x, z, this.bare(x, z))
     const y = this.bare(x, z),
       // Every trail is in the west, so most of the map skips the search.
       deck = x < 160 && this.decks ? this.deck(x, z) : null
@@ -529,7 +531,12 @@ export async function layLand({ scene, renderer, land, layers, trees, uniforms, 
   if (land.flat) {
     geometry = new THREE.PlaneGeometry(SIZE, SIZE).rotateX(-Math.PI / 2).translate(X0 + SIZE / 2, 0, Z0 + SIZE / 2)
   } else {
-    geometry = surface(await meshed)
+    geometry = surface(
+      cutGround(
+        await meshed,
+        (land.floors ?? []).flatMap(f => f.holes()),
+      ),
+    )
   }
   await breathe()
   for (const part of land.flat ? [geometry] : chunks(geometry, 256)) {
