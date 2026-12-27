@@ -138,18 +138,57 @@ textarea {
   margin-top: 12px;
 }
 .load {
-  height: 4px;
-  margin-top: 12px;
-  border-radius: 2px;
+  margin-top: 16px;
+}
+.load[hidden] {
+  display: none;
+}
+.load span {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 7px;
+  font-size: 0.94rem;
+}
+.load output {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.load div {
+  position: relative;
+  height: 12px;
+  border-radius: 6px;
   background: #dde5e7;
   overflow: hidden;
 }
 .load i {
-  display: block;
-  height: 100%;
-  width: 4%;
+  position: absolute;
+  inset: 0;
   background: var(--stamp);
-  transition: width 0.3s;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.35s ease-out;
+}
+/* A glint that keeps moving, so a slow part doesn't look stuck. Only transforms, which go on even while the page is busy. */
+.load div::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #fff0 35%, #fff9 50%, #fff0 65%);
+  animation: glint 1.6s linear infinite;
+}
+@keyframes glint {
+  from {
+    transform: translateX(-70%);
+  }
+  to {
+    transform: translateX(70%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .load div::after {
+    animation: none;
+    opacity: 0;
+  }
 }
 
 .hud > * {

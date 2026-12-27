@@ -24,9 +24,10 @@
     <script type="importmap">
       { "imports": { "three": "/vendor/three/build/three.module.js", "three/addons/": "/vendor/three/examples/jsm/" } }
     </script>
+    <script type="module" src="/walk/start.js"></script>
     <script type="module" src="/walk/main.js"></script>
   </head>
-  <body class="intro">
+  <body class="intro loading">
     <canvas id="view" aria-label="3D view of campus" tabindex="-1"></canvas>
 
     <main id="start">
@@ -36,8 +37,18 @@
         <label for="name">Your name, so friends can spot you</label>
         <input id="name" maxlength="24" autocomplete="nickname" placeholder="Optional" />
         <label class="check"><input id="shown" type="checkbox" /> Show me around first</label>
-        <button class="primary" id="go" disabled>Loading campus…</button>
-        <div class="load"><i id="bar"></i></div>
+        <button class="primary" id="go">Start when it’s ready</button>
+        <div
+          class="load"
+          id="load"
+          role="progressbar"
+          aria-label="Loading campus"
+          aria-valuemin="0"
+          aria-valuemax="100"
+        >
+          <span><b id="loading">Loading campus</b><output id="percent"></output></span>
+          <div><i id="bar"></i></div>
+        </div>
       </form>
       <small
         >Unofficial. Roof shapes adapted from

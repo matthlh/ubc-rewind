@@ -1,5 +1,7 @@
 import * as THREE from 'three'
+import { breathe } from './breathe.js'
 import { buildCampus, readBuildings, surfaces, Walls } from './campus.js'
+import { codeOf, keyName } from './bindings.js'
 import { listen } from './controls.js'
 import { wallPhotos } from './facade.js'
 import { layFields } from './fields.js'
@@ -13,6 +15,8 @@ import { makePerson, Others } from './people.js'
 import { Posters } from './posters.js'
 import { Sharpness } from './sharpness.js'
 import { makeSky, skyPhotos } from './sky.js'
+import { failed, loading, ready } from './start.js'
+import { store } from './store.js'
 import { dressStreets, offRoads, offStairs, pavers } from './street.js'
 import { farSun, NearSun, takeFarSun } from './sunlight.js'
 import { plantTrees } from './trees.js'
@@ -24,20 +28,6 @@ const $ = id => document.getElementById(id)
 const THIS_YEAR = new Date().getFullYear(),
   phone = matchMedia('(pointer: coarse)').matches,
   calm = matchMedia('(prefers-reduced-motion: reduce)').matches
-const store = {
-  get: (k, d) => {
-    try {
-      return JSON.parse(localStorage.getItem(k)) ?? d
-    } catch {
-      return d
-    }
-  },
-  set: (k, v) => {
-    try {
-      localStorage.setItem(k, JSON.stringify(v))
-    } catch {}
-  },
-}
 let toastTimer
 const toast = text => {
   $('toast').textContent = text
@@ -45,9 +35,6 @@ const toast = text => {
   toastTimer = setTimeout(() => {
     $('toast').textContent = ''
   }, 4500)
-}
-const progress = p => {
-  $('bar').style.width = `${Math.round(p * 100)}%`
 }
 
 /* ---------- Scene and light ---------- */
@@ -91,7 +78,9 @@ const get = async url => {
   if (!r.ok) throw new Error(url)
   return r.json()
 }
-const [campus, world, scan, tones, street, land, extras, roads] = await Promise.all([
+// Downloading is most of the wait the first time, so every file that lands moves the bar.
+let landed = 0
+const files = [
   get(`/campuses/${id}.json`),
   get(`/campuses/${id}.world.json`),
   get(`/campuses/${id}.scan.json`).catch(() => null),
@@ -102,20 +91,26 @@ const [campus, world, scan, tones, street, land, extras, roads] = await Promise.
   get(`/campuses/${id}.roads.json`).catch(() => null),
   document.fonts.load('16px Hanken'),
   document.fonts.load('16px Stamp'),
-]).catch(e => {
-  $('go').textContent = 'Campus did not load. Reload to try again.'
+]
+loading(0.03, 'Fetching the campus')
+for (const f of files) f.then?.(() => loading(0.03 + (0.32 * ++landed) / files.length)).catch(() => {})
+const [campus, world, scan, tones, street, land, extras, roads] = await Promise.all(files).catch(e => {
+  failed()
   throw e
 })
 const project = (lng, lat) => [(lng - world.origin[0]) * world.scale[0], (world.origin[1] - lat) * world.scale[1]]
 const unproject = (x, z) => [world.origin[0] + x / world.scale[0], world.origin[1] - z / world.scale[1]]
-progress(0.1)
+loading(0.36, 'Hanging the sky')
+await breathe()
 await makeSky({ renderer, scene, camera, uniforms, photos: photos.sky })
-progress(0.25)
+loading(0.42, 'Laying the ground')
+await breathe()
 const anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy())
 // UBC's files have no roads east of Wesbrook Mall, so those come from OpenStreetMap.
 if (roads) world.hard.push(...roads.hard)
 if (land.trees) {
   land.trees = offStairs(land.trees, world.trees.length, street)
+  await breathe()
   land.trees = offRoads(land.trees, world.trees.length, roads?.hard ?? [])
 }
 // Buildings UBC's files leave out, and two parkades that are really under a lawn and a garden.
@@ -126,19 +121,28 @@ if (extras) {
   ]
   if (scan) Object.assign(scan, extras.scan)
 }
-const buildings = readBuildings(campus, world, scan, tones),
-  walls = new Walls(buildings, land.trees ?? world.trees)
+await breathe()
+const buildings = readBuildings(campus, world, scan, tones)
+await breathe()
+const walls = new Walls(buildings, land.trees ?? world.trees)
+await breathe()
+const paving = pavers(world, street)
+await breathe()
+const layers = surfaces(world, campus, buildings, paving)
+await breathe()
 const ground = await layLand({
   scene,
   renderer,
   land,
-  layers: surfaces(world, campus, buildings, pavers(world, street)),
+  layers,
   trees: land.trees ?? world.trees,
   uniforms,
   anisotropy,
   phone,
   photos: photos.ground,
 })
+loading(0.5, 'Putting up the buildings')
+await breathe()
 const solid = await buildCampus({
   scene,
   renderer,
@@ -149,17 +153,28 @@ const solid = await buildCampus({
   land,
   uniforms,
   anisotropy,
-  progress,
+  progress: k => loading(0.5 + 0.18 * k),
 })
+loading(0.68, 'Raising the mountains')
+await breathe()
 // Drawn small and close, so they never fall off the far end of the view.
 const peaks = mountains(land, new THREE.Color(0x9db6cc))
 if (peaks) {
   peaks.scale.setScalar(0.15)
   scene.add(peaks)
 }
+await breathe()
 const fields = layFields({ scene, land, walls, fields: extras?.fields, lanes: extras?.lanes })
-const landmarks = id === 'ubcv' ? raiseLandmarks({ scene, land, walls, extras, uniforms, phone }) : null
-const trees = await plantTrees({ scene, herds, renderer, uniforms, world, campus, land, phone, progress })
+await breathe()
+const landmarks = id === 'ubcv' ? await raiseLandmarks({ scene, land, walls, extras, uniforms, phone }) : null
+loading(0.74, 'Growing the trees')
+await breathe()
+const trees = await plantTrees({
+  ...{ scene, herds, renderer, uniforms, world, campus, land, phone },
+  progress: k => loading(0.74 + 0.12 * k),
+})
+loading(0.86, 'Setting out benches and lamps')
+await breathe()
 takeFarSun({
   renderer,
   far: uniforms.far,
@@ -167,8 +182,22 @@ takeFarSun({
   height: land.at(150, 420),
   meshes: [...solid, ...(landmarks?.solid ?? []).map(still), ...trees.far],
 })
-const plants = dressStreets({ scene, herds, world, street, land, buildings, walls, uniforms, leaf: trees.leaf, phone })
+await breathe()
+const plants = await dressStreets({
+  scene,
+  herds,
+  world,
+  street,
+  land,
+  buildings,
+  walls,
+  uniforms,
+  leaf: trees.leaf,
+  phone,
+})
+await breathe()
 const grass = growGrass({ scene, herds, world, land, uniforms, phone, covers: fields.covers })
+await breathe()
 const posters = new Posters(scene, buildings, project, land)
 let memories = await (await api(`/api/memories?campus=${id}`)).json()
 posters.set(memories)
@@ -286,6 +315,9 @@ const game = {
   hotkeys: [['Do things', 'T', 'Chat'], ...(REWIND ? [['Do things', 'R', 'Rewind']] : [])],
   settings: [],
   mouse: 1,
+  // Which of the game's keys a press means, and what to call one: players can change them. See bindings.js
+  codeOf,
+  keyName,
   cheat: {},
 }
 const you = makeYou(game)
@@ -298,7 +330,7 @@ const controls = listen(game, {
   },
   ...(REWIND && { KeyR: rewind }),
   KeyE: panels.openNear,
-  KeyT: panels.openTalk,
+  Enter: panels.openTalk,
 })
 // A card can close with the phone still up. Then the phone keeps the mouse.
 game.resume = () => game.busy() || controls.resume()
@@ -306,17 +338,7 @@ game.resume = () => game.busy() || controls.resume()
 setYear(THIS_YEAR)
 you.arrive(spotId)
 
-$('name').value = store.get('rewind-name', '')
-if (ALONE) {
-  $('name').hidden = document.querySelector('label[for=name]').hidden = true
-  $('pitch').textContent =
-    'Walk around campus. This version is just you, and notes you leave are saved in this browser.'
-} else if (MEET)
-  $('pitch').textContent =
-    'Walk around campus by yourself, or host a lobby and send friends the link. Notes you leave are saved in this browser.'
-$('enter').onsubmit = e => {
-  e.preventDefault()
-  store.set('rewind-name', $('name').value.trim())
+function enter() {
   document.body.classList.remove('intro')
   $('start').hidden = true
   $('hud').hidden = false
@@ -339,7 +361,9 @@ resize()
 others.onDo = (id, m) => {
   for (const mod of mods) mod.hear?.(id, m)
 }
+loading(0.92, 'Waking up the students')
 for (const make of MODS) {
+  await breathe()
   try {
     mods.push(await make(game))
   } catch (e) {
@@ -441,9 +465,12 @@ function offer() {
   const near = state.near?.m,
     hide = !(best || near) || game.busy()
   if ($('prompt').hidden !== hide) $('prompt').hidden = hide
-  if (best) write('prompt', `${phone ? '' : 'E  '}${best.text}`)
+  if (best) write('prompt', `${phone ? '' : `${keyName('KeyE')}  `}${best.text}`)
   else if (near)
-    write('prompt', `${phone ? 'Look closer' : 'E  Look closer'}: ${near.author || 'someone'}, ${near.year}`)
+    write(
+      'prompt',
+      `${phone ? 'Look closer' : `${keyName('KeyE')}  Look closer`}: ${near.author || 'someone'}, ${near.year}`,
+    )
 }
 // Where you are and who is here, a few times a second.
 function tell() {
@@ -459,9 +486,13 @@ function here() {
   if (company) return `${company} other${company > 1 ? 's' : ''} here now`
   return others.ws || !SOLO ? 'Just you right now' : ''
 }
-progress(1)
 others.loadGhosts(id).catch(() => {})
-requestAnimationFrame(tick)
-$('go').disabled = false
-$('go').textContent = 'Start walking'
-$('bar').parentElement.hidden = true
+// Get the graphics card ready before the first picture is drawn, or that picture holds the page up.
+loading(0.96, 'Turning on the lights')
+await breathe()
+await renderer.compileAsync(scene, camera).catch(() => {})
+await breathe()
+requestAnimationFrame(now => {
+  tick(now)
+  ready(enter)
+})

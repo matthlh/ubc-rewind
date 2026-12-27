@@ -3,6 +3,7 @@
 // landmarks-art.js and landmarks-poles.js. Everything here is simplified: go and see the real ones.
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { breathe, tired } from './breathe.js'
 import { TAU, rand, C, box, tube } from './landmarks-kit.js'
 import { MODELS } from './landmarks-models.js'
 import { ART } from './landmarks-art.js'
@@ -26,7 +27,7 @@ const LOOK = {
   },
 }
 
-export function raiseLandmarks({ scene, land, walls, extras, uniforms, phone }) {
+export async function raiseLandmarks({ scene, land, walls, extras, uniforms, phone }) {
   const heaps = { matte: [], metal: [], glass: [] }
   // Shapes come in world metres.
   const add = (look, g, colour) => {
@@ -40,15 +41,18 @@ export function raiseLandmarks({ scene, land, walls, extras, uniforms, phone }) 
   const lowest = (x, z, r) =>
     Math.min(land.at(x, z), land.at(x + r, z), land.at(x - r, z), land.at(x, z + r), land.at(x, z - r))
   const site = { scene, land, walls, extras, uniforms, phone, add, lowest }
-  for (const p of PLACES) place(site, p)
-  bridges(site)
-  roofs(site)
-  masts(site)
-  fountains(site)
+  for (const p of PLACES) {
+    if (tired()) await breathe()
+    place(site, p)
+  }
+  for (const make of [bridges, roofs, masts, fountains]) {
+    if (tired()) await breathe()
+    make(site)
+  }
   shadow(scene, land)
   const names = LANDMARKS.filter(p => p.name)
   return {
-    solid: merge(scene, heaps),
+    solid: await merge(scene, heaps),
     // The one you are standing at. A work with a small circle inside a bigger one wins there.
     near(x, z) {
       let best = null,
@@ -67,10 +71,11 @@ export function raiseLandmarks({ scene, land, walls, extras, uniforms, phone }) 
 }
 
 // One mesh for each look. Returns the ones that are not glass.
-function merge(scene, heaps) {
+async function merge(scene, heaps) {
   const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }),
     solid = []
   for (const [look, list] of Object.entries(heaps)) {
+    if (tired()) await breathe()
     const glass = look === 'glass',
       paint = worn(new THREE.MeshStandardMaterial({ vertexColors: true, ...LOOK[look] }), glass),
       m = new THREE.Mesh(mergeGeometries(list), paint)

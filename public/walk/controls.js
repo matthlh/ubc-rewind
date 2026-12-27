@@ -1,4 +1,6 @@
 // Keys, mouse and thumbs. Fills game.keys and turns you, and tells movement what you are asking for.
+import { codeOf } from './bindings.js'
+
 const typing = () => document.activeElement?.matches?.('input, textarea') && document.activeElement.type !== 'range'
 
 // doing: { KeyM: function, ... }, what each key does.
@@ -21,19 +23,20 @@ export function listen(game, doing) {
   addEventListener('keydown', e => {
     if (!state.started || busy() || typing() || e.metaKey || e.ctrlKey) return
     if (e.target.type === 'range' && e.code.startsWith('Arrow')) return
-    keys.add(e.code)
-    if (e.code === 'Space' && (e.target === document.body || e.target === canvas)) {
+    const code = codeOf(e)
+    keys.add(code)
+    if (code === 'Space' && (e.target === document.body || e.target === canvas)) {
       e.preventDefault()
       if (!me.up) me.vy = 4.3 * (game.cheat.jump ?? 1)
     }
     if (e.repeat) return
-    if (mods.some(m => m.key?.(e.code))) return
-    if (!doing[e.code]) return
-    // T opens a box to type in, and must not land in it.
+    if (mods.some(m => m.key?.(code))) return
+    if (!doing[code]) return
+    // Chat opens a box to type in, and must not land in it.
     e.preventDefault()
-    doing[e.code]()
+    doing[code]()
   })
-  addEventListener('keyup', e => keys.delete(e.code))
+  addEventListener('keyup', e => keys.delete(codeOf(e)))
   addEventListener('blur', () => keys.clear())
   const turn = (dx, dy) => {
     me.yaw -= dx * game.mouse

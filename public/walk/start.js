@@ -1,0 +1,53 @@
+// The start screen. It is a small file of its own, so it works from the first moment, long before the campus has arrived.
+import { ALONE, MEET } from '../api.js'
+import { store } from './store.js'
+
+const $ = id => document.getElementById(id)
+let go = null,
+  waiting = false
+const label = () => (go ? 'Start walking' : waiting ? 'Starting as soon as it’s ready…' : 'Start when it’s ready')
+const relabel = () => {
+  $('go').textContent = label()
+}
+
+$('name').value ||= store.get('rewind-name', '')
+if (ALONE) {
+  $('name').hidden = document.querySelector('label[for=name]').hidden = true
+  $('pitch').textContent =
+    'Walk around campus. This version is just you, and notes you leave are saved in this browser.'
+} else if (MEET)
+  $('pitch').textContent =
+    'Walk around campus by yourself, or host a lobby and send friends the link. Notes you leave are saved in this browser.'
+$('enter').onsubmit = e => {
+  e.preventDefault()
+  store.set('rewind-name', $('name').value.trim())
+  if (go) return go()
+  // Pressed early: go in by itself when the campus is there. Press again to change your mind.
+  waiting = !waiting
+  relabel()
+}
+relabel()
+
+// done is from 0 to 1, and what says what is happening now. The bar never goes back.
+let far = 0
+export function loading(done, what) {
+  far = Math.max(far, done)
+  $('bar').style.transform = `scaleX(${far})`
+  $('load').setAttribute('aria-valuenow', Math.round(far * 100))
+  $('percent').textContent = `${Math.round(far * 100)}%`
+  if (what) $('loading').textContent = what
+}
+export function failed() {
+  $('load').hidden = true
+  $('go').disabled = true
+  $('go').textContent = 'Campus did not load. Reload to try again.'
+}
+// Everything is there. enter starts the walk.
+export function ready(enter) {
+  loading(1)
+  go = enter
+  $('load').hidden = true
+  document.body.classList.remove('loading')
+  relabel()
+  if (waiting) enter()
+}

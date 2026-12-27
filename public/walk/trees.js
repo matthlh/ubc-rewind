@@ -1,6 +1,7 @@
 // Trees where UBC's survey says they are, at their measured heights.
 // The closest ones are full 3D. The rest are pictures of those same trees, taken when the page loads.
 import * as THREE from 'three'
+import { breathe } from './breathe.js'
 import { Tree } from '/vendor/ez-tree/ez-tree.es.js'
 import { MATTE } from './grass.js'
 import { still } from './herd.js'
@@ -230,10 +231,11 @@ export async function plantTrees({ scene, herds, renderer, uniforms, world, camp
   const kinds = []
   for (const k of KINDS) {
     kinds.push(await grow(k, uniforms, phone))
-    progress(0.62 + kinds.length * 0.07)
-    await new Promise(r => setTimeout(r))
+    progress((kinds.length / KINDS.length) * 0.7)
+    await breathe()
   }
   const picture = photograph(renderer, kinds)
+  await breathe()
 
   let all = (land.trees ?? world.trees).map(([x, z, h, kind], i) => ({
     x,
@@ -246,8 +248,11 @@ export async function plantTrees({ scene, herds, renderer, uniforms, world, camp
   else if (phone) all = all.filter((t, i) => i < world.trees.length || i % 2)
   for (const t of all) t.y = land.at(t.x, t.z) - 0.08
 
-  const cards = plantCards({ scene, all, kinds, picture, uniforms }),
-    close = plantClose({ herds, all, kinds, phone })
+  await breathe()
+  const cards = plantCards({ scene, all, kinds, picture, uniforms })
+  progress(0.85)
+  await breathe()
+  const close = plantClose({ herds, all, kinds, phone })
   return {
     count: all.length,
     far: cards.meshes,

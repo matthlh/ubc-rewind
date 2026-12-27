@@ -1,6 +1,7 @@
 // Turns the campus files into walls, roofs, ground, doors and things you bump into.
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { breathe, tired } from './breathe.js'
 import { chunks } from './land.js'
 import { farLight } from './sunlight.js'
 import { facadeMaterial, styleFor, SINK_V } from './facade.js'
@@ -260,7 +261,13 @@ export async function buildCampus({
       }
     }
   }
+  let built = 0
   for (const b of buildings) {
+    if (tired()) {
+      progress((built / buildings.length) * 0.7)
+      await breathe()
+    }
+    built++
     b.style = styleFor(b)
     const whole = [b.year],
       deep = [b.height + 6],
@@ -440,13 +447,16 @@ export async function buildCampus({
     equipment(roof, b, square, deep[0])
     for (const g of b.gates) dressPassage(g, b)
   }
-  const geometry = (o, sizes) => {
+  const geometry = async (o, sizes) => {
     const g = new THREE.BufferGeometry()
-    for (const k in o) g.setAttribute(k, new THREE.Float32BufferAttribute(o[k], sizes[k]))
+    for (const k in o) {
+      if (tired()) await breathe()
+      g.setAttribute(k, new THREE.Float32BufferAttribute(o[k], sizes[k]))
+    }
     return g
   }
   const wallLook = [
-    geometry(wall, {
+    await geometry(wall, {
       position: 3,
       normal: 3,
       aM: 2,
@@ -461,7 +471,8 @@ export async function buildCampus({
     }),
     facadeMaterial(renderer, await photos, uniforms, anisotropy),
   ]
-  progress(0.45)
+  progress(0.8)
+  await breathe()
   const sinking = (material, extra = '', lit = false) => {
     material.onBeforeCompile = shader => {
       if (lit) farLight(shader, uniforms, 'vAt', 'normalize(vUpward)')
@@ -482,7 +493,7 @@ export async function buildCampus({
     return material
   }
   const roofLook = [
-    geometry(roof, { position: 3, normal: 3, uv: 2, color: 3, aRoof: 2, aYear: 1, aTop: 1 }),
+    await geometry(roof, { position: 3, normal: 3, uv: 2, color: 3, aRoof: 2, aYear: 1, aTop: 1 }),
     roofMaterial(
       sinking(
         new THREE.MeshStandardMaterial({ map: tex('gravel_diff', true), vertexColors: true, roughness: 0.95 }),
@@ -495,7 +506,8 @@ export async function buildCampus({
     sinking(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }))
   const shadow = depth(),
     solid = []
-  for (const [g, material] of [wallLook, roofLook])
+  for (const [g, material] of [wallLook, roofLook]) {
+    await breathe()
     for (const part of chunks(g, 120)) {
       const mesh = new THREE.Mesh(part, material)
       mesh.castShadow = mesh.receiveShadow = true
@@ -503,9 +515,10 @@ export async function buildCampus({
       scene.add(still(mesh))
       solid.push(mesh)
     }
+  }
 
   const shadeMesh = new THREE.Mesh(
-    geometry(shade, { position: 3, alpha: 1, aYear: 1 }),
+    await geometry(shade, { position: 3, alpha: 1, aYear: 1 }),
     new THREE.ShaderMaterial({
       transparent: true,
       depthWrite: false,
@@ -524,6 +537,7 @@ export async function buildCampus({
   scene.add(fixed(shadeMesh))
 
   /* ---- real door positions, set into the nearest wall ---- */
+  await breathe()
   const byId = new Map(buildings.map(b => [b.id, b]))
   for (const [x, z, main, id] of world.doors) {
     const b = byId.get(id)

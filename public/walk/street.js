@@ -3,6 +3,7 @@
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { dressBeach } from './beach.js'
+import { breathe } from './breathe.js'
 import { buildingsNear, inside } from './campus.js'
 import { still } from './herd.js'
 import { chunks } from './land.js'
@@ -196,7 +197,7 @@ function flag() {
   return map
 }
 
-export function dressStreets({ scene, herds, world, street, land, buildings, walls, uniforms, leaf, phone }) {
+export async function dressStreets({ scene, herds, world, street, land, buildings, walls, uniforms, leaf, phone }) {
   const built = (x, z) =>
     buildingsNear(buildings, x, z).some(
       b => x > b.box[0] && x < b.box[1] && z > b.box[2] && z < b.box[3] && inside(b, x, z),
@@ -313,10 +314,16 @@ export function dressStreets({ scene, herds, world, street, land, buildings, wal
       for (const d of [-0.6, 0, 0.6]) walls.block(x + Math.cos(r) * d, z - Math.sin(r) * d, 0.28, land.at(x, z) + BENCH)
       walls.tops.add({ x, z, turn: r, wide: 0.95, long: 0.3, high: BENCH })
     }
-    scene.add(...solids(s, land, built, walls), ...paint(s, world, land))
+    await breathe()
+    scene.add(...solids(s, land, built, walls))
+    await breathe()
+    scene.add(...paint(s, world, land))
+    await breathe()
   }
   if (land.beach) dressBeach({ scene, herds, land, walls })
+  await breathe()
   signs({ scene, buildings, land, world, built, put, walls, solid, phone })
+  await breathe()
   return planting({ herds, world, land, buildings, leaf, uniforms, phone, hedges: s.hedges ?? [], built, walls })
 }
 
