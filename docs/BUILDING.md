@@ -23,7 +23,8 @@ Every push to `main` runs the tests, builds plain files with `scripts/build-page
 | `public/walk/sunlight.js`, `sharpness.js`, `herd.js` | What keeps it fast: shadows, how many pixels to draw, and many copies of one shape |
 | `public/walk/maths.js`, `mask.js` | Small sums, and asking whether a spot is on a lawn |
 | `public/walk/campus.js`, `facade.js`, `roof.js` | Buildings, walls and windows, roofs, and what you bump into |
-| `public/walk/street.js`, `fields.js`, `landmarks.js` | Lamps and benches, sports fields, outdoor art and other landmarks |
+| `public/walk/street.js`, `fields.js` | Lamps and benches, and sports fields |
+| `public/walk/landmarks*.js`, `art-card.js` | Outdoor art and other landmarks. `landmarks-data.js` lists each one with its maker, facts, source and what is estimated |
 | `public/walk/people.js`, `limbs*.js` | Other players, bodies, walking and gestures |
 | `public/walk/shove.js` | Pushing and falling over |
 | `public/walk/rides*.js` | Bikes, scooters and longboards |
@@ -51,13 +52,14 @@ Run `npm test` before you push, and `npm run format` to tidy the code.
 
 **Guessed:** the bus’s look, its speed and how long it waits, most walls and windows, going by age and use. About 50 looks in `NAMED` in `facade.js` were matched by eye to photos. Also guessed: lamp and bench designs, shrubs, building signs, class start times, and how many students are about.
 
-**Simplified:** outdoor art is a plain stand-in, not a copy. Indigenous poles and posts are plain cedar with the right name and place, because their carving is not ours to imitate.
+**Simplified:** outdoor art. Shapes and sizes follow the makers, museums and galleries linked on each card, but they are models, not copies. Works by Indigenous artists show who and what each figure is, in plain carved shapes, and leave out painted and engraved designs we could not follow closely. Nobody from these Nations has checked them yet. If one is wrong or should not be here, take it out.
 
 **Missing or wrong:**
 
 - You cannot go inside buildings yet. The one way through is the bus road under Exchange Residence. Its place is real, its width and height are estimates.
 - 33 buildings, mostly newer than the scans, are flat-topped blocks.
-- Some outdoor art is not there, because we could not find its size or shape.
+- Honouring Ancestors and Cycle of Life show only a name, because we found no picture of them. Eleven of the twelve Native Hosts signs are missing, because we could not tell which Nation is on which.
+- We found no photo of the True North Tower, so how it looks is a guess.
 - Some building years are renovation dates.
 - A few buildings, including the Gage towers, send no students out, because their doors cannot be reached on the mapped paths.
 - Each player sees different students, and a bike you move only moves for you.

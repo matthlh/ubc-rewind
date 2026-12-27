@@ -1,5 +1,5 @@
 {
-  "about": "Boards around campus for real r/UBC posts, and a few toys. To pin a post for everyone, add its address to posts: \"https://www.reddit.com/r/UBC/comments/...\". The game shows it with Reddit's own embed, so the words, the credit and any later edit or deletion stay theirs. No board may stand at a place in leaveAlone.",
+  "about": "Boards around campus for real r/UBC posts, and a few toys. To pin a post for everyone, add its address to posts: \"https://www.reddit.com/r/UBC/comments/...\". The game shows it with Reddit's own embed, so the words, the credit and any later edit or deletion stay theirs. No board may stand at a place in leaveAlone, or near any work by an Indigenous artist.",
   "leaveAlone": [
     "VBL10109",
     "VBL10235",
@@ -51,7 +51,7 @@
     {"id": "knoll", "name": "the Knoll", "kind": "board", "at": [-123.25035, 49.26648], "search": "Knoll", "read": {"label": "103 things to do at UBC", "url": "https://ubyssey.ca/humour/103-things-to-do-at-UBC/"}, "posts": []},
     {"id": "storm", "name": "Storm the Wall", "kind": "door", "at": [-123.2515, 49.267], "search": "Storm the Wall", "read": {"label": "Storm the Wall", "url": "https://recreation.ubc.ca/stormthewall/"}, "posts": ["https://www.reddit.com/r/UBC/comments/1xndxsl/5th_year_here_top_4_things_i_wish_i_did_in_1st2nd/"]},
     {"id": "gym", "name": "War Memorial Gym", "kind": "door", "building": "VBL10161", "official": "War Memorial Gymnasium", "search": "War Memorial Gym", "posts": []},
-    {"id": "pool", "name": "the Aquatic Centre", "kind": "board", "building": "VBL10071", "official": "UBC Aquatic Centre", "search": "Aquatic Centre", "read": {"label": "Places to nap at UBC", "url": "https://dailyhive.com/vancouver/7-best-places-to-nap-at-ubc"}, "posts": []},
+    {"id": "pool", "name": "the Aquatic Centre", "kind": "board", "building": "VBL10071", "near": [-123.24924, 49.26791], "official": "UBC Aquatic Centre", "search": "Aquatic Centre", "read": {"label": "Places to nap at UBC", "url": "https://dailyhive.com/vancouver/7-best-places-to-nap-at-ubc"}, "posts": []},
     {"id": "src", "name": "the Birdcoop", "kind": "door", "building": "VBL10125", "official": "Student Recreation Centre", "search": "Birdcoop", "posts": []},
     {"id": "recnorth", "name": "Rec Centre North", "kind": "board", "building": "VBL10441", "official": "Recreation Centre North", "search": "Rec Centre North", "posts": []},
     {"id": "bus", "name": "the 99 lineup", "kind": "door", "at": [-123.24812, 49.26718], "search": "99 B-Line", "read": {"label": "The lineup for the 99", "url": "https://www.straight.com/node/16253"}, "posts": []},

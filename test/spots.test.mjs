@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { LANDMARKS } from '../public/walk/landmarks-data.js'
 import { readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
 import { closest, inside, readBuildings, Walls } from '../public/walk/campus.js'
@@ -123,6 +124,8 @@ test('no board or toy stands at or beside a sensitive place', () => {
       const [a, b] = project(...at)
       assert.ok(Math.hypot(a - x, b - z) > 25, `${p.id} is too close to ${at}`)
     }
+    for (const l of LANDMARKS)
+      if (l.nation) assert.ok(Math.hypot(l.x - x, l.z - z) > 25, `${p.id} is too close to ${l.name}`)
     for (const id of quiet)
       for (const w of byId.get(id).walls)
         assert.ok(closest(w, x, z).d > 15, `${p.id} is too close to ${byId.get(id).name}`)

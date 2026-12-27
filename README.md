@@ -68,6 +68,7 @@ The **99** runs its real route to the bus loop. When it stops, walk up to the fr
 - **Find every spot.** There are 79 around campus.
 - **Pin a Reddit post.** Each board takes real r/UBC posts about that place. Copy a post’s address and paste it in.
 - **Paint the Engineers’ Cairn.** The engineers will paint it back.
+- **Look at the art.** Press `E` beside a sculpture or pole to read who made it and where the facts come from.
 - **Leave your mark.** Press `F` and your photo stays on that wall.
 
 ![The Engineers' Cairn on Main Mall](docs/engineers-e.jpg)

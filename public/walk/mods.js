@@ -26,6 +26,7 @@ export const POSES = ['', 'bike', 'scooter', 'board', 'sit', 'wave', 'push', 'ta
 
 // Keys: W A S D Shift Space V M E F T Esc are taken. G push. X flop. Q bell. 1 to 4 wave, dance, cheer, sit. N skip to the next class change. L the list of spots.
 // The ` key opens the developer tools, which use B to fly and K to spawn a clone while they are on.
+import artCard from './art-card.js'
 import dev from './dev.js'
 import limbs from './limbs.js'
 import shove from './shove.js'
@@ -34,4 +35,4 @@ import spots from './spots.js'
 import crowd from './crowd.js'
 import bus from './bus.js'
 // shove goes last: it bends the joints of people who are falling, after everyone else has moved theirs.
-export const MODS = [dev, limbs, bus, rides, spots, crowd, shove]
+export const MODS = [dev, limbs, bus, rides, spots, artCard, crowd, shove]
