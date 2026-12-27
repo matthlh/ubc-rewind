@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { breathe } from './breathe.js'
+import { breathe, tired } from './breathe.js'
 import { buildCampus, readBuildings, surfaces, Walls } from './campus.js'
 import { codeOf, keyName } from './bindings.js'
 import { listen } from './controls.js'
@@ -158,7 +158,7 @@ const solid = await buildCampus({
 loading(0.68, 'Raising the mountains')
 await breathe()
 // Drawn small and close, so they never fall off the far end of the view.
-const peaks = mountains(land, new THREE.Color(0x9db6cc))
+const peaks = await mountains(land, new THREE.Color(0x9db6cc))
 if (peaks) {
   peaks.scale.setScalar(0.15)
   scene.add(peaks)
@@ -175,7 +175,7 @@ const trees = await plantTrees({
 })
 loading(0.86, 'Setting out benches and lamps')
 await breathe()
-takeFarSun({
+await takeFarSun({
   renderer,
   far: uniforms.far,
   sun: uniforms.uSun.value,
@@ -490,9 +490,40 @@ others.loadGhosts(id).catch(() => {})
 // Get the graphics card ready before the first picture is drawn, or that picture holds the page up.
 loading(0.96, 'Turning on the lights')
 await breathe()
-await renderer.compileAsync(scene, camera).catch(() => {})
+const pictures = new Set()
+scene.traverse(o => {
+  for (const m of [o.material].flat())
+    for (const v of [...Object.values(m ?? {}), ...Object.values(m?.uniforms ?? {}).map(u => u?.value)])
+      if (v?.isTexture) pictures.add(v)
+})
+for (const t of pictures) {
+  if (tired()) await breathe()
+  if (t.image && !t.isRenderTargetTexture) renderer.initTexture(t)
+}
 await breathe()
+renderer.compile(scene, camera)
+// three's own compileAsync only waits for the newest version of each material, and several here have more than one.
+for (let i = 0; i < 400 && renderer.info.programs.some(p => !p.isReady()); i++)
+  await new Promise(r => setTimeout(r, 10))
+await breathe()
+// The first time a thing is drawn costs far more than every time after. So the first picture is put together one kind of thing
+// at a time, and the campus appears behind the start screen bit by bit.
+you.frameCamera(0)
+followYou()
+const kinds = new Map()
+scene.traverse(o => {
+  if (!o.material || !o.visible) return
+  const kind = [o.material].flat()[0]
+  kinds.set(kind, [...(kinds.get(kind) ?? []), o])
+})
+for (const list of kinds.values()) for (const o of list) o.visible = false
+for (const list of kinds.values()) {
+  for (const o of list) o.visible = true
+  renderer.render(scene, camera)
+  await breathe()
+}
 requestAnimationFrame(now => {
+  last = now
   tick(now)
   ready(enter)
 })

@@ -469,7 +469,7 @@ export async function buildCampus({
       aYear: 1,
       aTop: 1,
     }),
-    facadeMaterial(renderer, await photos, uniforms, anisotropy),
+    await facadeMaterial(renderer, await photos, uniforms, anisotropy),
   ]
   progress(0.8)
   await breathe()
