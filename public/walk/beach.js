@@ -24,8 +24,36 @@ const paint = (g, r, gr = r, b = r) => {
   g.setAttribute('color', new THREE.BufferAttribute(c, 3))
   return g
 }
-const box = (w, h, d, x, y, z, turn, ...c) =>
-  paint(plain(new THREE.BoxGeometry(w, h, d).rotateY(turn).translate(x, y, z)), ...c)
+// A box as numbers: size, middle, turn, colour and tilt. There are thousands on the stairs, so they are written straight
+// into one shape. Making each one on its own first held up the start of the game.
+const box = (w, h, d, x, y, z, turn, r, g = r, b = r) => [w, h, d, x, y, z, turn, r, g, b, 0]
+function boxes(list) {
+  const one = new THREE.BoxGeometry().toNonIndexed(),
+    [P, N] = [one.attributes.position.array, one.attributes.normal.array],
+    n = P.length / 3,
+    [position, normal, color] = [0, 1, 2].map(() => new Float32Array(list.length * n * 3))
+  let at = 0
+  for (const [w, h, d, x, y, z, turn, r, g, b, tilt] of list) {
+    const [c, s, e, f] = [Math.cos(turn), Math.sin(turn), Math.cos(tilt), Math.sin(tilt)]
+    const put = (out, X, Y, Z, x, y, z) => {
+      const along = X * e - Y * f
+      out[at] = along * c + Z * s + x
+      out[at + 1] = X * f + Y * e + y
+      out[at + 2] = Z * c - along * s + z
+    }
+    for (let i = 0; i < n * 3; i += 3, at += 3) {
+      put(position, P[i] * w, P[i + 1] * h, P[i + 2] * d, x, y, z)
+      put(normal, N[i], N[i + 1], N[i + 2], 0, 0, 0)
+      color[at] = r
+      color[at + 1] = g
+      color[at + 2] = b
+    }
+  }
+  const out = new THREE.BufferGeometry()
+  for (const [name, a] of Object.entries({ position, normal, color }))
+    out.setAttribute(name, new THREE.BufferAttribute(a, 3))
+  return out
+}
 
 // Weathered wood and concrete: streaks and stains from where each point is, so no picture has to be downloaded.
 function weathered(rough, body) {
@@ -63,7 +91,7 @@ export function dressBeach({ scene, herds, land, walls }) {
   const { trails, toilets, boards, logs, rocks } = land.beach
   const wood = weathered(0.9, WOOD)
   const add = (list, material) => {
-    const g = mergeGeometries(list)
+    const g = boxes(list)
     g.computeBoundingSphere()
     const m = new THREE.Mesh(g, material)
     m.castShadow = m.receiveShadow = true
@@ -327,18 +355,19 @@ function beam(a, b, up, thick, tall) {
   const dx = b.x - a.x,
     dy = b.y - a.y,
     dz = b.z - a.z,
-    flat = Math.hypot(dx, dz)
-  return paint(
-    plain(
-      new THREE.BoxGeometry(Math.hypot(flat, dy) + 0.04, tall, thick)
-        .rotateZ(Math.atan2(dy, flat))
-        .rotateY(Math.atan2(-dz, dx))
-        .translate((a.x + b.x) / 2, (a.y + b.y) / 2 + up, (a.z + b.z) / 2),
-    ),
+    flat = Math.hypot(dx, dz),
+    middle = [(a.x + b.x) / 2, (a.y + b.y) / 2 + up, (a.z + b.z) / 2]
+  return [
+    Math.hypot(flat, dy) + 0.04,
+    tall,
+    thick,
+    ...middle,
+    Math.atan2(-dz, dx),
     0.115,
     0.092,
     0.067,
-  )
+    Math.atan2(dy, flat),
+  ]
 }
 // One unit long and one unit in radius, along x, thinner at one end. A root end flares out into stubs.
 function log(round, cuts, root) {

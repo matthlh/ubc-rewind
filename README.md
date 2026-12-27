@@ -112,7 +112,7 @@ To start with cheats on, add them to the address: `?dev&fly&speed=5&clones=20`
 
 Map data from [UBC Campus + Community Planning](https://github.com/UBCGeodata/ubc-geospatial-opendata), public domain (PDDL). Map drawn with MapLibre GL JS. 3D with three.js, trees grown with EZ-Tree. Textures and sky from [Poly Haven](https://polyhaven.com), CC0.
 
-Lamps, benches, stairs, hedges, crosswalks, paving, walking paths, sports fields, skybridges, the 99's route, roads east of Wesbrook Mall and some buildings © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), under the ODbL. `ubcv.street.json`, `ubcv.paths.json`, `ubcv.bus.json`, `ubcv.roads.json` and `ubcv.extras.json` are made from that data and stay under the same licence.
+Lamps, benches, stairs, hedges, crosswalks, paving, walking paths, sports fields, skybridges, the 99's route, roads east of Wesbrook Mall, Wreck Beach's trails, traffic lanes, car parks and some buildings © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), under the ODbL. `ubcv.street.json`, `ubcv.paths.json`, `ubcv.bus.json`, `ubcv.roads.json`, `ubcv.beach.json`, `ubcv.cars.json` and `ubcv.extras.json` are made from that data and stay under the same licence.
 
 Ground and mountain heights contain information licensed under the Open Government Licence - Canada (Natural Resources Canada). Roof shapes and extra trees adapted from Nan Wang, [Historically changed 3D UBC buildings and landscapes](https://doi.org/10.5683/SP3/QBKO8S), Borealis, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 

@@ -1,7 +1,6 @@
 // Wreck Beach: its four open trails, the toilets, and the logs and boulders lying on it.
-//   node scripts/build-beach.mjs saved.json    run after build-homes.mjs. saved.json is OpenStreetMap's answer to the query
-//                                              below, from https://overpass-api.de/api/interpreter
-//   [out:json][bbox:49.238,-123.275,49.281,-123.215];(way["highway"];node["amenity"="toilets"];node["information"="board"];);out body geom;
+//   node scripts/build-beach.mjs saved.json    run after build-homes.mjs. saved.json is OpenStreetMap's answer to
+//                                              scripts/streets.overpassql
 //
 // Trails and toilets: OpenStreetMap (ODbL: credit is required). Logs and boulders: anything 0.35 to 1.6 m high standing
 // alone on the sand in the same 2016 laser scan as the ground. The tide has moved them since, but it is what was there that day.

@@ -20,6 +20,8 @@ You only need this to rebuild the scan files. The finished ones are already in `
 6. `python scripts/fetch-sky.py`, then `python scripts/scan-ground.py`
 7. `node scripts/build-street.mjs` for lamps, benches and stairs, and `node scripts/build-paths.mjs` for the paths students walk on, both from OpenStreetMap (ODbL, credit required). `node scripts/build-bus.mjs` does the same for the 99’s route and stops, and `python scripts/scan-roads.py` for the roads east of Wesbrook Mall
 8. `python scripts/scan-roofs.py` for roof colours
+9. `node scripts/build-homes.mjs` for the houses, shops and flats next to campus. It reads the same `osm.json` as step 5, and the 1 m laser scan for their heights
+10. Save OpenStreetMap's answer to `scripts/streets.overpassql`, then `node scripts/build-beach.mjs saved.json` for Wreck Beach and its trails, and `node scripts/build-cars.mjs saved.json` for the lanes cars drive in and the car parks (ODbL, credit required)
 
 Set `SCANS` to keep the downloads somewhere else.
 

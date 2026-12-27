@@ -3,7 +3,7 @@
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { dressBeach } from './beach.js'
-import { inside } from './campus.js'
+import { buildingsNear, inside } from './campus.js'
 import { still } from './herd.js'
 import { chunks } from './land.js'
 import { mask } from './mask.js'
@@ -195,7 +195,9 @@ function flag() {
 
 export function dressStreets({ scene, herds, world, street, land, buildings, walls, uniforms, leaf, phone }) {
   const built = (x, z) =>
-    buildings.some(b => x > b.box[0] && x < b.box[1] && z > b.box[2] && z < b.box[3] && inside(b, x, z))
+    buildingsNear(buildings, x, z).some(
+      b => x > b.box[0] && x < b.box[1] && z > b.box[2] && z < b.box[3] && inside(b, x, z),
+    )
   const m = new THREE.Matrix4(),
     q = new THREE.Quaternion(),
     UP = new THREE.Vector3(0, 1, 0),
