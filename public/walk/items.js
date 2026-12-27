@@ -1,8 +1,9 @@
 // Things lying around campus to pick up, carry and throw. items-logic.js has the list and how they fly.
 // E picks up, H puts down, and a click throws: hold it for a harder throw. Walking into a ball kicks it.
+// E or a click as something flies to you catches it.
 import * as THREE from 'three'
 import { closest, inside } from './campus.js'
-import { AWAY, Flight, hits, ITEMS, KINDS, throwSpeed } from './items-logic.js'
+import { AWAY, Flight, Hands, hits, ITEMS, KINDS, loose, meets, throwSpeed } from './items-logic.js'
 import { INKS } from './marker-logic.js'
 import { clamp } from './maths.js'
 import { ball, box, build, note, painted, tube, whoosh } from './toys.js'
@@ -10,7 +11,11 @@ import { ball, box, build, note, painted, tube, whoosh } from './toys.js'
 const SEE = 55, // metres
   CLOSE = 1.9,
   FULL = 0.9, // seconds of holding the button for the hardest throw
-  OUT = 0.45 // how far in front of you it leaves your hand
+  OUT = 0.45, // how far in front of you it leaves your hand
+  SNAP = 0.16, // seconds for something to settle into a hand
+  WAIT = 2, // seconds to hear that somebody else had it first
+  UP = new THREE.Vector3(0, 1.6, -0.4), // hands ready for a catch, from your feet
+  IN = new THREE.Vector3(0.14, 1.36, -0.46) // and with it in them, where you can see it
 
 /* ---------- What they look like. Middle at the origin, lowest point at -r ---------- */
 const ring = (r, rx, ry, colour) => painted(new THREE.TorusGeometry(r, 0.0035, 5, 32).rotateX(rx).rotateY(ry), colour)
@@ -95,13 +100,17 @@ export default function make(game) {
     shapes = new Map(),
     toHand = new THREE.Vector3(),
     out = new THREE.Vector3(),
-    turn = new THREE.Quaternion()
+    turn = new THREE.Quaternion(),
+    tilt = new THREE.Euler(0, 0, 0, 'YXZ'),
+    palms = new Hands()
   let clock = 0,
     mine = null, // what you hold
     near = null,
     look = 0,
     since = 0, // when the button went down, 0 for up
-    swing = 0
+    swing = 0,
+    coming = null, // { in, jump } for whatever you could catch next
+    settled = 0 // when a press means something new again after a catch
   const list = ITEMS.map(([kind, x, z, ink = 0], i) => ({
     i,
     kind,
@@ -114,6 +123,12 @@ export default function make(game) {
     by: 0, // 0 nobody, 'me', or a player's number
     until: 0, // when it goes home, or 0 if it is home
     flight: null,
+    start: [0, 0], // where that began
+    ease: 1, // how far it is into the hand that took it, from `left`
+    left: null,
+    asked: 0, // until when somebody else may turn out to have it
+    was: null, // the flight you caught it from
+    late: null, // where it stopped, heard while waiting to know
     goal: null, // where whoever threw it says it stopped
     body: null, // who is holding it
     mesh: null,
@@ -124,7 +139,7 @@ export default function make(game) {
     if (!shapes.has(key)) shapes.set(key, build(...MADE[o.kind](o.ink)))
     const mesh = shapes.get(key).clone()
     mesh.castShadow = o.k.r > 0.1
-    mesh.rotation.y = o.i * 1.7
+    mesh.rotation.set(0, o.i * 1.7, 0, 'YXZ')
     scene.add(mesh)
     return mesh
   }
@@ -145,7 +160,8 @@ export default function make(game) {
     if (by === 'me' && mine) return
     for (const q of list) if (q !== o && q.by === by) lay(q, q.x, -99, q.z) // nobody holds two
     free(o)
-    Object.assign(o, { by, flight: null, goal: null, until: Infinity })
+    Object.assign(o, { by, flight: null, goal: null, until: Infinity, was: null, late: null })
+    Object.assign(o, { ease: 0, left: { x: o.x, y: o.y, z: o.z }, asked: by === 'me' ? clock + WAIT : 0 })
     if (by === 'me') {
       mine = o
       buttons()
@@ -164,6 +180,7 @@ export default function make(game) {
   function fly(o, by, n) {
     free(o)
     o.flight = Object.assign(new Flight(o.kind, ...n), { by, hit: new Set() })
+    o.start = [n[0], n[2]]
     Object.assign(o, { goal: null, until: clock + AWAY, x: n[0], y: n[1], z: n[2] })
   }
   const round = v => Math.round(v * 1000) / 1000
@@ -183,6 +200,36 @@ export default function make(game) {
       )
     }
   }
+  // Hands up. Whether that catches anything is settled as it flies: see each().
+  function reach() {
+    if (mine || !able() || !palms.press(clock)) return
+    me.act = 'catch'
+    swing = 0.6
+  }
+  const able = () => state.started && !body.userData.limp && !game.ride?.kind && me.act !== 'lift' && me.act !== 'sit'
+  function caught(o, f) {
+    const n = [o.i, f.x, f.y, f.z, ...o.start].map(round)
+    hold(o, 'me')
+    o.was = f
+    game.tell('catch', n)
+    me.act = 'catch'
+    swing = 0.3
+    settled = clock + 0.35
+    slap(o)
+  }
+  // Somebody else had it, or it was never really there, so it carries on as if you had missed.
+  function slip(o) {
+    const { was, late } = o
+    if (late) return lay(o, ...late.slice(1))
+    if (!was) return goHome(o)
+    free(o)
+    was.still = false
+    Object.assign(o, { x: was.x, y: was.y, z: was.z, flight: was, until: clock + AWAY })
+  }
+  function slap(o) {
+    const loud = 0.07 * clamp(1 - Math.hypot(o.x - me.pos.x, o.z - me.pos.z) / 30)
+    if (loud > 0.002) o.k.rolls ? note(230, 120, 0.06, { loud }) : whoosh(0.05, 1500, loud)
+  }
   function release(v) {
     const o = mine,
       sin = Math.sin(me.yaw),
@@ -197,7 +244,7 @@ export default function make(game) {
   function toss(power) {
     if (!mine || body.userData.limp) return
     release(throwSpeed(me.yaw, me.pitch, power, [me.vx, me.vz]))
-    if (!me.act) {
+    if (!me.act || me.act === 'catch') {
       me.act = 'throw'
       swing = 0.45
     }
@@ -226,6 +273,7 @@ export default function make(game) {
   /* ---------- The world, for a ball ---------- */
   const world = {
     ground: (x, z) => land.at(x, z),
+    open: { ground: (x, z) => land.at(x, z) }, // with nothing in the way, for looking a moment ahead
     block(p, r) {
       let n = null
       for (const l of game.lumps ?? []) {
@@ -281,6 +329,10 @@ export default function make(game) {
     },
     // Who it hits, after every step. Each person once a throw.
     each(f) {
+      if (!mine && able() && palms.close(f, stand(0), clock)) {
+        f.caught = f.still = true
+        return
+      }
       for (const q of beside) {
         if (f.hit.has(q.key) || (q.key === 'me' && f.by === 'me' && f.t < 0.7) || (q.key === f.by && f.t < 0.7))
           continue
@@ -295,6 +347,47 @@ export default function make(game) {
         f.knock = Math.max(f.knock, 4)
       }
     },
+  }
+  // Where you will be t seconds from now, if you keep on as you are.
+  function stand(t) {
+    const ground = me.pos.y - me.up,
+      up = me.up > (me.on ?? 0) + 0.01 ? Math.max(me.on ?? 0, me.up + me.vy * t - 6 * t * t) : me.up
+    return { x: me.pos.x + me.vx * t, y: ground + up, z: me.pos.z + me.vz * t, yaw: me.yaw }
+  }
+  // What you could catch next, for the prompt.
+  function watch() {
+    coming = null
+    if (mine || !able()) return
+    for (const o of list) {
+      const f = o.flight
+      if (!f || !loose(f, Infinity) || Math.hypot(f.x - me.pos.x, f.z - me.pos.z) > 30) continue
+      const m = meets(f, stand, world.open)
+      if (m && !(coming && coming.in <= m.in)) coming = m
+    }
+  }
+  // Hands follow what is flying at them, on you and on everyone else.
+  function aim(b, by) {
+    const ud = b.userData
+    ud.goal = UP
+    if (list.some(o => o.by === by)) ud.goal = IN
+    else {
+      let best = 5
+      for (const { flight: f } of list) {
+        const d = f ? Math.hypot(f.x - b.position.x, f.y - b.position.y - 1.4, f.z - b.position.z) : best
+        if (d >= best) continue
+        best = d
+        const sin = Math.sin(b.rotation.y),
+          cos = Math.cos(b.rotation.y),
+          dx = f.x - b.position.x,
+          dz = f.z - b.position.z,
+          near = Math.min(1, 0.62 / (Math.hypot(dx, dz) || 1))
+        ud.goal = new THREE.Vector3(
+          (dx * cos - dz * sin) * near,
+          clamp(f.y - b.position.y, 0.7, 2.15),
+          Math.min(-0.15, (dx * sin + dz * cos) * near),
+        )
+      }
+    }
   }
   const beside = []
   function gather(f) {
@@ -316,21 +409,25 @@ export default function make(game) {
     fill = meter.firstChild
   $('hud').append(meter)
   const press = () => {
-    if (mine && mine.kind !== 'marker') since = clock || 0.001
+    // One click too many after a catch does nothing. Held a moment longer, it is the start of a throw.
+    if (mine && mine.kind !== 'marker') since = Math.max(clock, settled) || 0.001
   }
   const letGo = () => {
-    if (since && mine) toss(clamp((clock - since) / FULL))
+    if (since && mine && clock >= since) toss(clamp((clock - since) / FULL))
     since = 0
   }
   game.hands.press = press
   game.hands.letGo = letGo
   document.addEventListener('pointerdown', e => {
-    if (e.button === 0 && e.pointerType === 'mouse' && document.pointerLockElement === canvas) press()
+    if (e.button === 0 && e.pointerType === 'mouse' && document.pointerLockElement === canvas)
+      mine ? press() : coming && reach()
   })
   document.addEventListener('pointerup', e => e.pointerType === 'mouse' && letGo())
   addEventListener('blur', () => {
     since = 0
   })
+  // A tap counts when the finger lands, not when it lifts.
+  $('prompt').addEventListener('pointerdown', () => coming && reach())
   let throwing, dropping
   if (phone) {
     throwing = game.button('Throw', () => {})
@@ -353,12 +450,14 @@ export default function make(game) {
   }
 
   /* ---------- Every frame ---------- */
+  // Slow and down by your feet. Anything higher is to catch.
+  const low = o => o.flight.speed <= 5 && (o.flight.down || o.y - land.at(o.x, o.z) < 0.5)
   function choose() {
     near = null
     let best = CLOSE
     for (const o of list) {
       o.d = Math.hypot(o.x - me.pos.x, o.z - me.pos.z)
-      if (o.by || o.d >= best || Math.abs(o.y - me.pos.y) > 1.6 || (o.flight && o.flight.speed > 5)) continue
+      if (o.by || o.d >= best || Math.abs(o.y - me.pos.y) > 1.6 || (o.flight && !low(o))) continue
       best = o.d
       near = o
     }
@@ -394,6 +493,10 @@ export default function make(game) {
     gather(f)
     f.run(dt, world)
     Object.assign(o, { x: f.x, y: f.y, z: f.z })
+    if (f.caught) {
+      f.caught = false
+      return caught(o, f)
+    }
     if (f.knock > 0.9) {
       const loud = Math.min(0.12, f.knock * 0.014) * clamp(1 - Math.hypot(f.x - me.pos.x, f.z - me.pos.z) / 45)
       if (loud > 0.002) o.k.rolls ? note(170, 75, 0.1, { loud }) : whoosh(0.05, 1300, loud)
@@ -404,7 +507,7 @@ export default function make(game) {
     o.until = clock + AWAY
     if (f.by === 'me') game.tell('rest', [o.i, o.x, o.y, o.z].map(round))
   }
-  function carried(o) {
+  function carried(o, dt) {
     const b = (o.body = bodyOf(o.by))
     if (!b) return
     const [palm, along, up, tip = 0] = HELD[o.kind],
@@ -416,8 +519,15 @@ export default function make(game) {
     toHand.addScaledVector(out.set(-1, 0, 0).applyQuaternion(turn), palm)
     toHand.addScaledVector(out.set(0, -1, 0).applyQuaternion(turn), along)
     toHand.y += o.by === 'me' && !me.third ? (LOW[o.kind] ?? up) : up
+    // Out of the air or off the ground, it slides the last bit into the hand.
+    if (o.ease < 1 && toHand.distanceTo(o.left) < 4) {
+      o.ease = Math.min(1, o.ease + dt / SNAP)
+      toHand.lerpVectors(o.left, toHand, 1 - (1 - o.ease) ** 2)
+    } else o.ease = 1
     Object.assign(o, { x: toHand.x, y: toHand.y, z: toHand.z })
-    o.mesh?.rotation.set(tip, b.rotation.y, 0, 'YXZ')
+    if (!o.mesh) return
+    turn.setFromEuler(tilt.set(tip, b.rotation.y, 0))
+    o.mesh.quaternion.slerp(turn, o.ease)
   }
   function pose(o, dt) {
     const { mesh, flight: f } = o
@@ -446,19 +556,22 @@ export default function make(game) {
       return true
     },
     offer() {
+      // It stays a moment after a press, so one press too many doesn't use whatever you stand beside.
+      if (coming || palms.open(clock) || clock < settled)
+        return { text: coming?.jump ? 'Jump and catch' : 'Catch', d: -1, act: reach }
       if (!near || mine || me.act === 'lift' || body.userData.limp || game.ride?.kind) return null
       return { text: `Pick up ${near.k.name}`, d: near.d, act: () => take(near) }
     },
     update(dt) {
       clock += dt
-      if (swing > 0 && (swing -= dt) <= 0 && me.act === 'throw') me.act = ''
+      if (swing > 0 && (swing -= dt) <= 0 && (me.act === 'throw' || me.act === 'catch')) me.act = ''
       if (mine && (body.userData.limp || game.ride?.kind || me.act === 'lift')) drop()
       if ((look -= dt) <= 0) {
         look = 0.12
         choose()
       }
       for (const o of list) {
-        if (o.by) carried(o)
+        if (o.by) carried(o, dt)
         else if (o.flight) run(o, dt)
         else {
           if (o.until && clock > o.until) goHome(o)
@@ -477,6 +590,9 @@ export default function make(game) {
           if (seen) pose(o, dt)
         }
       }
+      watch()
+      if (me.act === 'catch') aim(body, 'me')
+      for (const [id, p] of others.people) if (p.act === 'catch') aim(p.body, id)
       const show = Boolean(since && mine)
       if (meter.hidden === show) meter.hidden = !show
       if (show) fill.style.transform = `scaleX(${clamp((clock - since) / FULL).toFixed(3)})`
@@ -487,7 +603,10 @@ export default function make(game) {
     hear(id, { k, n }) {
       const o = list[n[0]]
       if (k === 'grab' && o) hold(o, id)
-      else if (k === 'lost' && o === mine && o) goHome(o)
+      else if (k === 'catch' && o) {
+        hold(o, id)
+        slap(o)
+      } else if (k === 'lost' && o === mine && o) slip(o)
       else if (k === 'home' && o) goHome(o)
       else if (k === 'kick') kicked(id, n)
       else if (k === 'throw') {
@@ -497,7 +616,9 @@ export default function make(game) {
         if (q && !others.people.has(id)) q.flight.hit.add('me')
       } else if (k === 'rest' && o) {
         const [, x, y, z, age = 0] = n
-        if (!o.by && y > 0 && Math.hypot(o.x - x, o.z - z) < 40 && o.until) {
+        // They saw it stop before they heard you had it. Yours stands unless you are told it doesn't.
+        if (o === mine && clock < o.asked) o.late = n
+        else if (!o.by && y > 0 && Math.hypot(o.x - x, o.z - z) < 40 && o.until) {
           // Finish the last of the roll, then settle where they saw it stop.
           o.goal = [x, y, z]
           o.until = clock + AWAY

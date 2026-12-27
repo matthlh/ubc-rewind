@@ -1,13 +1,13 @@
 // What a group of players shares and someone arriving late still has to be told: things that were picked up, lines drawn on
 // the walls, and where the E is. Nothing here is written to disk. rooms.js passes on what people do, and asks this first.
-import { AWAY, FASTEST, ITEMS } from './items-logic.js'
+import { AWAY, couldBe, FASTEST, ITEMS } from './items-logic.js'
 import { Ink, LASTS, long, MOST, refuse, unpack } from './marker-logic.js'
 import { DRIES, HOME, need, PACE, passes, PLACES, stands, STAY, Ways } from './carry-logic.js'
 
 const FORGET = 600 // seconds an empty group is kept, so a dropped connection does not wipe everything
 const COATS = 40 // more paint than there is
 // What people do to the things everyone shares.
-export const SHARED = new Set(['grab', 'throw', 'kick', 'rest', 'home', 'lift', 'heave', 'e', 'paint'])
+export const SHARED = new Set(['grab', 'throw', 'catch', 'kick', 'rest', 'home', 'lift', 'heave', 'e', 'paint'])
 const far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
 const said = (id, k, n) => ({ t: 'do', id, k, n, to: 0 })
 
@@ -22,7 +22,7 @@ export class Props {
     if (!this.groups.has(key))
       this.groups.set(key, {
         here: new Set(),
-        items: new Map(), // place in ITEMS: { by } while held, { x, y, z, from, at } once let go
+        items: new Map(), // place in ITEMS: { by } while held, { x, y, z, from, at } once let go, and fly, how it was thrown
         ink: new Map(), // person: Ink
         lines: [], // { n, at, by }
         e: { ...HOME, up: false, at: -Infinity, ok: HOME, paint: -1, painted: -Infinity },
@@ -110,7 +110,7 @@ export class Props {
       g.items.set(i, { x: me.x, y: -99, z: me.z, from: 0, at: now })
       return { all: [said(0, 'rest', [i, me.x, -99, me.z, 0])] }
     }
-    g.items.set(i, { x, y, z, from: me.id, at: now })
+    g.items.set(i, { x, y, z, from: me.id, at: now, fly: { x, y, z, v, at: now, over: 0 } })
     return { pass: true }
   }
   // Something round, sent rolling with a foot.
@@ -119,7 +119,20 @@ export class Props {
       s = g.items.get(i)
     if (!item || s?.by || far({ x, z }, me) > 5 || Math.hypot(vx, vz) > 12) return {}
     if (!s && far({ x: item[1], z: item[2] }, { x, z }) > 3) return {}
-    g.items.set(i, { x, y: -99, z, from: me.id, at: now })
+    // A kick starts on the ground, and nobody here knows how high that is.
+    g.items.set(i, { x, y: -99, z, from: me.id, at: now, fly: { x, y: Infinity, z, v: [vx, 0, vz], at: now, over: 0 } })
+    return { pass: true }
+  }
+  // Out of the air. Whoever catches it says where on their own screen, because that is the flight they were judging. sx and
+  // sz are where the throw began, so a late catch can't take the next one. The first to say so has it.
+  do_catch(g, me, [i, x, y, z, sx, sz], now) {
+    const s = g.items.get(i),
+      lost = said(0, 'lost', [i])
+    if (s?.by === me.id) return {}
+    if (s?.by) return { back: [said(s.by, 'grab', [i]), lost] }
+    if (!s?.fly || this.held(g, me) >= 0 || far({ x, z }, me) > 5 || !couldBe(s.fly, [x, y, z], [sx, sz], now))
+      return { back: [lost] }
+    g.items.set(i, { by: me.id })
     return { pass: true }
   }
   // Whoever threw it says where it stopped, once.
@@ -127,6 +140,7 @@ export class Props {
     const s = g.items.get(i)
     if (!s || s.by || s.from !== me.id || far(s, { x, z }) > 150) return {}
     Object.assign(s, { x, y, z, from: 0, at: now })
+    if (s.fly) s.fly.over = now
     return { pass: true }
   }
   // A guard took it off them, so it is back in its place.

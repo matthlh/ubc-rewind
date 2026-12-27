@@ -55,7 +55,7 @@
 // me.act is the pose other players see you in.
 export const POSES = [
   ...['', 'bike', 'scooter', 'board', 'sit', 'wave', 'push', 'talk', 'phone', 'dance', 'cheer', 'down'],
-  ...['clap', 'point', 'shrug', 'bow', 'flex', 'jacks', 'pushups', 'lie', 'throw', 'lift'],
+  ...['clap', 'point', 'shrug', 'bow', 'flex', 'jacks', 'pushups', 'lie', 'throw', 'catch', 'lift'],
 ]
 
 // Keys: W A S D Shift Space V E T are taken. M phone. F push. X flop. Q bell. 1 to 4 wave, dance, cheer, sit. Z emote wheel.

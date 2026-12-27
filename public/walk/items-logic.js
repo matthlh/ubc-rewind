@@ -89,6 +89,7 @@ export class Flight {
   constructor(kind, x, y, z, vx, vy, vz) {
     Object.assign(this, { kind: KINDS[kind], x, y, z, ox: x, oy: y, oz: z, vx, vy, vz })
     this.t = this.owed = 0
+    this.flung = Math.hypot(vx, vy, vz)
     this.still = false
     this.down = false // on the ground, rolling or sliding
     this.knock = 0 // how hard it last hit something, for the sound. Whoever plays it sets it back to 0
@@ -183,4 +184,85 @@ export function hits(f, x, y, z) {
     k = clamp(((x - f.ox) * dx + (z - f.oz) * dz) / (dx * dx + dz * dz || 1))
   if (Math.hypot(f.ox + dx * k - x, f.oz + dz * k - z) > 0.27 + f.kind.r) return 0
   return clamp(f.kind.hit * (fast / 13), 0.12, 1)
+}
+
+/* ---------- Catching ---------- */
+export const REACH = 1.25, // metres from your hands. Something further off than this can't be caught
+  EARLY = 0.55, // seconds a press waits for the thing to arrive
+  AHEAD = 0.7 // seconds before it arrives that you are told. A quick answer to that is not too early
+const HAND = 0.75, // this near, it is in your hands
+  TOP = 1.9, // how high your hands go without stretching
+  HOP = 0.7, // what a jump adds
+  MISSED = 0.35, // seconds after a miss before you can try again, so hammering the key is no good
+  OWN = 0.5 // seconds before you can catch your own throw
+
+// How far p is from the hands of someone: { x, y, z, yaw }, y at their feet. Down by the knees it is one to pick up instead.
+// Behind you is harder than in front.
+export function fromHands(p, who) {
+  const up = p.y - who.y
+  if (up < 0.45) return Infinity
+  const dx = p.x - who.x,
+    dz = p.z - who.z,
+    flat = Math.hypot(dx, dz),
+    behind = flat > 0.3 ? Math.max(0, (dx * Math.sin(who.yaw) + dz * Math.cos(who.yaw)) / flat) : 0
+  return Math.hypot(flat * (1 + 0.7 * behind), Math.max(0, up - TOP) * 2)
+}
+// Thrown or kicked, and still in the air. Something put down is not a catch.
+export const loose = (f, t = f.t) => !f.still && !f.down && f.flung > 2.5 && (f.by !== 'me' || t > OWN)
+
+// When it will come within reach: { in: seconds, jump: whether only a jump gets you there }, or null if it won't soon.
+// One that drops into your hands a moment later is not one to jump for, so this looks further ahead than it tells.
+// who(t) is where you will be by then.
+export function meets(f, who, world) {
+  const g = Object.assign(Object.create(Flight.prototype), f)
+  let jump = null
+  for (let t = 0; t <= AHEAD + 1 && !g.still && !g.down; t += STEP) {
+    const w = who(t)
+    if (loose(g)) {
+      if (fromHands(g, w) <= REACH) return t <= AHEAD ? { in: t, jump: false } : null
+      if (!jump && t <= AHEAD && fromHands(g, { ...w, y: w.y + HOP }) <= REACH) jump = { in: t, jump: true }
+    }
+    g.step(world)
+  }
+  return jump
+}
+
+// Your two hands. A press a little early still counts, and then they close when the thing is as near as it gets.
+export class Hands {
+  constructor() {
+    this.until = this.next = -Infinity
+    this.sure = null
+  }
+  press(now) {
+    if (now < this.next) return false
+    this.until = now + EARLY
+    this.next = this.until + MISSED
+    this.sure = null
+    return true
+  }
+  open(now) {
+    return now <= this.until
+  }
+  // Ask after every step of a flight. True once, when it is caught.
+  close(f, who, now) {
+    if (!loose(f)) return false
+    const d = fromHands(f, who)
+    if (this.open(now) && d <= REACH) this.sure = f
+    if (this.sure !== f || (d > HAND && d < fromHands({ x: f.ox, y: f.oy, z: f.oz }, who))) return false
+    this.until = this.next = -Infinity
+    this.sure = null
+    return true
+  }
+}
+
+// For whoever decides. They only know how a throw began, { x, y, z, v, at, over }, and not what it bounced off, so this asks
+// if it could have been at [x, y, z] by now at all. from: which throw is meant, by where it began. over: when it came to
+// rest, or 0. Someone on a slow line sees all of it a little later, and may still be watching it fly.
+export function couldBe(throwing, [x, y, z], from, now) {
+  const { v, at, over } = throwing,
+    t = now - at + 0.5
+  if (Math.hypot(from[0] - throwing.x, from[1] - throwing.z) > 0.01 || t > LONGEST || (over && now - over > 1))
+    return false
+  if (y > throwing.y + Math.max(0, v[1]) ** 2 / (2 * FALL) / (1 - KINDS.disc.glide) + 2) return false
+  return Math.hypot(x - throwing.x, z - throwing.z) < Math.hypot(v[0], v[2]) * t + t * t + 3
 }
