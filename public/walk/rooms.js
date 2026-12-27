@@ -2,6 +2,7 @@
 // of someone who hosts a lobby, so the rules are the same in both. It does not know how messages travel: live.mjs brings
 // them over WebSockets, and direct.js straight from other browsers.
 import { cleanWear } from './costumes.js'
+import { Ping } from './ping.js'
 import { SHARED } from './props.js'
 import { clean, isClean, line as text } from './words.js'
 
@@ -128,6 +129,8 @@ export function makeRooms({
       toggled: 0,
       talked: 0,
       wore: 0,
+      ping: new Ping(),
+      asked: 0,
     }
     for (const s of safety.shuts(me.uid)) (s.kind === 'block' ? me.blocks : me.mutes).add(s.whom)
     lobbies.enter(lobby, me)
@@ -226,6 +229,17 @@ export function makeRooms({
       lobby.lines = (lobby.lines ?? []).slice(1 - LINES)
       lobby.lines.push({ at: now, uid: me.uid, id: me.id, name: me.name, text: words })
       share(lobby, { t: 'say', id: me.id, text: words }, me, p => !p.mutes.has(me.uid))
+    },
+
+    /* ---------- How good everyone's connection is ---------- */
+    // The answer to a question from round, where the line can't answer by itself.
+    pong: (me, m) => me.ping.back(m.n, performance.now()),
+    // Told only to someone who is looking at the list, so nobody else pays for it.
+    pings(me) {
+      if (Date.now() - me.asked < 900) return
+      me.asked = Date.now()
+      const known = [...me.lobby.people.values()].filter(p => p.ping.ms !== null && !me.hidden.has(p.id))
+      send(me, { t: 'pings', of: known.map(p => [p.id, p.ping.ms]) })
     },
 
     /* ---------- For yourself ---------- */
@@ -358,6 +372,7 @@ export function makeRooms({
   }
 
   // Someone connected. ws is a WebSocket, or anything with the same readyState, bufferedAmount, send, close and terminate.
+  // With probe(n) too, their ping is measured: send n to the other end, and call pong when it comes back.
   // Call hear with each message from them, and gone when the line closes.
   function connect(ws, address) {
     let me = null,
@@ -387,6 +402,9 @@ export function makeRooms({
           done = !me
         }
       },
+      pong(n) {
+        if (me) says.pong(me, { n })
+      },
       gone() {
         clearTimeout(late)
         if (me) leave(me)
@@ -396,6 +414,11 @@ export function makeRooms({
 
   // Send each person only who has moved since they last heard, and hear less often about people far away.
   function round() {
+    const now = performance.now()
+    for (const p of people.values()) {
+      const n = p.ws.probe && p.ws.readyState === 1 && p.ping.ask(now)
+      if (n) p.ws.probe(n)
+    }
     for (const lobby of lobbies.all.values()) {
       const here = [...lobby.people.values()].filter(p => p.row)
       for (const me of here) {

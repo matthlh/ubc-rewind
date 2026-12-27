@@ -41,8 +41,11 @@ export function goLive(server, { campuses, safety, voice = null, onWalk, ...opti
       lines.set(address, (lines.get(address) ?? 0) + 1)
       const line = rooms.connect(ws, address)
       ws.alive = true
-      ws.on('pong', () => {
+      // Browsers answer these by themselves, even while the page is busy.
+      ws.probe = n => ws.ping(String(n))
+      ws.on('pong', data => {
         ws.alive = true
+        line.pong(Number(data))
       })
       ws.on('error', () => {})
       ws.on('message', line.hear)

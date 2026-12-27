@@ -146,11 +146,11 @@ export function makeYou(game) {
     for (const m of mods) m.camera?.(dt)
   }
 
-  function nearestBuilding() {
+  function nearestBuilding(at = me.pos, yaw = me.yaw) {
     let best = null,
       far = 70
-    const ox = me.pos.x - Math.sin(me.yaw) * 8,
-      oz = me.pos.z - Math.cos(me.yaw) * 8
+    const ox = at.x - Math.sin(yaw) * 8,
+      oz = at.z - Math.cos(yaw) * 8
     for (const b of buildings) {
       if (b.year > state.year) continue
       // Skip the ones whose box is too far off for any wall to win.

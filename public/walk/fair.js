@@ -1,6 +1,7 @@
 // What a friend's browser says when it runs the lobby. A server of ours can be trusted to send sensible things. Someone
 // else's browser might not, so only messages we know, with sensible values in them, get through.
 import { cleanWear } from './costumes.js'
+import { MOST } from './ping.js'
 import { clean, line } from './words.js'
 
 const number = v => typeof v === 'number' && Math.abs(v) < 1e6, // also false for NaN
@@ -54,6 +55,10 @@ const KNOWN = {
   }),
   voice: m => id(m.id) && { id: m.id, on: m.on === true },
   talk: m => id(m.id) && { id: m.id, on: m.on === true },
+  ping: m => id(m.n) && { n: m.n },
+  pings: m => ({
+    of: list(m.of, 100).filter(p => Array.isArray(p) && p.length === 2 && p.every(id) && p[1] <= MOST),
+  }),
   ice: m => ({ servers: servers(m.servers), hidden: m.hidden === true, failed: m.failed === true }),
   rtc: m => id(m.from) && word(m.k) && typeof m.s === 'string' && { from: m.from, k: m.k, s: m.s.slice(0, 7000) },
   no: m => ({ why: NO.includes(m.why) ? m.why : 'ended' }),
