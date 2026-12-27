@@ -41,6 +41,7 @@ Every push to `main` runs the tests, builds plain files with `scripts/build-page
 | `public/walk/achievements*.js` | Achievements. `achievements-data.js` is the list. Any feature can call `game.award(id)` or `game.count(id, n)` |
 | `public/walk/shove.js` | Pushing and falling over |
 | `public/walk/emotes.js`, `share.js` | The emote wheel, and telling other players what you did |
+| `public/walk/pairs*.js` | High fives, daps and rock paper scissors. `pairs-logic.js` has the timing, where hands meet and how picks stay secret |
 | `public/walk/items*.js`, `marker*.js` | Things to pick up and throw, and drawing on walls and the ground |
 | `public/walk/start-view*.js` | The picture behind the start screen: you, standing on the E |
 | `public/walk/carry*.js`, `security.js` | The E: starting on it, carrying it, painting it. Guards on their rounds |
@@ -50,7 +51,7 @@ Every push to `main` runs the tests, builds plain files with `scripts/build-page
 | `public/walk/cars*.js` | Cars: `cars-logic.js` drives them, `cars-models.js` builds them, `cars.js` puts them in the world |
 | `public/walk/edge.js`, `edge-logic.js` | Where the map ends, and how it turns you back |
 | `public/walk/beach.js` | Wreck Beach: sand, trails, stairs, logs and the old searchlight towers |
-| `public/walk/crowd*.js` | Students, the timetable and what they say |
+| `public/walk/crowd*.js` | Students, the timetable and what they say. `crowd-lines.js` has every line and when it fits, and `crowd-talk.js` picks one and remembers what was said near you |
 | `public/walk/spots.js`, `toys.js` | Boards for r/UBC posts, and things you can play with. The list is `public/campuses/ubcv.spots.json` |
 | `public/walk/dev.js` | Developer tools |
 | `public/lib.js`, `upload.js`, `api.js` | Shared sums, photo clean-up, and saving with or without a server |
@@ -124,6 +125,8 @@ Lanes, speed limits, crossings, stop signs and car parks come from OpenStreetMap
 **c̓əsnaʔəm leləm̓ at Totem Park:** modelled by hand. Its outline, heights and roof slopes are from the map and scan. The window strips are measured from the [2015 permit drawings](https://planning.ubc.ca/totem-park-residence-infill-phase-2), so the built ones may differ. Guessed: the porch and the inside walls. The artwork on its sign is left out on purpose. Two bumps in the scanned ground under it are taken out by `HUMPS` in `land.js`.
 
 **Roofs:** small ragged pieces of the scan are laid level at the height of their middle, so a few real small slopes may be flatter than they should be, for example on Life Sciences.
+
+**What students say:** made-up small talk. The building names, floors, distances, bus stops and dates in it come from the game’s data. Floor counts may include basements. Building years are left out because some are renovation dates. Students never name the buildings in `leaveAlone`.
 
 **The phone:** it uses UBC’s blues, but its layout, signal, battery and hills are made up. It is not UBC’s app.
 

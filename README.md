@@ -53,7 +53,7 @@ You can change any of these: press `Esc`, then **Keybinds**. Click a key and pre
 | `E` | Use what is in front of you, or talk to a student |
 | `F` | Push someone, even off a bench |
 | `X` | Flop on the ground. Again to get up |
-| `T` | Emotes: wave, dance, sit and more. Point at one and click |
+| `T` | Emotes: wave, dance, sit and more. Point at one and click. The dark ones are for two people |
 | Click | Throw what you hold. Hold the button for a harder throw. With a marker, draw |
 | `Q` | Drop what you hold |
 | `Enter` | Chat with players. Again to send |
@@ -126,7 +126,8 @@ The **99** runs its real route to the bus loop. When it stops, walk up to the fr
 - **Race the 99.** Find an orange RACE THE 99 sign at the bus loop. You get a scooter and about a kilometre. Beat the bus back to the loop. Press `G` to quit. You can also start it from a **Games** board, like the one near where you arrive, or from your phone.
 - **Survive a class change.** Students flood the paths when classes let out, like 2:50. Then it clears.
 - **Knock people over.** They get up. They are not happy.
-- **Talk to students.** They say where they are going, and point you to a spot you have not found.
+- **High five someone.** Press `T` next to a friend or a student and pick **High five**, **Dap** or **Rock paper scissors**. They press `E` to join in. Press `E` at the last moment to pull your hand away.
+- **Talk to students.** They say where they are going and what is on today, and point you to spots you have not found. Friends talk to each other too.
 - **Ride on a car roof.** Jump on while it waits, then hold on.
 - **Find every spot.** There are 79 around campus.
 - **Pin a Reddit post.** Each board takes real r/UBC posts about that place. Copy a post’s address and paste it in.
