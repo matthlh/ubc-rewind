@@ -83,7 +83,7 @@ export function student(n) {
     if (s.top === 'jacket') {
       // A zip runs down the middle, so the front has small letters on one side and the back has it all.
       prints.front = { design: 'plain', ...words, at: [0.082, 1.32, 0.12] }
-      prints.back = { design: big, ...words, at: [0, 1.25, name ? 0.31 : 0.34] }
+      prints.back = { design: big, ...words, at: [0, 1.25, name ? 0.27 : 0.34] }
       if (red) s.shine = { top: 0.5 }
       else {
         s.arms = 'gear3'
