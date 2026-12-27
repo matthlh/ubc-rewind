@@ -1,7 +1,10 @@
 // How many pixels to draw. Drops as soon as frames come late, climbs back slowly when there is room, and stops trying
 // when fewer pixels do not help, because then something else is the slow part.
-const LATE = 21, // ms a frame, on average. A 60 Hz screen gives 16.7
-  EASY = 17.8
+// All of these are for 60 frames a second, 16.7 ms each. For fewer, they stretch.
+const LATE = 21, // ms a frame, on average
+  EASY = 17.8,
+  VERY = 40,
+  GAP = 1000 / 60
 
 export class Sharpness {
   constructor(max, min = 0.7) {
@@ -11,14 +14,20 @@ export class Sharpness {
   clear() {
     this.sum = this.count = 0
   }
-  // ms is how long the last frame took and now is the time, also in ms. True if `ratio` changed.
-  frame(ms, now) {
+  // Changes the most it may draw, and starts from there.
+  limit(max) {
+    Object.assign(this, { max, ratio: max, calm: 0, from: null, wasted: 0, until: 0 })
+    this.clear()
+  }
+  // ms is how long the last frame took, now is the time and gap is how long a frame is meant to take, all in ms.
+  // True if `ratio` changed.
+  frame(ms, now, gap = GAP) {
     // Longer gaps mean the tab was in the background, or something was loading.
     if (ms > 150) return false
     this.sum += ms
     this.count++
     if (this.sum < 500 || this.count < 8) return false
-    const pace = this.sum / this.count
+    const pace = (this.sum / this.count) * (GAP / gap)
     this.clear()
     return pace > LATE ? this.drop(pace, now) : this.rest(pace, now)
   }
@@ -41,7 +50,7 @@ export class Sharpness {
     if (now - this.climbed < 5000) this.wait = Math.min(120000, this.wait * 2)
     if (this.ratio <= this.min) return false
     this.from = { pace, start: this.wasted ? this.from.start : this.ratio }
-    return this.set(this.ratio * (pace > 40 ? 0.78 : 0.88))
+    return this.set(this.ratio * (pace > VERY ? 0.78 : 0.88))
   }
   rest(pace, now) {
     this.from = null

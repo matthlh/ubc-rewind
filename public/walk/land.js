@@ -200,7 +200,7 @@ export function chunks(g, size) {
 // Each colour channel is a surface, so edges stay crisp and cost nothing extra to draw.
 const COVER = { road: 0, path: 1, paver: 2, gravel: 3, bed: 4, lawn: 5, water: 6, wood: 7 }
 class Cover {
-  constructor(renderer, layers, trees, phone) {
+  constructor(renderer, layers, trees, small) {
     this.renderer = renderer
     this.scene = new THREE.Scene()
     const position = [],
@@ -249,10 +249,10 @@ class Cover {
         })
       return t
     }
-    this.wide = target(phone ? 2048 : 4096)
-    this.near = target(phone ? 1024 : 2048)
+    this.wide = target(small ? 2048 : 4096)
+    this.near = target(small ? 1024 : 2048)
     this.box = new THREE.Vector4(0, 0, 1, 1)
-    this.reach = phone ? 60 : 104
+    this.reach = small ? 60 : 104
     this.draw(this.wide, X0 + SIZE / 2, Z0 + SIZE / 2, SIZE / 2)
     // How much sky each spot loses to the trees above it.
     const at = new Float32Array(trees.length * 4)
@@ -285,7 +285,7 @@ class Cover {
     )
     dim.frustumCulled = false
     const cover = this.scene,
-      size = phone ? 2048 : 4096
+      size = small ? 2048 : 4096
     this.scene = new THREE.Scene().add(dim)
     this.shade = new THREE.WebGLRenderTarget(size, size, {
       depthBuffer: false,
@@ -361,7 +361,7 @@ function surface({ position, normal, index }) {
   return g
 }
 
-export async function layLand({ scene, renderer, land, layers, trees, uniforms, anisotropy, phone, photos }) {
+export async function layLand({ scene, renderer, land, layers, trees, uniforms, anisotropy, small, photos }) {
   // The paths to the stairs are packed gravel, and nobody else's map has them.
   const gravel = (land.beach?.trails ?? []).flatMap(({ line, wide }) =>
     line.slice(1).flatMap((b, i) => {
@@ -375,7 +375,7 @@ export async function layLand({ scene, renderer, land, layers, trees, uniforms, 
   )
   // Worked out beside the page, while the pictures are still on their way.
   const meshed = land.flat ? null : besides(land.h)
-  const cover = new Cover(renderer, [...layers, ['gravel', gravel]], trees, phone),
+  const cover = new Cover(renderer, [...layers, ['gravel', gravel]], trees, small),
     [colour, bumps] = await photos,
     diff = await stack(renderer, colour, true, anisotropy),
     nor = await stack(renderer, bumps, false, anisotropy)

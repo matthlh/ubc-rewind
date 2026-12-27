@@ -84,7 +84,7 @@ Press `I`, or the **Phone** button on a touch screen.
 | Photos | What people left, and which buildings are still blank. Orange ones have something |
 | Leave something | Leaves a photo, clip or note right where you stand |
 | Games | Everything you can play |
-| Settings | Look speed, and whether people can push you |
+| Settings | Graphics, look speed, and whether people can push you |
 
 The round map in the corner turns with you and shows the 99. Click it to open the big one.
 
@@ -173,7 +173,7 @@ To start with cheats on, add them to the address: `?dev&fly&speed=5&clones=20`
 
 ## Stuck?
 
-- **Slow?** Close other tabs. The game also lowers its own sharpness until it runs smoothly.
+- **Slow, or is your computer getting hot?** Press `Esc`, then **Settings**, and set **Graphics** to **Low**. Closing other tabs helps too. On **Auto**, the game picks for you and turns itself down if it can’t keep up.
 - **Mouse won’t look around?** Click the picture.
 - **Fell in the sea or got wedged?** Press `M`, tap a building and press **Go there**.
 

@@ -8,8 +8,8 @@ import { SHADE, STILL } from './herd.js'
 const BLIND = 31
 const HALF = 1500,
   AT = [150, 420]
-export function farSun(phone) {
-  const size = phone ? 2048 : 4096,
+export function farSun(small) {
+  const size = small ? 2048 : 4096,
     depth = new THREE.DepthTexture(size, size, THREE.UnsignedIntType)
   depth.compareFunction = THREE.LessEqualCompare
   depth.minFilter = depth.magFilter = THREE.LinearFilter
@@ -91,26 +91,11 @@ export async function takeFarSun({ renderer, far, sun, height, meshes }) {
 // once and kept, and each frame starts from a copy of that with only the people and bikes drawn on top.
 // The box around you jumps along in big steps. Every jump means drawing the still things again.
 export class NearSun {
-  constructor({ renderer, scene, sun, reach, slack, uniforms, herds, land }) {
-    Object.assign(this, { renderer, scene, sun, reach, slack, uniforms, herds, land })
+  constructor({ renderer, scene, sun, size, reach, slack, uniforms, herds, land }) {
+    Object.assign(this, { renderer, scene, sun, uniforms, herds, land })
     this.at = new THREE.Vector3(NaN, 0, 0)
     this.year = NaN
-    this.stale = true
-    const size = Math.min(sun.shadow.mapSize.x, renderer.capabilities.maxTextureSize),
-      map = () => {
-        const depth = new THREE.DepthTexture(size, size, THREE.UnsignedIntType)
-        depth.compareFunction = THREE.LessEqualCompare
-        depth.minFilter = depth.magFilter = THREE.LinearFilter
-        // Nothing reads the colour, so keep it as small as it goes.
-        return new THREE.WebGLRenderTarget(size, size, { depthTexture: depth, format: THREE.RedFormat })
-      }
-    sun.shadow.mapSize.setScalar(size)
-    this.texel = (reach * 2) / size
-    this.moving = map()
-    this.kept = map()
-    sun.shadow.map = this.moving
-    // three only does this itself when it makes the map.
-    sun.shadow.camera.updateProjectionMatrix()
+    this.resize({ size, reach, slack })
     // Sees the lights and nothing else, so the kept map can be drawn without drawing the campus.
     this.blind = new THREE.PerspectiveCamera()
     this.blind.layers.set(BLIND)
@@ -122,6 +107,29 @@ export class NearSun {
       renderer.copyTextureToTexture(this.kept.depthTexture, this.moving.depthTexture)
       renderer.setRenderTarget(this.moving)
     }
+  }
+  // size is in pixels. reach is half the width of the box, and slack how far it may lag behind you, in metres.
+  resize({ size: wanted, reach, slack }) {
+    const { sun, renderer } = this,
+      size = Math.min(wanted, renderer.capabilities.maxTextureSize),
+      map = () => {
+        const depth = new THREE.DepthTexture(size, size, THREE.UnsignedIntType)
+        depth.compareFunction = THREE.LessEqualCompare
+        depth.minFilter = depth.magFilter = THREE.LinearFilter
+        // Nothing reads the colour, so keep it as small as it goes.
+        return new THREE.WebGLRenderTarget(size, size, { depthTexture: depth, format: THREE.RedFormat })
+      }
+    for (const old of [this.moving, this.kept]) {
+      old?.depthTexture.dispose()
+      old?.dispose()
+    }
+    Object.assign(this, { reach, slack, texel: (reach * 2) / size, moving: map(), kept: map(), stale: true })
+    this.at.x = NaN
+    sun.shadow.mapSize.setScalar(size)
+    sun.shadow.map = this.moving
+    Object.assign(sun.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach })
+    // three only does this itself when it makes the map.
+    sun.shadow.camera.updateProjectionMatrix()
   }
   // you: { pos, yaw }. Most of the box goes in front of you.
   follow({ pos, yaw }) {

@@ -1,6 +1,7 @@
 // Trees where UBC's survey says they are, at their measured heights.
 // The closest ones are full 3D. The rest are pictures of those same trees, taken when the page loads.
 import * as THREE from 'three'
+import { LEVELS } from './graphics-logic.js'
 import { breathe } from './breathe.js'
 import { Tree } from '/vendor/ez-tree/ez-tree.es.js'
 import { MATTE } from './grass.js'
@@ -227,7 +228,7 @@ function photograph(renderer, kinds) {
   return target.texture
 }
 
-export async function plantTrees({ scene, herds, renderer, uniforms, world, campus, land, phone, progress }) {
+export async function plantTrees({ scene, herds, renderer, uniforms, world, campus, land, phone, detail, progress }) {
   const kinds = []
   for (const k of KINDS) {
     kinds.push(await grow(k, uniforms, phone))
@@ -252,11 +253,13 @@ export async function plantTrees({ scene, herds, renderer, uniforms, world, camp
   const cards = plantCards({ scene, all, kinds, picture, uniforms })
   progress(0.85)
   await breathe()
-  const close = plantClose({ herds, all, kinds, phone })
+  const close = plantClose({ herds, all, kinds, detail })
   return {
     count: all.length,
     far: cards.meshes,
     leaf: kinds[1].map,
+    // How many full trees there are around you, and how full. See graphics-logic.js
+    detail: close.detail,
     // Swap pictures for full trees as you walk. True if anything changed.
     follow(x, z) {
       const swap = close.follow(x, z)
@@ -369,10 +372,9 @@ function plantCards({ scene, all, kinds, picture, uniforms }) {
 }
 
 // The full trees around you.
-function plantClose({ herds, all, kinds, phone }) {
-  const room = phone ? 14 : 60,
-    reach = phone ? 24 : 72,
-    cells = squares(all, reach),
+function plantClose({ herds, all, kinds, detail }) {
+  const { room: most, reach: furthest } = LEVELS.high.trees,
+    cells = squares(all, furthest),
     herd = kinds.map(k => {
       const depth = new THREE.MeshDepthMaterial({
         depthPacking: THREE.RGBADepthPacking,
@@ -388,9 +390,9 @@ function plantClose({ herds, all, kinds, phone }) {
         ],
       })
       return herds.add({
-        room,
+        room: most,
         extras: { instanceColor: 3 },
-        levels: [level(k.bark, k.leaf, 34), level(k.farBark, k.farLeaf)],
+        levels: [level(k.bark, k.leaf, detail.full), level(k.farBark, k.farLeaf)],
       })
     })
   const m = new THREE.Matrix4(),
@@ -399,14 +401,20 @@ function plantClose({ herds, all, kinds, phone }) {
     at = new THREE.Vector3(),
     size = new THREE.Vector3()
   let shown = new Set(),
-    last = null
+    last = null,
+    { room, reach } = detail
   return {
+    detail(d) {
+      ;({ room, reach } = d)
+      for (const h of herd) h.until[0] = d.full ** 2
+      last = null
+    },
     follow(x, z) {
       if (last && Math.hypot(x - last[0], z - last[1]) < 5) return null
       last = [x, z]
       const near = [],
-        i = Math.floor(x / reach),
-        j = Math.floor(z / reach)
+        i = Math.floor(x / furthest),
+        j = Math.floor(z / furthest)
       for (let a = i - 1; a <= i + 1; a++)
         for (let b = j - 1; b <= j + 1; b++)
           for (const t of cells.get(`${a},${b}`) ?? []) {

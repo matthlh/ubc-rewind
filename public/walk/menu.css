@@ -295,6 +295,15 @@
   width: min(180px, 45%);
   accent-color: var(--ink);
 }
+.switch select {
+  min-height: 32px;
+  border: 1px solid #9fafb5;
+  border-radius: 8px;
+  padding: 0 8px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+}
 .switch i {
   position: relative;
   flex: none;
