@@ -28,7 +28,7 @@ test('every costume has a shape and exactly one way to get it', () => {
     assert.equal(typeof HOOD_SHAPES[c.id] === 'function', Boolean(c.hood), c.id)
   }
   for (const c of COSTUMES) {
-    const given = ACHIEVEMENTS.filter(a => a.gives === c.id).length
+    const given = ACHIEVEMENTS.filter(a => a.gives === c.id && !a.retired).length
     assert.equal(given + Boolean(c.free) + Boolean(c.at), 1, c.id)
     assert.equal(Boolean(c.at), Boolean(c.area), c.id)
   }

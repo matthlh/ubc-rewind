@@ -31,9 +31,3 @@
     border-width: 3px;
   }
 }
-/* Below the map and the riding buttons, so the race clock covers none of them. */
-@media (max-width: 700px) {
-  .hud .bus-race {
-    top: 228px;
-  }
-}

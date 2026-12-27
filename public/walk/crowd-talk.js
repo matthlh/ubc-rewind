@@ -32,7 +32,8 @@ const TIPS = [
   'There is a board of games to play beside the E.',
   'You can take any scooter or bike you find on a rack.',
   'You can jump up on the benches, and on the parked cars.',
-  'You can ride the 99 through campus, or race it to the loop.',
+  'You can ride the 99 through campus.',
+  'You can race a bike down Main Mall. The start is by the E.',
 ]
 // What someone tells you, one line each time you press E. Everything in it is true of the campus you are in, and nobody
 // makes jokes: real things students said belong on the boards.
