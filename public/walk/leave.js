@@ -51,6 +51,12 @@ export function missing({ kind, file, text, year, ok, latest }) {
 export function leaveForm(game, { place, kind: first = 'outside', ask = '', done }) {
   const { el, state, store, unproject, memories } = game,
     spot = place ? null : spotAhead(game)
+  if (!place && game.indoors?.())
+    return el(
+      'div',
+      { className: 'leave' },
+      el('p', { textContent: 'Nothing can be left indoors yet. Step outside and try again.' }),
+    )
   if (!place && !spot)
     return el(
       'div',

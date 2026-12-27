@@ -9,6 +9,7 @@ import { readGraphics } from './graphics.js'
 import { growGrass } from './grass.js'
 import { Herds, still } from './herd.js'
 import { raiseLandmarks } from './landmarks.js'
+import { layFloors } from './inside-logic.js'
 import { groundPhotos, Land, layLand, mountains } from './land.js'
 import { MODS } from './mods.js'
 import { makePanels } from './panels.js'
@@ -124,6 +125,7 @@ if (extras) {
 }
 await breathe()
 const buildings = readBuildings(campus, world, scan, tones)
+layFloors(land, buildings)
 await breathe()
 const walls = new Walls(buildings, land.trees ?? world.trees)
 await breathe()

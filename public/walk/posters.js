@@ -223,7 +223,7 @@ export class Posters {
   /* Building names over main doors, made only as you get close. */
   name(x, z, year) {
     for (const b of this.buildings) {
-      const d = b.doors.find(d => d.main)
+      const d = b.sign ?? b.doors.find(d => d.main)
       if (!d || b.home || b.height < 4.5) continue
       const near = Math.hypot(d.x - x, d.z - z) < 75 && b.year <= year,
         sign = this.signs.get(b.id)

@@ -6,6 +6,8 @@ import { chunks } from './land.js'
 import { farLight } from './sunlight.js'
 import { facadeMaterial, styleFor, SINK_V } from './facade.js'
 import { fixed, still } from './herd.js'
+import { dressOutside } from './inside-build.js'
+import { furnish, indoors } from './inside-logic.js'
 import { eaves, equipment, heading, KIND, roofing, roofMaterial } from './roof.js'
 import { solidTo, Tops } from './tops.js'
 
@@ -58,11 +60,16 @@ export function readBuildings(campus, world, scan = null, tones = null) {
     const height = roofs ? Math.max(...parts.map(q => q.top)) - floor : p.height
     const gates = passages(p.id),
       lining = gates.flatMap(g => linings(g, polys)),
+      rooms = scan && indoors(p.id),
       // What stops you: every wall, less the openings.
-      solid = gates.length ? [...walls.flatMap(w => cut(w, gates)).filter(w => !w.high), ...lining] : walls
+      solid = rooms
+        ? rooms.walls
+        : gates.length
+          ? [...walls.flatMap(w => cut(w, gates)).filter(w => !w.high), ...lining]
+          : walls
     return {
       ...p,
-      ...{ height, record: p.height, polys, walls, solid, gates, lining, box, parts, floor, low },
+      ...{ height, record: p.height, polys, walls, solid, gates, lining, box, parts, floor, low, indoors: rooms },
       doors: [],
       year: p.year ?? 0,
     }
@@ -269,6 +276,11 @@ export async function buildCampus({
     }
     built++
     b.style = styleFor(b)
+    // One you can go into has its own walls and doors.
+    if (b.indoors) {
+      dressOutside(roof, b, land)
+      continue
+    }
     const whole = [b.year],
       deep = [b.height + 6],
       square = heading(b.walls)
@@ -563,8 +575,9 @@ export async function buildCampus({
       wall: best.w,
     })
   }
+  for (const b of buildings) if (b.indoors) Object.assign(b, { doors: b.indoors.doors(), sign: b.indoors.nameplate() })
   const list = buildings.flatMap(b =>
-    b.doors.map(d => {
+    (b.indoors ? [] : b.doors).map(d => {
       d.y = land.at(d.x + d.nx * 0.8, d.z + d.nz * 0.8)
       return { ...d, year: b.year, top: b.height }
     }),
@@ -733,8 +746,13 @@ export class Walls {
           x1 = Math.floor(Math.max(w.a.x, w.b.x) / 12),
           z0 = Math.floor(Math.min(w.a.y, w.b.y) / 12),
           z1 = Math.floor(Math.max(w.a.y, w.b.y) / 12)
-        for (let i = x0; i <= x1; i++) for (let j = z0; j <= z1; j++) this.cell(i, j).walls.push({ w, b })
+        for (let i = x0; i <= x1; i++)
+          for (let j = z0; j <= z1; j++) {
+            this.cell(i, j).walls.push({ w, b })
+            if (b.indoors) this.cell(i, j).indoors = b
+          }
       }
+    for (const b of buildings) if (b.indoors) furnish(this, b)
     for (const [x, z, h] of trees)
       this.cell(Math.floor(x / 12), Math.floor(z / 12)).trunks.push([x, z, Math.min(0.55, 0.12 + (h || 8) * 0.014)])
   }
@@ -758,8 +776,9 @@ export class Walls {
   push(pos, radius, year) {
     for (let pass = 0; pass < 3; pass++)
       for (const c of this.near(pos.x, pos.z, 1)) {
+        if (c.indoors?.year <= year) c.indoors.indoors.push(pos, radius)
         for (const { w, b } of c.walls) {
-          if (b.year > year) continue
+          if (b.year > year || w.block) continue
           const n = closest(w, pos.x, pos.z)
           if (n.d >= radius) continue
           const side = (pos.x - n.x) * w.nx + (pos.z - n.z) * w.nz
@@ -793,8 +812,7 @@ export class Walls {
         x < b.box[1] &&
         z > b.box[2] &&
         z < b.box[3] &&
-        inside(b, x, z) &&
-        !b.gates?.some(g => through(g, x, z)),
+        (b.indoors ? b.indoors.shut(x, z) : inside(b, x, z) && !b.gates?.some(g => through(g, x, z))),
     )
   }
   // One small step. If two buildings touching each other would squeeze you through, you stay put.
