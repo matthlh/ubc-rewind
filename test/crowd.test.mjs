@@ -13,8 +13,8 @@ import {
   vancouver,
   wave,
 } from '../public/walk/crowd-plan.js'
-import { Crowd, LIMP, Solid, TALK, WALK } from '../public/walk/crowd-walk.js'
-import { LINES, NAMES } from '../public/walk/crowd-talk.js'
+import { Crowd, LIMP, SIT, Solid, TALK, WALK } from '../public/walk/crowd-walk.js'
+import { chatter, LINES, NAMES, spoken } from '../public/walk/crowd-talk.js'
 
 const at = name => new URL(`../public/campuses/${name}`, import.meta.url),
   read = name => JSON.parse(readFileSync(at(name)))
@@ -238,4 +238,64 @@ test('people react in a few words, and every line fits in a bubble', () => {
     for (const s of list) assert.ok(typeof s === 'string' && s.length > 0 && s.length <= 100 && !/[—–]/.test(s), s)
   }
   assert.ok(NAMES.length > 20)
+})
+
+test('someone you talk to stops, turns to you, and then walks on', () => {
+  const crowd = new Crowd(net, plan, solid),
+    me = { x: -90, z: -190, speed: 0 }
+  let t = wed(14, 52)
+  const run = n => {
+    for (let i = 0; i < n; i++) crowd.step(0.05, (t += 0.05 / 60), me)
+  }
+  run(20)
+  const p = crowd.people.filter(p => p.mode === WALK && p.group.size === 1).sort((a, b) => a.d2 - b.d2)[0]
+  assert.ok(crowd.chat(p, 6))
+  run(20)
+  const { x, z } = p
+  run(80)
+  assert.ok(Math.hypot(p.x - x, p.z - z) < 0.3, 'stood still')
+  const off = p.yaw - Math.atan2(p.x - me.x, p.z - me.z)
+  assert.ok(Math.cos(off) > 0.95, 'faced you')
+  run(300)
+  assert.ok(Math.hypot(p.x - x, p.z - z) > 3 || p.gone, 'walked on')
+  crowd.fall(p)
+  assert.equal(crowd.chat(p, 6), false)
+})
+
+test('someone pushed off a bench leaves the seat free and walks away', () => {
+  const crowd = new Crowd(net, plan, solid)
+  let t = wed(12, 20),
+    p = null
+  for (const s of plan.seats) {
+    const me = { x: s.x, z: s.z, speed: 0 }
+    crowd.step(0.05, (t += 0.01), me)
+    for (let i = 0; i < 30; i++) crowd.step(0.1, (t += 0.1 / 60), me)
+    p = crowd.people.find(p => p.mode === SIT)
+    if (!p) continue
+    const { held, spot, x, z } = p
+    crowd.fall(p)
+    assert.equal(crowd.taken.get(held) & (1 << spot), 0)
+    crowd.rise(p, x + 1.2, z)
+    for (let i = 0; i < 100; i++) crowd.step(0.05, (t += 0.05 / 60), me)
+    assert.notEqual(p.mode, SIT)
+    break
+  }
+  assert.ok(p, 'somebody was sitting on a bench at lunch')
+})
+
+test('what people tell you is short, true to where they are going, and ends', () => {
+  const place = { name: 'the Nest', far: 120, way: 'north' }
+  for (const s of plan.sources)
+    for (const seed of [0, 1, 2, 3]) {
+      const lines = chatter({ name: 'Mei', doing: 'walk', going: s.name, place, change: '2:50 pm', seed })
+      assert.ok(lines.length >= 3 && lines.length <= 4)
+      assert.equal(new Set(lines).size, lines.length)
+      assert.equal(lines.at(-1), 'See you around.')
+      for (const l of lines) assert.ok(l.length <= 110 && !/[—–]|undefined|null| {2}/.test(l), l)
+    }
+  assert.equal(spoken('Totem Park Residence - Haida/Salish House'), 'Totem Park Residence')
+  assert.equal(spoken('AMS Student Nest'), 'the Nest')
+  assert.equal(spoken('The Leonard S. Klinck Building'), 'the Leonard S. Klinck Building')
+  assert.ok(chatter({ name: 'Mei', doing: 'walk', going: '' })[0].endsWith('to the bus.'))
+  assert.ok(chatter({ name: 'Mei', doing: 'sit' }).length >= 3)
 })

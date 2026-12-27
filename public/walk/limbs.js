@@ -41,7 +41,7 @@ export default function make(game) {
   }
 
   game.emote = emote
-  if (!game.phone) game.$('keys')?.append(' ', game.el('kbd', { textContent: '1 to 4' }), ' moves')
+  game.hotkeys?.push(['People', '1 to 4', 'Wave, dance, cheer, sit'])
 
   return {
     key: code => Boolean(EMOTES[code]) && emote(EMOTES[code]),

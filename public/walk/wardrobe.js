@@ -209,7 +209,7 @@ export default function make(game) {
     icon: 'M8.5 4L3 7l2 4 2-1v10h10V10l2 1 2-4-5.5-3a3.6 3.6 0 0 1-7 0z',
     open: page,
   })
-  if (!phone) $('keys')?.append(' ', el('kbd', { textContent: 'O' }), ' wardrobe')
+  game.hotkeys?.push(['Do things', 'O', 'Wardrobe and achievements'])
 
   /* ---------- Standing around campus ---------- */
   // Each waits on a shop dummy, facing you as you come. It is gone once you have it.

@@ -11,6 +11,13 @@ export function listen(game, doing) {
         canvas.requestPointerLock()?.catch?.(() => {})
       } catch {}
   }
+  // For a second after Esc the browser won't take the mouse again, so ask twice.
+  let again
+  const grabBack = () => {
+    grab()
+    clearTimeout(again)
+    if (!phone) again = setTimeout(() => locked() || busy() || typing() || !document.hasFocus() || grab(), 1400)
+  }
   addEventListener('keydown', e => {
     if (!state.started || busy() || typing() || e.metaKey || e.ctrlKey) return
     if (e.target.type === 'range' && e.code.startsWith('Arrow')) return
@@ -29,8 +36,8 @@ export function listen(game, doing) {
   addEventListener('keyup', e => keys.delete(e.code))
   addEventListener('blur', () => keys.clear())
   const turn = (dx, dy) => {
-    me.yaw -= dx
-    me.pitch = Math.max(-1.35, Math.min(1.35, me.pitch - dy))
+    me.yaw -= dx * game.mouse
+    me.pitch = Math.max(-1.35, Math.min(1.35, me.pitch - dy * game.mouse))
   }
   document.addEventListener('mousemove', e => {
     if (locked()) turn(e.movementX * 0.0021, e.movementY * 0.0021)
@@ -83,7 +90,7 @@ export function listen(game, doing) {
     // Back to walking, after a dialog.
     resume() {
       canvas.focus()
-      grab()
+      grabBack()
     },
     // f is forward and s is to the right, from -1 to 1.
     wish() {

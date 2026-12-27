@@ -14,13 +14,13 @@
     <link rel="stylesheet" href="/walk/minimap.css" />
     <link rel="stylesheet" href="/walk/dev.css" />
     <link rel="stylesheet" href="/walk/limbs.css" />
-    <link rel="stylesheet" href="/walk/shove.css" />
     <link rel="stylesheet" href="/walk/rides.css" />
     <link rel="stylesheet" href="/walk/spots.css" />
     <link rel="stylesheet" href="/walk/crowd.css" />
     <link rel="stylesheet" href="/walk/bus.css" />
     <link rel="stylesheet" href="/walk/people.css" />
     <link rel="stylesheet" href="/walk/wardrobe.css" />
+    <link rel="stylesheet" href="/walk/menu.css" />
     <script type="importmap">
       { "imports": { "three": "/vendor/three/build/three.module.js", "three/addons/": "/vendor/three/examples/jsm/" } }
     </script>
@@ -35,6 +35,7 @@
       <form id="enter">
         <label for="name">Your name, so friends can spot you</label>
         <input id="name" maxlength="24" autocomplete="nickname" placeholder="Optional" />
+        <label class="check"><input id="shown" type="checkbox" /> Show me around first</label>
         <button class="primary" id="go" disabled>Loading campus…</button>
         <div class="load"><i id="bar"></i></div>
       </form>
@@ -71,8 +72,8 @@
         <input id="slider" type="range" step="1" aria-label="Year" />
       </div>
       <p class="keys" id="keys">
-        <kbd>W A S D</kbd> walk <kbd>Shift</kbd> run <kbd>E</kbd> use <kbd>M</kbd> phone <kbd>L</kbd> places
-        <kbd>V</kbd> view <kbd>T</kbd> chat <span id="rewind-key" hidden><kbd>R</kbd> rewind</span> <kbd>Esc</kbd> mouse
+        <span id="loose">Click to look around</span> <kbd>W A S D</kbd> walk <kbd>Shift</kbd> run <kbd>E</kbd> use
+        <kbd>M</kbd> phone <span id="rewind-key" hidden><kbd>R</kbd> rewind</span> <kbd>Esc</kbd> menu and all keys
       </p>
       <form id="talk" hidden>
         <input

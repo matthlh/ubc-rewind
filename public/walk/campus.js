@@ -6,6 +6,7 @@ import { farLight } from './sunlight.js'
 import { facadeMaterial, styleFor, SINK_V } from './facade.js'
 import { fixed, still } from './herd.js'
 import { eaves, equipment, heading, KIND, roofing, roofMaterial } from './roof.js'
+import { solidTo, Tops } from './tops.js'
 
 const pairs = flat => {
   const out = []
@@ -711,6 +712,7 @@ export class Walls {
   constructor(buildings, trees) {
     this.cells = new Map()
     this.size = 12
+    this.tops = new Tops()
     for (const b of buildings)
       for (const w of b.solid) {
         const x0 = Math.floor(Math.min(w.a.x, w.b.x) / 12),
@@ -722,9 +724,9 @@ export class Walls {
     for (const [x, z, h] of trees)
       this.cell(Math.floor(x / 12), Math.floor(z / 12)).trunks.push([x, z, Math.min(0.55, 0.12 + (h || 8) * 0.014)])
   }
-  // Posts, benches and hedges stop you too.
-  block(x, z, r) {
-    this.cell(Math.floor(x / 12), Math.floor(z / 12)).trunks.push([x, z, r])
+  // Posts, benches and hedges stop you too. If it has a top (its height, like land.at gives), you can jump up there.
+  block(x, z, r, top) {
+    this.cell(Math.floor(x / 12), Math.floor(z / 12)).trunks.push(top === undefined ? [x, z, r] : [x, z, r, top])
   }
   cell(i, j) {
     const k = `${i},${j}`
@@ -753,11 +755,14 @@ export class Walls {
             pos.z += w.nz * k
           }
         }
-        for (const [x, z, r] of c.trunks) {
-          const dx = pos.x - x,
+        for (const [x, z, r, top] of c.trunks) {
+          const solid = solidTo(top, pos.y),
+            dx = pos.x - x,
             dz = pos.z - z,
             d = Math.hypot(dx, dz) || 0.001,
-            k = r + radius * 0.6 - d
+            deep = (r + radius * 0.6) * solid - d,
+            // Dropping off the edge of something, you are eased out from it and not thrown.
+            k = solid < 1 ? Math.min(deep, 0.03) : deep
           if (k > 0) {
             pos.x += (dx / d) * k
             pos.z += (dz / d) * k

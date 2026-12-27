@@ -97,6 +97,9 @@ const tube = (r0, r1, h, x, y, z, colour, sides = 8) =>
 const DARK = 0x1d2023,
   WOOD = 0x7a5a3c,
   STEEL = 0x9aa0a4
+// How high the seat of a bench and the lid of a bin are.
+const BENCH = 0.48,
+  BIN = 1.01
 const SHAPES = {
   lamp: () => [
     tube(0.12, 0.1, 0.5, 0, 0, 0, DARK),
@@ -302,9 +305,14 @@ export function dressStreets({ scene, herds, world, street, land, buildings, wal
     }
     for (const [x, z] of lamps) walls.block(x, z, 0.14)
     for (const [x, z] of poles) walls.block(x, z, 0.16)
-    for (const [x, z] of clear(s.bins)) walls.block(x, z, 0.3)
-    for (const [x, z, r] of benches)
-      for (const d of [-0.6, 0, 0.6]) walls.block(x + Math.cos(r) * d, z - Math.sin(r) * d, 0.28)
+    for (const [x, z] of clear(s.bins)) {
+      walls.block(x, z, 0.3, land.at(x, z) + BIN)
+      walls.tops.add({ x, z, turn: 0, wide: 0.3, long: 0.3, high: BIN })
+    }
+    for (const [x, z, r] of benches) {
+      for (const d of [-0.6, 0, 0.6]) walls.block(x + Math.cos(r) * d, z - Math.sin(r) * d, 0.28, land.at(x, z) + BENCH)
+      walls.tops.add({ x, z, turn: r, wide: 0.95, long: 0.3, high: BENCH })
+    }
     scene.add(...solids(s, land, built, walls), ...paint(s, world, land))
   }
   if (land.beach) dressBeach({ scene, herds, land, walls })
@@ -444,9 +452,9 @@ function solids(s, land, built, walls) {
         const [a, b] = [l[i - 1], l[i]],
           len = Math.hypot(b[0] - a[0], b[1] - a[1])
         if (len < 0.05 || built((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)) continue
-        visit(a, b, len, Math.min(high, 3))
+        const top = visit(a, b, len, Math.min(high, 3))
         for (let k = 0; k <= len; k += 0.5)
-          walls.block(a[0] + ((b[0] - a[0]) * k) / len, a[1] + ((b[1] - a[1]) * k) / len, wide)
+          walls.block(a[0] + ((b[0] - a[0]) * k) / len, a[1] + ((b[1] - a[1]) * k) / len, wide, top)
       }
     }
   }
@@ -466,6 +474,11 @@ function solids(s, land, built, walls) {
       y + high,
       0.86,
     )
+    // Low walls are for standing on.
+    if (high > 1) return
+    const turn = Math.atan2(a[1] - b[1], b[0] - a[0])
+    walls.tops.add({ x, z, turn, wide: len / 2 + 0.15, long: 0.25, high: y + high - land.at(x, z) })
+    return y + high
   })
   along(s.fences, 0.05, 0, (a, b, len, high) => {
     const y = land.at(...a)

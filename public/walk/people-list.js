@@ -281,6 +281,6 @@ export default function make(game) {
     e.preventDefault()
     if (!e.repeat) open()
   })
-  if (!phone) $('keys')?.append(' ', el('kbd', { textContent: 'Tab' }), ' people')
+  game.hotkeys?.push(['People', 'Tab', 'Who is here'])
   return {}
 }

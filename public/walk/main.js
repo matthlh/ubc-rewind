@@ -283,6 +283,9 @@ const game = {
   crowd: new Set(),
   ragdoll: null,
   mods,
+  hotkeys: [['Do things', 'T', 'Chat'], ...(REWIND ? [['Do things', 'R', 'Rewind']] : [])],
+  settings: [],
+  mouse: 1,
   cheat: {},
 }
 const you = makeYou(game)
@@ -319,10 +322,6 @@ $('enter').onsubmit = e => {
   $('name').blur()
   game.resume()
   others.join(id, $('name').value.trim(), look)
-  if (!phone)
-    setTimeout(() => {
-      $('keys').hidden = true
-    }, 25000)
 }
 
 function resize() {

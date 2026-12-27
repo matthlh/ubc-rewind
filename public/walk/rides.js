@@ -715,6 +715,13 @@ export default function make(game) {
 
   const reach = { text: '', d: 0, act: null }
   let shown = ''
+  game.hotkeys?.push(
+    ['On a ride', 'W', 'Go'],
+    ['On a ride', 'S', 'Brake'],
+    ['On a ride', 'A D', 'Steer'],
+    ['On a ride', 'Q', 'Bell'],
+    ['On a ride', 'E', 'Get off'],
+  )
   const api = {
     key(code) {
       if (!cur) return false

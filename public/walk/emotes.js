@@ -79,7 +79,7 @@ export default function make(game) {
   })
   addEventListener('blur', () => open && close())
   if (phone) game.button('Emote', show)
-  else $('keys')?.append(' ', el('kbd', { textContent: 'Z' }), ' more moves')
+  game.hotkeys?.push(['People', 'Z', 'Hold for more moves'])
 
   return {
     key(code) {

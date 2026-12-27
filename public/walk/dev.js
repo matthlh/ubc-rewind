@@ -402,6 +402,8 @@ export default function make(game) {
   }
   function toggle(on = !open) {
     open = on
+    // So the Esc menu stays away while the mouse is wanted here.
+    cheat.panel = on
     if (!panel) build()
     panel.hidden = !on
     if (on) document.exitPointerLock?.()

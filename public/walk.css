@@ -422,6 +422,7 @@ dialog label.check {
   border-radius: 10px;
   padding: 11px 16px;
   font-weight: 600;
+  width: max-content;
   max-width: 90vw;
   z-index: 9;
 }

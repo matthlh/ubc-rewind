@@ -3,7 +3,9 @@
 import * as THREE from 'three'
 import { bustle, vancouver } from './crowd-plan.js'
 import { darkness, howMany, KINDS, Roads, Traffic } from './cars-logic.js'
-import { lampwork, models, paintwork, PAINTS } from './cars-models.js'
+import { carStep, carTop, lampwork, models, paintwork, PAINTS } from './cars-models.js'
+import { wrap } from './maths.js'
+import { onto } from './tops.js'
 
 const CLOSE = 42,
   PARKED = 190,
@@ -90,7 +92,16 @@ async function start(game) {
   /* ---------- Parked cars ---------- */
   const parked = data.parked.map(([x, z, yaw, kind, colour]) => {
     const long = KINDS[kind].long / 2 - 0.85
-    for (const d of [-long, 0, long]) walls.block(x + Math.sin(yaw) * d, z + Math.cos(yaw) * d, 0.92)
+    for (const d of [-long, 0, long])
+      walls.block(x + Math.sin(yaw) * d, z + Math.cos(yaw) * d, 0.92, land.at(x, z) + carStep(kind))
+    walls.tops.add({
+      x,
+      z,
+      turn: yaw,
+      wide: KINDS[kind].wide / 2,
+      long: KINDS[kind].long / 2,
+      high: (a, b) => carTop(kind, a, b),
+    })
     return { x, z, yaw, kind, colour, matrix: null }
   })
   let around = [],
@@ -153,15 +164,43 @@ async function start(game) {
     return !cheat.fly && Boolean(walls.look(me.pos.x, me.pos.z, dx / d, dz / d, d, state.year))
   }
 
+  /* ---------- On top of one ---------- */
+  const topAt = (c, x, z) => {
+    if (Math.abs(x - c.x) > 4 || Math.abs(z - c.z) > 4) return 0
+    const [a, b] = onto({ x: c.x, z: c.z, turn: c.yaw }, x, z)
+    return carTop(c.kind, a, b)
+  }
+  ;(game.perches ??= []).push((x, z) => {
+    let best = 0
+    for (const c of traffic.cars) best = Math.max(best, topAt(c, x, z))
+    return best ? land.at(x, z) + best : -Infinity
+  })
+  // The moving car you are standing on, and where you are on it. It takes you along.
+  function under() {
+    if (!me.on || me.up - me.on > 0.05 || body.userData.limp) return null
+    const car = traffic.cars.find(c => {
+      const high = topAt(c, me.pos.x, me.pos.z)
+      return high && Math.abs(high - me.on) < 0.1
+    })
+    return car && { car, yaw: car.yaw, at: onto({ x: car.x, z: car.z, turn: car.yaw }, me.pos.x, me.pos.z) }
+  }
+  function carry({ car, yaw, at: [a, b] }) {
+    const [s, k] = [Math.sin(car.yaw), Math.cos(car.yaw)]
+    me.pos.x = car.x + a * k + b * s
+    me.pos.z = car.z - a * s + b * k
+    me.pos.y = land.at(me.pos.x, me.pos.z) + me.up
+    me.yaw += wrap(car.yaw - yaw)
+  }
+
   /* ---------- Getting in the way ---------- */
   let safe = 0
   function meet(dt) {
     safe -= dt
-    if (cheat.fly || me.up > 1.6) return
+    if (cheat.fly) return
     for (const c of traffic.cars) {
       const dx = me.pos.x - c.x,
         dz = me.pos.z - c.z
-      if (Math.abs(dx) > 4 || Math.abs(dz) > 4) continue
+      if (Math.abs(dx) > 4 || Math.abs(dz) > 4 || me.up > carStep(c.kind) - 0.15) continue
       const [s, k] = [Math.sin(c.yaw), Math.cos(c.yaw)],
         x = dx * k - dz * s,
         z = dx * s + dz * k,
@@ -222,9 +261,12 @@ async function start(game) {
         if (racing) traffic.last = null
       }
       people.length = 0
-      if (!cheat.fly) see(me, you.x, you.z, dt)
+      // A driver does not stop for whoever is on the roof.
+      const on = cheat.fly ? null : under()
+      if (!cheat.fly && !on) see(me, you.x, you.z, dt)
       for (const c of crowd) see(c, c.pos.x, c.pos.z, dt)
       traffic.update(dt, { you, people, bus: seeBus(), want, hidden, off: racing ? onRoute : null })
+      if (on && traffic.cars.includes(on.car)) carry(on)
       meet(dt)
 
       for (const kind of lists) for (const k in kind) kind[k].n = 0

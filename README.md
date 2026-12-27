@@ -28,8 +28,8 @@ Buildings, ground, paths and trees come from open maps and laser scans. Walls an
 
 ## Start
 
-1. Open the game and press **Start walking**.
-2. Click the screen to look around with your mouse. Press `Esc` to get the mouse back.
+1. Open the game and press **Start walking**. Tick the box under it for a short tour.
+2. Click the screen to look around with your mouse. Press `Esc` for the menu, with every key and the settings.
 3. Look for **orange markers**. Walk up and press `E`.
 
 ## Controls
@@ -41,15 +41,15 @@ Buildings, ground, paths and trees come from open maps and laser scans. Walls an
 | `W` `A` `S` `D` | Walk |
 | Mouse | Look |
 | `Shift` | Run |
-| `Space` | Jump |
+| `Space` | Jump. Also gets you onto benches, bins, low walls and cars |
 | `V` | See yourself |
 
 **Doing things**
 
 | Key | What it does |
 | --- | --- |
-| `E` | Use what is in front of you |
-| `F` | Push someone |
+| `E` | Use what is in front of you, or talk to a student |
+| `F` | Push someone, even off a bench |
 | `X` | Flop on the ground. Again to get up |
 | `1` `2` `3` `4` | Wave, dance, cheer, sit |
 | `Z` | Hold for more moves. Point at one and let go |
@@ -67,6 +67,8 @@ Buildings, ground, paths and trees come from open maps and laser scans. Walls an
 | `M` | Your phone, open on the map. Again to put it away |
 | `L` | Spots you have found, and the way to the next one |
 | `N` | Skip to the next class change. Again to come back |
+| `G` | Quit a race, or skip the tour |
+| `Esc` | Menu, keys and settings |
 
 **Playing on a phone or tablet:** left thumb walks, right thumb looks. Everything else is a button.
 
@@ -80,6 +82,7 @@ Press `M`, or the **Phone** button. Press **Apps** to see everything on it.
 | Photos | What people left, and which buildings are still blank. Orange ones have something |
 | Leave something | Leaves a photo, clip or note right where you stand |
 | Games | Everything you can play |
+| Settings | Every key, look speed, and whether people can push you |
 
 The round map in the corner turns with you and shows the 99. Click it to open the big one.
 
@@ -116,9 +119,11 @@ The **99** runs its real route to the bus loop. When it stops, walk up to the fr
 
 ## Things to do
 
-- **Race the 99.** Find an orange RACE THE 99 sign at the bus loop. You get a scooter and about a kilometre. Beat the bus back to the loop. You can also start it from a **Games** board, like the one near where you arrive, or from your phone.
+- **Race the 99.** Find an orange RACE THE 99 sign at the bus loop. You get a scooter and about a kilometre. Beat the bus back to the loop. Press `G` to quit. You can also start it from a **Games** board, like the one near where you arrive, or from your phone.
 - **Survive a class change.** Students flood the paths when classes let out, like 2:50. Then it clears.
 - **Knock people over.** They get up. They are not happy.
+- **Talk to students.** They say where they are going, and point you to a spot you have not found.
+- **Ride on a car roof.** Jump on while it waits, then hold on.
 - **Find every spot.** There are 79 around campus.
 - **Pin a Reddit post.** Each board takes real r/UBC posts about that place. Copy a post’s address and paste it in.
 - **Paint the Engineers’ Cairn.** The engineers will paint it back.
