@@ -31,6 +31,8 @@ Every push to `main` runs the tests, builds plain files with `scripts/build-page
 | `public/walk/people.js`, `limbs*.js` | Other players, bodies, walking and gestures |
 | `public/walk/lobby.js`, `people-list.js`, `voice.js` | Which lobby you are in, the list on `Tab`, and talking on `Y` |
 | `public/reports.*` | The page for reading reports. Only on a server |
+| `public/walk/costumes*.js`, `wardrobe.js` | Hats and outfits: the list and how you get each one, their shapes, and trying them on |
+| `public/walk/achievements*.js` | Achievements. `achievements-data.js` is the list. Any feature can call `game.award(id)` or `game.count(id, n)` |
 | `public/walk/shove.js` | Pushing and falling over |
 | `public/walk/rides*.js` | Bikes, scooters and longboards |
 | `public/walk/bus.js`, `bus-logic.js` | The 99: how it drives, riding it and racing it |

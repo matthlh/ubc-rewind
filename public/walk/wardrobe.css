@@ -1,0 +1,202 @@
+/* The wardrobe and achievements. Both also show inside the phone, so they fit whatever they are put in. */
+.tabs {
+  display: flex;
+  gap: 8px;
+}
+.tabs button {
+  border: 1px solid #9fafb5;
+  border-radius: 8px;
+  background: #fff;
+  padding: 8px 14px;
+  font-weight: 600;
+}
+.tabs button[aria-pressed='true'] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #fff;
+}
+.wardrobe {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+}
+.wardrobe .you {
+  flex: 1 1 200px;
+  display: grid;
+  gap: 8px;
+  align-self: start;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--paper);
+}
+.wardrobe .try strong {
+  display: block;
+}
+.wardrobe .mirror {
+  width: 100%;
+  height: clamp(200px, 48vh, 400px);
+  border-radius: 10px;
+  background: #dde5e7;
+  cursor: grab;
+  touch-action: pan-y;
+}
+.wardrobe .try {
+  min-height: 4.4em;
+  font-size: 0.92rem;
+}
+.wardrobe .racks {
+  flex: 2 1 300px;
+  display: grid;
+  gap: 14px;
+  align-content: start;
+}
+.wardrobe h3 {
+  margin: 0 0 6px;
+  font-size: 0.94rem;
+}
+.rack {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: 8px;
+}
+.rack button {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 2px;
+  border: 1px solid #9fafb5;
+  border-radius: 8px;
+  background: #fff;
+  padding: 6px 4px 8px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.rack button:hover {
+  border-color: var(--ink);
+}
+.rack button[aria-pressed='true'] {
+  border-color: var(--stamp);
+  box-shadow: inset 0 0 0 2px var(--stamp);
+}
+.rack button.locked {
+  background: #e9edee;
+}
+.rack button.locked canvas {
+  opacity: 0.7;
+}
+.rack button.trying {
+  border-color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+.rack canvas {
+  width: 64px;
+  height: 64px;
+}
+.rack small {
+  color: var(--soft);
+}
+
+.earned-list {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 0 24px;
+}
+.earned-list li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 1px 10px;
+  align-content: start;
+  padding: 10px 0;
+  border-top: 1px solid #d3dbde;
+  font-size: 0.92rem;
+}
+.earned-list strong {
+  font-size: 1rem;
+}
+.earned-list em {
+  grid-area: 1 / 2;
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+  color: var(--soft);
+}
+.earned-list .done em {
+  color: #17663f;
+  font-weight: 700;
+}
+.earned-list span,
+.earned-list progress {
+  grid-column: 1 / -1;
+}
+.earned-list span {
+  color: var(--soft);
+}
+.earned-list .gives {
+  color: var(--ink);
+  font-weight: 600;
+}
+#card .earned-list progress {
+  height: 6px;
+  margin-top: 5px;
+}
+
+.earned {
+  left: 50%;
+  top: 72px;
+  width: max-content;
+  transform: translate(-50%, -260%);
+  display: grid;
+  gap: 1px;
+  max-width: min(420px, 90vw);
+  padding: 11px 18px 12px;
+  border-radius: 10px;
+  border-left: 5px solid var(--stamp);
+  background: var(--paper);
+  text-align: left;
+  pointer-events: none;
+  visibility: hidden;
+  z-index: 8;
+  transition:
+    transform 0.25s ease-out,
+    visibility 0.25s;
+}
+.earned.on {
+  transform: translate(-50%, 0);
+  visibility: visible;
+}
+.earned strong {
+  font-size: 1.06rem;
+}
+.earned span {
+  color: var(--soft);
+  font-size: 0.92rem;
+}
+
+@media (pointer: coarse), (max-width: 760px) {
+  .tabs button {
+    min-height: 44px;
+  }
+  .wardrobe .mirror {
+    height: 34vh;
+  }
+  .wardrobe .try {
+    min-height: 3em;
+  }
+  .earned {
+    top: 12px;
+  }
+}
+@media (max-height: 560px) {
+  .wardrobe .you {
+    position: static;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .earned {
+    transition: none;
+  }
+}

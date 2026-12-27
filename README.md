@@ -35,6 +35,7 @@ You are a student loose on the real UBC campus, at its real size. Get around, ge
 | `T` | Chat with players |
 | `Y` | Hold to talk out loud to players near you |
 | `Tab` | Who is here. Invite, mute or report |
+| `O` | Wardrobe and achievements |
 
 **Getting around**
 
@@ -83,6 +84,7 @@ The **99** runs its real route to the bus loop. When it stops, walk up to the fr
 - **Pin a Reddit post.** Each board takes real r/UBC posts about that place. Copy a post’s address and paste it in.
 - **Paint the Engineers’ Cairn.** The engineers will paint it back.
 - **Look at the art.** Press `E` beside a sculpture or pole to read who made it and where the facts come from.
+- **Dress up.** There are 10 hats and 6 outfits. Some stand around campus and some come with achievements. Press `O` to see what is left and where to look.
 - **Leave your mark.** Stand by a wall, press `M`, then **Apps** and **Leave something**. Your photo stays on that wall.
 
 ![The Engineers' Cairn on Main Mall](docs/engineers-e.jpg)

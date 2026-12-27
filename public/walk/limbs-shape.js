@@ -2,6 +2,8 @@
 // Each body is one skinned mesh and each head another. Shapes and materials are shared by everyone who wears the same thing,
 // and each person's colours ride along in the spare room of their bone texture, so sixty people cost about 120 draws.
 import * as THREE from 'three'
+import { dressed } from './costumes.js'
+import { HAT_SHAPES, HOOD_SHAPES, OUTFIT_SHAPES } from './costumes-shape.js'
 import { chance, lerp, smooth } from './maths.js'
 
 // name, parent, then where the joint sits on someone standing straight with their arms down.
@@ -44,6 +46,13 @@ const SLOTS = [
     'lip',
     'shin',
     'under',
+    // For costumes. New ones go last, because the paint below knows the others by number.
+    'cap',
+    'cap2',
+    'cap3',
+    'gear',
+    'gear2',
+    'gear3',
   ],
   S = Object.fromEntries(SLOTS.map((name, i) => [name, i]))
 // How many corners a round thing gets, against a full shape: for people close by, and for the rough shape further off.
@@ -247,7 +256,7 @@ const leg = s => {
   }
 }
 
-function buildBody({ top, bottom, bag, slight }, detail) {
+function buildBody({ top, bottom, bag, slight, outfit, hood, hands = 'skin' }, detail) {
   const m = new Shape(detail),
     w = slight ? 0.92 : 1,
     loose = { hoodie: 0.014, jacket: 0.011, tee: 0.004, coat: 0.013 }[top],
@@ -275,19 +284,25 @@ function buildBody({ top, bottom, bag, slight }, detail) {
   }
   const ease = y => loose * smooth(1.5, 1.4, y),
     wear = trunk.map(([y, a, f, b]) => [0, y, 0.004, a * w + ease(y), f + ease(y), b + ease(y)])
-  if (long) {
-    m.tube(
-      [
-        [0, 0.56, 0.01, 0.215, 0.165, 0.17],
-        [0, 0.565, 0.01, 0.22, 0.17, 0.175],
-        [0, 0.68, 0.008, 0.208, 0.158, 0.162],
-        [0, 0.8, 0.006, 0.196, 0.146, 0.15],
-        [0, 0.92, 0.004, 0.183, 0.134, 0.136],
-        ...wear,
-      ],
-      drape,
-      { seg: 26 },
+  if (long)
+    wear.unshift(
+      [0, 0.56, 0.01, 0.215, 0.165, 0.17],
+      [0, 0.565, 0.01, 0.22, 0.17, 0.175],
+      [0, 0.68, 0.008, 0.208, 0.158, 0.162],
+      [0, 0.8, 0.006, 0.196, 0.146, 0.15],
+      [0, 0.92, 0.004, 0.183, 0.134, 0.136],
     )
+  // How far forward the clothes come at a point on the front, for straps and pockets that lie on them.
+  const deep = (x, y) => {
+    let i = 0
+    while (i < wear.length - 2 && wear[i + 1][1] < y) i++
+    const [, y0, , a0, f0] = wear[i],
+      [, y1, , a1, f1] = wear[i + 1],
+      q = Math.min(1, Math.max(0, (y - y0) / (y1 - y0)))
+    return lerp(f0, f1, q) * Math.sqrt(Math.max(0.02, 1 - (x / lerp(a0, a1, q)) ** 2))
+  }
+  if (long) {
+    m.tube(wear, drape, { seg: 26 })
     m.sweep(
       [
         [0.012, 0.57, -0.17, 0.006, 0.004],
@@ -381,7 +396,7 @@ function buildBody({ top, bottom, bag, slight }, detail) {
         { seg: 5, slot: S.trim, out: () => [0, 0, -1] },
       )
   }
-  if (top === 'jacket' || long) {
+  if ((top === 'jacket' && !hood) || long) {
     m.tube(
       [
         [0, 1.46, 0.004, 0.07, 0.075, 0.07],
@@ -397,7 +412,7 @@ function buildBody({ top, bottom, bag, slight }, detail) {
       { seg: 8, box: 3, out: (x, y, z) => [x, 0.25, z], shade: 0.92 },
     )
   }
-  if (top === 'jacket')
+  if (top === 'jacket' && !hood)
     m.sweep(
       [
         [0, 0.935, -0.143, 0.006, 0.003],
@@ -485,7 +500,7 @@ function buildBody({ top, bottom, bag, slight }, detail) {
         [x, 0.771, 0.001, 0.009, 0.036],
       ],
       wrist,
-      { slot: S.skin, seg: 14, box: 2.5 },
+      { slot: S[hands], seg: 14, box: 2.5 },
     )
     for (const [i, [z, r, l]] of [
       [-0.031, 0.0088, 0.074],
@@ -503,7 +518,7 @@ function buildBody({ top, bottom, bag, slight }, detail) {
           [x - s * 0.028, 0.776 - l, z * 0.92, r * 0.3, r * 0.3],
         ],
         grip,
-        { slot: S.skin, seg: 7, out: () => [1, 0, 0], shade: 0.97 + (i % 2) * 0.03 },
+        { slot: S[hands], seg: 7, out: () => [1, 0, 0], shade: 0.97 + (i % 2) * 0.03 },
       )
     m.sweep(
       [
@@ -515,7 +530,7 @@ function buildBody({ top, bottom, bag, slight }, detail) {
         [x - s * 0.024, 0.762, -0.066, 0.003, 0.003],
       ],
       hand,
-      { slot: S.skin, seg: 8, out: () => [1, 0, 0] },
+      { slot: S[hands], seg: 8, out: () => [1, 0, 0] },
     )
   }
   // Legs and shoes
@@ -726,15 +741,6 @@ function buildBody({ top, bottom, bag, slight }, detail) {
       chest,
       { slot: S.bag, shade: 0.8, seg: 16, box: 3.2 },
     )
-    // Straps lie on whatever the trunk is wearing, so work out how deep it is there.
-    const deep = (x, y) => {
-      let i = 0
-      while (i < wear.length - 2 && wear[i + 1][1] < y) i++
-      const [, y0, , a0, f0] = wear[i],
-        [, y1, , a1, f1] = wear[i + 1],
-        q = Math.min(1, Math.max(0, (y - y0) / (y1 - y0)))
-      return lerp(f0, f1, q) * Math.sqrt(Math.max(0.02, 1 - (x / lerp(a0, a1, q)) ** 2))
-    }
     for (const s of [-1, 1])
       m.sweep(
         [
@@ -776,6 +782,7 @@ function buildBody({ top, bottom, bag, slight }, detail) {
       { slot: S.bag, seg: 5, out: (x, y) => [x, y - 1.42, 0] },
     )
   }
+  if (outfit) OUTFIT_SHAPES[outfit](m, { B, S, spine, drape, arm, leg, deep, wear, loose, thin: slight ? 0.88 : 1 })
   return m
 }
 
@@ -799,7 +806,7 @@ function face(dx, dy, dz) {
     0.004 * bump(ax, dy, 0, 0.35, 0.3, 0, 0.22) * front
   return [CENTRE[0] + x, CENTRE[1] + y, CENTRE[2] + z]
 }
-function buildHead({ hair, hat, slight }, detail) {
+function buildHead({ hair, hat, slight, gear, over, hood, outfit }, detail) {
   const m = new Shape(detail),
     on = B.head,
     neck = (x, y) => {
@@ -902,7 +909,8 @@ function buildHead({ hair, hat, slight }, detail) {
       : az < 0.55
         ? lerp(temple, ear, smooth(0.25, 0.42, az))
         : lerp(ear, nape, smooth(0.55, 0.8, az))
-  const flat = hat ? 0.55 : 1,
+  const covered = hat || (gear && !over),
+    flat = covered ? 0.55 : 1,
     tuft = (x, y, z) => Math.sin(x * 19 + z * 7) * Math.sin(z * 17 + y * 5) * 0.0022
   const styles = {
     short: [
@@ -917,15 +925,15 @@ function buildHead({ hair, hat, slight }, detail) {
     curls: [
       line(0.52, 0.42, -0.05, -0.62),
       (x, y, z) =>
-        0.03 * (hat && y > 0.25 ? 0.2 : 1) + Math.sin(x * 23) * Math.sin(y * 21 + 1) * Math.sin(z * 22 + 2) * 0.008,
+        0.03 * (covered && y > 0.25 ? 0.2 : 1) + Math.sin(x * 23) * Math.sin(y * 21 + 1) * Math.sin(z * 22 + 2) * 0.008,
     ],
   }[hair]
-  shell(styles[0], styles[1], { slot: S.hair, ...styles[2], shade: (x, y) => 0.9 + 0.1 * y }, styles[3])
+  if (!hood) shell(styles[0], styles[1], { slot: S.hair, ...styles[2], shade: (x, y) => 0.9 + 0.1 * y }, styles[3])
   const flow = (x, y) => {
     const k = smooth(1.42, 1.6, y)
     return [B.chest, 1 - k, on, k]
   }
-  if (hair === 'long')
+  if (!hood && hair === 'long')
     m.sweep(
       [
         [0, 1.72, 0.07, 0.06, 0.03],
@@ -939,13 +947,22 @@ function buildHead({ hair, hat, slight }, detail) {
       flow,
       { slot: S.hair, seg: 16, box: 2.4, out: () => [0, 0, 1], shade: 0.88 },
     )
-  if (hair === 'tail')
+  if (!hood && hair === 'tail')
     m.sweep(
       [
-        [0, 1.742, 0.092, 0.016, 0.016],
-        [0, 1.748, 0.118, 0.024, 0.022],
-        [0, 1.72, 0.145, 0.03, 0.025],
-        [0, 1.65, 0.155, 0.032, 0.025],
+        // Under a costume hat it is tied lower, clear of the brim.
+        ...(gear && !over
+          ? [
+              [0, 1.668, 0.085, 0.016, 0.014],
+              [0, 1.67, 0.115, 0.024, 0.017],
+              [0, 1.662, 0.14, 0.03, 0.02],
+            ]
+          : [
+              [0, 1.742, 0.092, 0.016, 0.016],
+              [0, 1.748, 0.118, 0.024, 0.022],
+              [0, 1.72, 0.145, 0.03, 0.025],
+            ]),
+        [0, gear && !over ? 1.63 : 1.65, 0.155, 0.032, 0.025],
         [0, 1.57, 0.15, 0.028, 0.021],
         [0, 1.5, 0.142, 0.018, 0.014],
         [0, 1.47, 0.138, 0.006, 0.005],
@@ -953,8 +970,8 @@ function buildHead({ hair, hat, slight }, detail) {
       flow,
       { slot: S.hair, seg: 10, out: (x, y) => [0, y > 1.7 ? 1 : 0, 1], shade: 0.9 },
     )
-  if (hair === 'bun')
-    m.egg(0, hat ? 1.69 : 1.775, hat ? 0.12 : 0.092, 0.036, 0.034, 0.033, on, {
+  if (!hood && hair === 'bun')
+    m.egg(0, covered ? 1.69 : 1.775, covered ? 0.12 : 0.092, 0.036, 0.034, 0.033, on, {
       slot: S.hair,
       seg: 14,
       rows: 10,
@@ -990,6 +1007,8 @@ function buildHead({ hair, hat, slight }, detail) {
       on,
       { slot: S.hat, shade: 0.85, seg: 14 },
     )
+  if (hood) HOOD_SHAPES[outfit](m, { S, on, neck, shell, line })
+  if (gear) HAT_SHAPES[gear](m, { S, on })
   // Everything above the neck was drawn round 1.692. Set it down on the shoulders at its real size.
   for (let i = 0; i < m.at.length; i += 3) {
     const k = smooth(1.5, 1.58, m.at[i + 1]),
@@ -1098,6 +1117,14 @@ export function style(look = 0) {
     },
   }
 }
+// A shop dummy in pale wood, for costumes that stand around campus waiting to be found.
+const WOOD = 0xc9ab82,
+  DUMMY = {
+    ...style(0),
+    ...{ slight: false, top: 'tee', bottom: 'slim', hair: 'crop', hat: '', bag: false, tall: 1 },
+    // Its eyes are painted on. Costumes use the same two colours for theirs.
+    colors: { ...Object.fromEntries(SLOTS.map(slot => [slot, WOOD])), dark: 0x1a1210, white: 0xe9e5df },
+  }
 const SHINE = { skin: 0.58, lip: 0.5, hair: 0.62, shoe: 0.7, sole: 0.75, bag: 0.78, dark: 0.25, white: 0.35 }
 const colour = new THREE.Color()
 
@@ -1159,8 +1186,9 @@ export const unseen = once('unseen', () =>
 )
 
 /* ---------- Putting someone together ---------- */
-export function shapePerson(root, look, ghost) {
-  const s = style(ghost ? 0 : look),
+// look is a number, or 'dummy'. wear is a costume, from costumes.js. It goes into the same two shapes, so it costs nothing extra to draw.
+export function shapePerson(root, look, ghost, wear = '') {
+  const own = look === 'dummy' ? DUMMY : style(ghost ? 0 : look),
     joints = {}
   const bones = BONES.map(([name, parent, x, y, z]) => {
     const b = (joints[name] = new THREE.Bone()),
@@ -1170,37 +1198,50 @@ export function shapePerson(root, look, ghost) {
     ;(parent ? joints[parent] : root).add(b)
     return b
   })
-  joints.all.scale.setScalar(s.tall)
+  joints.all.scale.setScalar(own.tall)
   const skeleton = new THREE.Skeleton(bones, INVERSES).computeBoneTexture()
-  SLOTS.forEach((slot, i) => {
-    colour.set(s.colors[slot])
-    if (slot === 'lip') colour.multiply(new THREE.Color(0.8, 0.56, 0.55))
-    skeleton.boneMatrices.set([colour.r, colour.g, colour.b, SHINE[slot] ?? 0.88], (BONES.length * 4 + i) * 4)
-  })
-  const mesh = geometry => {
-    const m = new THREE.SkinnedMesh(geometry, ghost ? ghostly() : solid())
+  const mesh = () => {
+    const m = new THREE.SkinnedMesh(undefined, ghost ? ghostly() : solid())
     m.bind(skeleton, new THREE.Matrix4())
     m.boundingSphere = REACH
     m.castShadow = m.receiveShadow = !ghost
     root.add(m)
     return m
   }
-  const wears = `${s.top} ${s.bottom} ${s.bag} ${s.slight}`,
-    tops = `${s.hair} ${s.hat} ${s.slight}`,
-    whole = once(`body ${wears}`, () => buildBody(s, FINE).done()),
-    body = mesh(whole),
-    head = mesh(once(`head ${tops}`, () => buildHead(s, FINE).done()))
+  const body = mesh(),
+    head = mesh()
+  let s, wears, tops
   // Seen from a few steps away: head and body in one piece, with far fewer corners.
-  const plain = on => {
-    const ud = root.userData
-    if (ud.rough === on) return
-    ud.rough = on
-    body.geometry = on
+  const shape = () => {
+    const rough = Boolean(root.userData.rough)
+    body.geometry = rough
       ? once(`rough ${wears} ${tops}`, () => buildBody(s, ROUGH).add(buildHead(s, ROUGH)).done())
-      : whole
-    head.visible = !on
+      : once(`body ${wears}`, () => buildBody(s, FINE).done())
+    if (!rough) head.geometry = once(`head ${tops}`, () => buildHead(s, FINE).done())
+    head.visible = !rough
   }
-  return { joints, body, head, plain, style: s }
+  const plain = on => {
+    if (root.userData.rough === on) return
+    root.userData.rough = on
+    shape()
+  }
+  // Puts a costume on, or '' for their own clothes. The same body keeps moving, so this can happen at any time.
+  const dress = wear => {
+    s = dressed(own, wear)
+    wears = [s.top, s.bottom, s.bag, s.slight, s.outfit].join(' ')
+    // Nobody sees the hair under a hood, so everyone in one can share it.
+    tops = [s.hood ? '' : s.hair, s.hat, s.slight, s.gear, s.hood && s.outfit].join(' ')
+    SLOTS.forEach((slot, i) => {
+      colour.set(s.colors[slot] ?? 0)
+      if (slot === 'lip') colour.multiply(new THREE.Color(0.8, 0.56, 0.55))
+      const rough = s.shine?.[slot] ?? SHINE[slot] ?? 0.88
+      skeleton.boneMatrices.set([colour.r, colour.g, colour.b, rough], (BONES.length * 4 + i) * 4)
+    })
+    skeleton.boneTexture.needsUpdate = true
+    shape()
+  }
+  dress(wear)
+  return { joints, body, head, plain, dress, style: own }
 }
 // A phone that turns up in the right hand only when it is needed.
 export function phoneProp(hand) {

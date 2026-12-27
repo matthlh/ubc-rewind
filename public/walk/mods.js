@@ -26,19 +26,24 @@
 //   lobby                  set by lobby.js when there is a server: id (yours), room, open, host, locked, hushed, mutes, blocks,
 //                          name(id), go(room), start() for a new private one, and changed, a Set of functions to call
 //   voice                  set by voice.js: on, talking, toggle(), and near() for who you can hear
-//   apps                   (game.apps ??= []) is for the phone: { id, name, open(el) }
+//   award(id)              set by achievements.js. Something was achieved: an id from achievements-data.js. Safe to call every time it
+//                          happens, and with ids that don't exist. Always call as game.award?.()
+//   count(id, n, thing)    set by achievements.js. Adds n to something that adds up, and awards whatever that finishes. With a thing
+//                          (a name or id), each different one counts once. Always call as game.count?.()
 //   ride                   set by rides.js. kind: 'bike', 'scooter', 'board' or null, whatever you are riding now.
 //                          mount(kind, yaw) puts a fresh one under you, standing still. False if you are falling or flying.
 //                          leave() gets off normally, with no fall
 //
 // Bodies come from makePerson(look) in people.js. Feet at the origin, facing -z, 1.8 m tall.
+//   body.userData.dress(wear)      puts on a costume from costumes.js, as 'hat+outfit'. '' for their own clothes
 //   body.userData.walk(speed, dt)  every frame     body.userData.bones  joints     body.userData.pose(name)  one of POSES
 // me.act is the pose other players see you in.
 export const POSES = ['', 'bike', 'scooter', 'board', 'sit', 'wave', 'push', 'talk', 'phone', 'dance', 'cheer', 'down']
 
 // Keys: W A S D Shift Space V E T Esc are taken. M phone. F push. X flop. Q bell. 1 to 4 wave, dance, cheer, sit. N skip to the next class change. L the list of spots.
-// Hold Y to talk. Tab the list of people.
+// Hold Y to talk. Tab the list of people. O wardrobe.
 // The ` key opens the developer tools, which use B to fly and K to spawn a clone while they are on.
+import achievements from './achievements.js'
 import artCard from './art-card.js'
 import board from './board.js'
 import dev from './dev.js'
@@ -55,9 +60,12 @@ import cars from './cars.js'
 import lobby from './lobby.js'
 import voice from './voice.js'
 import peopleList from './people-list.js'
+import wardrobe from './wardrobe.js'
+// achievements goes first, so the others can call award. lobby, voice and peopleList each use the one before.
 // shove goes last: it bends the joints of people who are falling, after everyone else has moved theirs.
 export const MODS = [
   dev,
+  achievements,
   limbs,
   bus,
   rides,
@@ -69,6 +77,7 @@ export const MODS = [
   lobby,
   voice,
   peopleList,
+  wardrobe,
   board,
   phone,
   minimap,

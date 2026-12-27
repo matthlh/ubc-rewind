@@ -14,12 +14,14 @@ export { RIG }
 //   userData.up               metres off the ground   userData.seat  how high the seat is for sit, 0 for the ground
 //   userData.pedal            how far round the left pedal is, in radians. 0 is straight ahead, a quarter turn is up. It goes down as you ride
 //   userData.plain(true)      a rougher shape in one piece, for people more than a few steps away. false for the full one
+//   userData.dress(wear)      puts on a costume from costumes.js, as "hat+outfit". '' for their own clothes
 //   userData.crank = angle    sets the pedals yourself, for coasting. Leave it unset and they turn with speed
-export function makePerson(look = 0, ghost = false) {
+export function makePerson(look = 0, ghost = false, wear = '') {
   const root = new THREE.Group(),
-    made = shapePerson(root, look, ghost)
+    made = shapePerson(root, look, ghost, wear)
   root.userData.head = made.head
   root.userData.plain = made.plain
+  root.userData.dress = made.dress
   makeMotion(root, made)
   return root
 }
@@ -89,7 +91,7 @@ export class Others {
     const ws = (this.ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/live`))
     ws.onopen = () => {
       this.wait = 1000
-      ws.send(JSON.stringify({ t: 'hi', campus, name, look, ...this.hello() }))
+      ws.send(JSON.stringify({ t: 'hi', campus, name, look, wear: this.wear, ...this.hello() }))
     }
     ws.onmessage = e => ws === this.ws && this.hear(JSON.parse(e.data))
     ws.onclose = () => {
@@ -118,7 +120,7 @@ export class Others {
   hear(m) {
     if (m.t === 'who') {
       this.leave(m.id)
-      const body = makePerson(m.look)
+      const body = makePerson(m.look, false, m.wear)
       if (m.name) body.add(label(m.name))
       body.visible = false
       this.scene.add(body)
@@ -148,6 +150,7 @@ export class Others {
         }, 7000)
       }
     }
+    if (m.t === 'wear') this.people.get(m.id)?.body.userData.dress(m.wear)
     if (m.t === 'do') this.onDo?.(m.id, m)
     if (m.t === 'memory') this.onMemory(m.memory)
     this.onCount(this.people.size)

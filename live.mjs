@@ -3,6 +3,7 @@ import { WebSocketServer } from 'ws'
 import { Lobbies } from './lobbies.mjs'
 import { WHY } from './reports.mjs'
 import { clean, isClean, line as text } from './words.mjs'
+import { cleanWear } from './public/walk/costumes.js'
 
 const PULSE = 100 // ms between rounds of positions
 // How often you hear about someone who moved, by how far away they are: [metres, pulses]. Past the last, every 2 s.
@@ -91,7 +92,7 @@ export function goLive(server, { campuses, safety, voice = null, onWalk = () => 
     const line = JSON.stringify(m)
     for (const p of people.values()) if (p.lobby.campus === campus) post(p.ws, line)
   }
-  const who = p => ({ t: 'who', id: p.id, name: p.name, look: p.look, ...(p.voice && { voice: true }) })
+  const who = p => ({ t: 'who', id: p.id, name: p.name, look: p.look, ...(p.wear && { wear: p.wear }), ...(p.voice && { voice: true }) })
   const rules = lobby => share(lobby, { t: 'rules', ...lobby.rules() })
   // Who you have muted here, and everyone you have blocked, here or not.
   function shuts(me) {
@@ -126,6 +127,7 @@ export function goLive(server, { campuses, safety, voice = null, onWalk = () => 
       since: Date.now(),
       name: name(m.name),
       look: Number.isFinite(m.look) ? Math.abs(m.look | 0) % 100000 : 0,
+      wear: cleanWear(m.wear),
       x: 0,
       z: 0,
       row: null, // what others are sent: [id, x, y, z, turn, pose?] as text
@@ -143,6 +145,7 @@ export function goLive(server, { campuses, safety, voice = null, onWalk = () => 
       talking: false,
       toggled: 0,
       talked: 0,
+      wore: 0,
     }
     for (const s of safety.shuts(me.uid)) (s.kind === 'block' ? me.blocks : me.mutes).add(s.whom)
     lobbies.enter(lobby, me)
@@ -209,6 +212,13 @@ export function goLive(server, { campuses, safety, voice = null, onWalk = () => 
       me.did = Date.now()
       const n = (Array.isArray(m.n) ? m.n : []).slice(0, 6).map(v => (near(v) ? v : 0))
       share(me.lobby, { t: 'do', id: me.id, k: m.k, n, to: Number.isInteger(m.to) ? m.to : 0 }, me)
+    },
+    // A change of costume, for everyone already here. People who arrive later hear it in who.
+    wear(me, m) {
+      const wear = cleanWear(m.wear)
+      if (wear === me.wear || Date.now() - me.wore <= 300) return
+      Object.assign(me, { wear, wore: Date.now() })
+      share(me.lobby, { t: 'wear', id: me.id, wear }, me)
     },
     say(me, m) {
       const words = clean(text(m.text, 140)),

@@ -1229,6 +1229,7 @@ export default function make(game) {
         mine.rotation.y = me.yaw
         stumbles.delete(mine)
         ragdoll(mine, { vx, vy: 0.5 + power * 1.3, vz })
+        game.award?.('knocked-down')
       } else {
         trip(vx, vz)
         guard.stumbled(clock)

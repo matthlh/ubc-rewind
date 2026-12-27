@@ -1,0 +1,238 @@
+// Achievements: what you have done, kept in this browser. The list is achievements-data.js.
+// Other files call game.award?.(id) when something happens, and game.count?.(id, n) for anything that adds up. See mods.js.
+import { SOLO } from '../api.js'
+import { ACHIEVEMENTS, FACULTIES, PLACES } from './achievements-data.js'
+import { closest } from './campus.js'
+import { COSTUMES } from './costumes.js'
+import { LANDMARKS } from './landmarks-data.js'
+
+const KEEP = 'rewind-progress'
+const plain = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {})
+
+// store is { get(key, fallback), set(key, value) }. earned(a) hears about each achievement once, the moment it is done.
+export class Progress {
+  constructor(store, { list = ACHIEVEMENTS, earned = () => {} } = {}) {
+    Object.assign(this, { store, list, earned })
+    this.byId = new Map(list.map(a => [a.id, a]))
+    this.counters = new Set(list.map(a => a.of ?? a.id))
+    this.done = new Set()
+    this.n = new Map()
+    this.things = new Map()
+    this.read()
+  }
+  // Adds what is saved to what is known here, so two tabs never undo each other.
+  read() {
+    const saved = plain(this.store.get(KEEP, {}))
+    for (const id of Array.isArray(saved.done) ? saved.done : []) if (this.byId.has(id)) this.done.add(id)
+    for (const [id, n] of Object.entries(plain(saved.n)))
+      if (this.counters.has(id) && Number.isFinite(n) && n > this.value(id)) this.n.set(id, n)
+    for (const [id, list] of Object.entries(plain(saved.things)))
+      if (this.counters.has(id) && Array.isArray(list))
+        this.things.set(id, new Set([...(this.things.get(id) ?? []), ...list.filter(t => typeof t === 'string')]))
+  }
+  save() {
+    this.read()
+    this.store.set(KEEP, {
+      done: [...this.done],
+      n: Object.fromEntries(this.n),
+      things: Object.fromEntries([...this.things].map(([id, set]) => [id, [...set]])),
+    })
+  }
+  value(id) {
+    return this.things.get(id)?.size || this.n.get(id) || 0
+  }
+  // How far along one is, never past its goal.
+  of(a) {
+    const goal = a.goal ?? 1
+    return this.done.has(a.id) ? goal : Math.min(goal, this.value(a.of ?? a.id))
+  }
+  // Done, whatever the count says. True only the first time.
+  award(id) {
+    const a = this.byId.get(id)
+    if (!a || this.done.has(id)) return false
+    this.done.add(id)
+    this.save()
+    this.earned(a)
+    return true
+  }
+  // n more of something. With a thing (a name or id), each different one counts once and n doesn't matter.
+  count(id, n = 1, thing) {
+    if (!this.counters.has(id)) return
+    if (thing !== undefined) {
+      const set = this.things.get(id) ?? new Set()
+      if (set.has(String(thing))) return
+      this.things.set(id, set.add(String(thing)))
+      this.save()
+    } else {
+      if (!Number.isFinite(n) || n <= 0) return
+      this.n.set(id, this.value(id) + n)
+    }
+    this.check(id)
+  }
+  // At least this many, for things another file already counts.
+  reach(id, n) {
+    if (!this.counters.has(id) || !Number.isFinite(n) || n <= this.value(id)) return
+    this.n.set(id, n)
+    this.check(id)
+    this.save()
+  }
+  check(id) {
+    for (const a of this.list) if ((a.of ?? a.id) === id && this.value(id) >= (a.goal ?? 1)) this.award(a.id)
+  }
+  has(id, thing) {
+    return this.things.get(id)?.has(thing) ?? false
+  }
+}
+
+const GIVER = new Map(ACHIEVEMENTS.filter(a => a.gives).map(a => [a.gives, a]))
+export const owns = (progress, c) =>
+  Boolean(c.free || (c.at ? progress?.has('finds', c.id) : progress?.done.has(GIVER.get(c.id)?.id)))
+// What to do to get a costume, as the start of a sentence.
+export const howTo = c => (c.at ? `Look ${c.area}` : c.free ? 'Yours from the start' : GIVER.get(c.id).how)
+
+const far = (a, n) => (a.unit === 'km' ? (n / 1000).toFixed(1).replace(/\.0$/, '') : Math.floor(n))
+
+export default function make(game) {
+  const { el, $, me, body, land, store, state, project, buildings } = game
+  const list = ACHIEVEMENTS.filter(a => !(SOLO && a.online))
+  const queue = []
+  const progress = new Progress(store, { list, earned: a => queue.push(a) })
+  game.progress = progress
+  game.award = id => progress.award(id)
+  game.count = (id, n, thing) => progress.count(id, n, thing)
+
+  /* ---------- The notice ---------- */
+  const title = el('strong'),
+    more = el('span'),
+    notice = el('div', { className: 'earned', role: 'status' }, title, more)
+  $('hud').append(notice)
+  let shown = 0
+  function announce(now) {
+    if (shown && now > shown) {
+      shown = 0
+      notice.classList.remove('on')
+    }
+    if (shown || !queue.length || !state.started || game.busy()) return
+    // Someone who has played for a while earns a lot at once the first time.
+    const many = queue.length > 3 ? queue.splice(0) : null,
+      a = many ? null : queue.shift(),
+      gift = a && COSTUMES.find(c => c.id === a.gives)
+    title.textContent = many ? `${many.length} achievements` : a.name
+    more.textContent = many
+      ? 'For what you had already done'
+      : gift
+        ? `Unlocked: ${gift.name}. ${game.phone ? 'It’s in your wardrobe' : 'O opens your wardrobe'}`
+        : a.how
+    notice.classList.add('on')
+    shown = now + 4800
+  }
+
+  /* ---------- The page ---------- */
+  function page(into) {
+    const got = list.filter(a => progress.done.has(a.id)).length
+    const row = a => {
+      const done = progress.done.has(a.id),
+        goal = a.goal ?? 1,
+        n = progress.of(a),
+        gift = COSTUMES.find(c => c.id === a.gives),
+        hidden = a.secret && !done
+      return el(
+        'li',
+        { className: done ? 'done' : '' },
+        el('strong', { textContent: hidden ? 'Secret' : a.name }),
+        el('span', { textContent: hidden ? 'It’s somewhere on campus' : a.how }),
+        gift && el('span', { className: 'gives', textContent: `${done ? 'Unlocked' : 'Unlocks'}: ${gift.name}` }),
+        done
+          ? el('em', { textContent: 'Done' })
+          : goal > 1 &&
+              !hidden &&
+              el('em', { textContent: `${far(a, n)} of ${far(a, goal)}${a.unit ? ` ${a.unit}` : ''}` }),
+        !done && goal > 1 && !hidden && el('progress', { max: goal, value: n, ariaLabel: a.name }),
+      )
+    }
+    into.replaceChildren(
+      el('p', { textContent: `${got} of ${list.length} done` }),
+      el('progress', { max: list.length, value: got, ariaLabel: 'Achievements done' }),
+      el('ul', { className: 'earned-list' }, ...list.map(row)),
+    )
+  }
+  ;(game.apps ??= []).push({ id: 'achievements', name: 'Achievements', open: page })
+  game.achievements = page
+
+  /* ---------- Watching the walk ---------- */
+  const here = game.id === 'ubcv',
+    byId = new Map(buildings.map(b => [b.id, b]))
+  const places = here
+    ? PLACES.map(p => {
+        const spot = LANDMARKS.find(l => l.name === p.landmark),
+          [x, z] = p.at ? project(...p.at) : [spot?.x, spot?.z]
+        return { ...p, b: byId.get(p.building), x, z }
+      })
+    : []
+  const towers = here ? LANDMARKS.filter(p => p.name === 'Searchlight tower') : []
+  const faculties = here
+    ? Object.keys(FACULTIES)
+        .map(id => byId.get(id))
+        .filter(Boolean)
+    : []
+  // How far you are from a building's walls, or Infinity if that is more than most.
+  function toWalls(b, most) {
+    const { x, z } = me.pos,
+      [x0, x1, z0, z1] = b.box
+    if (x < x0 - most || x > x1 + most || z < z0 - most || z > z1 + most) return Infinity
+    return Math.min(...b.walls.map(w => closest(w, x, z).d))
+  }
+  const last = { x: me.pos.x, z: me.pos.z }
+  let wait = 0,
+    slow = 0,
+    unsaved = 0
+  function walked() {
+    const d = Math.hypot(me.pos.x - last.x, me.pos.z - last.z)
+    last.x = me.pos.x
+    last.z = me.pos.z
+    // Only on your own feet. A jump on the map or a cheat is no walk.
+    if (d < 0.05 || d > 3 || game.ride?.kind || me.act === 'sit' || body.userData.limp || game.cheat?.fly) return
+    progress.count('walk', d)
+    if ((unsaved += d) < 25) return
+    unsaved = 0
+    progress.save()
+  }
+  function look() {
+    const { x, z } = me.pos
+    for (const p of places) {
+      if (progress.done.has(p.id)) continue
+      const d = p.b ? toWalls(p.b, p.near) : Math.hypot(p.x - x, p.z - z)
+      if (d <= p.near && !(p.below && land.at(x, z) > p.below)) progress.award(p.id)
+    }
+    towers.forEach((p, i) => {
+      if (Math.hypot(p.x - x, p.z - z) < 14) progress.count('searchlights', 1, `${i}`)
+    })
+    for (const b of faculties)
+      if (!progress.has('faculties', b.id) && toWalls(b, 8) < 8) progress.count('faculties', 1, b.id)
+    const { kind } = game.ride ?? {}
+    if (kind) {
+      progress.award(`ride-${kind}`)
+      progress.count('rides', 1, kind)
+    }
+    if (['wave', 'dance', 'cheer'].includes(me.act)) progress.award('emote')
+  }
+  // These already save themselves, so what you did before achievements existed counts too.
+  function saved() {
+    if (store.get('rewind-race99', null) !== null) progress.award('beat-99')
+    if (store.get('rewind-cairn', 0) > 0) progress.award('cairn')
+    if (Object.keys(plain(store.get('rewind-tokens', {}))).length) progress.award('left-something')
+    progress.reach('spots', Object.keys(plain(plain(store.get('rewind-spots', {})).found)).length)
+  }
+  saved()
+  globalThis.addEventListener?.('pagehide', () => progress.save())
+  return {
+    update(dt, now) {
+      announce(now)
+      if (!state.started || (wait -= dt) > 0) return
+      wait = 0.25
+      walked()
+      if (!game.cheat?.fly) look()
+      if (slow++ % 8 === 0) saved()
+    },
+  }
+}
