@@ -1,0 +1,24 @@
+# Decisions
+
+What we have settled, and why, so nobody has to ask twice. Newest first in each part. To change one, talk about it first, then edit it here in the same pull request.
+
+Ideas that are not decisions yet are in [BACKLOG.md](BACKLOG.md).
+
+## Still open
+
+- **What the main goal of the game is.** Until this is settled, don't build as if it were. One option is an open campus that players fill with real photos.
+- **How photo quests work.** They are first in the backlog, but not designed. Agree on a design before building.
+
+## What the game is
+
+- **A social place first, with games on top** (2026-12-26). Judge a feature by whether it gives people a reason to show up together and come back.
+- **Keep it quiet** (2026-12-26). There is already a lot to take in, and new players get lost when everything shows at once. Extras go in the `Esc` menu or the phone, not on the screen. No side features nobody asked for.
+- **Rewind is paused** (2026-12-26). Turning back the years is built but switched off with `REWIND` in `public/lib.js`, because the idea is not fully worked out. Keep the code and the name. Don't extend it or lead with it.
+- **Vancouver campus only, for now** (2026-12-26). No Okanagan.
+- **A campus you walk around together, built by its community** (2026-12-25). This came ahead of a queue for reviewing posts. That queue matters again before a big public launch.
+
+## How it is written
+
+- **No made-up jokes or fake quotes** (2026-12-26), on signs, on boards or from students. Real r/UBC posts are funnier, and people wrote them to be read. They show in Reddit's own embed, so the author keeps the credit.
+- **Indigenous works are accurate and respectful** (2026-12-26). No jokes on or about them, and every fact has a source. Nobody can draw or put things down near them. If we are not sure about something, leave it out and say so.
+- **The README is a game manual** (2026-12-26). It tells people how to play. Technical notes go in [BUILDING.md](BUILDING.md).
