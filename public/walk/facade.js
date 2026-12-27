@@ -434,8 +434,8 @@ const NAMED = [
       glass: [0.75, 1.02, 1.02],
       frame: 0.14,
       storey: 6,
-      // The two Haida houses behind the museum are cedar, with no windows.
-      core: { x: -592, z: -387, r: 14, look: { ...look(W.cedar, [0.4, 0.85, 2.2], NONE), roof: [0.5, 0.48, 0.45] } },
+      // The two Haida houses behind the museum are weathered planks, with no windows.
+      core: { x: -592, z: -387, r: 14, look: { ...look(W.board, [0.74, 0.62, 0.52], NONE), roof: [0.5, 0.48, 0.45] } },
     },
   ],
   [/^Chemistry Building/, { ...look(W.stone, granite, [0.6, 0.62, 0.2, 0.26], 0, 4.4), frame: 0.1, storey: 4.2 }],
