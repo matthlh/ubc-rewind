@@ -1,9 +1,10 @@
-// Your own body: seeing it in first person, and waving, dancing, cheering and sitting.
+// Your own body: seeing it in first person, and striking a pose. emotes.js has the wheel to choose one from.
 import { unseen } from './limbs-shape.js'
 
 const EMOTES = { Digit1: 'wave', Digit2: 'dance', Digit3: 'cheer', Digit4: 'sit' },
-  LASTS = { wave: 2.6, cheer: 3.4 },
-  SEATED = new Set(['bike', 'scooter', 'board', 'sit'])
+  LASTS = { wave: 2.6, cheer: 3.4, clap: 4, point: 3, shrug: 1.85, bow: 1.85, flex: 5 },
+  STILL = new Set(['bow']),
+  SEATED = new Set(['bike', 'scooter', 'board', 'sit', 'pushups', 'lie'])
 // How far your eyes sit ahead of your neck: back a little on a bike so you can see your hands, forward on a board so your shoulder stays out of the way.
 const EYES = { bike: -0.02, board: 0.15 }
 
@@ -20,15 +21,14 @@ export default function make(game) {
     was = '',
     wasMoving = false,
     moving = false,
-    ride = 0,
-    cycle = 0
+    ride = 0
 
   // Only takes over your pose when nothing else is using it, and only gives back its own.
   function emote(name) {
     if (me.act && me.act !== mine) return false
     if (mine === name) return (stop(), true)
     // You can wave and cheer on the move. Dancing and sitting need you to stand still first.
-    if (moving && !LASTS[name]) return false
+    if (moving && (!LASTS[name] || STILL.has(name))) return false
     if (name === 'sit') ud.seat = 0
     me.act = mine = name
     left = LASTS[name] ?? Infinity
@@ -40,18 +40,13 @@ export default function make(game) {
     mine = ''
   }
 
-  if (game.phone)
-    game.button('Emote', () => {
-      const list = Object.values(EMOTES)
-      if (mine) stop()
-      else emote(list[cycle++ % list.length])
-    })
-  else game.$('keys')?.append(' ', game.el('kbd', { textContent: '1 to 4' }), ' wave, dance, cheer, sit')
+  game.emote = emote
+  if (!game.phone) game.$('keys')?.append(' ', game.el('kbd', { textContent: '1 to 4' }), ' wave, dance, cheer, sit')
 
   return {
     key: code => Boolean(EMOTES[code]) && emote(EMOTES[code]),
     move(dt, { f, s, jump }) {
-      moving = Math.hypot(f, s) > 0.1 || me.up > 0 || jump
+      moving = Math.hypot(f, s) > 0.1 || me.up > (me.on ?? 0) + 0.05 || jump
       if (mine && ((moving && !wasMoving) || (left -= dt) < 0 || me.act !== mine)) stop()
       wasMoving = moving
     },
@@ -59,8 +54,9 @@ export default function make(game) {
       const first = !me.third
       if (me.act !== was) ud.pose((was = me.act))
       body.visible = true
-      ud.up = SEATED.has(me.act) ? 0 : me.up
+      ud.up = SEATED.has(me.act) ? 0 : Math.max(0, me.up - (me.on ?? 0))
       ud.first = first ? 1 : 0
+      ud.slim = camera.aspect < 0.9 ? 0.15 : 0 // on a phone held upright, bring what you hold into view
       ud.hands = Math.min(1, Math.max(0, (me.pitch + 0.8) / 0.5))
       ud.tilt = first ? 0 : me.pitch
       ride += ((SEATED.has(me.act) ? 1 : 0) - ride) * (1 - Math.exp(-dt * 8))

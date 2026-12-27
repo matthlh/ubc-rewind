@@ -111,7 +111,7 @@ export class Others {
         const p = this.people.get(id)
         if (p) {
           p.body.userData.pose((p.act = a))
-          p.body.userData.up = y
+          p.body.userData.up = Math.max(0, y - (this.under?.(x, z, y) ?? 0)) // carry.js: what they stand on
         }
         if (p) p.to = { x, y: y + this.land.at(x, z), z, r }
       }

@@ -1,5 +1,6 @@
 // Who is walking around right now. Positions are passed on, never tied to a name on disk.
 import { WebSocketServer } from 'ws'
+import { Props } from './props.mjs'
 
 const PULSE = 100 // ms between rounds of positions
 // How often you hear about someone who moved, by how far away they are: [metres, pulses]. Past the last, every 2 s.
@@ -22,7 +23,8 @@ const text = (v, most) => (typeof v === 'string' ? v.trim().slice(0, most) : '')
 
 export function goLive(server, { campuses, onWalk = () => {}, crowd = CROWD, hello = HELLO, step = STEP }) {
   const wss = new WebSocketServer({ noServer: true, maxPayload: 2048 })
-  const people = new Map()
+  const people = new Map(),
+    props = new Props()
   let nextId = 1,
     pulse = 0
 
@@ -69,6 +71,7 @@ export function goLive(server, { campuses, onWalk = () => {}, crowd = CROWD, hel
     people.set(me.id, me)
     const line = who(me)
     for (const p of people.values()) if (p.campus === me.campus && p !== me) post(p.ws, line)
+    for (const m of props.enter(me.campus, me)) post(ws, JSON.stringify(m))
     return me
   }
   const says = {
@@ -81,10 +84,14 @@ export function goLive(server, { campuses, onWalk = () => {}, crowd = CROWD, hel
     },
     // Something you did that others should see, like a push: a short name, up to six numbers, and maybe who it was aimed at.
     do(me, m) {
-      if (!word(m.k) || Date.now() - me.did <= 100) return
-      me.did = Date.now()
+      const now = Date.now()
+      if (!word(m.k) || now <= me.did) return
+      me.did = Math.max(me.did, now - 300) + 100 // ten a second, or three at once when a slow line catches up
       const n = (Array.isArray(m.n) ? m.n : []).slice(0, 6).map(v => (near(v) ? v : 0))
-      tell(me.campus, { t: 'do', id: me.id, k: m.k, n, to: Number.isInteger(m.to) ? m.to : 0 }, me.id)
+      const { pass, back = [], all = [] } = props.act(me.campus, me, m.k, n)
+      if (pass) tell(me.campus, { t: 'do', id: me.id, k: m.k, n, to: Number.isInteger(m.to) ? m.to : 0 }, me.id)
+      for (const b of back) post(me.ws, JSON.stringify(b))
+      for (const a of all) tell(me.campus, a)
     },
     say(me, m) {
       const line = text(m.text, 140)
@@ -97,6 +104,7 @@ export function goLive(server, { campuses, onWalk = () => {}, crowd = CROWD, hel
     if (!people.delete(me.id)) return
     for (const p of people.values()) p.heard.delete(me.id)
     tell(me.campus, { t: 'bye', id: me.id })
+    for (const m of props.leave(me.campus, me)) tell(me.campus, m)
     onWalk(me.campus, me.trail)
   }
 

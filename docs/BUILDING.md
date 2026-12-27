@@ -27,6 +27,10 @@ Every push to `main` runs the tests, builds plain files with `scripts/build-page
 | `public/walk/landmarks*.js`, `art-card.js` | Outdoor art and other landmarks. `landmarks-data.js` lists each one with its maker, facts, source and what is estimated |
 | `public/walk/people.js`, `limbs*.js` | Other players, bodies, walking and gestures |
 | `public/walk/shove.js` | Pushing and falling over |
+| `public/walk/emotes.js`, `share.js` | The emote wheel, and telling other players what you did |
+| `public/walk/items*.js`, `marker*.js` | Things to pick up and throw, and drawing on walls and the ground |
+| `public/walk/carry*.js`, `security.js` | The E: starting on it, carrying it, painting it. Guards on their rounds |
+| `public/walk/quiet.js` | Where nobody can draw or put anything: near Indigenous works. Add every new work here too |
 | `public/walk/rides*.js` | Bikes, scooters and longboards |
 | `public/walk/bus.js`, `bus-logic.js` | The 99: how it drives, riding it and racing it |
 | `public/walk/crowd*.js` | Students, the timetable and what they say |
@@ -34,6 +38,7 @@ Every push to `main` runs the tests, builds plain files with `scripts/build-page
 | `public/walk/dev.js` | Developer tools |
 | `public/map.*`, `lib.js`, `upload.js`, `api.js` | The map, photo clean-up, and saving with or without a server |
 | `server.mjs`, `live.mjs` | Pages, uploads and saved posts, and passing positions between players |
+| `props.mjs` | What a group of players shares: what was picked up, drawings, and where the E is. Checks every change |
 | `site.mjs` | What the server and the live-site builder must agree on |
 | `public/campuses/<id>.map.json` | A lighter copy of the campus, just for the map |
 | `test/helpers/` | Reads the campus files and starts a server for tests |
