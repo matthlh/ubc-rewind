@@ -34,6 +34,10 @@ Every push to `main` runs the tests, builds plain files with `scripts/build-page
 | `public/walk/costumes*.js`, `wardrobe.js` | Hats and outfits: the list and how you get each one, their shapes, and trying them on |
 | `public/walk/achievements*.js` | Achievements. `achievements-data.js` is the list. Any feature can call `game.award(id)` or `game.count(id, n)` |
 | `public/walk/shove.js` | Pushing and falling over |
+| `public/walk/emotes.js`, `share.js` | The emote wheel, and telling other players what you did |
+| `public/walk/items*.js`, `marker*.js` | Things to pick up and throw, and drawing on walls and the ground |
+| `public/walk/carry*.js`, `security.js` | The E: starting on it, carrying it, painting it. Guards on their rounds |
+| `public/walk/quiet.js` | Where nobody can draw or put anything: near Indigenous works. Add every new work here too |
 | `public/walk/rides*.js` | Bikes, scooters and longboards |
 | `public/walk/bus.js`, `bus-logic.js` | The 99: how it drives, riding it and racing it |
 | `public/walk/cars*.js` | Cars: `cars-logic.js` drives them, `cars-models.js` builds them, `cars.js` puts them in the world |
@@ -46,6 +50,7 @@ Every push to `main` runs the tests, builds plain files with `scripts/build-page
 | `server.mjs`, `live.mjs` | Pages, uploads and saved posts, and passing messages between players |
 | `lobbies.mjs`, `reports.mjs`, `words.mjs`, `relay.mjs` | Who is in which lobby and who runs it, mutes, reports and removals, the word filter, and what voice needs to connect |
 | `Dockerfile`, `compose.yaml`, `.env.example` | For running the server online |
+| `props.mjs` | What a group of players shares: what was picked up, drawings, and where the E is. Checks every change |
 | `site.mjs` | What the server and the live-site builder must agree on |
 | `test/helpers/` | Reads the campus files and starts a server for tests |
 | `scripts/` | Turns open data into `public/campuses/`. See [README-scans.md](../scripts/README-scans.md) |

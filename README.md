@@ -32,6 +32,9 @@ You are a student loose on the real UBC campus, at its real size. Get around, ge
 | `F` | Push someone |
 | `X` | Flop on the ground. Again to get up |
 | `1` `2` `3` `4` | Wave, dance, cheer, sit |
+| `Z` | Hold for more moves. Point at one and let go |
+| Click | Throw what you hold. Hold the button for a harder throw. With a marker, draw |
+| `H` | Put down what you hold |
 | `T` | Chat with players |
 | `Y` | Hold to talk out loud to players near you |
 | `Tab` | Who is here. Invite, mute or report |
@@ -59,6 +62,22 @@ Press `M`, or the **Phone** button. Press **Apps** to see everything on it.
 | Games | Everything you can play |
 
 The round map in the corner turns with you and shows the 99. Click it to open the big one.
+
+## Things to pick up
+
+Balls, discs, backpacks, notebooks, coffee cups, cones and markers lie around campus. `E` picks one up. After a while it is back where it was.
+
+- **Throw.** Balls bounce, roll downhill and knock people over.
+- **Draw.** A marker works on walls and on the ground. It runs dry, then slowly fills up again. Drawings fade after 4 minutes. Nobody can draw within 25 m of Indigenous works.
+- **Security.** Draw where a guard can see you and they take the marker and walk you away. You can outrun them.
+
+## The E
+
+You start on top of the engineers’ cairn. `Space` climbs back up.
+
+- **Carry it.** `E` lifts. With others around it takes 2 to 4 people. On your own, students come to help. Put it down on the grass, off the paths. It goes home after 5 minutes.
+- **Paint it.** Hold `E` and pick a faculty. The engineers paint it back.
+- **Come by at night.**
 
 ## Rides
 

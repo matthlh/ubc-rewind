@@ -1146,6 +1146,22 @@ export default function make(game) {
     }
     trip(-me.vx * 0.12 + me.vz * 0.2, -me.vz * 0.12 - me.vx * 0.2)
   }
+  // Something hit you: a shove, or a ball. False if you are down already or nothing can push you just now.
+  function struck(vx, vz, power) {
+    if (mine.userData.limp || !guard.open(clock) || game.cheat?.god || game.cheat?.fly || game.busy()) return false
+    if (power + (stumbles.has(mine) ? 0.3 : 0) >= DOWN) {
+      mine.position.copy(me.pos)
+      mine.rotation.y = me.yaw
+      stumbles.delete(mine)
+      ragdoll(mine, { vx, vy: 0.5 + power * 1.3, vz })
+      game.award?.('knocked-down')
+    } else {
+      trip(vx, vz)
+      guard.stumbled(clock)
+    }
+    return true
+  }
+  game.struck = struck
   function trip(vx, vz) {
     const l = Math.hypot(vx, vz) || 1,
       v = clamp(l, 0.8, 2.4)
@@ -1216,24 +1232,9 @@ export default function make(game) {
       }
       // Nobody here has that number, so it is you, as long as whoever sent it is really beside you.
       if (!m.to || !state.started || Math.hypot(who.to.x - me.pos.x, who.to.z - me.pos.z) > 5) return
-      if (mine.userData.limp) return
-      if (!guard.open(clock) || game.cheat?.god || game.cheat?.fly || game.busy()) {
-        if (clock > told) {
-          told = clock + 1
-          others.send({ t: 'do', k: 'steady', n: [guard.off ? 15 : Math.max(1, guard.until - clock)], to: id })
-        }
-        return
-      }
-      if (power + (stumbles.has(mine) ? 0.3 : 0) >= DOWN) {
-        mine.position.copy(me.pos)
-        mine.rotation.y = me.yaw
-        stumbles.delete(mine)
-        ragdoll(mine, { vx, vy: 0.5 + power * 1.3, vz })
-        game.award?.('knocked-down')
-      } else {
-        trip(vx, vz)
-        guard.stumbled(clock)
-      }
+      if (struck(vx, vz, power) || mine.userData.limp || clock <= told) return
+      told = clock + 1
+      others.send({ t: 'do', k: 'steady', n: [guard.off ? 15 : Math.max(1, guard.until - clock)], to: id })
     },
     move(dt, input) {
       const r = active.get(mine)

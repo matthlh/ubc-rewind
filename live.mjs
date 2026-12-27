@@ -1,6 +1,7 @@
 // Who is walking around right now. Positions are passed on, never tied to a name on disk.
 import { WebSocketServer } from 'ws'
 import { Lobbies } from './lobbies.mjs'
+import { Props, SHARED } from './props.mjs'
 import { WHY } from './reports.mjs'
 import { clean, isClean, line as text } from './words.mjs'
 import { cleanWear } from './public/walk/costumes.js'
@@ -40,6 +41,7 @@ export function goLive(server, { campuses, safety, voice = null, onWalk = () => 
   const { crowd = CROWD, perLine = PER_LINE, hello = HELLO, step = STEP, header, seats, fill, chat = CHAT } = options
   const wss = new WebSocketServer({ noServer: true, maxPayload: 8192 })
   const people = new Map(),
+    props = new Props(),
     lobbies = new Lobbies({ key: safety.key, seats, fill, now: safety.now }),
     lines = new Map() // how many connections each network address has
   let nextId = 1,
@@ -92,7 +94,14 @@ export function goLive(server, { campuses, safety, voice = null, onWalk = () => 
     const line = JSON.stringify(m)
     for (const p of people.values()) if (p.lobby.campus === campus) post(p.ws, line)
   }
-  const who = p => ({ t: 'who', id: p.id, name: p.name, look: p.look, ...(p.wear && { wear: p.wear }), ...(p.voice && { voice: true }) })
+  const who = p => ({
+    t: 'who',
+    id: p.id,
+    name: p.name,
+    look: p.look,
+    ...(p.wear && { wear: p.wear }),
+    ...(p.voice && { voice: true }),
+  })
   const rules = lobby => share(lobby, { t: 'rules', ...lobby.rules() })
   // Who you have muted here, and everyone you have blocked, here or not.
   function shuts(me) {
@@ -171,6 +180,7 @@ export function goLive(server, { campuses, safety, voice = null, onWalk = () => 
     if (!lobby.open) rules(lobby)
     shuts(me)
     for (const p of lobby.people.values()) if (p !== me && p.mutes.has(me.uid)) shuts(p)
+    for (const m of props.enter(lobby, me)) send(me, m)
     return me
   }
   const hide = (a, b) => {
@@ -208,10 +218,17 @@ export function goLive(server, { campuses, safety, voice = null, onWalk = () => 
     },
     // Something you did that others should see, like a push: a short name, up to six numbers, and maybe who it was aimed at.
     do(me, m) {
-      if (!word(m.k) || Date.now() - me.did <= 100) return
-      me.did = Date.now()
+      const now = Date.now()
+      if (!word(m.k) || now <= me.did) return
+      me.did = Math.max(me.did, now - 300) + 100 // ten a second, or three at once when a slow line catches up
       const n = (Array.isArray(m.n) ? m.n : []).slice(0, 6).map(v => (near(v) ? v : 0))
-      share(me.lobby, { t: 'do', id: me.id, k: m.k, n, to: Number.isInteger(m.to) ? m.to : 0 }, me)
+      // What it changes in this lobby, if it is something everyone shares: whether to pass it on, and who else to tell what.
+      const { pass, back = [], all: everyone = [] } = props.act(me.lobby, me, m.k, n),
+        said = { t: 'do', id: me.id, k: m.k, n, to: Number.isInteger(m.to) ? m.to : 0 }
+      // Even people who blocked each other share one ball and one E, so they hear where those went.
+      if (pass) SHARED.has(m.k) ? share(me.lobby, said, null, p => p !== me) : share(me.lobby, said, me)
+      for (const b of back) send(me, b)
+      for (const a of everyone) share(me.lobby, a)
     },
     // A change of costume, for everyone already here. People who arrive later hear it in who.
     wear(me, m) {
@@ -362,6 +379,7 @@ export function goLive(server, { campuses, safety, voice = null, onWalk = () => 
     lobby.gone ??= new Map()
     for (const [id, g] of lobby.gone) if (now - g.at > REMEMBER || lobby.gone.size > 100) lobby.gone.delete(id)
     lobby.gone.set(me.id, { uid: me.uid, net: me.net, name: me.name, at: now })
+    for (const m of props.leave(lobby, me)) share(lobby, m)
     if (changed) rules(lobby)
     onWalk(lobby.campus, me.trail)
   }

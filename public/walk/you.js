@@ -1,6 +1,7 @@
 // You: where you stand, how you move, and where the camera goes.
 import * as THREE from 'three'
 import { footing, turnBack } from './edge-logic.js'
+import { HOME, TALL } from './carry-logic.js'
 
 export function makeYou(game) {
   const { me, body, camera, buildings, walls, land, state, project, mods, id, phone, calm } = game
@@ -29,10 +30,11 @@ export function makeYou(game) {
       z = pz + nz * back
       yaw = Math.atan2(nx, nz)
     } else if (id === 'ubcv') {
-      x = -135
-      z = -205
-      yaw = -1.57
-      pitch = 0.1
+      // On top of the engineers' E. carry.js finds you a free spot once it knows who else is here.
+      const e = game.cairn ?? HOME
+      me.pos.set(e.x, land.at(e.x, e.z) + TALL, e.z)
+      Object.assign(me, { yaw: 2.6, pitch: -0.08, vy: 0, up: TALL, on: TALL })
+      return
     } else {
       const c = buildings.reduce((a, b) => (b.area > a.area ? b : a))
       return arrive(c.id)
@@ -40,7 +42,7 @@ export function makeYou(game) {
     me.pos.set(x, 0, z)
     me.yaw = yaw
     me.pitch = pitch
-    me.vy = me.up = 0
+    me.vy = me.up = me.on = 0
     walls.eject(me.pos, buildings, state.year)
     walls.step(me.pos, 0, 0, 0.45, buildings, state.year)
     me.pos.y = land.at(me.pos.x, me.pos.z)
@@ -56,6 +58,16 @@ export function makeYou(game) {
     me.vx += ((-sin * f + cos * s) * pace - me.vx) * k
     me.vz += ((-cos * f - sin * s) * pace - me.vz) * k
     glide(dt)
+  }
+  // The height of whatever is under your feet: the ground, or the top of something you got up on. me.on is how far that is
+  // off the ground. Each of game.perches is a function (x, z) that gives the height of its top there, or nothing.
+  function standOn(x, z, feet) {
+    let best = land.at(x, z)
+    for (const top of game.perches ?? []) {
+      const y = top(x, z)
+      if (y > best && y < feet + 0.35) best = y
+    }
+    return best
   }
   // Moves you by your speed, around walls and trunks, and stops at cliffs and in deep water. Past the edge of the map it fades.
   function glide(dt) {
@@ -77,12 +89,14 @@ export function makeYou(game) {
       me.vx *= 0.3
       me.vz *= 0.3
     }
-    if (me.vy || me.up > 0) {
+    const ground = land.at(me.pos.x, me.pos.z)
+    me.on = standOn(me.pos.x, me.pos.z, before.y) - ground
+    if (me.vy || me.up > me.on + 0.01) {
       me.vy -= 12 * dt
-      me.up = Math.max(0, me.up + me.vy * dt)
-      if (!me.up) me.vy = 0
-    }
-    me.pos.y = land.at(me.pos.x, me.pos.z) + me.up
+      me.up = Math.max(me.on, me.up + me.vy * dt)
+      if (me.up === me.on) me.vy = 0
+    } else me.up = me.on
+    me.pos.y = ground + me.up
     me.speed = Math.hypot(me.pos.x - before.x, me.pos.z - before.z) / Math.max(dt, 0.001)
   }
   function frameCamera(dt) {

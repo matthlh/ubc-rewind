@@ -3,9 +3,10 @@
 // Fronts face +z. act() may return false for "not right now".
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { DRIES } from './carry-logic.js'
 
 /* ---------- Shapes ---------- */
-const painted = (g, colour) => {
+export const painted = (g, colour) => {
   const c = new THREE.Color(colour),
     n = g.attributes.position.count,
     a = new Float32Array(n * 3)
@@ -13,14 +14,14 @@ const painted = (g, colour) => {
   g.setAttribute('color', new THREE.BufferAttribute(a, 3))
   return g.index ? g.toNonIndexed() : g
 }
-const box = (w, h, d, x, y, z, c, tilt = 0) => {
+export const box = (w, h, d, x, y, z, c, tilt = 0) => {
   const g = new THREE.BoxGeometry(w, h, d)
   if (tilt) g.rotateX(tilt)
   return painted(g.translate(x, y, z), c)
 }
-const tube = (r0, r1, h, x, y, z, c, sides = 14) =>
+export const tube = (r0, r1, h, x, y, z, c, sides = 14) =>
   painted(new THREE.CylinderGeometry(r1, r0, h, sides).translate(x, y + h / 2, z), c)
-const ball = (r, sx, sy, sz, x, y, z, c) =>
+export const ball = (r, sx, sy, sz, x, y, z, c) =>
   painted(new THREE.SphereGeometry(r, 18, 12).scale(sx, sy, sz).translate(x, y, z), c)
 const DARK = 0x23282b,
   STEEL = 0x9aa0a4,
@@ -34,9 +35,9 @@ const solid = () =>
     metalness: 0.05,
     side: THREE.DoubleSide,
   }))
-const build = (...parts) =>
+export const build = (...parts) =>
   Object.assign(new THREE.Mesh(mergeGeometries(parts), solid()), { castShadow: true, receiveShadow: true })
-const lerp = (a, b, k) => a + (b - a) * k,
+export const lerp = (a, b, k) => a + (b - a) * k,
   ease = k => k * k * (3 - 2 * k),
   pick = (list, n) => list[n % list.length]
 
@@ -74,7 +75,7 @@ const place = (o, x, y, z, rx = 0, ry = 0) => {
   o.rotation.set(rx, ry, 0)
   return o
 }
-const seeded = n => {
+export const seeded = n => {
   const v = Math.sin(n * 127.1) * 43758.5453
   return v - Math.floor(v)
 }
@@ -152,7 +153,7 @@ function sound() {
     return null
   }
 }
-function note(from, to, len, { type = 'sine', loud = 0.06, wait = 0 } = {}) {
+export function note(from, to, len, { type = 'sine', loud = 0.06, wait = 0 } = {}) {
   const a = sound()
   if (!a) return
   const o = a.createOscillator(),
@@ -168,7 +169,7 @@ function note(from, to, len, { type = 'sine', loud = 0.06, wait = 0 } = {}) {
   o.start(t)
   o.stop(t + len + 0.05)
 }
-function whoosh(len, pitch, loud = 0.09, wait = 0) {
+export function whoosh(len, pitch, loud = 0.09, wait = 0) {
   const a = sound()
   if (!a) return
   const b = a.createBuffer(1, a.sampleRate * len, a.sampleRate),
@@ -191,7 +192,7 @@ function whoosh(len, pitch, loud = 0.09, wait = 0) {
 const beep = (n = 1) => {
   for (let i = 0; i < n; i++) note(880, 870, 0.09, { type: 'square', loud: 0.018, wait: i * 0.14 })
 }
-const clunk = () => {
+export const clunk = () => {
   note(140, 55, 0.16, { type: 'triangle', loud: 0.14 })
   whoosh(0.08, 900, 0.1)
 }
@@ -343,7 +344,24 @@ function vending({ group }) {
 
 // The engineers' cairn: one three-sided lump of concrete, 8 ft tall, standing in the grass with a red E on every side.
 // Paint it whatever you like. The engineers always come back for it.
-// Base coat, then the mark on it.
+// Faculties and schools paint it too: name, letters, base coat, and the letters' colour. The colours are the ones each
+// degree wears at graduation: https://vancouver.calendar.ubc.ca/establishment-and-constitution/academic-dress/hoods-and-degree-colours
+export const FACULTIES = [
+  ['Engineering', 'E', '#f4f2ec', '#c4281c'],
+  ['Arts', 'ARTS', '#0c2f6b', '#f4f2ec'],
+  ['Science', 'SCI', '#8fc4e8', '#0c2f6b'],
+  ['Commerce', 'COMM', '#c9cdd0', '#1b1d1f'],
+  ['Forestry', 'FRST', '#5c3d24', '#8fce72'],
+  ['Law', 'LAW', '#6b479c', '#f4f2ec'],
+  ['Kinesiology', 'KIN', '#1b8a63', '#f4f2ec'],
+  ['Education', 'EDUC', '#f4f2ec', '#0c2f6b'],
+  ['Music', 'MUSC', '#0c2f6b', '#f5b9ca'],
+  ['Nursing', 'NURS', '#c4281c', '#f4f2ec'],
+  ['Pharmacy', 'PHAR', '#173f2b', '#ff5b49'],
+  ['Land and Food', 'LFS', '#f0c24b', '#2f6a37'],
+  ['Medicine', 'MED', '#1f3c9c', '#ff5b49'],
+]
+// Everything past those is a pattern: base coat, then the mark on it.
 const COATS = [
   ['#5e7d3a', '#d9e6bd'],
   ['#8b949a', '#dfe4e6'],
@@ -485,9 +503,10 @@ function cairn({ group, store }) {
   }
   let n = store.get('rewind-cairn', 0),
     t = 9,
-    wet = null,
-    back = 0
-  const layer = (i, down) => {
+    wet = 0, // which paint is on it, or going on
+    back = 0,
+    rest = DRIES
+  const pattern = (i, down) => {
     const [a, b] = pick(COATS, i)
     coat(a, down, x => {
       g.fillStyle = g.strokeStyle = b
@@ -498,7 +517,26 @@ function cairn({ group, store }) {
       g.restore()
     })
   }
-  engineers(1)
+  // Letters one above the other, wider towards the bottom like the side they are on.
+  const letters = ([, text, base, ink], down) =>
+    coat(base, down, x => {
+      const each = (H * 0.9) / text.length
+      g.fillStyle = ink
+      g.font = `800 ${Math.round(each * 1.18)}px Hanken`
+      for (let i = 0; i < text.length; i++) {
+        const y = H * 0.06 + each * (i + 0.5),
+          room = ((W / 3) * wide(1 - y / H) * 0.82) / low,
+          size = g.measureText(text[i]).width
+        g.save()
+        g.translate(x, y + each * 0.05)
+        g.scale(Math.min(1.9, room / size), 1)
+        g.fillText(text[i], 0, 0)
+        g.restore()
+      }
+    })
+  const cover = (i, down) =>
+    !i ? engineers(down) : i < FACULTIES.length ? letters(FACULTIES[i], down) : pattern(i - FACULTIES.length, down)
+  cover(0, 1)
   return {
     top: 2.62,
     reach: 4.4,
@@ -511,32 +549,47 @@ function cairn({ group, store }) {
     ],
     label: () => (back > 0 ? 'Paint over that' : 'Repaint the cairn'),
     busy: () => t < 1.6,
-    act() {
-      if (t < 1.6) return false
-      wet = n++
-      t = 0
+    // A place in FACULTIES, or a pattern past the end. age is how many seconds ago it was painted.
+    paint(i, age = 0) {
+      wet = i
+      rest = DRIES - age
       back = 0
+      if (age) {
+        cover(i, 1)
+        t = 9
+        back = rest
+        return
+      }
+      t = 0
       bucket.visible = true
-      store.set('rewind-cairn', n)
       whoosh(0.5, 2400, 0.05)
       whoosh(0.5, 1900, 0.05, 0.55)
       whoosh(0.4, 2200, 0.05, 1.1)
     },
+    // Back to the engineers' own paint, at once.
+    clean() {
+      if (wet || t < 1.6) cover(0, 1)
+      wet = back = 0
+      t = 9
+      bucket.visible = false
+    },
+    act() {
+      if (t < 1.6) return false
+      this.paint(FACULTIES.length + (n++ % 27))
+      store.set('rewind-cairn', n)
+    },
     update(dt) {
       if (t < 1.6) {
         t += dt
-        const k = Math.min(1, t / 1.5)
-        wet === null ? engineers(k) : layer(wet, k)
+        cover(wet, Math.min(1, t / 1.5))
         if (t >= 1.6) {
-          if (wet !== null) back = 55
+          if (wet) back = rest
           else bucket.visible = false
         }
         return
       }
-      if (back > 0 && (back -= dt) <= 0) {
-        wet = null
-        t = 0
-      }
+      // The engineers are back.
+      if (back > 0 && (back -= dt) <= 0) wet = t = 0
     },
   }
 }

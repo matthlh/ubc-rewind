@@ -30,6 +30,12 @@
 //                          happens, and with ids that don't exist. Always call as game.award?.()
 //   count(id, n, thing)    set by achievements.js. Adds n to something that adds up, and awards whatever that finishes. With a thing
 //                          (a name or id), each different one counts once. Always call as game.count?.()
+//   perches                things you can stand on: functions (x, z) giving the height of the top there, or nothing. me.on is
+//                          how far what you stand on is off the ground, and me.up how far your feet are
+//   lumps                  things a ball bounces off, set by carry.js: { x, z, low, high, base, top }, round, low and high radius
+//   hands                  set by items.js: item is what you hold or null, drop() puts it down, home() sends it back
+//   struck(vx, vz, power)  set by shove.js: something hit you
+//   emote(name)            set by limbs.js: strike a pose
 //   ride                   set by rides.js. kind: 'bike', 'scooter', 'board' or null, whatever you are riding now.
 //                          mount(kind, yaw) puts a fresh one under you, standing still. False if you are falling or flying.
 //                          leave() gets off normally, with no fall
@@ -38,18 +44,28 @@
 //   body.userData.dress(wear)      puts on a costume from costumes.js, as 'hat+outfit'. '' for their own clothes
 //   body.userData.walk(speed, dt)  every frame     body.userData.bones  joints     body.userData.pose(name)  one of POSES
 // me.act is the pose other players see you in.
-export const POSES = ['', 'bike', 'scooter', 'board', 'sit', 'wave', 'push', 'talk', 'phone', 'dance', 'cheer', 'down']
+export const POSES = [
+  ...['', 'bike', 'scooter', 'board', 'sit', 'wave', 'push', 'talk', 'phone', 'dance', 'cheer', 'down'],
+  ...['clap', 'point', 'shrug', 'bow', 'flex', 'jacks', 'pushups', 'lie', 'throw', 'lift'],
+]
 
-// Keys: W A S D Shift Space V E T Esc are taken. M phone. F push. X flop. Q bell. 1 to 4 wave, dance, cheer, sit. N skip to the next class change. L the list of spots.
-// Hold Y to talk. Tab the list of people. O wardrobe.
+// Keys: W A S D Shift Space V E T Esc are taken. M phone. F push. X flop. Q bell. 1 to 4 wave, dance, cheer, sit. Z emote wheel.
+// H drop. Click throw or draw. N skip to the next class change. L the list of spots. Hold Y to talk. Tab the list of people.
+// O wardrobe.
 // The ` key opens the developer tools, which use B to fly and K to spawn a clone while they are on.
 import achievements from './achievements.js'
 import artCard from './art-card.js'
 import board from './board.js'
 import dev from './dev.js'
+import share from './share.js'
 import limbs from './limbs.js'
 import minimap from './minimap.js'
 import phone from './phone.js'
+import emotes from './emotes.js'
+import items from './items.js'
+import marker from './marker.js'
+import security from './security.js'
+import carry from './carry.js'
 import shove from './shove.js'
 import rides from './rides.js'
 import spots from './spots.js'
@@ -64,9 +80,11 @@ import wardrobe from './wardrobe.js'
 // achievements goes first, so the others can call award. lobby, voice and peopleList each use the one before.
 // shove goes last: it bends the joints of people who are falling, after everyone else has moved theirs.
 export const MODS = [
+  share,
   dev,
   achievements,
   limbs,
+  emotes,
   bus,
   rides,
   spots,
@@ -78,6 +96,10 @@ export const MODS = [
   voice,
   peopleList,
   wardrobe,
+  items,
+  marker,
+  security,
+  carry,
   board,
   phone,
   minimap,

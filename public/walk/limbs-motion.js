@@ -103,6 +103,8 @@ const m1 = new THREE.Matrix4(),
   q1 = Q(),
   q2 = Q(),
   pole = V()
+// Poses that need the right hand themselves, so whatever it holds hangs loose.
+const NO_HANDS = new Set(['bike', 'scooter', 'down', 'pushups', 'lie', 'lift', 'throw', 'phone', 'push'])
 const HIP = { at: V(), q: Q() },
   CHEST = { at: V(), q: Q() }
 // from: the bone they hang off. bend is 1 for elbows and -1 for knees. Leaves the lower bone's direction in q2.
@@ -163,8 +165,21 @@ export function makeMotion(root, { joints: J, style: { seed, tall, bag } }) {
     dip = 0,
     dipV = 0,
     limp = false,
-    prop = null
-  Object.assign(ud, { act: '', up: 0, first: 0, hands: 1, tilt: 0, seat: 0, pedal: 0, owed: 0 })
+    prop = null,
+    held = 0,
+    drawn = 0
+  Object.assign(ud, {
+    act: '',
+    up: 0,
+    first: 0,
+    hands: 1,
+    tilt: 0,
+    seat: 0,
+    pedal: 0,
+    owed: 0,
+    holding: 0,
+    reaching: false,
+  })
   ud.bones = J
   ud.pose = name => {
     ud.act = name
@@ -242,6 +257,45 @@ export function makeMotion(root, { joints: J, style: { seed, tall, bag } }) {
       side * 0.8,
       -0.55,
       0.3,
+    )
+  }
+  // Moves the arms only part of the way from how they were swinging. set(i) puts arm i where it should end up.
+  function over(k, set) {
+    for (let i = 0; i < 2; i++) for (let b = 0; b < 4; b++) swing[i][b].copy(arms[i][b].quaternion)
+    for (let i = 0; i < 2; i++) {
+      set(i)
+      for (let b = 0; b < 4; b++) arms[i][b].quaternion.slerp(swing[i][b], 1 - k)
+    }
+  }
+  // Something in the right hand, over whatever the rest of the body is doing. `held` eases in, `drawn` reaches out with it.
+  function grip(dt) {
+    const free = !NO_HANDS.has(shown)
+    held += ((ud.holding && free ? 1 : 0) - held) * (1 - Math.exp(-dt * 9))
+    drawn += ((ud.reaching ? 1 : 0) - drawn) * (1 - Math.exp(-dt * 11))
+    if (held < 0.01) return
+    const big = ud.holding === 2 ? 1 : 0,
+      up = ud.first
+    settle()
+    over(
+      held,
+      i =>
+        i &&
+        hand(
+          1,
+          lerp(lerp(0.27, 0.29 - (ud.slim ?? 0), up), 0.16, drawn),
+          lerp(lerp(1.05, big ? 1.3 : 1.39, up), 1.4, drawn),
+          lerp(lerp(-0.3, -0.52, up), -0.52, drawn),
+          -0.1,
+          lerp(big ? 0.1 : 0.25, 0.2, drawn),
+          -1,
+          big ? -0.25 : -1,
+          big ? 1 : 0.2,
+          0,
+          big ? 0.35 : 1.1,
+          0.8,
+          -0.9,
+          0.3,
+        ),
     )
   }
   const curl = (i, v) => arms[i][3].rotation.set(0, 0, arms[i][4] * -v)
@@ -597,6 +651,156 @@ export function makeMotion(root, { joints: J, style: { seed, tall, bag } }) {
       }
       J.head.rotation.x += 0.16
     },
+    clap(w) {
+      const k = Math.abs(Math.sin(t * 8.5))
+      settle()
+      for (let i = 0; i < 2; i++) {
+        const s = arms[i][4]
+        hand(i, s * (0.035 + 0.13 * k), 1.2 + 0.02 * k, -0.33, s * -0.12, 0.72, -0.7, -s, 0, 0, 0.08, s, -0.8, 0.1)
+      }
+      J.head.rotation.x += 0.05 * k * (1 - w)
+    },
+    point() {
+      // Held out in front, with a small jab now and then.
+      const jab = Math.max(0, Math.sin(t * 5.2)) ** 3 * 0.05
+      J.chest.rotation.y += 0.22
+      settle()
+      hand(1, 0.13, 1.42, -0.5 - jab, 0, 0.05, -1, -1, -0.2, 0, 0.75, 0.9, -0.7, 0.1)
+      J.head.rotation.y -= 0.2
+    },
+    shrug() {
+      const k = smooth(0.05, 0.3, since) * (1 - smooth(1.5, 1.9, since)) * (0.92 + 0.08 * Math.sin(t * 7))
+      settle()
+      over(k, i => {
+        const s = arms[i][4]
+        hand(i, s * 0.4, 1.17, -0.24, s * 0.85, 0.1, -0.5, 0, 1, 0, 0.12, s * 0.7, -1, 0.35)
+      })
+      J.head.rotation.z += 0.2 * k
+      J.head.rotation.x += 0.05 * k
+    },
+    bow() {
+      const k = smooth(0.05, 0.55, since) * (1 - smooth(1.25, 1.85, since))
+      J.hips.rotation.x -= 0.72 * k
+      J.chest.rotation.x -= 0.32 * k
+      J.hips.position.z += 0.13 * k
+      J.hips.position.y -= 0.02 * k
+      settle()
+      for (let i = 0; i < 2; i++) plant(i, legs[i][4] * 0.1, ANKLE, 0, 0, legs[i][4] * -0.12)
+      over(k, i =>
+        i
+          ? hand(1, -0.03, 0.93 + 0.03 * k, -0.42, -1, -0.1, -0.1, 0, 0.3, 1, 0.2, 1, -0.4, 0)
+          : hand(0, -0.13, 0.98, 0.1, 0.8, -0.2, 0.3, 0, 0, 1, 0.4, -1, 0, 0.6),
+      )
+      J.head.rotation.x += 0.12 * k
+    },
+    flex() {
+      const k = 0.5 + 0.5 * Math.sin(t * 4.4)
+      J.chest.rotation.y += Math.sin(t * 1.1) * 0.16
+      settle()
+      for (let i = 0; i < 2; i++) {
+        const s = arms[i][4]
+        hand(
+          i,
+          s * (0.36 - 0.05 * k),
+          1.66 + 0.02 * k,
+          -0.08,
+          s * -0.55,
+          0.75,
+          0,
+          s * -0.7,
+          -0.6,
+          0,
+          1.45,
+          s,
+          0.15,
+          0.1,
+        )
+      }
+      J.head.rotation.y += Math.sin(t * 1.1) * 0.5
+    },
+    jacks(w) {
+      const k = 0.5 - 0.5 * Math.cos(t * TAU * 0.95),
+        hop = Math.abs(Math.sin(t * TAU * 0.95)) * (1 - w)
+      if (w < 0.5) {
+        J.hips.position.y += hop * 0.1 - 0.05 * k
+        settle()
+        for (let i = 0; i < 2; i++) {
+          const s = legs[i][4]
+          plant(i, s * (0.09 + 0.27 * k), ANKLE + hop * 0.12, 0, -hop * 0.5, s * -0.2)
+        }
+      } else settle()
+      for (let i = 0; i < 2; i++) bend(i, 0.05, 0, lerp(0.12, 2.75, k), lerp(0.15, 0.3, k), 0.2)
+    },
+    pushups() {
+      const k = 0.5 - 0.5 * Math.cos(t * 3.4),
+        a = -Math.PI / 2 + lerp(0.3, 0.12, k),
+        at = J.all.position.set(0, 0.13, 0.75),
+        c = Math.cos(a),
+        s = Math.sin(a),
+        ground = (y, z) => [c * (y - at.y) + s * (z - at.z), c * (z - at.z) - s * (y - at.y)]
+      J.all.rotation.set(a, 0, 0)
+      J.hips.position.copy(REST.hips)
+      J.hips.rotation.set(0.03, 0, 0)
+      J.chest.rotation.set(0, 0, 0)
+      J.head.rotation.set(0.3, 0, 0)
+      settle()
+      for (let i = 0; i < 2; i++) {
+        const side = arms[i][4],
+          [y, z] = ground(0.05, -0.68)
+        plant(i, side * 0.09, ANKLE, 0, -0.05, 0, 0.9)
+        hand(i, side * 0.27, y, z, 0, 1, 0, 0, 0, -1, 0.05, side, -0.25, 0.7)
+      }
+    },
+    lie() {
+      // On their back with their hands behind their head, or on their front if there is a bag in the way.
+      const breath = Math.sin(t * 1.3) * 0.012
+      J.all.position.set(0, bag ? 0.14 : 0.125, bag ? 0.8 : -0.8)
+      J.all.rotation.set((bag ? -1 : 1) * (Math.PI / 2), 0, 0)
+      J.hips.position.copy(REST.hips)
+      J.hips.rotation.set(0, 0, 0)
+      J.chest.rotation.set((bag ? 0.3 : -0.06) + breath, 0, 0)
+      J.head.rotation.set(bag ? 0.55 : -0.25, bag ? 0 : Math.sin(t * 0.4) * 0.2, 0)
+      settle()
+      if (bag) {
+        for (let i = 0; i < 2; i++) {
+          const s = legs[i][4],
+            kick = 0.5 + 0.5 * Math.sin(t * 1.9 + i * Math.PI)
+          plant(i, s * 0.1, 0.5 + 0.1 * kick, 0.34 + 0.06 * kick, -0.5, 0, 0, 0.05)
+          hand(i, s * 0.09, 1.53, -0.12, s * -0.3, 0.9, 0.35, 0, 0.35, 1, 0.5, s, 0.3, -0.7)
+        }
+        return
+      }
+      plant(0, -0.1, 0.42, -0.03, 0, 0.1, 0, 0.1)
+      plant(1, 0.02 + 0.02 * Math.sin(t * 2), 0.62, -0.46, -0.5, 0.3, 0, 0.5)
+      for (let i = 0; i < 2; i++) {
+        const s = arms[i][4]
+        hand(i, s * 0.1, 1.62, 0.075, s * -0.8, 0.3, 0.05, 0, 0, -1, 0.3, s, 0.5, 0.25)
+      }
+    },
+    throw() {
+      // Back past the ear, then through.
+      const back = smooth(0, 0.1, since) * (1 - smooth(0.1, 0.2, since)),
+        out = smooth(0.1, 0.22, since) * (1 - smooth(0.3, 0.5, since)),
+        k = Math.max(back, out)
+      J.chest.rotation.y += -0.35 * back + 0.4 * out
+      J.chest.rotation.x -= 0.18 * out
+      settle()
+      over(
+        k,
+        i =>
+          i && hand(1, 0.24, lerp(1.66, 1.42, out), lerp(0.1, -0.62, out), 0, lerp(1, 0.1, out), -1, 0, -0.5, -1, 0.2),
+      )
+    },
+    lift() {
+      // Both arms out in front, palms on something big, leaning into it.
+      const heave = Math.sin(t * 3.1) * 0.012
+      J.chest.rotation.x -= 0.2
+      settle()
+      for (let i = 0; i < 2; i++) {
+        const s = arms[i][4]
+        hand(i, s * 0.24, 1.02 + heave, -0.47, s * 0.2, 0.75, -0.55, 0, 0.35, -1, 0.15, s, -0.6, 0.3)
+      }
+    },
     down() {
       // Flat on their back, or on their front if there is a bag in the way.
       const over = bag ? -1 : 1
@@ -638,8 +842,18 @@ export function makeMotion(root, { joints: J, style: { seed, tall, bag } }) {
       }
     },
   }
-  const HOLD = { push: 0.52 },
-    EASE = { push: 0.07, down: 0.4, sit: 0.45, bike: 0.3, scooter: 0.3, board: 0.3 }
+  const HOLD = { push: 0.52, throw: 0.5, shrug: 1.9, bow: 1.9 },
+    EASE = {
+      push: 0.07,
+      throw: 0.06,
+      lie: 0.5,
+      pushups: 0.45,
+      down: 0.4,
+      sit: 0.45,
+      bike: 0.3,
+      scooter: 0.3,
+      board: 0.3,
+    }
 
   ud.walk = (speed, dt) => {
     // Which way they moved since last time, whoever moved them. Stand-ins that walk on the spot face forward.
@@ -701,6 +915,7 @@ export function makeMotion(root, { joints: J, style: { seed, tall, bag } }) {
       ud.pedal = crank
     }
     POSE[shown]?.(w, dt, speed)
+    grip(dt)
     if (mix < 1) {
       mix = Math.min(1, mix + dt / mixFor)
       const e = smooth(0, 1, mix)

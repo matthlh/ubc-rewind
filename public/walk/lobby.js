@@ -100,6 +100,8 @@ export default function make(game) {
       want = { room: m.room }
       const { t: _, name, pass: __, moved, ...rest } = m
       Object.assign(lobby, { mutes: [], blocks: [], gone: [], ...rest, mine: name })
+      // Nothing carries over from the last lobby. The server says next what is different in this one.
+      for (const mod of game.mods) mod.fresh?.()
       showRoom()
       if (moved) toast('That lobby is full or gone, so this is another one.')
       else if (fresh)
