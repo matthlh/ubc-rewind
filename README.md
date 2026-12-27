@@ -178,6 +178,10 @@ To start with cheats on, add them to the address: `?dev&fly&speed=5&clones=20`
 - [What’s coming next](docs/BACKLOG.md)
 - [How it’s built, and what is real or guessed](docs/BUILDING.md)
 
+## Licence
+
+The code is under the [MIT License](LICENSE): use it, change it and share it, as long as you keep the notice. The map data, textures and sky are not ours to license. They keep the terms listed under Credits.
+
 ## Credits
 
 Map data from [UBC Campus + Community Planning](https://github.com/UBCGeodata/ubc-geospatial-opendata), public domain (PDDL). 3D with three.js, trees grown with EZ-Tree. Textures and sky from [Poly Haven](https://polyhaven.com), CC0.
