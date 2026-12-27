@@ -2,15 +2,16 @@
 // gives them something to say, and lets the rest of the game bump into them.
 import { detail, label, makePerson, stroll } from './people.js'
 import { Network, nextChange, Plan, sayMoment, sayTime, vancouver, wave, weekday } from './crowd-plan.js'
-import { Crowd, GOTO, LIMP, QUEUE, SIT, Solid, TALK } from './crowd-walk.js'
+import { Crowd, GOTO, LIMP, QUEUE, SIT, Solid, TALK, WALK } from './crowd-walk.js'
 import { Far, ROWS } from './crowd-far.js'
-import { LINES, NAMES } from './crowd-talk.js'
+import { modesOf } from './board.js'
+import { chatter, LINES, NAMES } from './crowd-talk.js'
 import { length, mix, wrap } from './maths.js'
 
 const TUMBLE = 0.45,
   ACTS = { sit: 1, talk: 2, phone: 3 }
 export default async function make(game) {
-  const { THREE, scene, camera, land, walls, me, state, phone, calm, uniforms, el, $ } = game
+  const { THREE, scene, camera, land, walls, me, body, state, phone, calm, uniforms, el, $ } = game
 
   /* ---------- Clock ---------- */
   let ahead = 0,
@@ -54,8 +55,7 @@ export default async function make(game) {
       game.street?.benches,
     )
   $('place').parentElement.append(line)
-  const key = el('span', {}, el('kbd', { textContent: 'N' }), ' class change ')
-  $('keys')?.prepend(key)
+  game.hotkeys?.push(['Get around', 'N', 'Skip to the next class change'])
 
   // Jump to the moment classes let out, or back to now.
   let fading = 0
@@ -197,13 +197,15 @@ export default async function make(game) {
     const p = slot.person,
       { body } = slot
     if (!p || body.userData.limp || p.mode === LIMP) return
-    if (power >= TUMBLE && game.ragdoll) {
+    // Sitting down, you cannot step back to catch yourself, so any real push has you off the bench.
+    const seated = p.mode === SIT && power > 0.3
+    if ((power >= TUMBLE || seated) && game.ragdoll) {
       hush(slot)
       crowd.fall(p)
       body.rotation.x = body.rotation.z = 0
       for (const m of slot.meshes) m.castShadow = true
       slot.limp = true
-      game.ragdoll(body, { vx, vy: 0.5 + power * 1.3, vz }, (x, z) => {
+      game.ragdoll(body, { vx, vy: seated ? 1.9 : 0.5 + power * 1.3, vz }, (x, z) => {
         slot.limp = false
         for (const m of slot.meshes) m.castShadow = false
         if (slot.person !== p) return
@@ -295,6 +297,76 @@ export default async function make(game) {
     say(slot, pick(what), true)
   }
 
+  /* ---------- Talking to someone ---------- */
+  const EAR = 2.1,
+    chat = { id: 0, slot: null, lines: [], n: 0, until: 0 },
+    // A bubble over their head would fill the screen from this close, so what they say is written under it.
+    said = el('p', { className: 'said', hidden: true, role: 'status' }),
+    offered = { text: '', d: 0, act: talk },
+    talks = [WALK, TALK, SIT, QUEUE]
+  $('hud').append(said)
+  let facing = null
+  const away = s => length(s.person.x - me.pos.x, s.person.z - me.pos.z)
+  // Whoever is right in front of you, or the one you are already talking to.
+  function listener() {
+    let best = null,
+      least = Infinity
+    for (const s of near) {
+      const p = s.person
+      if (!p || s.body.userData.limp || !talks.includes(p.mode) || Math.abs(p.y - me.pos.y) > 1.3) continue
+      const d = away(s),
+        ahead = ((p.x - me.pos.x) * view.x + (p.z - me.pos.z) * view.z) / (d || 1),
+        score = d - ahead - (p.id === chat.id ? 1 : 0)
+      if (d < EAR && ahead > 0.75 && score < least) {
+        least = score
+        best = s
+      }
+    }
+    return best
+  }
+  function doingNow(p) {
+    return p.mode === SIT ? 'sit' : p.mode === TALK ? 'talk' : p.mode === QUEUE ? 'queue' : 'walk'
+  }
+  function talk() {
+    const s = facing,
+      p = s?.person
+    if (!p) return
+    if (p.id !== chat.id || chat.n >= chat.lines.length) {
+      const next = nextChange(t)
+      Object.assign(chat, {
+        id: p.id,
+        slot: s,
+        n: 0,
+        lines: chatter({
+          name: p.called,
+          doing: doingNow(p),
+          going: p.stop >= 0 ? '' : (plan.sources.find(b => b.doors.includes(p.goal))?.name ?? ''),
+          place: game.mods.find(m => m.unfound)?.unfound() ?? null,
+          change: next && next.at - t < 120 ? sayTime(next.at) : '',
+          seed: p.look,
+        }),
+      })
+    }
+    const last = chat.n === chat.lines.length - 1
+    if (!crowd.chat(p, last ? 1.6 : 7)) return
+    p.waved = clock + 12
+    chat.until = clock + (last ? 2.4 : 7)
+    if (s.bubble) hush(s)
+    said.replaceChildren(el('strong', { textContent: p.called }), chat.lines[chat.n++])
+    said.hidden = false
+  }
+  // They get on with their day if you walk off.
+  function leaveThem() {
+    const s = chat.slot
+    if (!s) return
+    const here = s.person?.id === chat.id && s.person.mode !== LIMP
+    if (here && away(s) < 4 && clock < chat.until) return
+    if (here) crowd.chat(s.person, 0)
+    said.hidden = true
+    Object.assign(chat, { id: 0, slot: null, n: 0, lines: [] })
+  }
+  game.hotkeys?.push(['People', 'E', 'Talk to someone in front of you'])
+
   /* ---------- Every frame ---------- */
   const choice = []
   let sorting = 0,
@@ -378,7 +450,7 @@ export default async function make(game) {
     if (p.mode === SIT) return 'sit'
     if (p.mode === TALK) return !p.near || p.near.bubble || (p.id + Math.floor(clock / 3.1)) % 3 === 0 ? 'talk' : ''
     if ((p.pose && p.mode !== GOTO && !(p.stagger > 0)) || (p.mode === QUEUE && p.id % 3)) return 'phone'
-    return p.near?.bubble && p.speed < 0.3 ? 'talk' : ''
+    return (p.near?.bubble || p.id === chat.id) && p.speed < 0.3 ? 'talk' : ''
   }
   function show(i, p) {
     p.act = doing(p)
@@ -450,6 +522,7 @@ export default async function make(game) {
     }
     far.done(seen, i)
     bubbles()
+    leaveThem()
     for (let k = limbo.length - 1; k >= 0; k--) if (!limbo[k].body.userData.limp) put(limbo.splice(k, 1)[0])
     stats.ms += (performance.now() - start - stats.ms) * 0.02
   }
@@ -468,6 +541,17 @@ export default async function make(game) {
   })
   return {
     update,
+    // Last of all the things E can do, and never in the way of a game or a ride.
+    offer() {
+      facing = null
+      if (!crowd || state.near || game.ride?.kind || body.userData.limp || modesOf(game).some(m => m.playing?.()))
+        return null
+      facing = listener()
+      if (!facing) return null
+      offered.text = facing.person.id === chat.id ? 'Keep talking' : `Talk to ${facing.person.called}`
+      offered.d = 20 + away(facing)
+      return offered
+    },
     key: code => {
       if (code !== 'KeyN') return false
       skip()

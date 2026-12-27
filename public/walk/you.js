@@ -3,6 +3,7 @@ import * as THREE from 'three'
 import { footing, turnBack } from './edge-logic.js'
 import { HOME, TALL } from './carry-logic.js'
 
+const GRAB = 1.1 // metres above your feet you can pull yourself up in a jump
 export function makeYou(game) {
   const { me, body, camera, buildings, walls, land, state, project, mods, id, phone, calm } = game
   function arrive(spot) {
@@ -61,11 +62,18 @@ export function makeYou(game) {
   }
   // The height of whatever is under your feet: the ground, or the top of something you got up on. me.on is how far that is
   // off the ground. Each of game.perches is a function (x, z) that gives the height of its top there, or nothing.
-  function standOn(x, z, feet) {
+  // reach is how far above your feet a top may be and still be a step up.
+  const tops = (x, z) => {
+    const high = walls.tops.at(x, z)
+    return high ? land.at(x, z) + high : -Infinity
+  }
+  ;(game.perches ??= []).push(tops)
+  let from = 0 // how high you were standing when you last jumped or fell
+  function standOn(x, z, feet, reach) {
     let best = land.at(x, z)
     for (const top of game.perches ?? []) {
       const y = top(x, z)
-      if (y > best && y < feet + 0.35) best = y
+      if (y > best && y < feet + reach) best = y
     }
     return best
   }
@@ -90,12 +98,29 @@ export function makeYou(game) {
       me.vz *= 0.3
     }
     const ground = land.at(me.pos.x, me.pos.z)
-    me.on = standOn(me.pos.x, me.pos.z, before.y) - ground
-    if (me.vy || me.up > me.on + 0.01) {
-      me.vy -= 12 * dt
-      me.up = Math.max(me.on, me.up + me.vy * dt)
-      if (me.up === me.on) me.vy = 0
-    } else me.up = me.on
+    const air = me.vy !== 0 || me.up > me.on + 0.01,
+      // On the ground you step up a little. In the air, once a jump slows, you can get your hands on whatever is close.
+      reach = !air ? 0.35 : me.vy < 1.5 ? GRAB : 0.02,
+      top = standOn(me.pos.x, me.pos.z, before.y, reach) - ground
+    if (air && top > me.up + 0.02) {
+      // Pulling yourself up. Still in the air as far as anyone else can tell.
+      me.up = Math.min(top, me.up + 4 * dt)
+      me.on = me.up === top ? top : 0
+      me.vy = me.on ? 0 : -0.01
+    } else {
+      me.on = top
+      if (air || me.up > top + 0.01) {
+        me.vy -= 12 * dt
+        me.up = Math.max(me.on, me.up + me.vy * dt)
+        // Hop up at a walk and you land on the first thing you reach. At a run you go over it.
+        if (me.vy > 0 && me.on > from + 0.2 && Math.hypot(me.vx, me.vz) < 4) {
+          me.up = me.on
+          me.vx = me.vz = 0
+        }
+        if (me.up === me.on) me.vy = 0
+      } else me.up = me.on
+    }
+    if (me.up === me.on) from = me.on
     me.pos.y = ground + me.up
     me.speed = Math.hypot(me.pos.x - before.x, me.pos.z - before.z) / Math.max(dt, 0.001)
   }

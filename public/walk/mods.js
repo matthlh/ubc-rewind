@@ -18,7 +18,12 @@
 //   apps                   (game.apps ??= []).push({ id, name, open(el) }) puts an app on the phone. open fills el, and may return
 //                          a function to run when it closes. Optional: icon, the d of an SVG path on a 24 by 24 grid, and
 //                          wide: true to open full screen. openApp(id) raises the phone on one, closePhone() puts it away
-//   modes                  (game.modes ??= []).push({ id, name, about, start() }) lists a game on the boards and in the Games app
+//   modes                  (game.modes ??= []).push({ id, name, about, start() }) lists a game on the boards and in the Games app.
+//                          With playing() and stop() too, the Esc menu can quit it. While you play, the mouse can't reach
+//                          buttons on screen, so give every way out a key as well. G is for quitting
+//   hotkeys                game.hotkeys?.push([group, key, what it does]) lists a key in the Esc menu. Groups are in menu.js
+//   settings               game.settings?.push({ name, on(), set(on) }) adds a switch to the Esc menu and the Settings app
+//   guide                  set by guide.js: on, and toggle(), for showing a new player around
 //   memories               photos and notes: list(), leave(fields, file), mine(m), takeDown(m)
 //   cheat                  set by dev.js: speed, jump and time multiply yours, god means nothing knocks you over
 //   ragdoll                null until shove.js sets it: ragdoll(body, { vx, vy, vz }, onUp). Makes a makePerson body fall over,
@@ -33,6 +38,7 @@
 //                          happens, and with ids that don't exist. Always call as game.award?.()
 //   count(id, n, thing)    set by achievements.js. Adds n to something that adds up, and awards whatever that finishes. With a thing
 //                          (a name or id), each different one counts once. Always call as game.count?.()
+//   walls.tops             flat tops you can jump up onto, that stay where they are: see tops.js
 //   perches                things you can stand on: functions (x, z) giving the height of the top there, or nothing. me.on is
 //                          how far what you stand on is off the ground, and me.up how far your feet are
 //   lumps                  things a ball bounces off, set by carry.js: { x, z, low, high, base, top }, round, low and high radius
@@ -52,9 +58,9 @@ export const POSES = [
   ...['clap', 'point', 'shrug', 'bow', 'flex', 'jacks', 'pushups', 'lie', 'throw', 'lift'],
 ]
 
-// Keys: W A S D Shift Space V E T Esc are taken. M phone. F push. X flop. Q bell. 1 to 4 wave, dance, cheer, sit. Z emote wheel.
+// Keys: W A S D Shift Space V E T are taken. M phone. F push. X flop. Q bell. 1 to 4 wave, dance, cheer, sit. Z emote wheel.
 // H drop. Click throw or draw. N skip to the next class change. L the list of spots. Hold Y to talk. Tab the list of people.
-// O wardrobe.
+// O wardrobe. G quit a game. Esc the menu.
 // The ` key opens the developer tools, which use B to fly and K to spawn a clone while they are on.
 import achievements from './achievements.js'
 import artCard from './art-card.js'
@@ -80,6 +86,8 @@ import lobby from './lobby.js'
 import voice from './voice.js'
 import peopleList from './people-list.js'
 import wardrobe from './wardrobe.js'
+import guide from './guide.js'
+import menu from './menu.js'
 // achievements goes first, so the others can call award. lobby, voice and peopleList each use the one before.
 // shove goes last: it bends the joints of people who are falling, after everyone else has moved theirs.
 export const MODS = [
@@ -106,5 +114,7 @@ export const MODS = [
   board,
   phone,
   minimap,
+  guide,
+  menu,
   shove,
 ]

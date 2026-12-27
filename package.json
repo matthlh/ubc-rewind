@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "A walkable 3D UBC that its community fills in.",
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "start": "node server.mjs",

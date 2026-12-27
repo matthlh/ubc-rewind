@@ -420,7 +420,8 @@ export class Rag {
           dz = p[a + 2] - q[1],
           d = Math.hypot(dx, dz) || 0.001,
           k = q[2] + r * 0.7 - d
-        if (k > 0) {
+        // Over a bench, not in it.
+        if (k > 0 && !(p[a + 1] > q[3])) {
           p[a] += (dx / d) * k
           p[a + 2] += (dz / d) * k
         }
@@ -433,7 +434,7 @@ export class Rag {
         dz = (p[5] + p[8] + p[11] + p[14]) / 4 - q[1],
         d = Math.hypot(dx, dz) || 0.001,
         k = q[2] + 0.14 * scale - d
-      if (k > 0)
+      if (k > 0 && !((p[4] + p[7] + p[10] + p[13]) / 4 > q[3]))
         for (let i = 1; i < 5; i++) {
           p[i * 3] += (dx / d) * k
           p[i * 3 + 2] += (dz / d) * k
@@ -844,6 +845,7 @@ export default function make(game) {
     told = 0
   const eye = new THREE.Vector3(),
     aim = new THREE.Vector3(),
+    was = me.pos.clone(),
     from = new THREE.Vector3(),
     tilt = new THREE.Quaternion(),
     turn = new THREE.Euler(0, 0, 0, 'YXZ')
@@ -957,7 +959,7 @@ export default function make(game) {
     r.keys = DRIVEN.map(n => b[n].quaternion.clone())
     r.keys[0] = q
     r.lie = p
-    if (r.mine) me.act = r.act === 'down' || r.act === 'push' ? '' : r.act
+    if (r.mine) me.act = ['down', 'push', 'sit'].includes(r.act) ? '' : r.act
   }
   function finish(r) {
     const { body } = r,
@@ -1090,6 +1092,7 @@ export default function make(game) {
   function knock(o, vx, vz, power) {
     if (o.body.userData.limp) return
     if ((o.steady ?? 0) > clock) return
+    if (o.act === 'sit') power = Math.max(power, DOWN)
     takeShove(game, o.body, vx, vz, power)
     const r = active.get(o.body)
     if (r) mirror(o, r)
@@ -1149,7 +1152,8 @@ export default function make(game) {
   // Something hit you: a shove, or a ball. False if you are down already or nothing can push you just now.
   function struck(vx, vz, power) {
     if (mine.userData.limp || !guard.open(clock) || game.cheat?.god || game.cheat?.fly || game.busy()) return false
-    if (power + (stumbles.has(mine) ? 0.3 : 0) >= DOWN) {
+    // Nobody sitting down can catch themselves.
+    if (me.act === 'sit' || power + (stumbles.has(mine) ? 0.3 : 0) >= DOWN) {
       mine.position.copy(me.pos)
       mine.rotation.y = me.yaw
       stumbles.delete(mine)
@@ -1170,26 +1174,15 @@ export default function make(game) {
     stumbles.set(mine, { vx: (vx / l) * v, vz: (vz / l) * v, t: 0, mine: true })
   }
 
-  /* A switch anyone can reach */
-  const box = game.el('input', { type: 'checkbox', checked: guard.off })
-  const toggle = game.el(
-    'label',
-    { className: 'nopush', title: 'Nobody can push me' },
-    box,
-    game.el('i'),
-    game.el('span', { textContent: 'Nobody can push me' }),
-  )
-  box.setAttribute('role', 'switch')
-  box.onchange = () => {
-    guard.off = box.checked
-    store.set('rewind-no-push', guard.off)
-    game.toast(guard.off ? 'Nobody can push you now' : 'People can push you again')
-    box.blur()
-  }
-  game.$('hud')?.append(toggle)
-  game
-    .$('keys')
-    ?.prepend(game.el('kbd', { textContent: 'F' }), ' push ', game.el('kbd', { textContent: 'X' }), ' flop ')
+  game.settings?.push({
+    name: 'Nobody can push me',
+    on: () => guard.off,
+    set(on) {
+      guard.off = on
+      store.set('rewind-no-push', on)
+    },
+  })
+  game.hotkeys?.push(['People', 'F', 'Push someone'], ['People', 'X', 'Flop. Again to get up'])
   game.button('Push', push)
   game.button('Flop', flop)
 
@@ -1329,16 +1322,20 @@ export default function make(game) {
         me.act = ''
         mine.userData.pose?.('')
       }
+      // Being put somewhere else, like the start of a race, is not a fall.
+      if (Math.hypot(me.pos.x - was.x, me.pos.z - was.z) > 3) peak = -Infinity
+      was.copy(me.pos)
       if (!mine.userData.limp) {
         if (game.cheat?.fly || game.cheat?.god) peak = -Infinity
-        else if (me.up > 0) peak = Math.max(peak, me.pos.y)
+        else if (me.up > (me.on || 0) + 0.02) peak = Math.max(peak, me.pos.y)
         else {
           if (peak - me.pos.y > 4) {
             const h = peak - me.pos.y
             peak = -Infinity
             fall({ vx: me.vx, vy: -Math.min(9, Math.sqrt(24 * h) * 0.5), vz: me.vz })
           }
-          peak = -Infinity
+          // Up on something, a fall starts from here.
+          peak = me.up > 0 ? me.pos.y : -Infinity
         }
         if (state.started) bump()
       }

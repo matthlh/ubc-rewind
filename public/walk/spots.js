@@ -392,8 +392,21 @@ export default async function make(game) {
     }
   }
 
+  // The nearest place you have not found yet, for people to tell you about. Not one you can already see from here.
+  function unfound() {
+    const s = spots
+      .filter(s => !s.toy && !found[s.p.id] && s.year <= state.year)
+      .map(s => ({ name: s.p.name, dx: s.mark.x - me.pos.x, dz: s.mark.z - me.pos.z }))
+      .map(s => ({ ...s, d: Math.hypot(s.dx, s.dz) }))
+      .filter(s => s.d > 60)
+      .sort((a, b) => a.d - b.d)[0]
+    return s ? { name: s.name, far: Math.round(s.d / 10) * 10, way: compass(s.dx, s.dz) } : null
+  }
+
+  game.hotkeys?.push(['Get around', 'L', 'Spots you have found'])
   return {
     spots,
+    unfound,
     list,
     open,
     key(code) {

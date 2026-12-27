@@ -6,10 +6,30 @@
 
 You are a student loose on the real UBC campus, at its real size. Get around, get in the way, and pin up what happened.
 
+## What it is
+
+UBC Rewind is a 3D copy of UBC’s Vancouver campus that you can walk around in a web browser. It works on computers, phones and tablets. It is unofficial, and anyone can help build it.
+
+Buildings, ground, paths and trees come from open maps and laser scans. Walls and windows are mostly educated guesses. [What is real and what is guessed](docs/BUILDING.md#what-is-real-and-what-is-guessed) has the details.
+
+| Feature | What you get |
+| --- | --- |
+| **The whole campus** | More than 900 buildings, Wesbrook Village, UBC Farm, Wreck Beach and the streets next to campus |
+| **A campus that keeps time** | Students and cars follow the real time in Vancouver. Paths fill up when classes let out |
+| **Ways around** | Walk, ride a bike, scooter or longboard, or take the 99 |
+| **A phone** | A map you can search, photos people left, and games |
+| **Things to mess with** | Balls to throw, markers to draw with, people to push over, and the engineers’ E to carry off |
+| **Hats, costumes and achievements** | 10 hats, 6 outfits and more than 30 achievements |
+| **Art and landmarks** | More than 40 have a card that says what they are and where the facts come from |
+| **Campus stories** | Boards with real r/UBC posts, and photos, clips and notes you leave yourself |
+| **Friends** | Lobbies, chat, and voice you only hear up close. These [need a server](#play-with-friends) |
+
+![University Boulevard from above, with the mountains behind](docs/university-boulevard.jpg)
+
 ## Start
 
-1. Open the game and press **Start walking**.
-2. Click the screen to look around with your mouse. Press `Esc` to get the mouse back.
+1. Open the game and press **Start walking**. Tick the box under it for a short tour.
+2. Click the screen to look around with your mouse. Press `Esc` for the menu, with every key and the settings.
 3. Look for **orange markers**. Walk up and press `E`.
 
 ## Controls
@@ -21,15 +41,15 @@ You are a student loose on the real UBC campus, at its real size. Get around, ge
 | `W` `A` `S` `D` | Walk |
 | Mouse | Look |
 | `Shift` | Run |
-| `Space` | Jump |
+| `Space` | Jump. Also gets you onto benches, bins, low walls and cars |
 | `V` | See yourself |
 
 **Doing things**
 
 | Key | What it does |
 | --- | --- |
-| `E` | Use what is in front of you |
-| `F` | Push someone |
+| `E` | Use what is in front of you, or talk to a student |
+| `F` | Push someone, even off a bench |
 | `X` | Flop on the ground. Again to get up |
 | `1` `2` `3` `4` | Wave, dance, cheer, sit |
 | `Z` | Hold for more moves. Point at one and let go |
@@ -47,6 +67,8 @@ You are a student loose on the real UBC campus, at its real size. Get around, ge
 | `M` | Your phone, open on the map. Again to put it away |
 | `L` | Spots you have found, and the way to the next one |
 | `N` | Skip to the next class change. Again to come back |
+| `G` | Quit a race, or skip the tour |
+| `Esc` | Menu, keys and settings |
 
 **Playing on a phone or tablet:** left thumb walks, right thumb looks. Everything else is a button.
 
@@ -60,6 +82,7 @@ Press `M`, or the **Phone** button. Press **Apps** to see everything on it.
 | Photos | What people left, and which buildings are still blank. Orange ones have something |
 | Leave something | Leaves a photo, clip or note right where you stand |
 | Games | Everything you can play |
+| Settings | Every key, look speed, and whether people can push you |
 
 The round map in the corner turns with you and shows the 99. Click it to open the big one.
 
@@ -96,21 +119,27 @@ The **99** runs its real route to the bus loop. When it stops, walk up to the fr
 
 ## Things to do
 
-- **Race the 99.** Find an orange RACE THE 99 sign at the bus loop. You get a scooter and about a kilometre. Beat the bus back to the loop. You can also start it from a **Games** board, like the one near where you arrive, or from your phone.
+- **Race the 99.** Find an orange RACE THE 99 sign at the bus loop. You get a scooter and about a kilometre. Beat the bus back to the loop. Press `G` to quit. You can also start it from a **Games** board, like the one near where you arrive, or from your phone.
 - **Survive a class change.** Students flood the paths when classes let out, like 2:50. Then it clears.
 - **Knock people over.** They get up. They are not happy.
+- **Talk to students.** They say where they are going, and point you to a spot you have not found.
+- **Ride on a car roof.** Jump on while it waits, then hold on.
 - **Find every spot.** There are 79 around campus.
 - **Pin a Reddit post.** Each board takes real r/UBC posts about that place. Copy a post’s address and paste it in.
 - **Paint the Engineers’ Cairn.** The engineers will paint it back.
 - **Look at the art.** Press `E` beside a sculpture or pole to read who made it and where the facts come from.
-- **Dress up.** There are 10 hats and 6 outfits. Some stand around campus and some come with achievements. Press `O` to see what is left and where to look.
+- **Dress up.** There are [10 hats and 6 outfits](docs/costumes.png). Some stand around campus and some come with achievements. Press `O` to see what is left and where to look.
+- **Earn achievements.** Beat the 99, visit every faculty, walk 20 km. Three are secret.
+- **Walk down to Wreck Beach.** Trails 3, 4, 6 and 7 all reach the sand.
 - **Leave your mark.** Stand by a wall, press `M`, then **Apps** and **Leave something**. Your photo stays on that wall.
 
 ![The Engineers' Cairn on Main Mall](docs/engineers-e.jpg)
 
 ## Play with friends
 
-The online version is just you for now. To share one campus, run it on your computer. You need [Node 24](https://nodejs.org) or newer.
+The online version is just you for now. What you leave there is saved in your own browser, so only you see it.
+
+To share one campus, run it on your computer. You need [Node 24](https://nodejs.org) or newer.
 
 ```bash
 npm install
@@ -144,10 +173,19 @@ To start with cheats on, add them to the address: `?dev&fly&speed=5&clones=20`
 - **Mouse won’t look around?** Click the picture.
 - **Fell in the sea or got wedged?** Press `M`, tap a building and press **Go there**.
 
+## Not in the game yet
+
+- You can’t go inside buildings.
+- It is always daytime, and the weather never changes.
+
 ## More
 
 - [What’s coming next](docs/BACKLOG.md)
 - [How it’s built, and what is real or guessed](docs/BUILDING.md)
+
+## Licence
+
+The code is under the [MIT License](LICENSE): use it, change it and share it, as long as you keep the notice. The map data, textures and sky are not ours to license. They keep the terms listed under Credits.
 
 ## Credits
 

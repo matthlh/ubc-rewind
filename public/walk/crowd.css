@@ -6,3 +6,26 @@
   margin-left: 5px;
   pointer-events: auto;
 }
+/* What the person in front of you is saying, just above what E does. */
+.hud .said {
+  left: 50%;
+  bottom: calc(26% + 12px);
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: min(520px, 88vw);
+  margin: 0;
+  padding: 12px 18px;
+  border-radius: 12px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 1.1rem;
+  line-height: 1.4;
+}
+.said strong {
+  display: block;
+  color: var(--soft);
+  font-size: 0.86rem;
+}
+.said[hidden] {
+  display: none;
+}

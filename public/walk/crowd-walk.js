@@ -780,6 +780,7 @@ export class Crowd {
   steer(p, h, me) {
     if (p.mode === LIMP) return
     if (p.stagger > 0) p.stagger -= h
+    if (p.chat > this.now) return this.listen(p, h)
     if (p.mode === TALK || p.mode === SIT || p.mode === QUEUE) return this.stand(p, h)
     const { way } = this
     way.pace = p.pace
@@ -793,6 +794,27 @@ export class Crowd {
             ? this.approach(p, way)
             : this.follow(p, way)
     if (going) this.weave(p, h, me, way)
+  }
+  // You are talking to them, so they stop and turn to you. Whatever they were waiting for waits too.
+  listen(p, h) {
+    const fading = Math.exp(-h * 5)
+    p.vx = p.wx
+    p.vz = p.wz
+    p.wx *= fading
+    p.wz *= fading
+    p.sx = p.sz = 0
+    if (p.mode !== SIT) p.yaw = turnTo(p.yaw, Math.atan2(p.x - this.px, p.z - this.pz), h * 6)
+    if (Math.abs(p.vx) + Math.abs(p.vz) > 0.05) this.solid.push(p, false)
+    p.mark = this.now
+    p.until += h
+  }
+  // Someone who is free to talk stays with you for this many seconds, and so do the friends they are walking with.
+  chat(p, seconds) {
+    if (p.mode !== WALK && p.mode !== TALK && p.mode !== SIT && p.mode !== QUEUE) return false
+    for (const q of this.people)
+      if (q === p || (q.group === p.group && q.mode === WALK && length(q.x - p.x, q.z - p.z) < 5))
+        q.chat = this.now + seconds
+    return true
   }
   // Standing about: talking, sitting or queueing. A shove moves them, and then they shuffle back.
   stand(p, h) {

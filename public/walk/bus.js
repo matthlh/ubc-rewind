@@ -261,7 +261,12 @@ export default async function make(game) {
   const chip = el('div', { className: 'bus-race', hidden: true }),
     big = el('strong'),
     small = el('span'),
-    quit = el('button', { type: 'button', className: 'quiet', textContent: 'Quit', onclick: () => endRace() })
+    quit = el(
+      'button',
+      { type: 'button', className: 'quiet', onclick: quitRace },
+      'Quit ',
+      el('kbd', { textContent: 'G' }),
+    )
   chip.append(big, small, quit)
   $('hud').append(chip)
   const beam = new THREE.Mesh(
@@ -299,6 +304,10 @@ export default async function make(game) {
     beam.visible = true
     chip.hidden = false
     if (!mounted) game.toast('No scooter this time. Run!')
+  }
+  function quitRace() {
+    endRace('You left the race')
+    if (!game.busy()) game.resume()
   }
   function endRace(note) {
     run = null
@@ -410,7 +419,10 @@ export default async function make(game) {
     name: 'Race the 99',
     about: 'You get a scooter. Reach the bus loop before the 99 does.',
     start: startRace,
+    playing: () => Boolean(run),
+    stop: quitRace,
   })
+  game.hotkeys?.push(['Do things', 'G', 'Quit a game'])
   return {
     race: startRace,
     // Where it is, for the maps. Null while it is off campus.
@@ -445,7 +457,13 @@ export default async function make(game) {
       return null
     },
     // No shoving or flopping from your seat.
-    key: code => Boolean(aboard) && (code === 'KeyF' || code === 'KeyX'),
+    key(code) {
+      if (run && code === 'KeyG') {
+        quitRace()
+        return true
+      }
+      return Boolean(aboard) && (code === 'KeyF' || code === 'KeyX')
+    },
     // Seated, or waiting for the race to start, your legs do nothing.
     move() {
       if (run && run.t < 0) {

@@ -30,11 +30,8 @@
     height: 112px;
     border-width: 3px;
   }
-  .hud .nopush {
-    top: 132px;
-  }
 }
-/* Below the map, the switch and the riding buttons, so the race clock covers none of them. */
+/* Below the map and the riding buttons, so the race clock covers none of them. */
 @media (max-width: 700px) {
   .hud .bus-race {
     top: 228px;

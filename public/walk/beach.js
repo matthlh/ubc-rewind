@@ -192,9 +192,13 @@ export function dressBeach({ scene, herds, land, walls }) {
     },
     260,
   )
-  for (const { x, z, turn, long, r } of trunks)
-    for (let d = -long / 2; d <= long / 2; d += 0.55)
-      walls.block(x + Math.cos(turn) * d, z + Math.sin(turn) * d, r * 0.75)
+  for (const { x, z, turn, long, r } of trunks) {
+    for (let d = -long / 2; d <= long / 2; d += 0.55) {
+      const [px, pz] = [x + Math.cos(turn) * d, z + Math.sin(turn) * d]
+      walls.block(px, pz, r * 0.75, land.at(px, pz) + r * 1.7)
+    }
+    walls.tops.add({ x, z, turn: -turn, wide: long / 2, long: r, high: r * 1.7 })
+  }
   for (const { x, z, r } of stones) if (r > 0.35) walls.block(x, z, r * 0.8)
 }
 

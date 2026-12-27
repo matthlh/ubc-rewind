@@ -31,6 +31,22 @@ const SHAPES = {
   suv: { nose: 0.86, cowl: 1.06, belt: 1.1, tail: 1.1, at: [0.25, 0.41, 0.88, 0.98], wheels: [0.19, 0.8], r: 0.37 },
   van: { nose: 0.8, cowl: 1.02, belt: 1.08, tail: 1.1, at: [0.17, 0.35, 0.93, 0.985], wheels: [0.18, 0.8], r: 0.34 },
 }
+// How high a car is at a place on it, for standing on: up the bonnet and the windscreen, along the roof and down the back.
+// x is across from its middle and z along it, with the front at -z. 0 is past its edge.
+export function carTop(kind, x, z) {
+  const { name, long, wide, high } = KINDS[kind],
+    s = SHAPES[name],
+    f = z / long + 0.5,
+    side = Math.abs(x) / (wide / 2)
+  if (f < 0 || f > 1 || side > 1) return 0
+  const [a, b, c, d] = s.at,
+    slope = (from, to, t) => from + (to - from) * Math.max(0, Math.min(1, t)),
+    body = f < a ? slope(s.nose, s.cowl, f / a) : slope(s.cowl, s.tail, (f - a) / (d - a)),
+    roof = f < b ? slope(body, high, (f - a) / (b - a)) : f > c ? slope(high, body, (f - c) / (d - c)) : high
+  return slope(roof, body, (side - 0.72) / 0.16)
+}
+// The lowest place to get up on it.
+export const carStep = kind => SHAPES[KINDS[kind].name].nose
 const PAINT = [1, 1, 1],
   GLASS = [0.012, 0.015, 0.018],
   TRIM = [0.02, 0.021, 0.022],
