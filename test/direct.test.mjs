@@ -272,7 +272,8 @@ test('the service turns away other sites, odd addresses and huge messages', asyn
 
 /* ---------- All of it together, with a stand-in for the browser's own connection ---------- */
 function browser(t, { broken = false } = {}) {
-  const waiting = new Map()
+  const waiting = new Map(),
+    seen = { answered: false }
   let n = 0
   class Channel {
     readyState = 'connecting'
@@ -306,6 +307,7 @@ function browser(t, { broken = false } = {}) {
     }
     async setRemoteDescription({ type, sdp }) {
       this.remoteDescription = { sdp }
+      if (type === 'answer') seen.answered = true
       if (type !== 'answer' || broken) return
       const theirs = waiting.get(sdp),
         channel = new Channel()
@@ -337,6 +339,7 @@ function browser(t, { broken = false } = {}) {
     globalThis[k] = v
   }
   t.after(() => Object.assign(globalThis, old))
+  return seen
 }
 function play(line, name) {
   const p = { line, got: [], why: '', over: false }
@@ -395,16 +398,18 @@ test('a friend joins a lobby in someone’s browser, walks, talks, and finds it 
 })
 test('when no way through is found, the friend hears so', async t => {
   t.mock.timers.enable({ apis: ['setTimeout'] })
-  browser(t, { broken: true })
+  const seen = browser(t, { broken: true })
+  t.after(() => t0.splice(0).forEach(l => l.close()))
   const { url } = await meeting(t),
     boss = play(host({ url, campus: 'ubcv', key: KEY, secret: 'boss' }), 'Boss')
+  // By the real clock, since the other one is held still. Counting turns is over before a quick computer's network answers.
   const soon = async f => {
-    for (let i = 0; i < 400 && !f(); i++) await new Promise(done => setImmediate(done))
+    for (const end = performance.now() + 5000; performance.now() < end && !f();) await new Promise(setImmediate)
     assert.ok(f())
   }
   await soon(() => boss.got.length)
   const ana = play(join({ url, code: CODE, secret: 'ana' }), 'Ana')
-  for (let i = 0; i < 200; i++) await new Promise(done => setImmediate(done))
+  await soon(() => seen.answered)
   t.mock.timers.tick(21000)
   await soon(() => ana.why === 'blocked')
   boss.line.close()
