@@ -30,7 +30,8 @@
 //   closesOn(code)         right after card(): the key that opened it closes it too
 //   invite()               copies a link to this exact spot and your lobby. Resolves to false if the browser won't copy
 //   wheel                  set by emotes.js: open, and close()
-//   settings               game.settings?.push({ name, on(), set(on) }) adds a switch to the Esc menu and the Settings app
+//   settings               game.settings?.push({ name, on(), set(on) }) adds a switch to the Esc menu and the Settings app.
+//                          With choices() too, a list of [value, name], it is a list to pick from instead
 //   guide                  set by guide.js: on, and toggle(), for showing a new player around
 //   memories               photos and notes: list(), leave(fields, file), mine(m), takeDown(m)
 //   clock                  set by crowd.js: t is minutes on a Vancouver clock, ahead how many of them are skipped, skip() what N does

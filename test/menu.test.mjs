@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
 import { KEYS } from '../public/walk/bindings.js'
 import { extrasOf } from '../public/walk/menu.js'
+import { FEEDBACK_FORM } from '../public/lib.js'
 
 const dir = new URL('../public/walk/', import.meta.url),
   files = readdirSync(dir).filter(f => f.endsWith('.js')),
@@ -52,4 +53,8 @@ test('listeners ask which key was meant, so a changed key works everywhere', () 
 
 test('every game that says it is being played can be quit', () => {
   for (const [f, src] of Object.entries(code)) if (/playing: \(\) =>/.test(src)) assert.match(src, /\bstop[:(,]/, f)
+})
+
+test('the feedback form is left empty or is a full web address', () => {
+  if (FEEDBACK_FORM) assert.equal(new URL(FEEDBACK_FORM).protocol, 'https:')
 })

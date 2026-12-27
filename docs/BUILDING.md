@@ -24,6 +24,7 @@ Every push to `main` runs the tests, builds plain files with `scripts/build-page
 | `public/walk/board.js` | The Games boards and the Games app |
 | `public/walk/land.js`, `trees.js`, `grass.js`, `sky.js` | Ground, sea, mountains, trees, grass and sky |
 | `public/walk/sunlight.js`, `sharpness.js`, `herd.js` | What keeps it fast: shadows, how many pixels to draw, and many copies of one shape |
+| `public/walk/graphics.js`, `graphics-logic.js` | Low, Medium and High, which one Auto picks, and the limit of 60 frames a second, or 30 on Low, on the start screen and in the menu. The numbers for each level are in `LEVELS` |
 | `public/walk/maths.js`, `mask.js` | Small sums, and asking whether a spot is on a lawn |
 | `public/walk/campus.js`, `facade.js`, `roof.js` | Buildings, walls and windows, roofs, and what you bump into |
 | `public/walk/street.js`, `fields.js` | Lamps and benches, and sports fields |
@@ -116,6 +117,10 @@ Lanes, speed limits, crossings, stop signs and car parks come from OpenStreetMap
 - A few buildings, including the Gage towers, send no students out, because their doors cannot be reached on the mapped paths.
 - Each player sees different students, and a bike you move only moves for you.
 - HEIC photos open in Safari but not in most other browsers.
+
+## The feedback form
+
+**Send feedback** is in the `Esc` menu once `FEEDBACK_FORM` in `public/lib.js` has a form's link. Without a link it stays hidden.
 
 ## Paused
 

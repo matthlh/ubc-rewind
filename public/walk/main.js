@@ -5,6 +5,7 @@ import { codeOf, keyName } from './bindings.js'
 import { listen } from './controls.js'
 import { wallPhotos } from './facade.js'
 import { layFields } from './fields.js'
+import { readGraphics } from './graphics.js'
 import { growGrass } from './grass.js'
 import { Herds, still } from './herd.js'
 import { raiseLandmarks } from './landmarks.js'
@@ -39,8 +40,10 @@ const toast = text => {
 
 /* ---------- Scene and light ---------- */
 const canvas = $('view')
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' })
-const sharpness = new Sharpness(Math.min(devicePixelRatio, phone ? 1.4 : 1.75))
+const graphics = readGraphics(phone),
+  { smooth, small } = graphics.opened
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: smooth, powerPreference: 'high-performance' })
+const sharpness = new Sharpness(Math.min(devicePixelRatio, graphics.level.sharp))
 renderer.setPixelRatio(sharpness.ratio)
 renderer.toneMapping = THREE.ACESFilmicToneMapping
 renderer.toneMappingExposure = 0.94
@@ -53,13 +56,11 @@ const uniforms = {
   uYear: { value: THIS_YEAR },
   uTime: { value: 0 },
   uSun: { value: new THREE.Vector3(0.5, 0.6, 0.4) },
-  far: farSun(phone),
+  far: farSun(small),
 }
 const sun = new THREE.DirectionalLight(0xffedd2, 4.1)
-const REACH = phone ? 60 : 105
-Object.assign(sun.shadow.camera, { left: -REACH, right: REACH, top: REACH, bottom: -REACH, near: 1, far: 700 })
+Object.assign(sun.shadow.camera, { near: 1, far: 700 })
 sun.castShadow = true
-sun.shadow.mapSize.setScalar(phone ? 1536 : 4096)
 sun.shadow.bias = -0.0004
 sun.shadow.normalBias = 0.06
 scene.add(sun, sun.target)
@@ -138,7 +139,7 @@ const ground = await layLand({
   trees: land.trees ?? world.trees,
   uniforms,
   anisotropy,
-  phone,
+  small,
   photos: photos.ground,
 })
 loading(0.5, 'Putting up the buildings')
@@ -170,7 +171,7 @@ const landmarks = id === 'ubcv' ? await raiseLandmarks({ scene, land, walls, ext
 loading(0.74, 'Growing the trees')
 await breathe()
 const trees = await plantTrees({
-  ...{ scene, herds, renderer, uniforms, world, campus, land, phone },
+  ...{ scene, herds, renderer, uniforms, world, campus, land, phone, detail: graphics.level.trees },
   progress: k => loading(0.74 + 0.12 * k),
 })
 loading(0.86, 'Setting out benches and lamps')
@@ -202,7 +203,13 @@ const posters = new Posters(scene, buildings, project, land)
 let memories = await (await api(`/api/memories?campus=${id}`)).json()
 posters.set(memories)
 
-const shadows = new NearSun({ renderer, scene, sun, reach: REACH, slack: phone ? 7 : 10, uniforms, herds, land })
+const shadows = new NearSun({ renderer, scene, sun, ...graphics.level.shadow, uniforms, herds, land })
+graphics.changed = level => {
+  sharpness.limit(Math.min(devicePixelRatio, level.sharp))
+  shadows.resize(level.shadow)
+  trees.detail(level.trees)
+  resize()
+}
 
 /* ---------- You ---------- */
 const me = {
@@ -313,7 +320,7 @@ const game = {
   ragdoll: null,
   mods,
   hotkeys: REWIND ? [['Do things', 'R', 'Rewind']] : [],
-  settings: [],
+  settings: [graphics.setting(toast)],
   mouse: 1,
   // Which of the game's keys a press means, and what to call one: players can change them. See bindings.js
   codeOf,
@@ -376,7 +383,10 @@ for (const make of MODS) {
 const clocks = buildings.filter(b => b.extras)
 const stats = (window.__walk = {
   fps: 0,
-  ratio: sharpness.ratio,
+  graphics,
+  get ratio() {
+    return sharpness.ratio
+  },
   me,
   state,
   renderer,
@@ -405,15 +415,18 @@ let last = performance.now(),
   told = 0
 function tick(now) {
   requestAnimationFrame(tick)
+  const calm = !state.started || $('menu').open
+  if (!graphics.due(now, calm)) return
   const raw = now - last,
     dt = Math.min(0.05, raw / 1000) * (game.cheat.time ?? 1)
   last = now
   // Slow machine: draw fewer pixels before anything else gives.
   if (raw < 150) slow = slow * 0.97 + raw * 0.03 // longer gaps mean the tab was in the background
   stats.fps = 1000 / slow
-  if (document.visibilityState === 'visible' && sharpness.frame(raw, now)) {
-    stats.ratio = sharpness.ratio
-    resize()
+  if (calm) graphics.rest()
+  else if (document.visibilityState === 'visible') {
+    if (sharpness.frame(raw, now, graphics.gap)) resize()
+    graphics.took(raw)
   }
 
   uniforms.uTime.value += dt

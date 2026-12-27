@@ -2,6 +2,7 @@
 // something and closes the menu, or opens one page next to it. The pages for people, clothes and settings are the phone's own apps.
 // Features add to it with game.hotkeys.push([group, key, what it does]) and (game.settings ??= []).push(...): see mods.js.
 import { ALONE, MEET } from '../api.js'
+import { FEEDBACK_FORM } from '../lib.js'
 import { codeOf, isOurs, keyCap, keyName, KEYS, nameCaps, nameOf, pressed, rebind, resetKeys } from './bindings.js'
 import { modesOf } from './board.js'
 
@@ -51,6 +52,21 @@ export default function menu(game) {
     box.setAttribute('role', 'switch')
     return el('label', { className: 'switch' }, el('span', { textContent: name }), box, el('i'))
   }
+  // A setting with more than two answers.
+  function choice({ name, choices, on, set }) {
+    const box = el(
+      'select',
+      { onchange: () => (set(box.value), fill()) },
+      ...choices().map(([value]) => el('option', { value })),
+    )
+    // Said again after each change, because the names can change too.
+    function fill() {
+      choices().forEach(([, text], i) => (box.options[i].textContent = text))
+      box.value = on()
+    }
+    fill()
+    return el('label', { className: 'switch' }, el('span', { textContent: name }), box)
+  }
   function speed() {
     const range = el('input', { type: 'range', min: 0.3, max: 2.5, step: 0.1, value: game.mouse })
     range.oninput = () => {
@@ -68,7 +84,15 @@ export default function menu(game) {
     id: 'settings',
     name: 'Settings',
     icon: ICON,
-    open: root => root.append(el('div', { className: 'menu-set' }, ...(game.settings ?? []).map(toggle), speed())),
+    open: root =>
+      root.append(
+        el(
+          'div',
+          { className: 'menu-set' },
+          ...(game.settings ?? []).map(s => (s.choices ? choice(s) : toggle(s))),
+          speed(),
+        ),
+      ),
   })
 
   /* ---------- Invite friends ---------- */
@@ -229,6 +253,12 @@ export default function menu(game) {
       !phone && { id: 'keys', name: 'Keys', page: keysPage },
       fromApp('wardrobe'),
       fromApp('settings'),
+      FEEDBACK_FORM && {
+        id: 'feedback',
+        name: 'Send feedback',
+        note: 'New tab',
+        act: () => window.open(FEEDBACK_FORM, '_blank', 'noopener'),
+      },
       game.guide && {
         id: 'guide',
         name: game.guide.on ? 'Stop showing me around' : 'Show me around',

@@ -1,0 +1,90 @@
+// How much the game draws: the three graphics levels, which one suits a computer, and how many frames a second to draw.
+// graphics.js puts these to work.
+
+// fps     the most frames a second
+// sharp   the most pixels drawn for each point on the screen. sharpness.js goes lower by itself when frames come late
+// shadow  the sharp shadows near you: size in pixels, how far they reach and how far behind you they may lag, in metres
+// trees   full trees near you: how many of each kind, how far out, and within how many metres they have every leaf
+// Only read while loading, so a change waits until the game is opened again:
+// smooth  smooth edges
+// small   smaller pictures of the ground and of far shadows, which take less memory
+export const LEVELS = {
+  low: {
+    ...{ name: 'Low', fps: 30, sharp: 1, smooth: false, small: true },
+    shadow: { size: 1024, reach: 60, slack: 7 },
+    trees: { room: 14, reach: 30, full: 0 },
+  },
+  medium: {
+    ...{ name: 'Medium', fps: 60, sharp: 1.25, smooth: true, small: false },
+    shadow: { size: 2048, reach: 80, slack: 8 },
+    trees: { room: 30, reach: 50, full: 20 },
+  },
+  high: {
+    ...{ name: 'High', fps: 60, sharp: 1.75, smooth: true, small: false },
+    shadow: { size: 4096, reach: 105, slack: 10 },
+    trees: { room: 60, reach: 72, full: 34 },
+  },
+}
+const ORDER = Object.keys(LEVELS)
+
+// Phones draw less at every level. Medium is what every phone got before there were levels.
+const PHONE = {
+  low: { sharp: 1, shadow: { size: 1024, reach: 45, slack: 6 }, trees: { room: 8, reach: 18, full: 0 } },
+  medium: { sharp: 1.4, shadow: { size: 1536, reach: 60, slack: 7 }, trees: { room: 14, reach: 24, full: 34 } },
+  high: { sharp: 1.75, shadow: { size: 2048, reach: 60, slack: 7 }, trees: { room: 14, reach: 24, full: 34 } },
+}
+export const levelOf = (id, phone) => ({ ...LEVELS[id], ...(phone && { ...PHONE[id], small: true }) })
+export const isLevel = id => ORDER.includes(id)
+// The next one down, or nothing below Low.
+export const below = id => ORDER[ORDER.indexOf(id) - 1]
+
+// A first guess from what the browser says about the computer. gpu is the graphics chip's name, memory is in GB. Any of them
+// may be missing. A wrong guess upwards is put right by Struggle.
+export function suits({ phone, gpu = '', memory, cores } = {}) {
+  if (phone) return memory <= 3 ? 'low' : 'medium'
+  if (/swiftshader|llvmpipe|softpipe|software|basic render/i.test(gpu)) return 'low'
+  if (memory <= 4 || cores <= 2) return 'low'
+  if (/\bRTX\b|GTX 1[06]\d\d|Radeon(\(TM\))? RX|\bArc\b/i.test(gpu)) return 'high'
+  // The chips built into most laptops without a graphics card of their own.
+  if (/intel/i.test(gpu)) return 'low'
+  return 'medium'
+}
+
+// Which frames to draw, so a fast screen doesn't keep the graphics chip busy for nothing.
+const EARLY = 2 // ms. Screens are never exactly on time
+export class Pace {
+  constructor() {
+    this.due = 0
+  }
+  // now and gap are in ms. True if this frame should be drawn.
+  draw(now, gap) {
+    if (now < this.due - EARLY && this.due - now <= gap * 2) return false
+    // On a screen that doesn't divide evenly, like 90 Hz, what this one was late by comes off the next wait.
+    const late = now - this.due
+    this.due = now + gap - (late > EARLY && late < gap ? late : 0)
+    return true
+  }
+}
+
+// Says when a computer can't keep up, even after sharpness.js has drawn fewer pixels for a while.
+export class Struggle {
+  constructor() {
+    this.clear()
+  }
+  clear() {
+    this.sum = this.count = this.late = 0
+  }
+  // ms is how long the last frame took. True once it has been slow for about 12 seconds more than it has been fine.
+  frame(ms, gap) {
+    // Longer than this and the tab was in the background.
+    if (ms > 1000) return false
+    this.sum += ms
+    this.count++
+    if (this.sum < 500) return false
+    this.late = Math.max(0, this.late + (this.sum / this.count > gap * 1.4 ? this.sum : -this.sum))
+    this.sum = this.count = 0
+    if (this.late < 12000) return false
+    this.clear()
+    return true
+  }
+}

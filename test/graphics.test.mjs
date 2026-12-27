@@ -1,0 +1,89 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { below, LEVELS, levelOf, Pace, Struggle, suits } from '../public/walk/graphics-logic.js'
+import { Sharpness } from '../public/walk/sharpness.js'
+
+// How many frames are drawn in ten seconds on a screen this fast, give or take what screens are off by.
+function drawn(hz, fps) {
+  const pace = new Pace()
+  let n = 0
+  for (let i = 0; i < hz * 10; i++) if (pace.draw(5000 + (i * 1000) / hz + Math.sin(i * 7) * 0.6, 1000 / fps)) n++
+  return n / 10
+}
+
+test('no screen gets much more than 60 frames a second, and a 60 Hz one gets them all', () => {
+  for (const hz of [59.94, 60, 60.1]) assert.ok(drawn(hz, 60) > 59.5, `${hz} Hz: ${drawn(hz, 60)}`)
+  for (const hz of [75, 90, 100, 120, 144, 165, 240]) {
+    const n = drawn(hz, 60)
+    assert.ok(n > 54 && n < 62, `${hz} Hz: ${n}`)
+  }
+  for (const hz of [60, 90, 120, 144]) assert.ok(Math.abs(drawn(hz, 30) - 30) < 2, `${hz} Hz: ${drawn(hz, 30)}`)
+})
+
+test('a computer slower than the limit draws every frame it can', () => assert.equal(drawn(40, 60), 40))
+
+test('a limit of 30 does not look like a slow computer', () => {
+  const s = new Sharpness(1.25)
+  for (let t = 0; t < 20000; t += 33.3) s.frame(33.3, t, 1000 / 30)
+  assert.equal(s.ratio, 1.25)
+  // Without being told about the limit it would.
+  for (let t = 20000; t < 21500; t += 33.3) s.frame(33.3, t)
+  assert.ok(s.ratio < 1.25)
+})
+
+test('picking another level starts from its own sharpness', () => {
+  const s = new Sharpness(1.75)
+  s.limit(1)
+  assert.equal(s.ratio, 1)
+  s.limit(1.25)
+  assert.equal(s.ratio, 1.25)
+})
+
+test('the first guess fits the computer', () => {
+  const on = (gpu, more) => suits({ gpu, memory: 8, cores: 8, ...more })
+  assert.equal(on('ANGLE (Intel, Intel(R) UHD Graphics 620 Direct3D11 vs_5_0 ps_5_0, D3D11)'), 'low')
+  assert.equal(on('ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device), SwiftShader driver)'), 'low')
+  assert.equal(on('ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Direct3D11 vs_5_0 ps_5_0, D3D11)'), 'high')
+  assert.equal(on('ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)'), 'medium')
+  assert.equal(on('Apple GPU', { memory: undefined }), 'medium')
+  assert.equal(on('Apple GPU', { memory: 4 }), 'low')
+  assert.equal(suits(), 'medium')
+  assert.equal(suits({ phone: true, memory: 8, cores: 8 }), 'medium')
+  assert.equal(suits({ phone: true, memory: 2 }), 'low')
+})
+
+test('only a computer that stays slow steps down', () => {
+  const s = new Struggle(),
+    run = (ms, seconds) => {
+      for (let t = 0; t < seconds * 1000; t += ms) if (s.frame(ms, 1000 / 60)) return true
+      return false
+    }
+  assert.equal(run(16.7, 120), false)
+  assert.equal(run(40, 8), false, 'a slow patch')
+  assert.equal(run(16.7, 20), false)
+  assert.equal(run(40, 15), true)
+  // So slow that every frame takes a third of a second.
+  assert.equal(run(330, 15), true)
+})
+
+test('each level draws no more than the one above it', () => {
+  const ids = Object.keys(LEVELS)
+  assert.equal(below('low'), undefined)
+  for (const phone of [false, true])
+    for (const id of ids.slice(1)) {
+      const a = levelOf(below(id), phone),
+        b = levelOf(id, phone)
+      for (const [x, y] of [
+        [a.fps, b.fps],
+        [a.sharp, b.sharp],
+        [a.shadow.size, b.shadow.size],
+        [a.shadow.reach, b.shadow.reach],
+        [a.trees.room, b.trees.room],
+        [a.trees.reach, b.trees.reach],
+        [a.trees.full, b.trees.full],
+      ])
+        assert.ok(x <= y, `${id}${phone ? ' on a phone' : ''}`)
+      // The trees are planted with room for this many, and looked up in squares this wide.
+      assert.ok(b.trees.room <= LEVELS.high.trees.room && b.trees.reach <= LEVELS.high.trees.reach)
+    }
+})

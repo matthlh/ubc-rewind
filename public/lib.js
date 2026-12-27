@@ -3,6 +3,9 @@
 // Paused until the idea is worked out. Set to true to bring back the year slider, the rewind button and the R key.
 export const REWIND = false
 
+// The form where players say what they think. Empty means there is no form yet, and nothing in the game mentions it.
+export const FEEDBACK_FORM = ''
+
 // Every campus the game knows. The server reads campuses/sources.json, and a test keeps the two the same.
 export const CAMPUSES = [{ id: 'ubcv', name: 'UBC Vancouver', short: 'Vancouver' }]
 
