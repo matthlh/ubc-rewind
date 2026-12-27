@@ -28,6 +28,7 @@ Every push to `main` runs the tests, builds plain files with `scripts/build-page
 | `public/walk/maths.js`, `mask.js` | Small sums, and asking whether a spot is on a lawn |
 | `public/walk/campus.js`, `facade.js`, `roof.js` | Buildings, walls and windows, roofs, and what you bump into. `level()` in `campus.js` lays small torn pieces of scanned roof flat |
 | `public/walk/handbuilt.js`, `kit.js` | Buildings modelled by hand: which ones, by UBC’s building id, and the walls, windows, glass, roofs and columns they are made from |
+| `public/walk/inside*.js` | Buildings you can walk into. `inside-data.js` has the rooms, doors, furniture and labels of each one, `inside-logic.js` the walls, floors and seats, `inside-build.js` the shapes and the light, and `inside.js` the seats and the indoor camera |
 | `public/walk/nest.js`, `totem-house.js` | The AMS Student Nest, and the Totem Park house c̓əsnaʔəm leləm̓ |
 | `public/walk/street.js`, `fields.js` | Lamps and benches, and sports fields |
 | `public/walk/landmarks*.js`, `art-card.js` | Outdoor art and other landmarks. `landmarks-data.js` lists each one with its maker, facts, source and what is estimated |
@@ -126,13 +127,15 @@ Lanes, speed limits, crossings, stop signs and car parks come from OpenStreetMap
 
 **Roofs:** small ragged pieces of the scan are laid level at the height of their middle, so a few real small slopes may be flatter than they should be, for example on Life Sciences.
 
+**Inside the Abdul Ladha Science Student Centre:** rooms 103, 104 and 105 are real first-floor meeting rooms, and [the Science Undergraduate Society lists](https://sus.ubc.ca/alssc/meeting-rooms/) the chairs, screens and whiteboards in them. The desks, printer and lift are real too ([SUS](https://sus.ubc.ca/alssc/about/)), and the look inside and out follows [the architect’s photos](https://jdarch.ca/project/abdul-ladha-science-student-centre/). Guessed: which corner each room is in, every size, where the furniture, printer, lift and stairs stand, the closed rooms at the back, the north and west sides, and the belt across the stairs. To correct any of it, change `inside-data.js`.
+
 **What students say:** made-up small talk. The building names, floors, distances, bus stops and dates in it come from the game’s data. Floor counts may include basements. Building years are left out because some are renovation dates. Students never name the buildings in `leaveAlone`.
 
 **The phone:** it uses UBC’s blues, but its layout, signal, battery and hills are made up. It is not UBC’s app.
 
 **Missing or wrong:**
 
-- You cannot go inside buildings yet. The one way through is the bus road under Exchange Residence. Its place is real, its width and height are estimates.
+- You can go inside one building, the Abdul Ladha Science Student Centre, and only its ground floor. The one way through a building is the bus road under Exchange Residence. Its place is real, its width and height are estimates.
 - 33 buildings, mostly newer than the scans, are flat-topped blocks.
 - Honouring Ancestors and Cycle of Life show only a name, because we found no picture of them. Eleven of the twelve Native Hosts signs are missing, because we could not tell which Nation is on which.
 - We found no photo of the True North Tower, so how it looks is a guess.

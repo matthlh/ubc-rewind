@@ -128,6 +128,7 @@ The **99** runs its real route to the bus loop. When it stops, walk up to the fr
 - **Knock people over.** They get up. They are not happy.
 - **High five someone.** Press `T` next to a friend or a student and pick **High five**, **Dap** or **Rock paper scissors**. They press `E` to join in. Press `E` at the last moment to pull your hand away.
 - **Talk to students.** They say where they are going and what is on today, and point you to spots you have not found. Friends talk to each other too.
+- **Go inside.** The Abdul Ladha Science Student Centre on East Mall is open. Walk in through either open door, find room 104, and press `E` by a chair to sit down. The whiteboards work with the marker.
 - **Ride on a car roof.** Jump on while it waits, then hold on.
 - **Find every spot.** There are 79 around campus.
 - **Pin a Reddit post.** Each board takes real r/UBC posts about that place. Copy a post’s address and paste it in.
@@ -181,7 +182,7 @@ To start with cheats on, add them to the address: `?dev&fly&speed=5&clones=20`
 
 ## Not in the game yet
 
-- You can’t go inside buildings.
+- You can only go inside one building so far, and only its ground floor.
 - It is always daytime, and the weather never changes.
 
 ## More
