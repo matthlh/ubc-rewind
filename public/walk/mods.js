@@ -10,7 +10,7 @@
 //   fresh()          you are in a lobby, maybe a new one. Forget what other players did. What is different here comes next.
 //
 // game has: THREE scene camera renderer canvas uniforms id campus world street land walls buildings me body state keys others
-//   posters phone calm store project unproject toast el $ busy glide(dt) nearestBuilding() mods
+//   posters phone calm store project unproject toast el $ busy glide(dt) nearestBuilding(at, yaw) mods
 //   button(text, act)      a touch button, only shown on phones
 //   card(title, ...nodes)  opens a dialog
 //   crowd                  a Set of everyone who can be bumped or pushed:
@@ -33,7 +33,7 @@
 //   others.ears            functions that hear every message from the server: others.ears.push(m => ...)
 //   lobby                  set by lobby.js when there is a server: id (yours), room, open, host, locked, hushed, mutes, blocks,
 //                          name(id), go(room), start() for a new private one, and changed, a Set of functions to call
-//   region()               set by edge.js: the name of where you are when no building is near, or ''
+//   region(at)             set by edge.js: the name of where you, or at, are when no building is near, or ''
 //   voice                  set by voice.js: on, talking, toggle(), and near() for who you can hear
 //   award(id)              set by achievements.js. Something was achieved: an id from achievements-data.js. Safe to call every time it
 //                          happens, and with ids that don't exist. Always call as game.award?.()

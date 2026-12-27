@@ -39,8 +39,12 @@
 .people-list {
   list-style: none;
   margin: 0;
-  padding: 3px;
-  max-height: 46vh;
+  padding: 0;
+}
+/* A crowd scrolls by itself, so what comes after it stays in reach. */
+.people-list:has(> li:nth-child(13)) {
+  min-height: 240px;
+  max-height: 60vh;
   overflow: auto;
 }
 .people-list:empty {
@@ -62,6 +66,19 @@
 .people-list strong {
   display: block;
   overflow-wrap: anywhere;
+}
+.face {
+  display: block;
+  border-radius: 6px;
+}
+.people-who:has(.face) {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  column-gap: 10px;
+  align-items: center;
+}
+.people-who .face {
+  grid-row: span 2;
 }
 .people h3 {
   margin: 6px 0 0;
@@ -91,6 +108,11 @@
   margin: 2px 0 0;
   padding: 0;
   accent-color: var(--ink);
+}
+/* Not before the campus is there: until then Start only means "as soon as you can". */
+.loading .people-start,
+.loading .people-start + .hint {
+  display: none;
 }
 #start .people-start {
   width: 100%;
@@ -134,4 +156,127 @@
   .people-voice {
     left: 12px;
   }
+}
+
+/* Hold Tab: who is here. Nothing in it can be clicked, and the walk goes on behind it. */
+.hud > .tab-list {
+  left: 50%;
+  top: max(84px, 9vh);
+  translate: -50% 0;
+  z-index: 5;
+  width: min(calc(var(--columns, 1) * 440px + 110px), calc(100vw - 32px));
+  padding: 14px 20px 16px;
+  border-radius: 14px;
+  background: #182329d9;
+  color: #fff;
+  pointer-events: none;
+}
+/* What it would lie over stays out of the way until you let go. */
+.hud:has(> .tab-list:not([hidden])) .guide,
+.hud:has(> .tab-list.wide:not([hidden])) .minimap {
+  visibility: hidden;
+}
+.tab-list header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+  margin-bottom: 8px;
+}
+.tab-list header strong {
+  font-size: 1.2rem;
+  letter-spacing: -0.02em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tab-list header span,
+.tab-list > p {
+  flex: none;
+  color: #d3dde1;
+  font-size: 0.92rem;
+}
+.tab-list > p {
+  margin-top: 8px;
+  text-align: right;
+}
+.tab-list > p:empty {
+  display: none;
+}
+.tab-rows {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-columns: repeat(var(--columns, 1), minmax(0, 1fr));
+  grid-template-rows: 24px repeat(var(--rows, 1), 30px);
+  column-gap: 30px;
+}
+.tab-row {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) minmax(0, 1.35fr) 68px;
+  column-gap: 10px;
+  align-items: center;
+  min-width: 0;
+  border-top: 1px solid #ffffff1f;
+  font-size: 0.94rem;
+}
+.tab-head {
+  grid-row: 1;
+  border: 0;
+  color: #b9c7cc;
+  font-size: 0.8rem;
+}
+.tab-head :last-child,
+.tab-ping {
+  text-align: right;
+}
+.tab-name {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.tab-name b,
+.tab-place {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tab-name b {
+  font-weight: 650;
+}
+.tab-name em {
+  flex: none;
+  font-style: normal;
+  font-size: 0.8rem;
+  color: #ffb27a;
+}
+.tab-name em:empty {
+  display: none;
+}
+.tab-place {
+  color: #d3dde1;
+}
+.tab-row svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.tab-row .tab-talking {
+  color: #ffb27a;
+}
+.tab-ping {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.tab-ping svg {
+  vertical-align: -2px;
+  margin-right: 4px;
+}
+.tab-ping.slow {
+  color: #ff9d8a;
+  font-weight: 700;
 }

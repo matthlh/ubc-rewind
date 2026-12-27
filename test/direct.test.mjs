@@ -340,6 +340,11 @@ test('a friend joins a lobby in someone’s browser, walks, talks, and finds it 
   boss.say({ t: 'at', x: 4, y: 0, z: 6, r: 1 })
   await boss.heard('all', m => m.people.some(p => p[0] === id && p[1] === 5))
   await ana.heard('all')
+  // The host times each line. Their own has no length, and the questions never reach the game.
+  await until(() => (ana.say({ t: 'pings' }), ana.got.find(m => m.t === 'pings' && m.of.length)), 'pings', 600)
+  const [[whose, ms], ...others] = ana.got.findLast(m => m.t === 'pings').of
+  assert.ok(whose === id && ms >= 1 && ms < 1000 && !others.length)
+  assert.ok(!ana.got.some(m => m.t === 'ping'))
   ana.say({ t: 'say', text: 'over here' })
   assert.equal((await boss.heard('say')).text, 'over here')
   // The host opens it again, as a reload does. The old window hears why, and the friend can come straight back.
