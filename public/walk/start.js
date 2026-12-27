@@ -10,6 +10,8 @@ const relabel = () => {
   $('go').textContent = label()
 }
 
+// New players are shown around, unless they say no. guide.js does the showing.
+$('shown').checked = !store.get('rewind-shown', false)
 $('name').value ||= store.get('rewind-name', '')
 if (ALONE) {
   $('name').hidden = document.querySelector('label[for=name]').hidden = true
