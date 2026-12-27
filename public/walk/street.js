@@ -2,6 +2,7 @@
 // Positions are real, from OpenStreetMap (scripts/build-street.mjs) and UBC's survey. Which shrub grows where is a guess.
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { dressBeach } from './beach.js'
 import { inside } from './campus.js'
 import { still } from './herd.js'
 import { chunks } from './land.js'
@@ -304,6 +305,7 @@ export function dressStreets({ scene, herds, world, street, land, buildings, wal
       for (const d of [-0.6, 0, 0.6]) walls.block(x + Math.cos(r) * d, z - Math.sin(r) * d, 0.28)
     scene.add(...solids(s, land, built, walls), ...paint(s, world, land))
   }
+  if (land.beach) dressBeach({ scene, herds, land, walls })
   signs({ scene, buildings, land, world, built, put, walls, solid, phone })
   return planting({ herds, world, land, buildings, leaf, uniforms, phone, hedges: s.hedges ?? [], built, walls })
 }
@@ -388,6 +390,8 @@ function solids(s, land, built, walls) {
         yb = land.at(...b),
         climb = Math.abs(yb - ya)
       if (climb < 0.15 || built((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)) continue
+      // beach.js builds the ones down the cliff.
+      if (land.deck((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)) continue
       // As many steps as the map counts, or enough that each is a comfortable height.
       const n = Math.max(
         1,

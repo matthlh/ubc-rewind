@@ -12,7 +12,7 @@ export function unpack(name) {
   const b = gunzipSync(file(`ubcv.${name}.gz`))
   return new Int16Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length))
 }
-export const land = () => new Land(unpack('ground'), unpack('far'), unpack('trees'))
+export const land = () => new Land(unpack('ground'), unpack('far'), unpack('trees'), read('ubcv.beach'))
 
 // UBC's buildings alone, or as the walk shows them: without the buried car parks, and with the ones UBC leaves out.
 export function buildings({ extras } = {}) {

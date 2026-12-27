@@ -1,5 +1,7 @@
 // The ground: laser-scanned heights, painted with UBC's survey of every road, path, lawn and bed.
 import * as THREE from 'three'
+import { screen } from './edge-logic.js'
+import { onto } from './lines.js'
 import { NOISE, pictures, stack } from './facade.js'
 import { fixed } from './herd.js'
 import { farLight } from './sunlight.js'
@@ -23,19 +25,23 @@ async function unpack(url) {
 
 export class Land {
   static async load(id) {
-    const [ground, far, trees] = await Promise.all(
-      ['ground', 'far', 'trees'].map(n => unpack(`/campuses/${id}.${n}.gz`).catch(() => null)),
-    )
-    return new Land(ground, far, trees)
+    const [ground, far, trees, beach] = await Promise.all([
+      ...['ground', 'far', 'trees'].map(n => unpack(`/campuses/${id}.${n}.gz`).catch(() => null)),
+      fetch(`/campuses/${id}.beach.json`)
+        .then(r => (r.ok ? r.json() : null))
+        .catch(() => null),
+    ])
+    return new Land(ground, far, trees, beach)
   }
   // Heights arrive as differences along each row, because small numbers compress well.
-  constructor(ground, far, trees) {
+  constructor(ground, far, trees, beach = null) {
     this.flat = !ground
     this.far = far
     if (trees) {
       this.trees = []
       for (let i = 0; i < trees.length; i += 4)
         this.trees.push([trees[i] / 10, trees[i + 1] / 10, trees[i + 2] / 10, trees[i + 3]])
+      this.trees.push(...screen(this.trees))
     }
     if (!ground) return
     this.h = new Float32Array(N * N)
@@ -44,9 +50,98 @@ export class Land {
         v = (v + ground[k]) & 65535
         this.h[k] = v / 100 - 10
       }
+    this.beach = beach
+    if (beach) this.trails(beach.trails)
+  }
+  // The trails down to the beach. The scan only knows the ground to a metre or two, too rough to climb, so each trail gets
+  // a smooth floor of its own, and the hillside is cut or filled to meet it. Has to happen before the ground is drawn.
+  trails(list) {
+    this.decks = new Map()
+    const shape = new Map()
+    for (const t of list) {
+      const line = []
+      for (const [kind, ...f] of t.parts)
+        for (let i = 0; i + 3 < f.length; i += 2) {
+          const n = Math.max(1, Math.round(Math.hypot(f[i + 2] - f[i], f[i + 3] - f[i + 1])))
+          for (let k = line.length ? 1 : 0; k <= n; k++) {
+            const x = f[i] + ((f[i + 2] - f[i]) * k) / n,
+              z = f[i + 1] + ((f[i + 3] - f[i + 1]) * k) / n
+            line.push({ x, z, y: this.at(x, z), kind })
+          }
+        }
+      // Even out the climb over about 9 m each way, and keep both ends where the ground is.
+      const raw = line.map(p => p.y),
+        end = raw.length - 1,
+        get = i => (i < 0 ? 2 * raw[0] - raw[-i] : i > end ? 2 * raw[end] - raw[2 * end - i] : raw[i])
+      line.forEach((p, i) => {
+        let sum = 0,
+          all = 0
+        for (let d = -9; d <= 9; d++) {
+          const w = Math.exp(-(d * d) / 32)
+          sum += get(i + d) * w
+          all += w
+        }
+        p.y = i && i < end ? sum / all : raw[i]
+      })
+      t.line = line
+      const half = t.wide / 2
+      for (let i = 0; i < end; i++) {
+        const a = line[i],
+          b = line[i + 1],
+          deck = { a, b, half }
+        const reach = (r, step, see) => {
+          for (let v = Math.floor((Math.min(a.z, b.z) - r - Z0) / step); v <= (Math.max(a.z, b.z) + r - Z0) / step; v++)
+            for (
+              let u = Math.floor((Math.min(a.x, b.x) - r - X0) / step);
+              u <= (Math.max(a.x, b.x) + r - X0) / step;
+              u++
+            )
+              see(u, v)
+        }
+        reach(half + 0.8, 4, (u, v) => {
+          const k = v * 1100 + u
+          if (!this.decks.has(k)) this.decks.set(k, [])
+          this.decks.get(k).push(deck)
+        })
+        reach(half + 6.5, STEP, (u, v) => {
+          const n = onto(a.x, a.z, b.x, b.z, X0 + u * STEP, Z0 + v * STEP),
+            k = v * N + u,
+            old = shape.get(k)
+          if (n.d < half + 6.5 && !(old && old[0] <= n.d)) shape.set(k, [n.d, a.y + (b.y - a.y) * n.t, half])
+        })
+      }
+    }
+    for (const [k, [d, y, half]] of shape) {
+      const t = Math.max(0, Math.min(1, (d - half - 2.2) / 4.3))
+      this.h[k] += (y - 0.14 - this.h[k]) * (1 - t * t * (3 - 2 * t))
+    }
+  }
+  // The trail floor here: { d: metres past its side, y }, or null. Where a trail doubles back, both legs share the height,
+  // more from the nearer one, so there is no jump between them.
+  deck(x, z) {
+    let near = Infinity,
+      sum = 0,
+      all = 0
+    for (const { a, b, half } of this.decks?.get(Math.floor((z - Z0) / 4) * 1100 + Math.floor((x - X0) / 4)) ?? []) {
+      const n = onto(a.x, a.z, b.x, b.z, x, z),
+        reach = half + 0.8
+      if (n.d >= reach) continue
+      const w = (1 - n.d / reach) ** 2 / (n.d * n.d + 0.08)
+      sum += (a.y + (b.y - a.y) * n.t) * w
+      all += w
+      near = Math.min(near, n.d - half)
+    }
+    return all ? { d: near, y: sum / all } : null
   }
   at(x, z) {
     if (this.flat) return 0
+    const y = this.bare(x, z),
+      // Every trail is in the west, so most of the map skips the search.
+      deck = x < 160 && this.decks ? this.deck(x, z) : null
+    return deck ? y + (deck.y - y) * Math.min(1, 1 - deck.d / 0.8) : y
+  }
+  // The ground without the trails on it.
+  bare(x, z) {
     const u = Math.max(0, Math.min(N - 1.001, (x - X0) / STEP)),
       v = Math.max(0, Math.min(N - 1.001, (z - Z0) / STEP)),
       i = u | 0,
@@ -356,7 +451,18 @@ export const groundPhotos = () =>
   )
 
 export async function layLand({ scene, renderer, land, layers, trees, uniforms, anisotropy, phone, photos }) {
-  const cover = new Cover(renderer, layers, trees, phone),
+  // The paths to the stairs are packed gravel, and nobody else's map has them.
+  const gravel = (land.beach?.trails ?? []).flatMap(({ line, wide }) =>
+    line.slice(1).flatMap((b, i) => {
+      const a = line[i],
+        l = Math.hypot(b.x - a.x, b.z - a.z) || 1,
+        [ox, oz] = [(-(b.z - a.z) / l) * wide * 0.5, ((b.x - a.x) / l) * wide * 0.5]
+      if (a.kind !== 'path') return []
+      const [p, q, r, s] = [[a.x - ox, a.z - oz], [a.x + ox, a.z + oz], [b.x + ox, b.z + oz], [b.x - ox, b.z - oz]] // prettier-ignore
+      return [p, q, r, p, r, s]
+    }),
+  )
+  const cover = new Cover(renderer, [...layers, ['gravel', gravel]], trees, phone),
     [colour, bumps] = await photos,
     diff = stack(renderer, colour, true, anisotropy),
     nor = stack(renderer, bumps, false, anisotropy)
@@ -389,6 +495,12 @@ export async function layLand({ scene, renderer, land, layers, trees, uniforms, 
         if (turned < .5) return a;
         vec2 u2 = mat2(.8, .6, -.6, .8) * uv * .37 + .31; vec3 b = texture(tD, vec3(u2, layer)).rgb;
         return mix(a, b, mix(smoothstep(.3, .7, vnoise(p * .15)) * .75, .5, smoothstep(12., 60., length(p - cameraPosition.xz)))); }
+      // Round stones: which way each leans, a number of its own, and how high it stands.
+      vec4 cobble(vec2 p){ vec2 c = floor(p), f = p - c, lean = vec2(0.); float a = 9., id = 0.;
+        for (int j = -1; j < 2; j++) for (int i = -1; i < 2; i++) { vec2 o = vec2(float(i), float(j)), q = c + o; float turn = hash1(q + 53.) * 3.14, fat = .75 + .7 * hash1(q + 19.);
+          vec2 d = o + vec2(hash1(q), hash1(q + 37.)) - f; d = vec2(d.x * cos(turn) + d.y * sin(turn), (d.y * cos(turn) - d.x * sin(turn)) * 1.45) * fat; float l = dot(d, d);
+          if (l < a) { a = l; id = hash1(q + 71.); lean = -(o - f + vec2(hash1(q), hash1(q + 37.))); } }
+        return vec4(lean, id, 1. - smoothstep(.1, .62, a)); }
       vec3 bump(vec2 p, float size, float layer){ vec2 uv = p / size; vec3 n = texture(tN, vec3(uv.x, -uv.y, layer)).xyz * 2. - 1.; return n; }`,
       )
       .replace(
@@ -446,12 +558,27 @@ export async function layLand({ scene, renderer, land, layers, trees, uniforms, 
         float cliff = smoothstep(.2, .42, steep) * step(vP.y, 78.) * ${land.flat ? '0.' : '1.'} * (1. - min(1., hard));
         vec3 sand = mix(vec3(.36, .3, .21), vec3(.24, .2, .14), vnoise(vec2(vP.y * .9, g.x * .02))) * (.8 + .4 * fine);
         col = mix(col, mix(sand, col * .8, smoothstep(.3, .55, fine * .35 + mid * .35 + big * .5)), cliff);
-        float shore = smoothstep(5., 2.5, vP.y + big * 2.) * ${land.flat ? '0.' : '1.'}; col = mix(col, mix(vec3(.38, .34, .27), vec3(.17, .155, .13), smoothstep(1.7, .7, vP.y)) * (.75 + .5 * fine), shore);
+        float shore = smoothstep(4.7, 3.7, vP.y + (big - .5) * 1.4) * ${land.flat ? '0.' : '1.'}, damp = 0.;
+        if (shore > .01) {
+          // Grey sand from the Fraser in the south, cobbles from the cliff north of Trail 4. Darker where the tide has been.
+          float stony = smoothstep(-240., -400., g.y) * smoothstep(3.9, 3., vP.y + mid) * step(g.x, 200.), near = exp(-away * .05); vec3 stones = vec3(0., 0., 1.);
+          float ripple = vnoise(vec2(dot(g, vec2(.8, .6)) * 3.2 + big * 5., dot(g, vec2(-.6, .8)) * .55)), grain = vnoise(g * 19.);
+          vec3 c = mix(vec3(.178, .164, .139), vec3(.138, .128, .11), big) * (.8 + .22 * mid + .12 * vnoise(g * vec2(.09, .3)) + (.12 * grain + .14 * ripple) * near);
+          float wrack = vP.y + (vnoise(g * .23) - .5) * .7; c = mix(c, vec3(.075, .06, .042), smoothstep(.55, .7, vnoise(g * vec2(7., 11.)) * .6 + vnoise(g * 2.1) * .4) * smoothstep(2.75, 3., wrack) * smoothstep(3.5, 3.15, wrack) * .8);   // bark and weed left by high tides
+          stony = max(stony, smoothstep(.62, .75, big) * smoothstep(2.2, 1.5, vP.y) * .7);
+          if (stony > .01) { vec4 k = cobble(g * 6.), l = cobble(g * 17. + 9.); k = mix(l * vec4(.6, .6, 1., .8), k, smoothstep(.3, .45, k.w) * step(.35, k.z)); float sharp = exp(-away * .1);
+            vec3 s = mix(vec3(.085, .088, .088), vec3(.25, .235, .21), mix(.5, k.z * k.z, sharp)) * mix(.8, .25 + .85 * k.w, sharp) * (.75 + .5 * mid); c = mix(c, s, stony); stones = vec3(k.xy * .6 * sharp, 1.); }
+          // The water runs up the sand and slides back, leaving it wet.
+          float wash = ${SEA.toFixed(1)} + .035 + (.05 + .05 * sin(uTime * .55 + big * 7.)) * (.6 + .8 * vnoise(vec2(dot(g, vec2(.7, .7)) * .16, uTime * .12)));
+          damp = smoothstep(1.55, .75, vP.y + big * .3); c *= mix(1., .5, damp);
+          float lap = smoothstep(wash, wash - .02, vP.y); c = mix(c, vec3(.06, .078, .08), lap * .75);
+          float foam = smoothstep(.05, 0., abs(vP.y - wash)) * smoothstep(.3, .85, vnoise(g * 1.6 + uTime * .1) * .6 + vnoise(g * 4.) * .4); c = mix(c, vec3(.42, .44, .43), foam * .7 * smoothstep(160., 30., away));
+          damp = max(damp * .7, lap); col = mix(col, c, shore); n3 = mix(n3, mix(vec3((ripple - .5) * .25 * near, 0., 1.), stones, stony), shore); }
         diffuseColor.rgb = col;`,
       )
       .replace(
         '#include <roughnessmap_fragment>',
-        'float roughnessFactor = clamp(mix(rgh, .95, max(cliff, shore)), .05, 1.);',
+        'float roughnessFactor = clamp(mix(mix(rgh, .95, max(cliff, shore)), .3, damp * shore), .05, 1.);',
       )
       .replace(
         '#include <normal_fragment_maps>',
@@ -467,7 +594,7 @@ export async function layLand({ scene, renderer, land, layers, trees, uniforms, 
       .replace(
         '#include <lights_physical_fragment>',
         `#include <lights_physical_fragment>
-        float wet = clamp(hard, 0., 1.) + B.b * 6.; material.specularF90 = clamp(.06 + .3 * wet, 0., .62); material.specularColor = material.specularColorBlended = vec3(.004 + .026 * min(wet, 1.));`,
+        float wet = clamp(hard, 0., 1.) + B.b * 6. + damp * shore * 2.; material.specularF90 = clamp(.06 + .3 * wet, 0., .62); material.specularColor = material.specularColorBlended = vec3(.004 + .026 * min(wet, 1.));`,
       )
   }
   let geometry
@@ -477,6 +604,8 @@ export async function layLand({ scene, renderer, land, layers, trees, uniforms, 
     const wood = (x, z) => x > 1500 || z > 1950 || z < -900
     geometry = land.mesh((x, z) => {
       const k = (((z - Z0) / STEP) | 0) * N + (((x - X0) / STEP) | 0)
+      // People walk on the beach, so the drawn sand has to match the real height. The open sea floor can be rough.
+      if (land.h[k] < 6 && land.h[k] > -0.6 && x < 170 && z > -1040 && z < 1660) return 0.05
       return land.h[k] < 3 ? 0.8 : wood(x, z) ? 0.9 : 0.06
     })
   }

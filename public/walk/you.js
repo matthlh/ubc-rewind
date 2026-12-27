@@ -1,5 +1,6 @@
 // You: where you stand, how you move, and where the camera goes.
 import * as THREE from 'three'
+import { footing, turnBack } from './edge-logic.js'
 
 export function makeYou(game) {
   const { me, body, camera, buildings, walls, land, state, project, mods, id, phone, calm } = game
@@ -56,16 +57,21 @@ export function makeYou(game) {
     me.vz += ((-cos * f - sin * s) * pace - me.vz) * k
     glide(dt)
   }
-  // Moves you by your speed, around walls and trunks, and stops at cliffs and the sea.
+  // Moves you by your speed, around walls and trunks, and stops at cliffs and in deep water. Past the edge of the map it fades.
   function glide(dt) {
+    if (id === 'ubcv') turnBack(me.pos.x, me.pos.z, me)
+    const wet = Math.max(0, Math.min(1, (0.62 - land.at(me.pos.x, me.pos.z)) / 0.3))
+    if (wet) {
+      const k = Math.min(1, (3.4 - 2 * wet) / (Math.hypot(me.vx, me.vz) || 1))
+      me.vx *= k
+      me.vz *= k
+    }
     const before = me.pos.clone(),
       steps = Math.ceil((Math.hypot(me.vx, me.vz) * dt) / 0.2) || 1
     for (let i = 0; i < steps; i++)
       walls.step(me.pos, (me.vx * dt) / steps, (me.vz * dt) / steps, 0.38, buildings, state.year)
     // Cliffs and the sea are where campus ends.
-    const rise = land.at(me.pos.x, me.pos.z) - land.at(before.x, before.z),
-      went = Math.hypot(me.pos.x - before.x, me.pos.z - before.z)
-    if (went > 0.001 && (Math.abs(rise) / went > 1.5 || land.at(me.pos.x, me.pos.z) < 1)) {
+    if (!footing(land, before, me.pos)) {
       me.pos.x = before.x
       me.pos.z = before.z
       me.vx *= 0.3
