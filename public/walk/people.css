@@ -123,38 +123,9 @@
   padding: 11px 18px;
   font-weight: 600;
 }
-.people-voice {
-  left: 18px;
-  bottom: 20px;
-  display: grid;
-  gap: 5px;
-  justify-items: start;
-  color: #fff;
-  font-weight: 600;
-  font-size: 0.92rem;
-  pointer-events: none;
-}
-.people-voice span {
-  background: #182329d9;
-  border-radius: 8px;
-  padding: 5px 11px;
-}
-.people-voice .talker,
-.people-voice.mine span:first-child {
-  background: var(--stamp);
-  color: #1d0d00;
-}
-.people-hold {
-  touch-action: none;
-  user-select: none;
-  -webkit-user-select: none;
-}
 @media (pointer: coarse), (max-width: 760px) {
   .people-button {
     min-height: 44px;
-  }
-  .people-voice {
-    left: 12px;
   }
 }
 

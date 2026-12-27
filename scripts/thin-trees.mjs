@@ -50,6 +50,7 @@ for (let i = 0; i < trees.length / 4; i++) {
   if (i >= surveyed && onMall(x, z)) mall++
   else if (i < surveyed || !under(x, z)) keep.push(...trees.subarray(i * 4, i * 4 + 4))
 }
-if (keep.length < trees.length)
-  await writeFile(file, gzipSync(Buffer.from(Int16Array.from(keep).buffer), { level: 9 }))
-console.log(`${(trees.length - keep.length) / 4} trees taken out, ${mall} of them along Main Mall. ${keep.length / 4} left.`)
+if (keep.length < trees.length) await writeFile(file, gzipSync(Buffer.from(Int16Array.from(keep).buffer), { level: 9 }))
+console.log(
+  `${(trees.length - keep.length) / 4} trees taken out, ${mall} of them along Main Mall. ${keep.length / 4} left.`,
+)

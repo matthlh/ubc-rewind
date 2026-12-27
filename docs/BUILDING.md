@@ -147,5 +147,5 @@ When a player hosts, their browser decides everything instead. So friends trust 
 - You are a different stranger in every lobby, so a host cannot use what they learn to be you somewhere else.
 - `test/direct.test.mjs` shows each rule at work.
 
-Voice lines go straight between browsers, to the nearest 6 people within 40 metres, and carry nothing while you are quiet.
+Voice lines go straight between browsers, to the 6 people you would hear best, and carry nothing while your microphone is off. You hear people up to 32 metres away. The numbers are explained at the top of `voice.js`.
 

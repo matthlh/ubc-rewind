@@ -140,7 +140,7 @@ export default function make(game) {
             game.voice &&
               lobby.voice &&
               joined &&
-              button(game.voice.on ? 'Turn off voice' : 'Turn on voice', game.voice.toggle),
+              button(game.voice.on ? 'Stop hearing people' : 'Hear people nearby', game.voice.toggle),
             hosting && el('span', { className: 'hint', textContent: 'You’re the host.' }),
             game.voice?.on &&
               el('span', {
@@ -209,7 +209,7 @@ export default function make(game) {
           [
             Number.isFinite(d) && (d < 1000 ? `${Math.round(d / 5) * 5} m away` : `${(d / 1000).toFixed(1)} km away`),
             id === lobby.host && 'host',
-            p.talking ? 'talking' : p.voice && 'voice on',
+            p.talking ? 'talking' : p.mic && 'microphone on',
             lobby.hushed.includes(id) && 'muted by the host',
           ]
             .filter(Boolean)
