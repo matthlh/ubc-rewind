@@ -178,7 +178,7 @@ To start with cheats on, add them to the address: `?dev&fly&speed=5&clones=20`
 
 ## Stuck?
 
-- **Slow, or is your computer getting hot?** Press `Esc`, then **Settings**, and set **Graphics** to **Low**. Closing other tabs helps too. On **Auto**, the game picks for you and turns itself down if it can’t keep up.
+- **Slow, or is your computer getting hot?** Press `Esc`, then **Settings**, and set **Graphics** to **Low**. Closing other tabs helps too. On **Auto**, the game picks for you and turns itself down if it can’t keep up. A day later it tries a level higher again.
 - **Mouse won’t look around?** Click the picture.
 - **Fell in the sea or got wedged?** Press `M`, tap a building and press **Go there**.
 

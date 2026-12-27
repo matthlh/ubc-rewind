@@ -38,6 +38,17 @@ export const isLevel = id => ORDER.includes(id)
 // The next one down, or nothing below Low.
 export const below = id => ORDER[ORDER.indexOf(id) - 1]
 
+// Stepping down can come from one bad moment, such as a call or a low battery, so it doesn't last for good. A day later the
+// game opens one level higher again, up to the first guess. Each time that turns out too much, it waits twice as long.
+// down is { at, times }: when Auto last stepped down, in ms, and how often it has.
+const DAY = 24 * 60 * 60 * 1000
+export function retry(found, guess, down, now) {
+  if (ORDER.indexOf(found) >= ORDER.indexOf(guess)) return found
+  const times = Math.min(6, Math.max(1, Number(down?.times) || 1)),
+    since = now - (Number(down?.at) || 0)
+  return since >= DAY * 2 ** (times - 1) ? ORDER[ORDER.indexOf(found) + 1] : found
+}
+
 // A first guess from what the browser says about the computer. gpu is the graphics chip's name, memory is in GB. Any of them
 // may be missing. A wrong guess upwards is put right by Struggle.
 export function suits({ phone, gpu = '', memory, cores } = {}) {

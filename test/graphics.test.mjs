@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { below, LEVELS, levelOf, Pace, Struggle, suits } from '../public/walk/graphics-logic.js'
+import { below, LEVELS, levelOf, Pace, retry, Struggle, suits } from '../public/walk/graphics-logic.js'
 import { Sharpness } from '../public/walk/sharpness.js'
 
 // How many frames are drawn in ten seconds on a screen this fast, give or take what screens are off by.
@@ -50,6 +50,22 @@ test('the first guess fits the computer', () => {
   assert.equal(suits(), 'medium')
   assert.equal(suits({ phone: true, memory: 8, cores: 8 }), 'medium')
   assert.equal(suits({ phone: true, memory: 2 }), 'low')
+})
+
+test('one slow spell does not leave a computer on Low for good', () => {
+  const day = 24 * 60 * 60 * 1000,
+    now = 1e12
+  assert.equal(retry('low', 'medium', { at: now - day / 2, times: 1 }, now), 'low')
+  assert.equal(retry('low', 'medium', { at: now - day, times: 1 }, now), 'medium')
+  assert.equal(retry('low', 'high', { at: now - day, times: 1 }, now), 'medium') // one step at a time
+  assert.equal(retry('medium', 'medium', null, now), 'medium')
+  assert.equal(retry('low', 'low', null, now), 'low')
+  // Too much again: it waits longer.
+  assert.equal(retry('low', 'medium', { at: now - day * 3, times: 3 }, now), 'low')
+  assert.equal(retry('low', 'medium', { at: now - day * 4, times: 3 }, now), 'medium')
+  // Dropped before this was written down, or a broken save.
+  assert.equal(retry('low', 'medium', null, now), 'medium')
+  assert.equal(retry('low', 'medium', { at: 'x', times: -4 }, now), 'medium')
 })
 
 test('only a computer that stays slow steps down', () => {

@@ -1,9 +1,10 @@
 // The graphics level this browser uses, and changing it while you play. main.js asks for it before anything is drawn.
-import { below, isLevel, LEVELS, levelOf, Pace, Struggle, suits } from './graphics-logic.js'
+import { below, isLevel, LEVELS, levelOf, Pace, retry, Struggle, suits } from './graphics-logic.js'
 import { store } from './store.js'
 
 const CHOICE = 'rewind-graphics', // what the player picked: 'auto' or a level
-  FOUND = 'rewind-graphics-auto' // the level Auto settled on
+  FOUND = 'rewind-graphics-auto', // the level Auto settled on
+  DOWN = 'rewind-graphics-down' // when Auto last stepped down, and how many times it has
 
 // Asks a throwaway canvas, because the real one has to know about smooth edges before it is made.
 function chip() {
@@ -19,10 +20,10 @@ export function readGraphics(phone) {
   let choice = store.get(CHOICE, 'auto'),
     found = store.get(FOUND, null)
   if (!isLevel(choice)) choice = 'auto'
-  if (!isLevel(found)) {
-    found = suits({ phone, gpu: chip(), memory: navigator.deviceMemory, cores: navigator.hardwareConcurrency })
-    store.set(FOUND, found)
-  }
+  const guess = () =>
+      suits({ phone, gpu: chip(), memory: navigator.deviceMemory, cores: navigator.hardwareConcurrency }),
+    best = isLevel(found) ? retry(found, guess(), store.get(DOWN, null), Date.now()) : guess()
+  if (best !== found) store.set(FOUND, (found = best))
   const now = () => (choice === 'auto' ? found : choice),
     opened = levelOf(now(), phone),
     pace = new Pace(),
@@ -43,6 +44,7 @@ export function readGraphics(phone) {
       if (!document.hasFocus()) return struggle.clear()
       if (!struggle.frame(ms, graphics.gap) || choice !== 'auto' || !below(found)) return
       store.set(FOUND, (found = below(found)))
+      store.set(DOWN, { at: Date.now(), times: (Number(store.get(DOWN, null)?.times) || 0) + 1 })
       use()
     },
     rest: () => struggle.clear(),
