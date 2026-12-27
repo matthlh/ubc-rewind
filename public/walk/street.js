@@ -721,7 +721,8 @@ function planting({ herds, world, land, buildings, leaf, uniforms, phone, hedges
   const doors = buildings.flatMap(b => b.doors.map(d => [d.x, d.z, 3])),
     bed = mask(
       beds.map(s => s.slice(1)),
-      [],
+      // You can see into the hand-built buildings, and some beds were surveyed before them.
+      buildings.flatMap(b => b.base ?? []).map(([ring]) => [ring.flatMap(v => [v.x, v.y])]),
       doors,
     )
 
