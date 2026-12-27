@@ -93,7 +93,18 @@ function edges(poly) {
   return out
 }
 
-export async function buildCampus({ scene, herds, buildings, world, land, uniforms, anisotropy, progress }) {
+export async function buildCampus({
+  scene,
+  renderer,
+  photos,
+  herds,
+  buildings,
+  world,
+  land,
+  uniforms,
+  anisotropy,
+  progress,
+}) {
   const loader = new THREE.TextureLoader()
   const tex = (name, srgb) => {
     const t = loader.load(`/textures/${name}.webp`)
@@ -322,7 +333,7 @@ export async function buildCampus({ scene, herds, buildings, world, land, unifor
       aYear: 1,
       aTop: 1,
     }),
-    await facadeMaterial(uniforms, anisotropy),
+    facadeMaterial(renderer, await photos, uniforms, anisotropy),
   ]
   progress(0.45)
   const sinking = (material, extra = '', lit = false) => {

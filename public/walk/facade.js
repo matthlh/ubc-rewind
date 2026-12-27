@@ -8,23 +8,19 @@ const LAYERS = 7
 // How many metres one copy of each wall photo covers.
 const SIZE = [3.2, 3, 2.2, 1.5, 2.6, 3, 2.4]
 
-async function pixels(url, size = 1024) {
-  const image = new Image()
-  image.src = url
-  await image.decode()
-  const canvas = Object.assign(document.createElement('canvas'), { width: size, height: size })
-  const ctx = canvas.getContext('2d', { willReadFrequently: true })
-  // Array textures ignore flipY, so turn the picture over here.
-  ctx.translate(0, size)
-  ctx.scale(1, -1)
-  ctx.drawImage(image, 0, 0, size, size)
-  return ctx.getImageData(0, 0, size, size).data
-}
-export async function stack(names, kind, srgb, anisotropy) {
-  const all = await Promise.all(names.map(n => pixels(`/textures/${n}_${kind}.webp`)))
-  const data = new Uint8Array(all[0].length * names.length)
-  all.forEach((d, i) => data.set(d, i * d.length))
-  const t = new THREE.DataArrayTexture(data, 1024, 1024, names.length)
+// Fetch a set of 1024 px photos. They are unpacked away from the main thread, and also while the tab is not showing.
+export const pictures = (names, kind) =>
+  Promise.all(
+    names.map(async n => {
+      const r = await fetch(`/textures/${n}_${kind}.webp`)
+      if (!r.ok) throw new Error(n)
+      // Array textures ignore flipY, so turn the picture over here.
+      return createImageBitmap(await r.blob(), { imageOrientation: 'flipY' })
+    }),
+  )
+// Stack them into one texture, straight to the graphics chip.
+export function stack(renderer, bitmaps, srgb, anisotropy) {
+  const t = new THREE.DataArrayTexture(null, bitmaps[0].width, bitmaps[0].height, bitmaps.length)
   Object.assign(t, {
     wrapS: THREE.RepeatWrapping,
     wrapT: THREE.RepeatWrapping,
@@ -35,6 +31,14 @@ export async function stack(names, kind, srgb, anisotropy) {
     needsUpdate: true,
   })
   if (srgb) t.colorSpace = THREE.SRGBColorSpace
+  t.source.dataReady = false
+  const at = new THREE.Vector3()
+  bitmaps.forEach((b, i) => {
+    // The smaller versions are made once, after the last one.
+    t.mipmapsAutoUpdate = i === bitmaps.length - 1
+    renderer.copyTextureToTexture(new THREE.Texture(b), t, null, at.setZ(i))
+    b.close()
+  })
   return t
 }
 
@@ -48,13 +52,13 @@ export const SINK_V = `
   float up = clamp(uYear - aYear + 1., 0., 1.);
   transformed.y -= (1. - up*up*(3.-2.*up)) * (aTop + 3.);`
 
-export async function facadeMaterial(uniforms, anisotropy) {
-  const names = [...Array(LAYERS).keys()].map(i => `wall${i}`)
-  const [diff, nor, arm] = await Promise.all([
-    stack(names, 'diff', true, anisotropy),
-    stack(names, 'nor', false, anisotropy),
-    stack(names, 'arm', false, 4),
-  ])
+const WALLS = [...Array(LAYERS).keys()].map(i => `wall${i}`)
+export const wallPhotos = () => Promise.all(['diff', 'nor', 'arm'].map(kind => pictures(WALLS, kind)))
+
+export function facadeMaterial(renderer, photos, uniforms, anisotropy) {
+  const diff = stack(renderer, photos[0], true, anisotropy),
+    nor = stack(renderer, photos[1], false, anisotropy),
+    arm = stack(renderer, photos[2], false, 4)
   const material = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide })
   material.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, uniforms, { tDiff: { value: diff }, tNor: { value: nor }, tArm: { value: arm } })
