@@ -16,9 +16,12 @@ Every push to `main` runs the tests, builds plain files with `scripts/build-page
 
 | Path | What it does |
 | --- | --- |
-| `public/walk/main.js` | The walk: loading, light, controls, every frame |
+| `public/walk/main.js` | The walk: loading everything in order, then every frame |
+| `public/walk/you.js`, `controls.js`, `panels.js` | Moving and the camera, keys and thumbs, and every card that opens over the walk |
 | `public/walk/mods.js` | The list of features, and what each one can plug into. Start here to add your own |
-| `public/walk/land.js`, `trees.js` | Ground, sea, mountains, trees and grass |
+| `public/walk/land.js`, `trees.js`, `grass.js`, `sky.js` | Ground, sea, mountains, trees, grass and sky |
+| `public/walk/sunlight.js`, `sharpness.js`, `herd.js` | What keeps it fast: shadows, how many pixels to draw, and many copies of one shape |
+| `public/walk/maths.js`, `mask.js` | Small sums, and asking whether a spot is on a lawn |
 | `public/walk/campus.js`, `facade.js`, `roof.js` | Buildings, walls and windows, roofs, and what you bump into |
 | `public/walk/street.js`, `fields.js`, `landmarks.js` | Lamps and benches, sports fields, outdoor art and other landmarks |
 | `public/walk/people.js`, `limbs*.js` | Other players, bodies, walking and gestures |
@@ -29,7 +32,10 @@ Every push to `main` runs the tests, builds plain files with `scripts/build-page
 | `public/walk/spots.js`, `toys.js` | Boards for r/UBC posts, and things you can play with. The list is `public/campuses/ubcv.spots.json` |
 | `public/walk/dev.js` | Developer tools |
 | `public/map.*`, `lib.js`, `upload.js`, `api.js` | The map, photo clean-up, and saving with or without a server |
-| `server.mjs` | Pages, uploads, saved posts, and passing positions between players |
+| `server.mjs`, `live.mjs` | Pages, uploads and saved posts, and passing positions between players |
+| `site.mjs` | What the server and the live-site builder must agree on |
+| `public/campuses/<id>.map.json` | A lighter copy of the campus, just for the map |
+| `test/helpers/` | Reads the campus files and starts a server for tests |
 | `scripts/` | Turns open data into `public/campuses/`. See [README-scans.md](../scripts/README-scans.md) |
 | `data/` | Uploads and the database. Not in git. Back this up |
 
@@ -41,7 +47,7 @@ Run `npm test` before you push, and `npm run format` to tidy the code.
 
 ## What is real and what is guessed
 
-**Real, from open data:** ground heights, building footprints and most roof shapes, paths, doors, the 99’s route and stops, field positions, most tree positions, where landmarks stand.
+**Real, from open data:** ground heights, building footprints and most roof shapes, paths, roads, doors, the 99’s route and stops, field positions, most tree positions, where landmarks stand.
 
 **Guessed:** the bus’s look, its speed and how long it waits, most walls and windows, going by age and use. About 50 looks in `NAMED` in `facade.js` were matched by eye to photos. Also guessed: lamp and bench designs, shrubs, building signs, class start times, and how many students are about.
 
@@ -49,7 +55,7 @@ Run `npm test` before you push, and `npm run format` to tidy the code.
 
 **Missing or wrong:**
 
-- You cannot go inside buildings yet.
+- You cannot go inside buildings yet. The one way through is the bus road under Exchange Residence. Its place is real, its width and height are estimates.
 - 33 buildings, mostly newer than the scans, are flat-topped blocks.
 - Some outdoor art is not there, because we could not find its size or shape.
 - Some building years are renovation dates.
