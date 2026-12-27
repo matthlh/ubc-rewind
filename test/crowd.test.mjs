@@ -3,16 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync, statSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
 import { inside, readBuildings, Walls } from '../public/walk/campus.js'
-import {
-  changesOn,
-  localTime,
-  Network,
-  nextChange,
-  Plan,
-  sayMoment,
-  vancouver,
-  wave,
-} from '../public/walk/crowd-plan.js'
+import { changesOn, localTime, Network, nextChange, Plan, vancouver, wave } from '../public/walk/crowd-plan.js'
 import { Crowd, LIMP, SIT, Solid, TALK, WALK } from '../public/walk/crowd-walk.js'
 import { chatter, LINES, NAMES, spoken } from '../public/walk/crowd-talk.js'
 
@@ -144,7 +135,6 @@ test('a wave comes right after 2:50 and is gone 15 minutes later', () => {
   assert.equal(wave(wed(14, 49)), 0)
   assert.ok(wave(wed(14, 54)) > 0.9)
   assert.equal(wave(wed(15, 5)), 0)
-  assert.equal(sayMoment(wed(14, 51)), 'classes just let out')
   assert.deepEqual(plan.departures(wed(14, 51)), plan.departures(wed(14, 51)))
 })
 
@@ -156,6 +146,14 @@ test('nights, Sundays and holidays are quiet, but somebody is about', () => {
     assert.equal(wave(t), 0)
   const next = nextChange(sun(14, 0))
   assert.equal(Math.floor(next.at / 1440), Math.floor(sun(0, 0) / 1440) + 1)
+})
+
+test('no class lets out during exams, and the next one is after the break', () => {
+  const exam = localTime(2026, 12, 15, 14, 53) // a Tuesday
+  assert.equal(wave(exam), 0)
+  assert.ok(over(exam, 8) > over(localTime(2026, 12, 25, 14, 53), 8), 'but people are about')
+  const day = Math.floor(localTime(2027, 1, 5) / 1440)
+  for (const t of [exam, localTime(2026, 12, 26, 14, 0)]) assert.equal(Math.floor(nextChange(t).at / 1440), day)
 })
 
 test('nobody walks into a wall or a fountain, and the crowd swells and clears', () => {

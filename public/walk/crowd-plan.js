@@ -1,6 +1,7 @@
 // When classes change, who leaves which building, and the way they walk. No drawing here, so it can be tested without a browser.
 // Everything follows from the time and a fixed seed, so two people standing in the same place see much the same crowd.
 import { chance, mix } from './maths.js'
+import { partOfYear } from './term-dates.js'
 
 /* ---------- Vancouver time ---------- */
 // Times are minutes since 1970 on a Vancouver wall clock: `t % 1440` is the time of day.
@@ -76,11 +77,17 @@ function daysOff(y) {
     )
   return holidays.get(y)
 }
-// How full classes are, 0 to 1. Checked against the UBC Vancouver academic calendar for 2026/27, and close for other years.
+// How full classes are, 0 to 1. From UBC's own dates where term-dates.js has them, and close for other years.
+const FULL = { term: 1, summer: 0.55, exams: 0.4, break: 0 }
 export function season(day) {
   const [y, m, d] = date(day),
     md = m * 100 + d
   if (daysOff(y).has(day) || md >= 1223 || md <= 101) return { classes: 0, name: 'holiday' }
+  const part = partOfYear(day)
+  if (part) {
+    const name = part.kind === 'over' ? 'exams' : part.kind
+    return { classes: FULL[name], name }
+  }
   const firstMonday = nth(y, 2, 1, 3)
   if ((md >= 1109 && md <= 1111) || (day >= firstMonday && day < firstMonday + 5)) return { classes: 0, name: 'break' }
   if ((day > nth(y, 9, 1, 1) && md <= 1207) || (md >= 105 && md <= 412)) return { classes: 1, name: 'term' }
@@ -120,17 +127,24 @@ const TTH = [
   [1070, 0.14],
   [1100, 0.22],
 ]
+// The bar and the N key only count the main ones: the labs in between would be a change every half hour.
+const MAIN = 0.3
 const cache = new Map()
 export function changesOn(day) {
   if (!cache.has(day)) {
     if (cache.size > 40) cache.clear()
     const wd = weekday(day),
-      k = season(day).classes
+      s = season(day)
     cache.set(
       day,
-      wd === 0 || wd === 6 || !k
+      // In exams people still come and go, see bustle, but no class lets out.
+      wd === 0 || wd === 6 || !s.classes || s.name === 'exams'
         ? []
-        : (wd % 2 ? MWF : TTH).map(([at, size]) => ({ at: day * 1440 + at, size: size * k })),
+        : (wd % 2 ? MWF : TTH).map(([at, size]) => ({
+            at: day * 1440 + at,
+            size: size * s.classes,
+            main: size >= MAIN,
+          })),
     )
   }
   return cache.get(day)
@@ -147,7 +161,7 @@ export function wave(t) {
 // The next change worth watching. Outside class hours, that is 2:50 or so on the next day with classes.
 export function nextChange(t) {
   const day = Math.floor(t / 1440),
-    today = changesOn(day).find(c => c.at > t && c.size >= 0.3)
+    today = changesOn(day).find(c => c.at > t && c.main)
   if (today) return today
   for (let d = day + 1; d < day + 200; d++) {
     const list = changesOn(d)
@@ -171,29 +185,6 @@ export function bustle(t) {
     (HOURS[i] * (1 - f) + HOURS[(i + 1) % 24] * f) *
     (s.name === 'holiday' ? 0.4 : wd === 0 ? 0.42 : wd === 6 ? 0.48 : s.name === 'break' ? 0.5 : 0.5 + 0.5 * s.classes)
   )
-}
-export function sayMoment(t) {
-  const day = Math.floor(t / 1440),
-    wd = weekday(day),
-    hour = (t % 1440) / 60,
-    s = season(day),
-    list = changesOn(day)
-  const last = list.findLast(c => c.at <= t && c.size >= 0.1),
-    ago = last ? t - last.at : 99,
-    next = list.find(c => c.at > t && c.size >= 0.3)
-  if (ago < 3.5) return 'classes just let out'
-  if (ago < 8) return 'everyone is changing class'
-  if (ago < 13.5) return 'the last few are running late'
-  if (hour < 5 || hour >= 23) return 'campus is asleep, mostly'
-  if (wd === 0 || wd === 6) return 'a quiet weekend'
-  if (s.name === 'holiday') return 'a quiet holiday'
-  if (s.name === 'break') return 'no classes today'
-  if (next && hour < 8) return 'early, before class'
-  return next
-    ? `classes are in until ${sayTime(next.at)}`
-    : hour < 18.5
-      ? 'classes are done for the day'
-      : 'a quiet evening'
 }
 
 /* ---------- The walking network ---------- */
