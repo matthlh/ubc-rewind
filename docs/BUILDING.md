@@ -120,7 +120,11 @@ Lanes, speed limits, crossings, stop signs and car parks come from OpenStreetMap
 
 ## The feedback form
 
-**Send feedback** is in the `Esc` menu once `FEEDBACK_FORM` in `public/lib.js` has a form's link. Without a link it stays hidden.
+**Send feedback** is in the `Esc` menu once `FEEDBACK_FORM` in `public/lib.js` has a form's link. Without a link it stays hidden. All but the last question are answered with a tap, because few people will type.
+
+## The photo form
+
+A button to send a photo is on the start screen and in the `Esc` menu once `PHOTO_FORM` in `public/lib.js` has the form's link. Without a link it stays hidden. What the form asks is in [PHOTO-FORM.md](PHOTO-FORM.md).
 
 ## Paused
 

@@ -94,6 +94,8 @@ kbd {
   left: clamp(16px, 5vw, 72px);
   bottom: clamp(16px, 7vh, 72px);
   width: min(400px, calc(100vw - 32px));
+  max-height: calc(100dvh - clamp(16px, 7vh, 72px) - 12px);
+  overflow-y: auto;
   background: var(--paper);
   border-radius: 14px;
   padding: 26px;

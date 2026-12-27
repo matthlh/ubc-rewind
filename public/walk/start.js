@@ -1,5 +1,6 @@
 // The start screen. It is a small file of its own, so it works from the first moment, long before the campus has arrived.
 import { ALONE, MEET } from '../api.js'
+import { PHOTO_FORM } from '../lib.js'
 import { invited } from './invites.js'
 import { store } from './store.js'
 
@@ -32,6 +33,16 @@ $('enter').onsubmit = e => {
   relabel()
 }
 relabel()
+if (PHOTO_FORM)
+  $('enter').after(
+    Object.assign(document.createElement('a'), {
+      className: 'send-photo',
+      href: PHOTO_FORM,
+      target: '_blank',
+      rel: 'noopener',
+      textContent: 'Send a photo of UBC',
+    }),
+  )
 
 // done is from 0 to 1, and what says what is happening now. The bar never goes back.
 let far = 0
