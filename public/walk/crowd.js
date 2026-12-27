@@ -5,7 +5,7 @@ import { Network, nextChange, Plan, sayTime, vancouver, wave, weekday } from './
 import { Crowd, GOTO, LIMP, QUEUE, SIT, Solid, TALK, WALK } from './crowd-walk.js'
 import { Far, ROWS } from './crowd-far.js'
 import { modesOf } from './board.js'
-import { chatter, LINES, NAMES } from './crowd-talk.js'
+import { NAMES, today, Voices } from './crowd-talk.js'
 import { length, wrap } from './maths.js'
 import { student } from './students.js'
 
@@ -51,12 +51,9 @@ export default async function make(game) {
   const most = phone ? 80 : 300,
     reach = phone ? 130 : 220
   const net = new Network(file),
-    plan = new Plan(
-      net,
-      game.campus.buildings.features.map(f => f.properties),
-      game.street?.stops,
-      game.street?.benches,
-    )
+    places = game.campus.buildings.features.map(f => f.properties),
+    plan = new Plan(net, places, game.street?.stops, game.street?.benches),
+    voices = new Voices(plan, places)
   game.hotkeys?.push(['Get around', 'N', 'Skip to the next class change'])
 
   // Jump to the moment classes let out, or back to now.
@@ -134,6 +131,14 @@ export default async function make(game) {
       },
       shove: (vx, vz, power) => shove(slot, vx, vz, power),
       dodge: () => dodge(slot),
+      // For pairs.js: they stop for an emote with you, or get on with their day. False if they can't just now.
+      join(on) {
+        const p = slot.person
+        if (!p || slot.limp || (on && (p.id === chat.id || ![WALK, TALK, QUEUE].includes(p.mode)))) return false
+        if (on) hush(slot)
+        p.pair = on
+        return crowd.chat(p, on ? 25 : 0)
+      },
     }
     if (!bodies++)
       room = Math.max(phone ? 6 : 14, Math.min(phone ? 10 : 34, Math.round((phone ? 130 : 440) / meshes.length)))
@@ -166,7 +171,7 @@ export default async function make(game) {
     hush(slot)
     near.splice(near.indexOf(slot), 1)
     game.crowd.delete(slot.entry)
-    if (slot.person) slot.person.near = null
+    if (slot.person) Object.assign(slot.person, { near: null, pair: false })
     slot.person = null
     if (slot.body.userData.limp) limbo.push(slot)
     else put(slot)
@@ -256,18 +261,11 @@ export default async function make(game) {
   }
 
   /* ---------- Reactions ---------- */
-  const bags = {},
-    waiting = [],
+  const waiting = [],
     talkers = phone ? 2 : 3
   let clock = 0,
     nextReact = 0
-  // Every line gets its turn before any comes round again.
-  function pick(kind) {
-    const list = LINES[kind]
-    if (!list?.length) return
-    if (!bags[kind]?.length) bags[kind] = list.map((_, i) => i).sort(() => Math.random() - 0.5)
-    return list[bags[kind].pop()]
-  }
+  const pick = kind => voices.react(kind, clock)
   // Two bubbles on top of each other cannot be read.
   const angle = p => Math.atan2(p.x - me.pos.x, p.z - me.pos.z)
   const crowds = p =>
@@ -275,20 +273,21 @@ export default async function make(game) {
       s => s.bubble && s.person && s.person.group !== p.group && Math.abs(wrap(angle(p) - angle(s.person))) < 0.34,
     )
   function say(slot, text, urgent = false) {
-    if (!slot.person || typeof text !== 'string') return
+    if (!slot.person || typeof text !== 'string') return false
     // Friends take turns.
     for (const s of near) if (s !== slot && s.bubble && s.person?.group === slot.person.group) hush(s)
-    if (!urgent && crowds(slot.person)) return
+    if (!urgent && crowds(slot.person)) return false
     const showing = near.filter(s => s.bubble)
     if (slot.bubble) hush(slot)
     else if (showing.length >= talkers) {
-      if (!urgent) return
+      if (!urgent) return false
       hush(showing.sort((a, b) => a.until - b.until)[0])
     }
     const b = (slot.bubble = label(text, { size: 20 }))
     b.position.y -= slot.act === 'sit' ? 0.48 : 0.06
     slot.until = clock + 2.1 + text.length * 0.05
     slot.body.add(b)
+    return true
   }
   function hush(slot) {
     const b = slot.bubble
@@ -298,7 +297,9 @@ export default async function make(game) {
     b.material.dispose()
     slot.bubble = null
   }
-  const later = (slot, text, wait) => waiting.push({ slot, id: slot.person.id, text, at: clock + wait })
+  // reply: what comes after it, as [slot, text] pairs, if anyone gets to hear this.
+  const later = (slot, text, wait, reply = null) =>
+    waiting.push({ slot, id: slot.person?.id, text, at: clock + wait, reply })
   function react(slot, what) {
     const p = slot.person
     if (clock < nextReact || p.waved > clock || (slot.bubble && what !== 'bump')) return
@@ -308,6 +309,9 @@ export default async function make(game) {
     }
     p.waved = clock + 9
     nextReact = clock + 1.2
+    // Whatever they were saying to each other is forgotten.
+    for (let k = waiting.length - 1; k >= 0; k--)
+      if (waiting[k].reply && waiting[k].slot.person?.group === p.group) waiting.splice(k, 1)
     say(slot, pick(what), true)
   }
 
@@ -341,25 +345,25 @@ export default async function make(game) {
   function doingNow(p) {
     return p.mode === SIT ? 'sit' : p.mode === TALK ? 'talk' : p.mode === QUEUE ? 'queue' : 'walk'
   }
+  const together = p => near.filter(s => s.person?.group && s.person.group === p.group)
+  const factsOf = (p, more) =>
+    voices.facts(p, {
+      day: today(t),
+      doing: doingNow(p),
+      size: Math.max(1, together(p).length),
+      look: looks[p.row],
+      ...more,
+    })
+  let met = [] // whoever you talked to lately
   function talk() {
     const s = facing,
       p = s?.person
     if (!p) return
     if (p.id !== chat.id || chat.n >= chat.lines.length) {
-      const next = nextChange(t)
-      Object.assign(chat, {
-        id: p.id,
-        slot: s,
-        n: 0,
-        lines: chatter({
-          name: p.called,
-          doing: doingNow(p),
-          going: p.stop >= 0 ? '' : (plan.sources.find(b => b.doors.includes(p.goal))?.name ?? ''),
-          place: game.mods.find(m => m.unfound)?.unfound() ?? null,
-          change: next && next.at - t < 120 ? sayTime(next.at) : '',
-          seed: p.look,
-        }),
-      })
+      const places = game.mods.find(m => m.unfound)?.unfound() ?? [],
+        lines = voices.chat(factsOf(p, { places, again: met.includes(p.id) }), clock)
+      Object.assign(chat, { id: p.id, slot: s, n: 0, lines })
+      met = [p.id, ...met].slice(0, 40)
     }
     const last = chat.n === chat.lines.length - 1
     if (!crowd.chat(p, last ? 1.6 : 7)) return
@@ -380,6 +384,27 @@ export default async function make(game) {
     Object.assign(chat, { id: 0, slot: null, n: 0, lines: [] })
   }
   game.hotkeys?.push(['People', 'E', 'Talk to someone in front of you'])
+
+  // Now and then two friends near you say something to each other. Never while you are in the middle of something.
+  let nextChat = 12
+  function overhear() {
+    if (clock < nextChat || !state.started) return
+    nextChat = clock + 2
+    if (chat.slot || waiting.length || near.some(s => s.bubble)) return
+    const able = s => s.person && !s.body.userData.limp && !s.person.pair && [TALK, WALK].includes(s.person.mode)
+    for (const a of near) {
+      if (!able(a) || a.person.d2 > 81 || a.person.d2 < 4 || !inFront(a.person.x, a.person.z, 0.6, 9)) continue
+      const b = together(a.person).find(
+        b => b !== a && able(b) && length(b.person.x - a.person.x, b.person.z - a.person.z) < 3,
+      )
+      const lines = b && voices.exchange(factsOf(a.person), clock)
+      if (!lines) continue
+      const [first, ...rest] = lines.map((text, i) => [i % 2 ? b : a, text])
+      later(...first, 0, rest)
+      nextChat = clock + 22 + Math.random() * 16
+      return
+    }
+  }
 
   /* ---------- Every frame ---------- */
   const choice = []
@@ -460,6 +485,7 @@ export default async function make(game) {
   }
   // What their hands are doing. Up close, people who stand together take turns to talk.
   function doing(p) {
+    if (p.pair) return 'pair'
     if (p.mode === SIT) return 'sit'
     if (p.mode === TALK) return !p.near || p.near.bubble || (p.id + Math.floor(clock / 3.1)) % 3 === 0 ? 'talk' : ''
     if ((p.pose && p.mode !== GOTO && !(p.stagger > 0)) || (p.mode === QUEUE && p.id % 3)) return 'phone'
@@ -486,10 +512,12 @@ export default async function make(game) {
   function bubbles() {
     for (const s of near) if (s.bubble && (clock > s.until || s.person.d2 > 500)) hush(s)
     for (let k = waiting.length - 1; k >= 0; k--) {
-      const { slot, id, text, at } = waiting[k]
+      const { slot, id, text, at, reply } = waiting[k]
       if (clock < at) continue
       waiting.splice(k, 1)
-      if (slot.person?.id === id && slot.person.mode !== LIMP) say(slot, text)
+      if (reply && chat.slot) continue // you have one of them talking to you by now
+      if (slot.person?.id !== id || slot.person.mode === LIMP || !say(slot, text)) continue
+      if (reply?.length) later(...reply[0], 1.6 + text.length * 0.045, reply.slice(1))
     }
   }
   function update(dt) {
@@ -529,6 +557,7 @@ export default async function make(game) {
       showNear(slot, dt)
     }
     far.done(seen, i)
+    overhear()
     bubbles()
     leaveThem()
     for (let k = limbo.length - 1; k >= 0; k--) if (!limbo[k].body.userData.limp) put(limbo.splice(k, 1)[0])

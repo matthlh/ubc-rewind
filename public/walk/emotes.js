@@ -1,12 +1,17 @@
 // T opens a wheel of poses. Move the mouse to one, then click or press T again. Esc, or any other key, puts it away.
 // On a phone the Emote button opens it, and you tap one.
+// The three that take two people sit together on the right, in their own colour. pairs.js does those.
 import { isOurs } from './bindings.js'
+import { KINDS, TITLES } from './pairs-logic.js'
 
 const WHEEL = [
     ...[
       ['wave', 'Wave'],
       ['clap', 'Clap'],
       ['cheer', 'Cheer'],
+    ],
+    ...KINDS.map((name, i) => [name, TITLES[i]]),
+    ...[
       ['point', 'Point'],
       ['shrug', 'Shrug'],
       ['flex', 'Flex'],
@@ -33,6 +38,7 @@ export default function make(game) {
     spokes = WHEEL.map(([name, text], i) => {
       const b = el('button', { type: 'button', textContent: text, tabIndex: -1, onclick: () => close(name) }),
         a = (i / WHEEL.length) * Math.PI * 2
+      b.classList.toggle('two', KINDS.includes(name))
       b.style.setProperty('--x', Math.sin(a).toFixed(3))
       b.style.setProperty('--y', (-Math.cos(a)).toFixed(3))
       return b
@@ -55,7 +61,9 @@ export default function make(game) {
   function close(name) {
     open = false
     wheel.hidden = true
-    if (name && !game.emote?.(name)) game.toast('Stand still with nothing in the way first')
+    // Those say for themselves why not.
+    if (KINDS.includes(name)) game.pair?.(name)
+    else if (name && !game.emote?.(name)) game.toast('Stand still with nothing in the way first')
   }
   const pick = () => close(WHEEL[chosen]?.[0])
   function aim(e) {
@@ -82,7 +90,11 @@ export default function make(game) {
     spokes[chosen]?.classList.remove('on')
     chosen = now
     spokes[chosen].classList.add('on')
-    middle.textContent = WHEEL[chosen][1]
+    const [name, text] = WHEEL[chosen]
+    middle.replaceChildren(
+      text,
+      ...(KINDS.includes(name) ? [el('small', { textContent: 'with someone close by' })] : []),
+    )
   }
   addEventListener('mousemove', aim, true)
   // The click that picks must not also throw what you hold, or draw with it. It picks at the very end, when the button is up.

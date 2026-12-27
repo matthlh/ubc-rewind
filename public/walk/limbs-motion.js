@@ -1,7 +1,7 @@
 // How a person moves: walking, running, jumping, standing about, and every pose in mods.js.
 // Feet follow paths over the ground and the legs are solved to reach them, so a planted foot stays planted.
 import * as THREE from 'three'
-import { BONES, phoneProp } from './limbs-shape.js'
+import { BONES, phoneProp, twoFingers } from './limbs-shape.js'
 import { clamp, lerp, smooth, TAU } from './maths.js'
 
 // Where hands, feet and seats go on the rides, in metres from the ground under the rider, who faces -z. [x, y, z], and x is for each side.
@@ -104,7 +104,9 @@ const m1 = new THREE.Matrix4(),
   q2 = Q(),
   pole = V()
 // Poses that need the right hand themselves, so whatever it holds hangs loose.
-const NO_HANDS = new Set(['bike', 'scooter', 'down', 'pushups', 'lie', 'lift', 'throw', 'catch', 'phone', 'push'])
+const NO_HANDS = new Set([
+  ...['bike', 'scooter', 'down', 'pushups', 'lie', 'lift', 'throw', 'catch', 'phone', 'push', 'pair'],
+])
 const HIP = { at: V(), q: Q() },
   CHEST = { at: V(), q: Q() }
 // from: the bone they hang off. bend is 1 for elbows and -1 for knees. Leaves the lower bone's direction in q2.
@@ -134,7 +136,7 @@ const fingers = V(),
   wrist = V(),
   ankle = V()
 
-export function makeMotion(root, { joints: J, style: { seed, tall, bag } }) {
+export function makeMotion(root, { joints: J, style: { seed, tall, bag, colors } }) {
   const ud = root.userData,
     list = BONES.map(([name]) => J[name]),
     from = list.map(() => Q()),
@@ -166,6 +168,8 @@ export function makeMotion(root, { joints: J, style: { seed, tall, bag } }) {
     dipV = 0,
     limp = false,
     prop = null,
+    two = null,
+    folded = false, // thumbs and fists, which only an emote for two uses
     held = 0,
     drawn = 0
   const goal = V(0, 1.5, -0.4)
@@ -181,6 +185,7 @@ export function makeMotion(root, { joints: J, style: { seed, tall, bag } }) {
     holding: 0,
     reaching: false,
     goal: null, // where both hands go in the catch pose, from the feet. items.js says
+    pair: null, // where their hands go in an emote for two, out in the world. pairs.js says
   })
   ud.bones = J
   ud.pose = name => {
@@ -260,6 +265,13 @@ export function makeMotion(root, { joints: J, style: { seed, tall, bag } }) {
       -0.55,
       0.3,
     )
+  }
+  // Folds a thumb in: 0 is out by the hand, 1 is across the front of a fist.
+  function thumb(i, k) {
+    const side = arms[i][4]
+    b1.set(-side * 0.016, -0.076, -0.03).normalize()
+    b2.set(-side * 0.062, -0.05, 0.03).normalize()
+    J[i ? 'thumbR' : 'thumbL'].quaternion.identity().slerp(q2.setFromUnitVectors(b1, b2), k)
   }
   // Moves the arms only part of the way from how they were swinging. set(i) puts arm i where it should end up.
   function over(k, set) {
@@ -805,6 +817,51 @@ export function makeMotion(root, { joints: J, style: { seed, tall, bag } }) {
         hand(i, goal.x + s * 0.13, goal.y - 0.08, goal.z + 0.04, 0, 0.9, -0.45, -s, 0.1, -0.7, 0.3, s, -0.6, 0.2)
       }
     },
+    pair() {
+      // Hands go to a spot out in the world, so two people of any height meet at the same one. Each spot is the middle of a
+      // palm, and the wrist is worked out from it.
+      const to = ud.pair
+      if (!to) {
+        // Nobody has said where yet, so just a hand up.
+        settle()
+        return hand(1, 0.26, 1.66, -0.2, 0, 1, 0, 0, 0, -1, 0.1)
+      }
+      J.chest.rotation.y += to.twist
+      J.chest.rotation.x -= to.lean
+      J.hips.rotation.x -= to.lean * 0.5
+      J.head.rotation.y -= to.twist
+      J.head.rotation.x += to.lean * 1.4 + to.nod
+      settle()
+      const c = Math.cos(root.rotation.y),
+        s = Math.sin(root.rotation.y),
+        size = root.scale.x * tall
+      for (const [i, h] of [
+        [0, to.left],
+        [1, to.right],
+      ]) {
+        if (!h || h.k < 0.001) continue
+        const turn = ([x, y, z]) => [x * c - z * s, y, x * s + z * c],
+          [ax, ay, az] = turn([h.at[0] - root.position.x, h.at[1] - root.position.y, h.at[2] - root.position.z]),
+          f = fingers
+            .set(...turn(h.fingers))
+            .normalize()
+            .toArray(),
+          n = palm
+            .set(...turn(h.palm))
+            .addScaledVector(fingers, -palm.dot(fingers))
+            .normalize()
+            .toArray(),
+          from = (v, k) => v / size - f[k] * 0.07 - n[k] * 0.019
+        over(h.k, j => {
+          if (j !== i) return
+          hand(i, from(ax, 0), from(ay, 1), from(az, 2), ...f, ...n, h.curl, ...turn(h.pole))
+          // A fist is shorter than four curled fingers.
+          const fist = smooth(1.2, 2.2, h.curl) * h.k
+          arms[i][3].scale.set(1 + 0.25 * fist, 1 - 0.36 * fist, 1)
+          thumb(i, Math.max(fist, (h.thumb ?? 0) * h.k))
+        })
+      }
+    },
     lift() {
       // Both arms out in front, palms on something big, leaning into it.
       const heave = Math.sin(t * 3.1) * 0.012
@@ -880,6 +937,7 @@ export function makeMotion(root, { joints: J, style: { seed, tall, bag } }) {
     since += dt
     if (limp) {
       if (prop) prop.visible = false
+      if (two) two.visible = false
       return
     }
     const k = 1 - Math.exp(-dt * 9)
@@ -940,5 +998,16 @@ export function makeMotion(root, { joints: J, style: { seed, tall, bag } }) {
     }
     if (shown === 'phone' && !prop) prop = phoneProp(J.handR)
     if (prop) prop.visible = shown === 'phone'
+    const sign = shown === 'pair' ? ud.pair?.sign : null
+    if (sign === 2 && !two) two = twoFingers(J.handR, colors.skin)
+    if (two) two.visible = sign === 2
+    if (shown === 'pair') folded = true
+    else if (folded) {
+      folded = false
+      for (const i of [0, 1]) {
+        arms[i][3].scale.set(1, 1, 1)
+        thumb(i, 0)
+      }
+    }
   }
 }

@@ -56,9 +56,9 @@ export default function make(game) {
       ud.slim = camera.aspect < 0.9 ? 0.15 : 0 // on a phone held upright, bring what you hold into view
       ud.hands = Math.min(1, Math.max(0, (me.pitch + 0.8) / 0.5))
       ud.tilt = first ? 0 : me.pitch
-      ride += ((SEATED.has(me.act) ? 1 : 0) - ride) * (1 - Math.exp(-dt * 8))
+      ride += ((SEATED.has(me.act) || me.act === 'pair' ? 1 : 0) - ride) * (1 - Math.exp(-dt * 8))
       if (!first || ud.limp) return
-      // Standing, your body sits just behind your eyes, so looking down shows your front. Seated or riding, your eyes go where your head goes.
+      // Standing, your body sits just behind your eyes, so looking down shows your front. Seated, riding or in an emote for two, your eyes go where your head goes.
       const sin = Math.sin(me.yaw),
         cos = Math.cos(me.yaw),
         down = Math.max(0, -Math.sin(me.pitch)),

@@ -1,0 +1,45 @@
+/* Emotes for two: a few words above the prompt, and the three signs to pick from. */
+.hud .pair-say {
+  left: 50%;
+  bottom: calc(26% + 12px);
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 88vw;
+  margin: 0;
+  padding: 9px 15px;
+  border-radius: 12px;
+  background: #182329d9;
+  color: #fff;
+  font-weight: 600;
+  pointer-events: none;
+}
+.hud .pair-pick {
+  left: 50%;
+  bottom: calc(26% - 50px);
+  transform: translateX(-50%);
+  display: flex;
+  gap: 8px;
+}
+.pair-say[hidden],
+.pair-pick[hidden] {
+  display: none !important;
+}
+.pair-pick button {
+  min-height: 46px;
+  padding: 8px 16px;
+  border-radius: 23px;
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.pair-pick .on {
+  background: var(--stamp);
+}
+.pair-pick kbd {
+  margin-right: 7px;
+}
+/* Your hands are busy, so there is nothing else to offer. */
+body.pairing #prompt {
+  display: none;
+}

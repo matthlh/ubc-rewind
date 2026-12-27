@@ -2,6 +2,7 @@
 // Each body is one skinned mesh and each head another. Shapes and materials are shared by everyone who wears the same thing,
 // and each person's colours ride along in the spare room of their bone texture, so sixty people cost about 120 draws.
 import * as THREE from 'three'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { dressed } from './costumes.js'
 import { HAT_SHAPES, HOOD_SHAPES, OUTFIT_SHAPES } from './costumes-shape.js'
 import { chance, lerp, smooth } from './maths.js'
@@ -29,6 +30,8 @@ export const BONES = [
   ['shinR', 'thighR', 0.092, 0.505, 0],
   ['footR', 'shinR', 0.092, 0.085, 0],
   ['toeR', 'footR', 0.092, 0.02, -0.115],
+  ['thumbL', 'handL', -0.162, 0.838, -0.036],
+  ['thumbR', 'handR', 0.162, 0.838, -0.036],
 ]
 const B = Object.fromEntries(BONES.map(([name], i) => [name, i]))
 const INVERSES = BONES.map(([, , x, y, z]) => new THREE.Matrix4().makeTranslation(-x, -y, -z))
@@ -491,7 +494,8 @@ function buildBody({ top, bottom, bag, slight, outfit, hood, hands = 'skin', arm
       t = bare ? 0 : loose,
       k = slight ? 0.88 : 1,
       hand = s < 0 ? B.handL : B.handR,
-      grip = hand + 1
+      grip = hand + 1,
+      thumb = s < 0 ? B.thumbL : B.thumbR
     const sleeve = [
       [1.464, 0.012],
       [1.456, 0.032],
@@ -543,7 +547,7 @@ function buildBody({ top, bottom, bag, slight, outfit, hood, hands = 'skin', arm
         { shade: 0.8 },
       )
     }
-    // Palms face the legs, thumbs point ahead. gripL and gripR curl the fingers.
+    // Palms face the legs, thumbs point ahead. gripL and gripR curl the fingers, thumbL and thumbR fold the thumbs.
     const wrist = (px, y) => {
       const q = smooth(0.9, 0.86, y)
       return [hand - 1, 1 - q, hand, q]
@@ -588,7 +592,7 @@ function buildBody({ top, bottom, bag, slight, outfit, hood, hands = 'skin', arm
         [x - s * 0.022, 0.768, -0.065, 0.008, 0.008],
         [x - s * 0.024, 0.762, -0.066, 0.003, 0.003],
       ],
-      hand,
+      (px, y) => (y > 0.848 ? [hand, 1] : [hand, smooth(0.822, 0.848, y), thumb, 1 - smooth(0.822, 0.848, y)]),
       { slot: S[hands], seg: 8, out: () => [1, 0, 0] },
     )
   }
@@ -1328,6 +1332,27 @@ export function phoneProp(hand) {
   )
   m.position.set(-0.028, -0.115, -0.008)
   m.castShadow = true
+  hand.add(m)
+  return m
+}
+// Two straight fingers for the right hand, for scissors. The hand's own four all curl together.
+export function twoFingers(hand, skin) {
+  const m = new THREE.Mesh(
+    once('two fingers', () => {
+      const parts = [
+        [-0.031, -0.2, 0.074],
+        [-0.0105, 0.16, 0.083],
+      ].map(([z, tilt, long]) =>
+        new THREE.CapsuleGeometry(0.0092, long, 4, 8)
+          .translate(0, -long / 2, 0)
+          .rotateX(tilt)
+          .translate(-0.002, -0.078, z),
+      )
+      return shared(mergeGeometries(parts))
+    }),
+    new THREE.MeshStandardMaterial({ color: skin, roughness: SHINE.skin }),
+  )
+  m.castShadow = m.receiveShadow = true
   hand.add(m)
   return m
 }

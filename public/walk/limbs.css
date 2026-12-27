@@ -18,6 +18,12 @@
 .wheel b {
   color: #fff;
   font-size: 1.05rem;
+  text-align: center;
+}
+.wheel small {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 500;
 }
 .wheel button {
   padding: 9px 14px;
@@ -27,8 +33,18 @@
   font-weight: 600;
   font-size: 0.9rem;
 }
+/* The ones for two people. */
+.wheel .two {
+  background: #182329;
+  color: #fff;
+  width: max-content;
+  max-width: min(124px, 28vw);
+  white-space: normal;
+  line-height: 1.15;
+}
 .wheel .on {
   background: var(--stamp);
+  color: var(--ink);
 }
 /* How hard you are about to throw, or how much ink is left. */
 .hud .power {
