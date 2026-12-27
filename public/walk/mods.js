@@ -59,7 +59,8 @@
 //   pair(kind)             set by pairs.js: hold a hand out for a high five, a dap or rock paper scissors. False if you can't
 //   ride                   set by rides.js. kind: 'bike', 'scooter', 'board' or null, whatever you are riding now.
 //                          mount(kind, yaw) puts a fresh one under you, standing still. False if you are falling or flying.
-//                          leave() gets off normally, with no fall
+//                          leave() gets off normally, with no fall. leave(true) sends it away too
+//   rivals                 set by race.js: a Set of the ids you are racing. Your ride goes past them without knocking them over
 //
 // Bodies come from makePerson(look) in people.js. Feet at the origin, facing -z, 1.8 m tall.
 //   body.userData.dress(wear)      puts on a costume from costumes.js, as 'hat+outfit'. '' for their own clothes
@@ -88,6 +89,7 @@ import security from './security.js'
 import carry from './carry.js'
 import shove from './shove.js'
 import rides from './rides.js'
+import race from './race.js'
 import spots from './spots.js'
 import crowd from './crowd.js'
 import plaza from './plaza.js'
@@ -105,6 +107,7 @@ import startView from './start-view.js'
 import menu from './menu.js'
 import inside from './inside.js'
 // achievements goes first, so the others can call award. lobby, voice and peopleList each use the one before.
+// race goes before rides: it holds you still until "Go".
 // shove goes last: it bends the joints of people who are falling, after everyone else has moved theirs.
 export const MODS = [
   share,
@@ -113,6 +116,7 @@ export const MODS = [
   limbs,
   emotes,
   bus,
+  race,
   rides,
   spots,
   artCard,

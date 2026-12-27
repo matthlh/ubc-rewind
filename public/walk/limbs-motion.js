@@ -450,22 +450,36 @@ export function makeMotion(root, { joints: J, style: { seed, tall, bag, colors }
       for (let i = 0; i < 2; i++) hold(i, grips)
     },
     board() {
+      // kick is how far through a push they are: the back foot steps off beside the board, sweeps back, and gets on again.
       const { deck, front, back } = RIG.board,
-        wob = Math.sin(t * 1.7) * 0.03
-      crouch(deck / tall + 0.76 + wob * 0.3, 0.16, 0.12)
+        wob = Math.sin(t * 1.7) * 0.03,
+        k = ud.kick || 0,
+        off = smooth(0, 0.18, k) * (1 - smooth(0.62, 0.95, k)),
+        sweep = smooth(0.18, 0.55, k),
+        lift = 1 - smooth(0.06, 0.2, k) + smooth(0.5, 0.66, k)
+      crouch(deck / tall + 0.76 + wob * 0.3 - off * 0.06, 0.16 + off * 0.18, 0.12)
       J.hips.rotation.order = 'YXZ'
-      J.hips.rotation.y = -1.3
+      J.hips.rotation.y = -1.3 + off * 0.95
       J.hips.quaternion.setFromEuler(J.hips.rotation)
       J.hips.rotation.order = 'XYZ'
       J.hips.rotation.setFromQuaternion(J.hips.quaternion)
-      J.hips.position.x = -0.06
-      J.chest.rotation.y = 0.35
-      J.head.rotation.set(0.12, 0.85, 0.05)
+      J.hips.position.x = -0.06 + off * 0.05
+      J.chest.rotation.y = 0.35 - off * 0.2
+      J.head.rotation.set(0.12, 0.85 - off * 0.7, 0.05)
       settle()
-      plant(0, 0, deck / tall + ANKLE, front, 0, -1.2, 0, 0)
-      plant(1, 0, deck / tall + ANKLE, back, 0, -1.6, 0, 0)
-      bend(0, 0.25 + wob, -0.2, 0.95 + wob, 0.45, 0.3)
-      bend(1, 0.1 - wob, -0.2, 0.85 - wob, 0.6, 0.3)
+      plant(0, 0, deck / tall + ANKLE, front, 0, -1.2 + off * 0.9, 0, 0)
+      plant(
+        1,
+        off * 0.21,
+        lerp(deck / tall + ANKLE, ANKLE + lift * 0.13, off),
+        lerp(back, lerp(-0.22, 0.5, sweep), off),
+        -0.5 * off * smooth(0.3, 0.6, k),
+        -1.6 + off * 1.5,
+        0,
+        0,
+      )
+      bend(0, 0.25 + wob + off * 0.3, -0.2, 0.95 + wob - off * 0.45, 0.45, 0.3)
+      bend(1, 0.1 - wob - off * 0.35, -0.2, 0.85 - wob - off * 0.4, 0.6, 0.3)
       curl(0, 0.3)
       curl(1, 0.3)
     },

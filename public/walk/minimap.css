@@ -68,7 +68,7 @@
     overflow: hidden;
   }
   /* A race takes the place of the time, which is away until it is over. */
-  .hud .bus-race {
+  .hud .race-chip {
     left: auto;
     right: 12px;
     top: 92px;
@@ -77,7 +77,7 @@
   }
 }
 @media (pointer: coarse) and (min-width: 700px) {
-  .hud .bus-race {
+  .hud .race-chip {
     top: 12px;
   }
 }

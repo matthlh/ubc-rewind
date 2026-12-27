@@ -48,7 +48,8 @@ Every push to `main` runs the tests, builds plain files with `scripts/build-page
 | `public/walk/carry*.js`, `security.js` | The E: starting on it, carrying it, painting it. Guards on their rounds |
 | `public/walk/quiet.js` | Where nobody can draw or put anything: near Indigenous works. Add every new work here too |
 | `public/walk/rides*.js` | Bikes, scooters and longboards |
-| `public/walk/bus.js`, `bus-logic.js` | The 99: how it drives, riding it and racing it |
+| `public/walk/bus.js`, `bus-logic.js` | The 99: how it drives, and riding it |
+| `public/walk/race.js`, `race-logic.js` | The Main Mall race: its course, checkpoints, your ghost, and racing friends |
 | `public/walk/cars*.js` | Cars: `cars-logic.js` drives them, `cars-models.js` builds them, `cars.js` puts them in the world |
 | `public/walk/edge.js`, `edge-logic.js` | Where the map ends, and how it turns you back |
 | `public/walk/beach.js` | Wreck Beach: sand, trails, stairs, logs and the old searchlight towers |
@@ -101,7 +102,7 @@ Wreck Beach is on Musqueam territory. UBC says its Vancouver campus is on the [t
 
 ## Cars
 
-Lanes, speed limits, crossings, stop signs and car parks come from OpenStreetMap, moved to sit on the road drawn from UBC's plan. Cars keep right and stop for people, crossings, the 99 and each other. There are more around class changes and few at night, and their lights follow the real sun in Vancouver. While you race the 99, its road is kept clear.
+Lanes, speed limits, crossings, stop signs and car parks come from OpenStreetMap, moved to sit on the road drawn from UBC's plan. Cars keep right and stop for people, crossings, the 99 and each other. There are more around class changes and few at night, and their lights follow the real sun in Vancouver.
 
 - **Guessed:** how many cars there are, what they look like, and which parking stalls are full. The cars are no real make.
 - **Simplified:** no traffic lights. Cars take turns at every junction. Nobody drives faster than 54 km/h.
@@ -128,6 +129,8 @@ Lanes, speed limits, crossings, stop signs and car parks come from OpenStreetMap
 **Roofs:** small ragged pieces of the scan are laid level at the height of their middle, so a few real small slopes may be flatter than they should be, for example on Life Sciences.
 
 **Inside the Abdul Ladha Science Student Centre:** rooms 103, 104 and 105 are real first-floor meeting rooms, and [the Science Undergraduate Society lists](https://sus.ubc.ca/alssc/meeting-rooms/) the chairs, screens and whiteboards in them. The desks, printer and lift are real too ([SUS](https://sus.ubc.ca/alssc/about/)), and the look inside and out follows [the architect’s photos](https://jdarch.ca/project/abdul-ladha-science-student-centre/). Guessed: which corner each room is in, every size, where the furniture, printer, lift and stairs stand, the closed rooms at the back, the north and west sides, and the belt across the stairs. To correct any of it, change `inside-data.js`.
+
+**The Main Mall race:** made up for the game. Its course, checkpoints, painted lines and sign are not real. Ride speeds are tuned for feel, not measured.
 
 **What students say:** made-up small talk. The building names, floors, distances, bus stops and dates in it come from the game’s data. Floor counts may include basements. Building years are left out because some are renovation dates. Students never name the buildings in `leaveAlone`.
 

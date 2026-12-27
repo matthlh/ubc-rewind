@@ -127,13 +127,3 @@ export function drive(bus, route, dt, gap = Infinity) {
   if (bus.s >= route.line.length) Object.assign(bus, { gone: AWAY, v: 0 })
   return step
 }
-
-/* ---------- The race ---------- */
-// It starts on University Boulevard, beside the golf course, and ends where the 99 lets everyone off.
-export const RACE_FROM = [960, -156]
-export function raceOf(route) {
-  const end = route.stops.find(t => t.last),
-    start = route.line.find(...RACE_FROM, 0, end.s).s
-  return { start, end: end.s, length: end.s - start }
-}
-export const clock = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`

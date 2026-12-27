@@ -123,7 +123,7 @@ The **99** runs its real route to the bus loop. When it stops, walk up to the fr
 
 ## Things to do
 
-- **Race the 99.** Find an orange RACE THE 99 sign at the bus loop. You get a scooter and about a kilometre. Beat the bus back to the loop. Press `G` to quit. You can also start it from a **Games** board, like the one near where you arrive, or from your phone.
+- **Race down Main Mall.** Find the orange sign by the E. You get a bike and 745 metres. Go through every checkpoint to the finish. Alone, you race a ghost of your best run. Friends in your lobby get 15 seconds to join. Press `G` to quit. You can also start it from a **Games** board or your phone.
 - **Survive a class change.** Students flood the paths when classes let out, like 2:50. Then it clears.
 - **Knock people over.** They get up. They are not happy.
 - **High five someone.** Press `T` next to a friend or a student and pick **High five**, **Dap** or **Rock paper scissors**. They press `E` to join in. Press `E` at the last moment to pull your hand away.
@@ -135,7 +135,7 @@ The **99** runs its real route to the bus loop. When it stops, walk up to the fr
 - **Paint the Engineers’ Cairn.** The engineers will paint it back.
 - **Look at the art.** Press `E` beside a sculpture or pole to read who made it and where the facts come from.
 - **Dress up.** There are [10 hats and 7 outfits](docs/costumes.png). Some stand around campus and some come with achievements. Press `Esc`, then **Wardrobe**, to see what is left and where to look.
-- **Earn achievements.** Beat the 99, visit every faculty, walk 20 km. Three are secret.
+- **Earn achievements.** Finish the Main Mall race, visit every faculty, walk 20 km. Three are secret.
 - **Walk down to Wreck Beach.** Trails 3, 4, 6 and 7 all reach the sand.
 - **Leave your mark.** Stand by a wall, press `I`, then **Leave something**. Your photo stays on that wall.
 

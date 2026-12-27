@@ -1,24 +1,33 @@
 // How a ride moves, and where parked ones stand. No three.js here, so Node can test it.
 import { wrap } from './maths.js'
 
-// Speeds are m/s. easy is what W gives you, top is with Shift, fast is the most any hill gives you.
-// push and power limit how hard you can accelerate. tight is the smallest turning circle. grip is how hard you may corner.
+// Speeds are m/s. Running is 7.2, so every ride has to beat that on W alone, or there is no point getting on.
+// easy is what W gives you, top is with Shift, fast is the most any hill gives you, crawl is what you keep on any hill, foot down.
+// push and power limit how hard you can accelerate, and ramp is how soon your legs or the motor come in, per second.
+// roll and drag slow you when you coast. tight is the smallest turning circle, grip is how hard you may corner, and quick is
+// how soon the bars answer. throws is the speed at which riding into someone has you off as well.
+//   bike     fastest on the flat, rolls far, climbs well with Shift
+//   scooter  first off the line and turns on the spot, but the motor has one speed and drags when you let go
+//   board    slowest to get going and wide in a turn, rolls furthest, and is the quickest thing down a hill
 export const KINDS = {
   bike: {
     name: 'bike',
-    easy: 5,
-    top: 6.95,
-    fast: 11,
-    push: 1.7,
-    easyPower: 4,
-    power: 6,
-    roll: 0.16,
-    drag: 0.0055,
-    brake: 4.8,
+    easy: 9,
+    top: 11.5,
+    fast: 14,
+    crawl: 3,
+    push: 3,
+    easyPower: 9.5,
+    power: 16,
+    ramp: 7,
+    roll: 0.17,
+    drag: 0.0046,
+    brake: 6.4,
     tight: 1.8,
-    grip: 5.8,
-    quick: 6.5,
+    grip: 6.6,
+    quick: 7.5,
     rough: 0.62,
+    throws: 9.6,
     wheel: 0.34,
     front: 0.78,
     back: 0.3,
@@ -27,19 +36,22 @@ export const KINDS = {
   },
   scooter: {
     name: 'e-scooter',
-    easy: 6.11,
-    top: 6.11,
-    fast: 7.2,
-    push: 1.9,
-    easyPower: 6,
-    power: 7.5,
-    roll: 0.42,
+    easy: 8.6,
+    top: 8.6,
+    fast: 10,
+    crawl: 3.2,
+    push: 3.4,
+    easyPower: 14,
+    power: 14,
+    ramp: 12,
+    roll: 0.55,
     drag: 0.006,
-    brake: 4.2,
-    tight: 1.5,
-    grip: 4.6,
-    quick: 8,
+    brake: 5.6,
+    tight: 1.4,
+    grip: 5.6,
+    quick: 9,
     rough: 0.5,
+    throws: 9.6,
     wheel: 0.11,
     front: 0.52,
     back: 0.5,
@@ -48,26 +60,36 @@ export const KINDS = {
   },
   board: {
     name: 'longboard',
-    easy: 3.3,
-    top: 4.4,
-    fast: 8.33,
-    push: 1.5,
-    easyPower: 5,
-    power: 7,
-    roll: 0.1,
-    drag: 0.0045,
-    brake: 2.6,
+    easy: 7.8,
+    top: 9.2,
+    fast: 14,
+    crawl: 2.4,
+    push: 1.9,
+    easyPower: 6.5,
+    power: 9,
+    ramp: 5,
+    roll: 0.12,
+    drag: 0.0036,
+    brake: 3.6,
     tight: 2.2,
-    grip: 4.2,
-    quick: 4.5,
-    rough: 0.28,
+    grip: 5,
+    quick: 5,
+    rough: 0.36,
+    throws: 9.6,
     wheel: 0.036,
     front: 0.36,
     back: 0.36,
     hop: 3.1,
     skids: false,
+    kicks: true,
   },
 }
+// How far round the pedals go for each metre, in radians. Legs keep a pace they like and the gears do the rest: about 65 turns
+// a minute at 5 m/s, 85 at 9 and 90 flat out.
+export const pedalling = v => 6.283185 / (2.4 + 0.45 * Math.max(0, v))
+// How hard a longboarder's foot pushes at each point of a stroke, 1 on average: down at 0, off the ground by KICK, then riding.
+export const KICK = 0.55
+const shove = at => 0.35 + (at < KICK ? 0.65 * (2 / KICK) * Math.sin((Math.PI * at) / KICK) ** 2 : 0)
 const G = 9.81,
   H = 1 / 120
 
@@ -80,7 +102,8 @@ export const newRide = (yaw = 0) => ({
   foot: true,
   rest: false,
   skid: false,
-  stroke: 0,
+  stroke: 0, // how far through a push you are, 0 with both feet on the board
+  effort: 0,
   dx: 0,
   dz: 0,
   went: 0,
@@ -98,8 +121,12 @@ export function ride(s, input, k, dt) {
 }
 function tick(s, { gas = 0, brake = 0, turn = 0, sprint = false, rough = false, slope = 0, air = false }, k, h) {
   const was = s.v
+  s.effort += (gas - s.effort) * (1 - Math.exp(-h * k.ramp))
+  // A push that has begun is finished, even if you let go of the key.
+  if (k.kicks && s.stroke && (brake || air)) s.stroke = 0
   if (!air) {
-    const limit = (sprint ? k.top : k.easy) * (rough ? k.rough : 1),
+    // Half a thumb's push asks for a slower ride, not only a slower start.
+    const limit = (sprint ? k.top : k.easy) * (rough ? k.rough : 1) * (0.4 + 0.6 * gas),
       pull = -G * Math.max(-0.3, Math.min(0.3, slope))
     const drag = k.roll + k.drag * s.v * s.v + (rough ? 0.9 : 0)
     if (brake && s.v <= 0 && (s.rest || s.v < 0)) {
@@ -112,23 +139,30 @@ function tick(s, { gas = 0, brake = 0, turn = 0, sprint = false, rough = false, 
       let a = 0
       if (brake) {
         a = pull - drag - k.brake * brake
-        s.skid = k.skids && (s.skid ? s.v > 1.2 : brake > 0.8 && s.v > 4.4)
+        s.skid = k.skids && (s.skid ? s.v > 1.2 : brake > 0.8 && s.v > 7.5)
       } else {
         s.skid = false
+        let kick = 1
+        if (k.kicks && (gas || s.stroke)) {
+          // A longboard goes in shoves, one foot at a time: quick ones to get going, slow ones to stay there.
+          const needs = Math.max(0, Math.min(1, (limit - s.v) / 2))
+          if (s.stroke || s.v < limit - 0.02) s.stroke += h * (0.5 + 0.4 * needs + (sprint ? 0.2 : 0))
+          if (s.stroke >= 1) s.stroke = 0
+          kick = shove(s.stroke)
+        }
         if (gas) {
-          // A longboard goes in shoves, one foot at a time.
-          s.stroke = (s.stroke + h * (sprint ? 1.25 : 0.95)) % 1
-          const kick = k === KINDS.board ? (s.stroke < 0.45 ? 1.9 : 0) : 1
           a = Math.max(
             0,
             Math.min(
               drag - pull + (limit - s.v) * 2.5,
-              gas * kick * Math.min(k.push, (sprint ? k.power : k.easyPower) / Math.max(0.5, s.v)),
+              s.effort * kick * Math.min(k.push, (sprint ? k.power : k.easyPower) / Math.max(0.5, s.v)),
             ),
           )
           s.drive = Math.max(s.drive, a)
         }
         a += pull - drag
+        // Too steep to ride: you walk it up, and never stand there spinning.
+        if (gas) a = Math.max(a, Math.min(k.push, (k.crawl * (0.4 + 0.6 * gas) - s.v) * 2.5) * s.effort)
       }
       // Standing still, friction or a foot holds you until the hill is steeper than that.
       if (!(s.foot && !s.v) && (s.v > 0 || a > 0)) s.v = Math.max(0, Math.min(k.fast, s.v + a * h))
@@ -141,7 +175,7 @@ function tick(s, { gas = 0, brake = 0, turn = 0, sprint = false, rough = false, 
     // Faster means wider turns. Nearly stopped, you shuffle it round with your feet.
     const speed = Math.abs(s.v),
       most = Math.max(Math.min(speed / k.tight, k.grip / Math.max(speed, 0.1)), 1.15 * (1 - speed))
-    s.rate += (turn * most * (s.skid ? 1.25 : 1) - s.rate) * (1 - Math.exp(-h * k.quick))
+    s.rate += (turn * most * (s.skid ? 1.25 : 1) - s.rate) * (1 - Math.exp((-h * k.quick) / (1 + speed * 0.06)))
   }
   s.yaw += s.rate * h
   const mean = (was + s.v) / 2

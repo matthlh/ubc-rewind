@@ -136,8 +136,12 @@ test('costumes unlock by achievement or by being found', () => {
     COSTUMES.filter(c => owns(p, c)).map(c => c.id),
     ['toque', 'ubc-hoodie'],
   )
-  p.award('beat-99')
+  p.award('race-mall')
   assert.ok(owns(p, costume('headphones')))
+  // The race against the 99 is gone. Whoever won it keeps what it gave, and nobody is told to win it.
+  const winner = fresh(shop({ 'rewind-progress': { done: ['beat-99'] } })).p
+  assert.ok(owns(winner, costume('headphones')))
+  assert.equal(howTo(costume('headphones')), 'Finish the Main Mall race')
   assert.ok(!owns(p, costume('goose')))
   p.count('finds', 1, 'goose')
   assert.ok(owns(p, costume('goose')))

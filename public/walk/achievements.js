@@ -84,11 +84,12 @@ export class Progress {
   }
 }
 
-const GIVER = new Map(ACHIEVEMENTS.filter(a => a.gives).map(a => [a.gives, a]))
+const givers = c => ACHIEVEMENTS.filter(a => a.gives === c.id)
 export const owns = (progress, c) =>
-  Boolean(c.free || (c.at ? progress?.has('finds', c.id) : progress?.done.has(GIVER.get(c.id)?.id)))
+  Boolean(c.free || (c.at ? progress?.has('finds', c.id) : givers(c).some(a => progress?.done.has(a.id))))
 // What to do to get a costume, as the start of a sentence.
-export const howTo = c => (c.at ? `Look ${c.area}` : c.free ? 'Yours from the start' : GIVER.get(c.id).how)
+export const howTo = c =>
+  c.at ? `Look ${c.area}` : c.free ? 'Yours from the start' : givers(c).find(a => !a.retired).how
 
 const far = (a, n) => (a.unit === 'km' ? (n / 1000).toFixed(1).replace(/\.0$/, '') : Math.floor(n))
 
@@ -129,7 +130,8 @@ export default function make(game) {
 
   /* ---------- The page ---------- */
   function page(into) {
-    const got = list.filter(a => progress.done.has(a.id)).length
+    const shown = list.filter(a => !a.retired || progress.done.has(a.id)),
+      got = shown.filter(a => progress.done.has(a.id)).length
     const row = a => {
       const done = progress.done.has(a.id),
         goal = a.goal ?? 1,
@@ -151,9 +153,9 @@ export default function make(game) {
       )
     }
     into.replaceChildren(
-      el('p', { textContent: `${got} of ${list.length} done` }),
-      el('progress', { max: list.length, value: got, ariaLabel: 'Achievements done' }),
-      el('ul', { className: 'earned-list' }, ...list.map(row)),
+      el('p', { textContent: `${got} of ${shown.length} done` }),
+      el('progress', { max: shown.length, value: got, ariaLabel: 'Achievements done' }),
+      el('ul', { className: 'earned-list' }, ...shown.map(row)),
     )
   }
   ;(game.apps ??= []).push({
@@ -224,6 +226,7 @@ export default function make(game) {
   // These already save themselves, so what you did before achievements existed counts too.
   function saved() {
     if (store.get('rewind-race99', null) !== null) progress.award('beat-99')
+    if (store.get('rewind-race-mall', null) !== null) progress.award('race-mall')
     if (store.get('rewind-cairn', 0) > 0) progress.award('cairn')
     if (Object.keys(plain(store.get('rewind-tokens', {}))).length) progress.award('left-something')
     progress.reach('spots', Object.keys(plain(plain(store.get('rewind-spots', {})).found)).length)
