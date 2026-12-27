@@ -57,6 +57,7 @@ export function readBuildings(campus, world, scan = null, tones = null) {
           ),
         )
       : polys.map(poly => part(0, 0, floor + p.height, poly))
+    if (!hand) level(parts)
     parts.forEach((q, i) => {
       q.tone = tones?.[p.id]?.[i]?.map(v => v / 1000) ?? null
     })
@@ -145,6 +146,21 @@ function linings(g, polys) {
     }
   }
   return out
+}
+// On a mostly flat roof, the scan reads a plant room, pipes or a tree over the edge as a small tilted piece with a ragged
+// outline, and its walls came out as torn grey slabs. Those are laid level, at the height of their middle.
+export function level(parts) {
+  const all = parts.reduce((sum, q) => sum + q.size, 0),
+    flat = parts.filter(q => q.tilt < 0.03)
+  if (flat.reduce((sum, q) => sum + q.size, 0) < all * 0.55) return
+  parts.forEach((q, i) => {
+    const o = q.rings[0],
+      round = o.reduce((sum, v, j) => sum + v.distanceTo(o[(j + 1) % o.length]), 0)
+    if (q.tilt < 0.2 || o.length <= 12 || q.size > all * 0.12 || round * round < 28 * q.size) return
+    const y = o.reduce((sum, v) => sum + q.at(v.x, v.y), 0) / o.length
+    // Only what stands on a bigger flat roof, or just about lies on it.
+    if (flat.some(f => f.size > q.size && y - f.c > -0.8 && y - f.c < 3.5)) parts[i] = part(0, 0, y, q.rings)
+  })
 }
 function part(a, b, c, rings) {
   const o = rings[0],
@@ -574,7 +590,8 @@ export async function buildCampus({
     const b = byId.get(id)
     if (!b) continue
     let best = null,
-      far = 6
+      // The glass of a hand-built one can stand well back under the floors above.
+      far = b.hand ? 8 : 6
     for (const w of b.walls) {
       const c = closest(w, x, z)
       if (c.d < far && w.len > 1.6) {
