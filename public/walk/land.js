@@ -10,6 +10,12 @@ import { farLight } from './sunlight.js'
 
 const SIZE = (N - 1) * STEP
 export const SEA = 0.6
+// Humps the scan left under the low part of the Totem Park house c̓əsnaʔəm leləm̓, up to 2.4 m high, which came up through
+// its walls. The ground around them is flat. [x, z, how far they reach, the height of the ground around].
+const HUMPS = [
+  [74.4, 934, 10, 78.85],
+  [72.5, 960, 9, 78.6],
+]
 // What stands on the ground is drawn first, at 0, so the ground behind it costs nothing. The sky and the mountains fill what is left.
 export const ORDER = { trees: 1, ground: 2, sea: 3, sky: 90, peaks: 91 }
 // Put these on the far wall of the view, behind everything that has depth.
@@ -48,8 +54,17 @@ export class Land {
         v = (v + ground[k]) & 65535
         this.h[k] = v / 100 - 10
       }
+    for (const hump of HUMPS) this.shave(...hump)
     this.beach = beach
     if (beach) this.trails(beach.trails)
+  }
+  shave(x, z, reach, y) {
+    for (let j = Math.ceil((z - reach - Z0) / STEP); Z0 + j * STEP < z + reach; j++)
+      for (let i = Math.ceil((x - reach - X0) / STEP); X0 + i * STEP < x + reach; i++) {
+        const d = Math.hypot(X0 + i * STEP - x, Z0 + j * STEP - z) / reach,
+          k = j * N + i
+        if (d < 1 && this.h[k] > y) this.h[k] += (y - this.h[k]) * Math.min(1, (1 - d) * 4)
+      }
   }
   // The trails down to the beach. The scan only knows the ground to a metre or two, too rough to climb, so each trail gets
   // a smooth floor of its own, and the hillside is cut or filled to meet it. Has to happen before the ground is drawn.

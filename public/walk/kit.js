@@ -237,6 +237,21 @@ export class Kit {
   box(u0, u1, v0, v1, y0, y1, color, more) {
     this.slab(rect(u0, u1, v0, v1), y0, y1, color, more)
   }
+  // The thin metal edge along the top of a wall, and the back of the wall behind it.
+  cap(ring, y, color) {
+    for (const [a, b] of sides(ring)) {
+      const l = Math.hypot(b[0] - a[0], b[1] - a[1]),
+        n = [-(b[1] - a[1]) / l, (b[0] - a[0]) / l],
+        out = (p, d) => [p[0] + n[0] * d, p[1] + n[1] * d],
+        [p, q, r, s] = [out(a, 0.07), out(b, 0.07), out(b, -0.3), out(a, -0.3)]
+      this.strip(p, q, y - 0.2, y + 0.06, color)
+      this.face(
+        [p, q, r, s].map(c => [...c, y + 0.06]),
+        color,
+      )
+      this.strip(r, s, y - 0.7, y + 0.06, color)
+    }
+  }
   // A square bar between two points, wide across and tall up.
   bar(p, q, wide, tall, color) {
     const d = q.map((v, i) => v - p[i]),

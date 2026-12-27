@@ -92,7 +92,7 @@ const WHITE = [0.82, 0.82, 0.8],
   STEEL = [0.05, 0.055, 0.06],
   GLULAM = [0.42, 0.155, 0.045],
   NAVY = [0.018, 0.035, 0.06],
-  GRAVEL = [0.34, 0.34, 0.33]
+  GRAVEL = [0.21, 0.2, 0.19]
 const UNDER = 92.5,
   TOP = 102.75
 
@@ -134,24 +134,7 @@ function panelled(k, a, b, y0, y1, holes) {
 }
 
 export function build(k) {
-  const cap = (ring, y) => {
-    for (const [a, b] of sides(ring)) {
-      const l = Math.hypot(b[0] - a[0], b[1] - a[1]),
-        n = [-(b[1] - a[1]) / l, (b[0] - a[0]) / l],
-        out = (p, d) => [p[0] + n[0] * d, p[1] + n[1] * d]
-      k.strip(out(a, 0.07), out(b, 0.07), y - 0.2, y + 0.06, CAP)
-      k.face(
-        [
-          [...out(a, 0.07), y + 0.06],
-          [...out(b, 0.07), y + 0.06],
-          [...out(b, -0.3), y + 0.06],
-          [...out(a, -0.3), y + 0.06],
-        ],
-        CAP,
-      )
-      k.strip(out(b, -0.3), out(a, -0.3), y - 0.7, y + 0.06, CAP)
-    }
-  }
+  const cap = (ring, y) => k.cap(ring, y, CAP)
   const floorOf = (a, b) => Math.min(k.ground(...a), k.ground(...b)) - 0.4
 
   /* ---- the ground floor ---- */
@@ -508,7 +491,7 @@ export function build(k) {
     [56, 48.6],
   ]
   k.lid(garden, 102.2, GRAVEL, { kind: KIND.membrane })
-  k.box(66, 84, 42, 53, 102.2, 102.75, [0.3, 0.28, 0.24], { top: [0.05, 0.085, 0.022], kind: KIND.planted })
+  k.box(65.5, 86, 36, 46.5, 102.2, 102.75, [0.3, 0.28, 0.24], { top: [0.05, 0.085, 0.022], kind: KIND.planted })
   cap(garden, TOP)
   // The lift and stair tower, with a tall strip of glass.
   const tower = rect(85.8, 94.6, 30.3, 33.6)
@@ -580,7 +563,7 @@ function hallOfGlass(k) {
       )
       under(v0, edge)
     } else under(back, edge)
-    const top = steep ? [0.1, 0.13, 0.15] : [0.55, 0.56, 0.56]
+    const top = steep ? [0.1, 0.13, 0.15] : [0.25, 0.25, 0.25]
     k.face(
       [
         [u0, edge, y0 + thick],

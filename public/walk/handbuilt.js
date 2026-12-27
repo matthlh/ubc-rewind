@@ -5,5 +5,6 @@
 //   posts                 [along, across, radius] of columns you bump into (optional)
 //   build(kit)            draws it (see kit.js)
 import * as nest from './nest.js'
+import * as totem from './totem-house.js'
 
-export const HANDBUILT = { VBL10407: nest }
+export const HANDBUILT = { VBL10407: nest, VBL10105: totem }
