@@ -22,6 +22,7 @@ You only need this to rebuild the scan files. The finished ones are already in `
 8. `python scripts/scan-roofs.py` for roof colours
 9. `node scripts/build-homes.mjs` for the houses, shops and flats next to campus. It reads the same `osm.json` as step 5, and the 1 m laser scan for their heights
 10. Save OpenStreetMap's answer to `scripts/streets.overpassql`, then `node scripts/build-beach.mjs saved.json` for Wreck Beach and its trails, and `node scripts/build-cars.mjs saved.json` for the lanes cars drive in and the car parks (ODbL, credit required)
+11. `node scripts/thin-trees.mjs` last. From above, one wide oak looks like several trees, so this takes out the scanned ones that stand under a tree UBC's own survey already has
 
 Set `SCANS` to keep the downloads somewhere else.
 
