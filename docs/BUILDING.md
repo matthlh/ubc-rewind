@@ -26,7 +26,9 @@ Every push to `main` runs the tests, builds plain files with `scripts/build-page
 | `public/walk/sunlight.js`, `sharpness.js`, `herd.js` | What keeps it fast: shadows, how many pixels to draw, and many copies of one shape |
 | `public/walk/graphics.js`, `graphics-logic.js` | Low, Medium and High, which one Auto picks, and the limit of 60 frames a second, or 30 on Low, on the start screen and in the menu. The numbers for each level are in `LEVELS` |
 | `public/walk/maths.js`, `mask.js` | Small sums, and asking whether a spot is on a lawn |
-| `public/walk/campus.js`, `facade.js`, `roof.js` | Buildings, walls and windows, roofs, and what you bump into |
+| `public/walk/campus.js`, `facade.js`, `roof.js` | Buildings, walls and windows, roofs, and what you bump into. `level()` in `campus.js` lays small torn pieces of scanned roof flat |
+| `public/walk/handbuilt.js`, `kit.js` | Buildings modelled by hand: which ones, by UBC’s building id, and the walls, windows, glass, roofs and columns they are made from |
+| `public/walk/nest.js`, `totem-house.js` | The AMS Student Nest, and the Totem Park house c̓əsnaʔəm leləm̓ |
 | `public/walk/street.js`, `fields.js` | Lamps and benches, and sports fields |
 | `public/walk/landmarks*.js`, `art-card.js` | Outdoor art and other landmarks. `landmarks-data.js` lists each one with its maker, facts, source and what is estimated |
 | `public/walk/plaza.js`, `plaza-logic.js`, `letters.js` | The fountain at Martha Piper Plaza, the stormwater terraces down University Boulevard, and the raised letters on signs |
@@ -116,6 +118,12 @@ Lanes, speed limits, crossings, stop signs and car parks come from OpenStreetMap
 **The stormwater terraces:** small stepped pools on the north side, tall grasses on the south and concrete seats, as in [the designers’ photos](https://pfsstudio.com/portfolio/ubc-university-boulevard-stormwater-terraces/). UBC’s map has the whole basin as one stretch of water. Guessed: that there are 15 pools of 6 m each, the shape of the seats, and which plants grow there.
 
 **Water:** UBC’s map also counts dry storm basins as water. The ones at Beaty, Scarfe and the terraces are drawn as planted beds. The pond at TRIUMF is still water, because we could not check it.
+
+**The AMS Student Nest:** modelled by hand. Its outline, heights, floors, roof folds and doors are from UBC’s map and the height scan, and its materials from photos ([DIALOG](https://dialogdesign.ca/projects/ams-student-nest-the-ubc-student-union-building-2/), [gooood](https://www.gooood.cn/en/ams-nest-by-dialog-and-b-h.htm), [ArchDaily](https://www.archdaily.com/773797), [Education Snapshots](https://educationsnapshots.com/projects/6747/university-of-british-columbia-ams-student-nest)). The 2011 drawings differ from what was built, so we followed the scan and the photos. Guessed: where the ground-floor glass runs, how many slit windows there are, some columns, the bridge and stairs on the east side, and everything inside.
+
+**c̓əsnaʔəm leləm̓ at Totem Park:** modelled by hand. Its outline, heights and roof slopes are from the map and scan. The window strips are measured from the [2015 permit drawings](https://planning.ubc.ca/totem-park-residence-infill-phase-2), so the built ones may differ. Guessed: the porch and the inside walls. The artwork on its sign is left out on purpose. Two bumps in the scanned ground under it are taken out by `HUMPS` in `land.js`.
+
+**Roofs:** small ragged pieces of the scan are laid level at the height of their middle, so a few real small slopes may be flatter than they should be, for example on Life Sciences.
 
 **The phone:** it uses UBC’s blues, but its layout, signal, battery and hills are made up. It is not UBC’s app.
 
