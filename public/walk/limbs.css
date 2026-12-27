@@ -49,6 +49,14 @@
   background: var(--stamp);
   transform-origin: left;
 }
+/* With a hoop in front of you: about where to let go. */
+.power.shot::after {
+  content: '';
+  position: absolute;
+  inset: 0 43% 0 45%;
+  border: solid #fff;
+  border-width: 0 2px;
+}
 /* Where the marker is pointing. */
 .hud .nib {
   left: 50%;

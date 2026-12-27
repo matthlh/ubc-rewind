@@ -81,6 +81,7 @@ import minimap from './minimap.js'
 import phone from './phone.js'
 import emotes from './emotes.js'
 import items from './items.js'
+import hoops from './hoops.js'
 import marker from './marker.js'
 import security from './security.js'
 import carry from './carry.js'
@@ -120,6 +121,7 @@ export const MODS = [
   peopleList,
   wardrobe,
   items,
+  hoops,
   marker,
   security,
   carry,

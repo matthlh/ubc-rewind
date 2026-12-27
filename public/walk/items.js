@@ -230,20 +230,21 @@ export default function make(game) {
     const loud = 0.07 * clamp(1 - Math.hypot(o.x - me.pos.x, o.z - me.pos.z) / 30)
     if (loud > 0.002) o.k.rolls ? note(230, 120, 0.06, { loud }) : whoosh(0.05, 1500, loud)
   }
-  function release(v) {
+  function release(v, power) {
     const o = mine,
       sin = Math.sin(me.yaw),
       cos = Math.cos(me.yaw),
       from = { x: me.pos.x - sin * OUT + cos * 0.18, y: me.pos.y + 1.5, z: me.pos.z - cos * OUT - sin * 0.18 }
     // Your arm may be through a wall, but what you throw is not.
     world.block(from, o.k.r)
+    if (o.kind === 'basketball' && power >= 0) v = game.hoops?.aim(from, v, power) ?? v
     const n = [from.x, from.y, from.z, ...v].map(round)
     fly(o, 'me', n)
     game.tell('throw', n)
   }
   function toss(power) {
     if (!mine || body.userData.limp) return
-    release(throwSpeed(me.yaw, me.pitch, power, [me.vx, me.vz]))
+    release(throwSpeed(me.yaw, me.pitch, power, [me.vx, me.vz]), power)
     if (!me.act || me.act === 'catch') {
       me.act = 'throw'
       swing = 0.45
@@ -275,6 +276,8 @@ export default function make(game) {
     ground: (x, z) => land.at(x, z),
     open: { ground: (x, z) => land.at(x, z) }, // with nothing in the way, for looking a moment ahead
     block(p, r) {
+      const hoop = game.hoops?.block(p, r)
+      if (hoop) return hoop
       let n = null
       for (const l of game.lumps ?? []) {
         const d = Math.hypot(p.x - l.x, p.z - l.z),
@@ -329,6 +332,7 @@ export default function make(game) {
     },
     // Who it hits, after every step. Each person once a throw.
     each(f) {
+      game.hoops?.follow(f)
       if (!mine && able() && palms.close(f, stand(0), clock)) {
         f.caught = f.still = true
         return
@@ -595,6 +599,7 @@ export default function make(game) {
       for (const [id, p] of others.people) if (p.act === 'catch') aim(p.body, id)
       const show = Boolean(since && mine)
       if (meter.hidden === show) meter.hidden = !show
+      if (show) meter.classList.toggle('shot', mine?.kind === 'basketball' && !!game.hoops?.shot())
       if (show) fill.style.transform = `scaleX(${clamp((clock - since) / FULL).toFixed(3)})`
     },
     fresh() {
