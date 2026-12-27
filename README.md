@@ -6,6 +6,26 @@
 
 You are a student loose on the real UBC campus, at its real size. Get around, get in the way, and pin up what happened.
 
+## What it is
+
+UBC Rewind is a 3D copy of UBC’s Vancouver campus that you can walk around in a web browser. It works on computers, phones and tablets. It is unofficial, and anyone can help build it.
+
+Buildings, ground, paths and trees come from open maps and laser scans. Walls and windows are mostly educated guesses. [What is real and what is guessed](docs/BUILDING.md#what-is-real-and-what-is-guessed) has the details.
+
+| Feature | What you get |
+| --- | --- |
+| **The whole campus** | More than 900 buildings, Wesbrook Village, UBC Farm, Wreck Beach and the streets next to campus |
+| **A campus that keeps time** | Students and cars follow the real time in Vancouver. Paths fill up when classes let out |
+| **Ways around** | Walk, ride a bike, scooter or longboard, or take the 99 |
+| **A phone** | A map you can search, photos people left, and games |
+| **Things to mess with** | Balls to throw, markers to draw with, people to push over, and the engineers’ E to carry off |
+| **Hats, costumes and achievements** | 10 hats, 6 outfits and more than 30 achievements |
+| **Art and landmarks** | More than 40 have a card that says what they are and where the facts come from |
+| **Campus stories** | Boards with real r/UBC posts, and photos, clips and notes you leave yourself |
+| **Friends** | Lobbies, chat, and voice you only hear up close. These [need a server](#play-with-friends) |
+
+![University Boulevard from above, with the mountains behind](docs/university-boulevard.jpg)
+
 ## Start
 
 1. Open the game and press **Start walking**.
@@ -103,14 +123,18 @@ The **99** runs its real route to the bus loop. When it stops, walk up to the fr
 - **Pin a Reddit post.** Each board takes real r/UBC posts about that place. Copy a post’s address and paste it in.
 - **Paint the Engineers’ Cairn.** The engineers will paint it back.
 - **Look at the art.** Press `E` beside a sculpture or pole to read who made it and where the facts come from.
-- **Dress up.** There are 10 hats and 6 outfits. Some stand around campus and some come with achievements. Press `O` to see what is left and where to look.
+- **Dress up.** There are [10 hats and 6 outfits](docs/costumes.png). Some stand around campus and some come with achievements. Press `O` to see what is left and where to look.
+- **Earn achievements.** Beat the 99, visit every faculty, walk 20 km. Three are secret.
+- **Walk down to Wreck Beach.** Trails 3, 4, 6 and 7 all reach the sand.
 - **Leave your mark.** Stand by a wall, press `M`, then **Apps** and **Leave something**. Your photo stays on that wall.
 
 ![The Engineers' Cairn on Main Mall](docs/engineers-e.jpg)
 
 ## Play with friends
 
-The online version is just you for now. To share one campus, run it on your computer. You need [Node 24](https://nodejs.org) or newer.
+The online version is just you for now. What you leave there is saved in your own browser, so only you see it.
+
+To share one campus, run it on your computer. You need [Node 24](https://nodejs.org) or newer.
 
 ```bash
 npm install
@@ -143,6 +167,11 @@ To start with cheats on, add them to the address: `?dev&fly&speed=5&clones=20`
 - **Slow?** Close other tabs. The game also lowers its own sharpness until it runs smoothly.
 - **Mouse won’t look around?** Click the picture.
 - **Fell in the sea or got wedged?** Press `M`, tap a building and press **Go there**.
+
+## Not in the game yet
+
+- You can’t go inside buildings.
+- It is always daytime, and the weather never changes.
 
 ## More
 
