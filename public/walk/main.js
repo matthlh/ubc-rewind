@@ -3,6 +3,7 @@ import { breathe, tired } from './breathe.js'
 import { buildCampus, readBuildings, surfaces, Walls } from './campus.js'
 import { codeOf, keyName } from './bindings.js'
 import { listen } from './controls.js'
+import { shown } from './crouch.js'
 import { wallPhotos } from './facade.js'
 import { layFields } from './fields.js'
 import { readGraphics } from './graphics.js'
@@ -451,7 +452,7 @@ function tick(now) {
     offer()
     if (now - sent > 100) {
       sent = now
-      others.send({ t: 'at', x: me.pos.x, y: me.up, z: me.pos.z, r: me.yaw, a: me.act })
+      others.send({ t: 'at', x: me.pos.x, y: me.up, z: me.pos.z, r: me.yaw, a: shown(me) })
     }
   }
   if (now - told > 400) {

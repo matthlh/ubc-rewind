@@ -52,7 +52,8 @@ export function makeYou(game) {
   function move(dt, wish) {
     const { f, s, run } = wish
     if (mods.some(m => m.move?.(dt, wish))) return
-    const pace = (run ? 7.2 : phone && Math.hypot(f, s) > 0.95 ? 4.6 : 2.6) * (game.cheat.speed ?? 1),
+    const upright = run ? 7.2 : phone && Math.hypot(f, s) > 0.95 ? 4.6 : 2.6,
+      pace = (upright + (1.5 - upright) * (me.low || 0)) * (game.cheat.speed ?? 1),
       sin = Math.sin(me.yaw),
       cos = Math.cos(me.yaw),
       k = 1 - Math.exp(-dt * 10)
@@ -127,7 +128,7 @@ export function makeYou(game) {
   function frameCamera(dt) {
     me.bob += me.speed * dt
     const bob = calm ? 0 : Math.sin(me.bob * 3.4) * 0.022 * Math.min(1, me.speed / 2.6),
-      eye = me.pos.y + 1.66 + bob
+      eye = me.pos.y + 1.66 - 0.56 * (me.low || 0) + bob
     camera.rotation.set(me.pitch, me.yaw, 0, 'YXZ')
     if (me.third) {
       const d = new THREE.Vector3(0, 0, 1).applyEuler(camera.rotation),

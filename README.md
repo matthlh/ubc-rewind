@@ -44,6 +44,7 @@ You can change any of these: press `Esc`, then **Keybinds**. Click a key and pre
 | Mouse | Look |
 | `Shift` | Run |
 | `Space` | Jump. Also gets you onto benches, bins, low walls and cars |
+| `C` | Hold to crouch. On a phone, tap **Crouch**, and tap again to stand |
 | `V` | See yourself |
 
 **Doing things**

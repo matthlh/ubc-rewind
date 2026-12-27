@@ -166,6 +166,7 @@ export function makeMotion(root, { joints: J, style: { seed, tall, bag, colors }
     fall = 0,
     dip = 0,
     dipV = 0,
+    low = 0, // how far into a crouch, 0 to 1. Yours comes from crouch.js, other people's from their pose
     limp = false,
     prop = null,
     two = null,
@@ -337,13 +338,13 @@ export function makeMotion(root, { joints: J, style: { seed, tall, bag, colors }
     // Which way they are going, seen from their own shoulders: side steps turn the hips a little.
     const turn = clamp(Math.atan2(-way.x, Math.abs(way.z)), -0.75, 0.75) * w * (ahead < -0.2 ? -1 : 1)
     J.hips.rotation.set(
-      -g.lean * w * 0.35 * Math.max(0.2, ahead),
+      -g.lean * w * 0.35 * Math.max(0.2, ahead) - low * 0.3,
       -g.yaw * c * w * ahead + turn,
       g.roll * s * w - sway * 0.02,
     )
-    J.hips.position.set(-0.018 * s * w * (1 - run * 0.6) + sway * 0.016, 0, 0.004)
+    J.hips.position.set(-0.018 * s * w * (1 - run * 0.6) + sway * 0.016, 0, 0.004 + low * 0.1)
     J.chest.rotation.set(
-      -g.lean * w * (1 - look) * Math.max(0, ahead) + breath * 0.008 * (1 - w) - air * 0.1 + look * 0.07,
+      -g.lean * w * (1 - look) * Math.max(0, ahead) + breath * 0.008 * (1 - w) - air * 0.1 + look * 0.07 - low * 0.28,
       g.yaw * c * w * 1.9 * ahead - turn * 0.8,
       -g.roll * s * w * 1.2 + sway * 0.025,
     )
@@ -355,7 +356,7 @@ export function makeMotion(root, { joints: J, style: { seed, tall, bag, colors }
       const side = legs[i][4],
         f = spot[i]
       footAt(phase + i * 0.5)
-      const narrow = lerp(0.105, 0.075 - run * 0.02, w)
+      const narrow = lerp(0.105, 0.075 - run * 0.02, w) + low * 0.05
       f.x = side * narrow + way.x * step.s * w
       f.z = lerp(i ? 0.015 : -0.02, way.z * step.s, w) - look * 0.1
       f.y = lerp(ANKLE, step.y, w)
@@ -372,12 +373,12 @@ export function makeMotion(root, { joints: J, style: { seed, tall, bag, colors }
         room = Math.sqrt(Math.max(0.05, 0.8435 ** 2 - flatX * flatX - f.z * f.z)) + f.y
       high = -Math.log(Math.exp(-high * soft) + Math.exp(-room * soft)) / soft
     }
-    high += air * 0.02
+    high += air * 0.02 - low * 0.38
     J.hips.position.y = high - REST.thighL.y + REST.hips.y
     settle()
     for (let i = 0; i < 2; i++) {
       const f = spot[i]
-      plant(i, f.x, f.y, f.z, f.pitch, f.turn, f.toe)
+      plant(i, f.x, f.y, f.z, f.pitch, f.turn, f.toe, lerp(0.12, 0.4, low))
     }
     // Arms swing against the legs. In first person they ride higher and further forward, so they swing up into view, unless you are looking down at them.
     for (let i = 0; i < 2; i++) {
@@ -985,6 +986,7 @@ export function makeMotion(root, { joints: J, style: { seed, tall, bag, colors }
     wasUp = up
     dipV += (-dip * 260 - dipV * 24) * dt
     dip = clamp(dip + dipV * dt, -0.02, 0.2)
+    low = typeof ud.low === 'number' ? ud.low : low + ((ud.act === 'crouch' ? 1 : 0) - low) * (1 - Math.exp(-dt * 12))
     // A new pose, or one that has run its course.
     const want = POSE[ud.act] ? ud.act : ''
     if (want !== shown && !(want in HOLD && shown === `${want} done`)) {

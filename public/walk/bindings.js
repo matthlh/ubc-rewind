@@ -11,6 +11,7 @@ export const KEYS = [
   ['KeyD', 'Move', 'Walk right'],
   ['ShiftLeft', 'Move', 'Run'],
   ['Space', 'Move', 'Jump'],
+  ['KeyC', 'Move', 'Crouch'],
   ['KeyE', 'Actions', 'Use what is in front of you'],
   ['KeyQ', 'Actions', 'Drop what you hold, or ring a bike bell'],
   ['KeyT', 'Actions', 'Emotes'],

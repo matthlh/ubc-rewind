@@ -28,6 +28,7 @@ Every push to `main` runs the tests, builds plain files with `scripts/build-page
 | `public/walk/maths.js`, `mask.js` | Small sums, and asking whether a spot is on a lawn |
 | `public/walk/campus.js`, `facade.js`, `roof.js` | Buildings, walls and windows, roofs, and what you bump into. `level()` in `campus.js` lays small torn pieces of scanned roof flat |
 | `public/walk/handbuilt.js`, `kit.js` | Buildings modelled by hand: which ones, by UBC’s building id, and the walls, windows, glass, roofs and columns they are made from |
+| `public/walk/crouch.js` | Crouching. It sits beside the poses, so you can throw or wave while low |
 | `public/walk/inside*.js` | Buildings you can walk into. `inside-data.js` has the rooms, doors, furniture and labels of each one, `inside-logic.js` the walls, floors and seats, `inside-build.js` the shapes and the light, and `inside.js` the seats and the indoor camera |
 | `public/walk/nest.js`, `totem-house.js` | The AMS Student Nest, and the Totem Park house c̓əsnaʔəm leləm̓ |
 | `public/walk/street.js`, `fields.js` | Lamps and benches, and sports fields |

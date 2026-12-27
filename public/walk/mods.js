@@ -68,7 +68,7 @@
 // me.act is the pose other players see you in.
 export const POSES = [
   ...['', 'bike', 'scooter', 'board', 'sit', 'wave', 'push', 'talk', 'phone', 'dance', 'cheer', 'down'],
-  ...['clap', 'point', 'shrug', 'bow', 'flex', 'jacks', 'pushups', 'lie', 'throw', 'catch', 'lift', 'pair'],
+  ...['clap', 'point', 'shrug', 'bow', 'flex', 'jacks', 'pushups', 'lie', 'throw', 'catch', 'lift', 'pair', 'crouch'],
 ]
 
 // Which keys are taken, and by what, is KEYS in bindings.js. A new one goes there, and then it can be changed like the rest.
@@ -83,6 +83,7 @@ import limbs from './limbs.js'
 import minimap from './minimap.js'
 import phone from './phone.js'
 import emotes from './emotes.js'
+import crouch from './crouch.js'
 import items from './items.js'
 import marker from './marker.js'
 import security from './security.js'
@@ -113,6 +114,7 @@ export const MODS = [
   share,
   dev,
   achievements,
+  crouch,
   limbs,
   emotes,
   bus,
