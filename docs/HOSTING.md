@@ -1,6 +1,55 @@
 # Putting UBC Rewind online
 
-The live site is plain files, so everyone there walks alone. Playing together needs `server.mjs` running somewhere, all the time. Nothing here has been bought or set up yet.
+The live site is plain files, so everyone there walks alone. There are two ways to change that. Nothing here has been bought or set up yet.
+
+| | Players host | A server |
+| --- | --- | --- |
+| Costs | Nothing | From $6 a month |
+| Lobbies | Private, 10 people, by link | Public ones too, 100 people |
+| Open | While the host has the game open | Always |
+| Reports and removals | No. The host can mute and kick | Yes |
+| Photos and notes | Each person sees their own | Shared |
+| Network addresses (IP) | The host and each friend could find each other's | Only with voice and no relay |
+
+## Players host their own lobbies
+
+Someone presses **Host a lobby** and sends friends the link. The lobby runs in that person's browser, and everyone connects straight to them. The game says that they could find each other's network address before anyone connects.
+
+Two browsers cannot find each other by themselves, so a small service in `meet/` introduces them. It passes on one message each way, then hangs up. It never sees the game, and saves nothing.
+
+To put it on Cloudflare's free plan:
+
+1. Make a free [Cloudflare](https://dash.cloudflare.com/sign-up) account. It does not need a card.
+2. In this folder, run this. It opens a page to sign in, and may ask you to pick a name for your addresses. At the end it prints an address such as `https://rewind-meet.yourname.workers.dev`.
+
+   ```bash
+   npx wrangler deploy -c meet/wrangler.jsonc
+   ```
+
+3. On GitHub, open the repository's **Settings**, **Secrets and variables**, **Actions**, **Variables**. Add `MEET_URL` with that address, starting with `wss://` instead of `https://`.
+4. Under **Actions**, open **Publish** and press **Run workflow**. **Host a lobby** is on the live site when it finishes.
+
+To turn it off again, delete `MEET_URL` and publish again.
+
+If the live site moves to another address, change `SITES` in `meet/wrangler.jsonc` and deploy again. No other site can use the service.
+
+The free plan allows [100,000 requests a day](https://developers.cloudflare.com/durable-objects/platform/pricing/). Joining takes a few, so that is thousands of joins. Past the limit, new people can't join until the next day, and everyone already playing carries on.
+
+**Some networks block direct connections**, often at schools and offices. Then the game says so. A relay fixes most of those and hides network addresses as well: make a TURN key as under [Voice](#voice), then run `npx wrangler secret put CLOUDFLARE_TURN_KEY -c meet/wrangler.jsonc`, and the same for `CLOUDFLARE_TURN_TOKEN`. The whole game then goes through the relay, not only voice.
+
+To try it on your own computer, run these in two windows, then put `dist/` on any local web server:
+
+```bash
+node meet/node.mjs
+```
+
+```bash
+MEET_URL=ws://localhost:4174 node scripts/build-pages.mjs
+```
+
+**Not tested:** two people on different home networks, a full lobby of 10, and the real Cloudflare. Its own test copy ran on one computer, and worked.
+
+The rest of this page is about a server.
 
 ## Which one
 
@@ -22,7 +71,7 @@ Prices are in US dollars before tax, from each company's own page on 26 December
 | [Render](https://render.com/pricing) | $99 | $459 | Data is $0.15 a GB after the first 5 |
 | [Oracle Always Free](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm) | $0 | $0 | Often has no room, and takes back machines that look idle. Only for trying things |
 
-Left out: Vercel, Netlify and GitHub Pages, which are not made for a program that stays running. Cloudflare Durable Objects could be cheap, but the server would have to be rewritten.
+Left out: Vercel, Netlify and GitHub Pages, which are not made for a program that stays running. Cloudflare Durable Objects could be cheap, but the whole server would have to be rewritten for it.
 
 **Not tested:** 500 people. A run with 150 fake players in three lobbies used under a fifth of one core on a fast laptop, fake players included, and sent each player about 2.3 KB a second. A rented core is slower. Watch the graph in the control panel, and take the next size up if it stays over 70%.
 

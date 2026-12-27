@@ -83,12 +83,15 @@ export class Others {
     Object.assign(this, { scene, land, onCount, onMemory, people: new Map(), ghosts: [], wait: 1000 })
     this.ears = [] // functions that hear every message from the server, after this has
     this.hello = () => ({}) // more for the first message. lobby.js says which lobby
+    // A new line to everyone else, or null to walk alone. lobby.js changes this when players host lobbies themselves.
+    this.line = () =>
+      SOLO ? null : new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/live`)
   }
   join(campus, name, look) {
-    if (SOLO) return
     Object.assign(this, { campus, name, look })
     clearTimeout(this.retry)
-    const ws = (this.ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/live`))
+    const ws = (this.ws = this.line())
+    if (!ws) return
     ws.onopen = () => {
       this.wait = 1000
       ws.send(JSON.stringify({ t: 'hi', campus, name, look, wear: this.wear, ...this.hello() }))

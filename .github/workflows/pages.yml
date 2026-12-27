@@ -25,6 +25,9 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: node scripts/build-pages.mjs "/${{ github.event.repository.name }}/"
+        env:
+          # Lets players host lobbies. Empty until it is set, and then everyone walks alone. See docs/HOSTING.md.
+          MEET_URL: ${{ vars.MEET_URL }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

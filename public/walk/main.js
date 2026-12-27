@@ -17,7 +17,7 @@ import { dressStreets, offRoads, offStairs, pavers } from './street.js'
 import { farSun, NearSun, takeFarSun } from './sunlight.js'
 import { plantTrees } from './trees.js'
 import { makeYou } from './you.js'
-import { api, SOLO } from '../api.js'
+import { ALONE, api, MEET, SOLO } from '../api.js'
 import { CAMPUSES, REWIND } from '/lib.js'
 
 const $ = id => document.getElementById(id)
@@ -304,11 +304,13 @@ setYear(THIS_YEAR)
 you.arrive(spotId)
 
 $('name').value = store.get('rewind-name', '')
-if (SOLO) {
+if (ALONE) {
   $('name').hidden = document.querySelector('label[for=name]').hidden = true
   $('pitch').textContent =
     'Walk around campus. This version is just you, and notes you leave are saved in this browser.'
-}
+} else if (MEET)
+  $('pitch').textContent =
+    'Walk around campus by yourself, or host a lobby and send friends the link. Notes you leave are saved in this browser.'
 $('enter').onsubmit = e => {
   e.preventDefault()
   store.set('rewind-name', $('name').value.trim())
@@ -456,7 +458,7 @@ function tell() {
 function here() {
   if (company === null) return 'Reconnecting'
   if (company) return `${company} other${company > 1 ? 's' : ''} here now`
-  return SOLO ? '' : 'Just you right now'
+  return others.ws || !SOLO ? 'Just you right now' : ''
 }
 progress(1)
 others.loadGhosts(id).catch(() => {})

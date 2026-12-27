@@ -2,7 +2,11 @@ import { CAMPUSES, MAX_UPLOAD } from './lib.js'
 
 // Where memories live. With the server running, that is the server. On a plain web host such as GitHub Pages there
 // is nothing to send them to, so they stay in this browser and only you see them. scripts/build-pages.mjs adds the tag.
-export const SOLO = Boolean(globalThis.document?.querySelector('meta[name="rewind-solo"]'))
+const tag = name => globalThis.document?.querySelector(`meta[name="${name}"]`)?.content ?? ''
+export const SOLO = Boolean(tag('rewind-solo'))
+// Where browsers are introduced to each other, so players can host lobbies themselves. Empty if there is no such place.
+export const MEET = SOLO ? tag('rewind-meet') : ''
+export const ALONE = SOLO && !MEET // no way to play with anyone
 export const mediaUrl = m => m.src ?? `/media/${m.media}`
 
 let opened

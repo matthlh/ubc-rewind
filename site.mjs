@@ -11,7 +11,8 @@ export const VENDOR = {
 }
 
 // Pages carry one inline script at most, the import map. Allow exactly that text and nothing else.
-export function rules(html) {
+// meet: the address of the introduction service, if players can host lobbies themselves.
+export function rules(html, meet = '') {
   const script = /<script type="importmap">([\s\S]*?)<\/script>/.exec(html)?.[1]
   const allow = script ? ` 'sha256-${createHash('sha256').update(script).digest('base64')}'` : ''
   return [
@@ -21,7 +22,7 @@ export function rules(html) {
     "media-src 'self' blob:",
     "style-src 'self' 'unsafe-inline'",
     "worker-src 'self' blob:",
-    "connect-src 'self' blob: data:",
+    `connect-src 'self' blob: data:${meet && ` ${meet}`}`,
     "object-src 'none'",
     "base-uri 'none'",
     'frame-src https://embed.reddit.com',

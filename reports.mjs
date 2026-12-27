@@ -2,11 +2,14 @@
 // reported, and who has to stay out of public lobbies for a while. Everything here is decided on the server.
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
 import { isSame } from './lobbies.mjs'
+import { homeOf } from './public/walk/codes.js'
+import { WHY } from './public/walk/rooms.js'
+
+export { WHY }
 
 const MIN = 60e3,
   HOUR = 60 * MIN,
   DAY = 24 * HOUR
-export const WHY = ['harassment', 'hate', 'sexual', 'spam', 'voice', 'other']
 // When several people report the same person, that person has to leave public lobbies for a while. All of these make it
 // hard for a small group to use that against someone:
 export const RULES = {
@@ -118,8 +121,7 @@ export class Safety {
   }
   // A network address, scrambled, so it can be compared but not read. One home has a whole /64 of IPv6 addresses.
   net(address = '') {
-    const v4 = /(\d+\.\d+\.\d+\.\d+)$/.exec(address)?.[1]
-    return this.#sign(`net ${v4 ?? home(address)}`)
+    return this.#sign(`net ${homeOf(address)}`)
   }
 
   /* ---------- Muting and blocking, for one person ---------- */
@@ -232,17 +234,4 @@ export class Safety {
     if (act !== 'lift') this.sql.done.run(id)
     return {}
   }
-}
-
-// The first half of an IPv6 address, written out in full.
-function home(address) {
-  const [head, tail] = address.toLowerCase().split('%')[0].split('::'),
-    left = head ? head.split(':') : []
-  if (tail === undefined) return left.slice(0, 4).join(':')
-  const right = tail ? tail.split(':') : [],
-    full = [...left, ...Array(Math.max(0, 8 - left.length - right.length)).fill('0'), ...right]
-  return full
-    .slice(0, 4)
-    .map(p => p.replace(/^0+(?=.)/, ''))
-    .join(':')
 }

@@ -1,6 +1,6 @@
 // Talking to people near you. Hold Y. The sound goes from browser to browser, or through a relay if the server has one.
 // The server only passes on the messages that connect two people, and only when both have turned voice on.
-import { SOLO } from '../api.js'
+import { ALONE, MEET } from '../api.js'
 import { length } from './maths.js'
 
 const REACH = 40, // metres you can be heard
@@ -33,7 +33,7 @@ export function choose(list, most = MOST) {
 }
 
 export default function make(game) {
-  if (SOLO || !globalThis.RTCPeerConnection) return {}
+  if (ALONE || !globalThis.RTCPeerConnection) return {}
   const { THREE, $, el, me, others, lobby, toast, phone } = game
   const peers = new Map(), // id: { pc, gain, panner, sound, early, since }
     tried = new Map(), // id: when we last asked for them
@@ -84,7 +84,7 @@ export default function make(game) {
       }),
       el('p', {
         className: 'hint',
-        textContent: 'Voice is not recorded. You can mute or report anyone in the people list.',
+        textContent: `Voice is not recorded. You can mute ${MEET ? 'or block' : 'or report'} anyone in the people list.`,
       }),
       el(
         'div',
@@ -369,6 +369,9 @@ export default function make(game) {
     } else if (m.t === 'no' && voice.on) stop()
     else if (m.t === 'rules' && m.hushed.includes(lobby.id)) hush()
   })
+
+  // Walking alone, where players host. There is nobody to talk to.
+  lobby.changed.add(() => voice.on && !lobby.id && stop())
 
   if (phone) {
     const b = game.button('Talk', () => voice.on || offer())

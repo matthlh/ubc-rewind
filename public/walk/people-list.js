@@ -1,5 +1,5 @@
 // The people list, on Tab: who is here, inviting friends, and what to do about someone you would rather not hear.
-import { api, SOLO } from '../api.js'
+import { ALONE, api, MEET } from '../api.js'
 import { length } from './maths.js'
 
 export const REASONS = [
@@ -15,7 +15,7 @@ const ICON =
   'M9 11a3.2 3.2 0 1 0 0-6.4A3.2 3.2 0 0 0 9 11zM3 19.5c0-3.4 2.6-5.5 6-5.5s6 2.1 6 5.5M15.5 5a3 3 0 0 1 0 5.6M17.5 14.4c2.2.7 3.5 2.6 3.5 5.1'
 
 export default function make(game) {
-  if (SOLO) return {}
+  if (ALONE) return {}
   const { $, el, id, me, others, lobby, toast, phone, state } = game
   const button = (text, act, className = 'people-button') =>
     el('button', { type: 'button', textContent: text, className, onclick: act })
@@ -120,6 +120,7 @@ export default function make(game) {
       ]) // prettier-ignore
       if (key !== drawn) {
         drawn = key
+        if (MEET) hosted()
         top.replaceChildren(
           el('p', {
             textContent: !joined
@@ -144,7 +145,7 @@ export default function make(game) {
           ].filter(Boolean),
         )
         rest.replaceChildren(
-          ...(lobby.gone.length
+          ...(lobby.gone.length && !MEET
             ? [
                 el('h3', { textContent: 'Just left' }),
                 el(
@@ -210,17 +211,47 @@ export default function make(game) {
         put(r.acts.mute, lobby.mutes.includes(id) ? 'Unmute' : 'Mute')
         put(r.acts.hush, lobby.hushed.includes(id) ? 'Unmute for all' : 'Mute for all')
         for (const k of ['kick', 'hush', 'host']) r.acts[k].hidden = !hosting
+        // Nobody else can run a lobby that is in the host's browser, and there is nobody to report to.
+        if (MEET) r.acts.host.hidden = r.acts.report.hidden = true
       }
+    }
+    const leave = act => () => {
+      for (const d of [$('card'), $('phone')]) if (d.open) d.close()
+      act()
+    }
+    // Where players host, there is no list of lobbies to show: people get in with a link.
+    function hosted() {
+      const inside = Boolean(others.ws && lobby.id),
+        mine = Boolean(others.ws?.hosting)
+      more.replaceChildren(
+        el('h3', { textContent: inside ? 'This lobby' : 'Play with friends' }),
+        el('p', {
+          className: 'hint',
+          textContent: mine
+            ? 'It runs in this tab, and closes when you close the tab. Mutes and blocks last until then.'
+            : inside
+              ? 'It runs in the host’s browser, and closes when they leave.'
+              : 'You host from this tab, for up to 9 friends. They connect straight to you, so you could each find the other’s network address (IP).',
+        }),
+        el(
+          'div',
+          { className: 'people-do' },
+          inside
+            ? button(
+                mine ? 'Close the lobby' : 'Leave the lobby',
+                () =>
+                  (!mine || !others.people.size || confirm('Close the lobby? Everyone in it will be disconnected.')) &&
+                  leave(lobby.leave)(),
+              )
+            : button('Host a lobby', leave(lobby.start), 'primary'),
+        ),
+      )
     }
     async function lobbies() {
       const all = await api(`/api/lobbies?campus=${id}`)
         .then(r => r.json())
         .catch(() => [])
       const other = all.filter(l => l.room !== lobby.room)
-      const leave = act => () => {
-        for (const d of [$('card'), $('phone')]) if (d.open) d.close()
-        act()
-      }
       more.replaceChildren(
         el('h3', { textContent: 'Other lobbies' }),
         el(
@@ -258,7 +289,7 @@ export default function make(game) {
       )
     }
     refresh()
-    lobbies()
+    if (!MEET) lobbies()
     lobby.changed.add(refresh)
     const timer = setInterval(() => {
       if (root.isConnected) return refresh()

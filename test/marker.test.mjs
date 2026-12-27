@@ -23,7 +23,7 @@ test('a piece of line survives being sent as six numbers', () => {
     INKS.forEach((_, ink) => {
       const n = pack(ink, wall, points)
       assert.equal(n.length, 6)
-      // live.mjs keeps three decimals of each.
+      // rooms.js keeps three decimals of each.
       const got = unpack(n.map(v => Math.round(v * 1000) / 1000))
       assert.equal(got.ink, ink)
       assert.equal(got.wall === null, wall === null)

@@ -1,0 +1,15 @@
+{
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  "name": "rewind-meet",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-05-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "durable_objects": { "bindings": [{ "name": "LOBBIES", "class_name": "Meeting" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Meeting"] }],
+  "vars": {
+    // The sites whose pages may use this, with commas between.
+    "SITES": "https://matthlh.github.io",
+    // Helps two home networks find a way to each other. For a relay as well, see docs/HOSTING.md.
+    "STUN_URLS": "stun:stun.cloudflare.com:3478",
+  },
+}

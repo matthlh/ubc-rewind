@@ -1,6 +1,6 @@
 // Achievements: what you have done, kept in this browser. The list is achievements-data.js.
 // Other files call game.award?.(id) when something happens, and game.count?.(id, n) for anything that adds up. See mods.js.
-import { SOLO } from '../api.js'
+import { ALONE } from '../api.js'
 import { ACHIEVEMENTS, FACULTIES, PLACES } from './achievements-data.js'
 import { closest } from './campus.js'
 import { COSTUMES } from './costumes.js'
@@ -94,7 +94,7 @@ const far = (a, n) => (a.unit === 'km' ? (n / 1000).toFixed(1).replace(/\.0$/, '
 
 export default function make(game) {
   const { el, $, me, body, land, store, state, project, buildings } = game
-  const list = ACHIEVEMENTS.filter(a => !(SOLO && a.online))
+  const list = ACHIEVEMENTS.filter(a => !(ALONE && a.online))
   const queue = []
   const progress = new Progress(store, { list, earned: a => queue.push(a) })
   game.progress = progress

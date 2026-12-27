@@ -8,7 +8,7 @@ Every push to `main` runs the tests, builds plain files with `scripts/build-page
 
 | | Live site | `npm start` |
 | --- | --- | --- |
-| Other players, lobbies, chat and voice | No | Yes |
+| Other players, lobbies, chat and voice | Only once `MEET_URL` is set. Then players host private lobbies themselves. See [HOSTING.md](HOSTING.md) | Yes |
 | What you leave | Saved in your own browser | Saved in `data/` for everyone on the server |
 | Everything else | Yes | Yes |
 
@@ -47,10 +47,13 @@ Every push to `main` runs the tests, builds plain files with `scripts/build-page
 | `public/walk/spots.js`, `toys.js` | Boards for r/UBC posts, and things you can play with. The list is `public/campuses/ubcv.spots.json` |
 | `public/walk/dev.js` | Developer tools |
 | `public/lib.js`, `upload.js`, `api.js` | Shared sums, photo clean-up, and saving with or without a server |
-| `server.mjs`, `live.mjs` | Pages, uploads and saved posts, and passing messages between players |
-| `lobbies.mjs`, `reports.mjs`, `words.mjs`, `relay.mjs` | Who is in which lobby and who runs it, mutes, reports and removals, the word filter, and what voice needs to connect |
+| `server.mjs`, `live.mjs` | Pages, uploads and saved posts, and the connections to players |
+| `public/walk/rooms.js`, `lobbies.js`, `props.js`, `words.js` | The rules of playing together: passing messages on, who is in which lobby and who runs it, what a group shares (what was picked up, drawings, where the E is), and the word filter. The server runs these, and so does a player's browser when they host. `lobbies.mjs` and `props.mjs` add what only a server has |
+| `public/walk/direct.js`, `keeper.js`, `tick.js` | Hosting a lobby in a browser: connecting to friends, the lobby itself, and a clock that keeps going in a hidden tab |
+| `public/walk/fair.js`, `codes.js` | Checking everything a host's browser says, and the codes in invite links |
+| `meet/` | Introduces friends to whoever is hosting. `room.mjs` is the rules, `worker.mjs` runs them on Cloudflare, `node.mjs` anywhere else |
+| `reports.mjs`, `relay.mjs` | Mutes, reports and removals, and what voice needs to connect |
 | `Dockerfile`, `compose.yaml`, `.env.example` | For running the server online |
-| `props.mjs` | What a group of players shares: what was picked up, drawings, and where the E is. Checks every change |
 | `site.mjs` | What the server and the live-site builder must agree on |
 | `test/helpers/` | Reads the campus files and starts a server for tests |
 | `scripts/` | Turns open data into `public/campuses/`. See [README-scans.md](../scripts/README-scans.md) |
@@ -136,6 +139,13 @@ The server decides everything. The browser only asks, so a changed copy of the g
 - Someone the server has never seen gets a signed pass, kept in their browser. That is how a mute, a kick or a removal lasts.
 - Muting is only for you. Blocking hides you both from each other.
 - `test/lobbies.test.mjs` and `test/reports.test.mjs` show each rule at work.
+
+When a player hosts, their browser decides everything instead. So friends trust the host, and the game trusts nobody:
+
+- Only messages in `fair.js` get through, with every value checked. If you add a message or a field, add it there too, or friends will never see it.
+- The code in the link is worked out from a key only the host has. Someone with the link can join, and cannot take the lobby over.
+- You are a different stranger in every lobby, so a host cannot use what they learn to be you somewhere else.
+- `test/direct.test.mjs` shows each rule at work.
 
 Voice lines go straight between browsers, to the nearest 6 people within 40 metres, and carry nothing while you are quiet.
 
