@@ -48,4 +48,4 @@
 
 ## Needs a server first
 
-Playing together, voice, confessions, voice notes, votes, time capsules and shared photo quests all have to save for everyone. The live site can't do that yet.
+Playing together and voice need the server to be running. Confessions, voice notes, votes, time capsules and shared photo quests also have to save for everyone. The live site can't do any of that yet.
