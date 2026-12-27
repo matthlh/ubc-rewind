@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
 import { KEYS } from '../public/walk/bindings.js'
 import { extrasOf } from '../public/walk/menu.js'
-import { FEEDBACK_FORM } from '../public/lib.js'
+import { FEEDBACK_FORM, PHOTO_FORM } from '../public/lib.js'
 
 const dir = new URL('../public/walk/', import.meta.url),
   files = readdirSync(dir).filter(f => f.endsWith('.js')),
@@ -57,4 +57,8 @@ test('every game that says it is being played can be quit', () => {
 
 test('the feedback form is left empty or is a full web address', () => {
   if (FEEDBACK_FORM) assert.equal(new URL(FEEDBACK_FORM).protocol, 'https:')
+})
+
+test('the photo form is left empty or is a full web address', () => {
+  if (PHOTO_FORM) assert.equal(new URL(PHOTO_FORM).protocol, 'https:')
 })

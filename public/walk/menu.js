@@ -2,7 +2,7 @@
 // something and closes the menu, or opens one page next to it. The pages for people, clothes and settings are the phone's own apps.
 // Features add to it with game.hotkeys.push([group, key, what it does]) and (game.settings ??= []).push(...): see mods.js.
 import { ALONE, MEET } from '../api.js'
-import { FEEDBACK_FORM } from '../lib.js'
+import { FEEDBACK_FORM, PHOTO_FORM } from '../lib.js'
 import { codeOf, isOurs, keyCap, keyName, KEYS, nameCaps, nameOf, pressed, rebind, resetKeys } from './bindings.js'
 import { modesOf } from './board.js'
 
@@ -251,6 +251,12 @@ export default function menu(game) {
       { id: 'invite', name: 'Invite friends', page: invitePage, to: MEET && !game.lobby?.room && 'people' },
       fromApp('people', game.lobby?.room && `${game.others.people.size + 1} here`),
       !phone && { id: 'keys', name: 'Keys', page: keysPage },
+      PHOTO_FORM && {
+        id: 'send-photo',
+        name: 'Send a photo',
+        note: 'New tab',
+        act: () => window.open(PHOTO_FORM, '_blank', 'noopener'),
+      },
       fromApp('wardrobe'),
       fromApp('settings'),
       FEEDBACK_FORM && {

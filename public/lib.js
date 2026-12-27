@@ -4,7 +4,12 @@
 export const REWIND = false
 
 // The form where players say what they think. Empty means there is no form yet, and nothing in the game mentions it.
-export const FEEDBACK_FORM = ''
+export const FEEDBACK_FORM =
+  'https://docs.google.com/forms/d/e/1FAIpQLSep61mI_vHKaJe4fZKGL7GlbI3CZwcGZHTdSngJXw2hF7vYww/viewform'
+
+// The form people send photos of UBC to. Empty means there is no form yet, and nothing in the game mentions it.
+export const PHOTO_FORM =
+  'https://docs.google.com/forms/d/e/1FAIpQLSclyJFZN91a5-5WXdfVnsNDqVYhEVmDwc5ysm9e6pSvGnbRSA/viewform'
 
 // Every campus the game knows. The server reads campuses/sources.json, and a test keeps the two the same.
 export const CAMPUSES = [{ id: 'ubcv', name: 'UBC Vancouver', short: 'Vancouver' }]

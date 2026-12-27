@@ -70,7 +70,7 @@ You can change any of these: press `Esc`, then **Keys**. Click a key and press t
 | `L` | Spots you have found, and the way to the next one |
 | `N` | Skip to the next class change. Again to come back |
 | `G` | Quit a race, or skip the tour |
-| `Esc` | Menu: invite friends, people, keys, wardrobe and settings |
+| `Esc` | Menu: invite friends, people, keys, wardrobe and settings. Send a photo or feedback here too |
 
 **Playing on a phone or tablet:** left thumb walks, right thumb looks. Everything else is a button, and **Menu** has the rest.
 

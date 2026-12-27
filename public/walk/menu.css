@@ -368,6 +368,21 @@
   margin: 0;
 }
 
+#start .send-photo {
+  display: block;
+  margin-top: 8px;
+  border: 1px solid #9fafb5;
+  border-radius: 10px;
+  padding: 11px 18px;
+  color: inherit;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+}
+.loading #start .send-photo {
+  margin-top: 16px;
+}
+
 /* Only once the mouse has been let go: how to get it back. */
 #loose {
   display: none;
