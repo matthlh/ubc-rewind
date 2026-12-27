@@ -78,7 +78,6 @@ export default function guide(game) {
     store.set('rewind-shown', true)
   }
   const ask = $('shown')
-  ask.checked = !store.get('rewind-shown', false)
   game.guide = {
     get on() {
       return at >= 0

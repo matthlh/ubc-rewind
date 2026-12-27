@@ -82,6 +82,8 @@ export class Others {
   constructor(scene, { land, onCount, onMemory }) {
     Object.assign(this, { scene, land, onCount, onMemory, people: new Map(), ghosts: [], wait: 1000 })
     this.ears = [] // functions that hear every message from the server, after this has
+    this.lost = false // the line went by itself, and we are trying to get it back
+    this.ping = null // ms to the lobby and back. Everyone else's is in people. Only asked for while someone looks
     this.hello = () => ({}) // more for the first message. lobby.js says which lobby
     // A new line to everyone else, or null to walk alone. lobby.js changes this when players host lobbies themselves.
     this.line = () =>
@@ -94,12 +96,14 @@ export class Others {
     if (!ws) return
     ws.onopen = () => {
       this.wait = 1000
+      this.lost = false
       ws.send(JSON.stringify({ t: 'hi', campus, name, look, wear: this.wear, ...this.hello() }))
     }
     ws.onmessage = e => ws === this.ws && this.hear(JSON.parse(e.data))
     ws.onclose = () => {
       if (ws !== this.ws) return
       this.quit()
+      this.lost = true
       this.onCount(null)
       this.retry = setTimeout(() => this.join(this.campus, this.name, this.look), this.wait)
       this.wait = Math.min(20000, this.wait * 2)
@@ -108,7 +112,8 @@ export class Others {
   // Off the line, and nobody else is here any more. Join again to come back.
   quit() {
     const { ws } = this
-    this.ws = null
+    this.ws = this.ping = null
+    this.lost = false
     clearTimeout(this.retry)
     ws?.close()
     for (const id of [...this.people.keys()]) this.leave(id)
@@ -127,7 +132,10 @@ export class Others {
       if (m.name) body.add(label(m.name))
       body.visible = false
       this.scene.add(body)
-      this.people.set(m.id, { body, to: null, speed: 0, name: m.name, voice: Boolean(m.voice) })
+      this.people.set(m.id, {
+        ...{ body, to: null, speed: 0, ping: null },
+        ...{ name: m.name, look: m.look, wear: m.wear ?? '', voice: Boolean(m.voice) },
+      })
     }
     if (m.t === 'bye') this.leave(m.id)
     if (m.t === 'all')
@@ -153,7 +161,17 @@ export class Others {
         }, 7000)
       }
     }
-    if (m.t === 'wear') this.people.get(m.id)?.body.userData.dress(m.wear)
+    if (m.t === 'wear') {
+      const p = this.people.get(m.id)
+      p?.body.userData.dress(m.wear)
+      if (p) p.wear = m.wear
+    }
+    if (m.t === 'room') this.id = m.id
+    if (m.t === 'pings')
+      for (const [id, ms] of m.of) {
+        const p = id === this.id ? this : this.people.get(id)
+        if (p) p.ping = ms
+      }
     if (m.t === 'do') this.onDo?.(m.id, m)
     if (m.t === 'memory') this.onMemory(m.memory)
     this.onCount(this.people.size)

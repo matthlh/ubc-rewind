@@ -1,11 +1,3 @@
-.where #clock {
-  display: block;
-  font-variant-numeric: tabular-nums;
-}
-.where #clock kbd {
-  margin-left: 5px;
-  pointer-events: auto;
-}
 /* What the person in front of you is saying, just above what E does. */
 .hud .said {
   left: 50%;

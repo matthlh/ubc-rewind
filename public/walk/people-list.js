@@ -1,6 +1,9 @@
-// The people list, on Tab: who is here, inviting friends, and what to do about someone you would rather not hear.
+// The People page, in the menu and on the phone: inviting friends, and what to do about someone you would rather not hear.
+// Holding Tab shows who is here: see tab-list.js.
 import { ALONE, api, MEET } from '../api.js'
+import { avatar } from './avatar.js'
 import { length } from './maths.js'
+import { tabList } from './tab-list.js'
 
 export const REASONS = [
   ['harassment', 'Bothering or threatening someone'],
@@ -15,8 +18,9 @@ const ICON =
   'M9 11a3.2 3.2 0 1 0 0-6.4A3.2 3.2 0 0 0 9 11zM3 19.5c0-3.4 2.6-5.5 6-5.5s6 2.1 6 5.5M15.5 5a3 3 0 0 1 0 5.6M17.5 14.4c2.2.7 3.5 2.6 3.5 5.1'
 
 export default function make(game) {
-  if (ALONE) return {}
-  const { $, el, id, me, others, lobby, toast, phone, state } = game
+  const tab = tabList(game)
+  if (ALONE) return { update: tab.update }
+  const { $, el, id, me, others, lobby, toast } = game
   const button = (text, act, className = 'people-button') =>
     el('button', { type: 'button', textContent: text, className, onclick: act })
   const send = (t, more) => others.send({ t, ...more })
@@ -63,7 +67,7 @@ export default function make(game) {
     game.card(`Report ${who.name || 'someone'}`, form)
   }
 
-  // Draws the list into any element, and keeps it up to date for as long as that element is on the page.
+  // Draws the page into any element, and keeps it up to date for as long as that element is there. Gives a way to stop sooner.
   function draw(root) {
     const rows = new Map(), // id: { li, about, act }
       top = el('div', { className: 'people-top' }),
@@ -91,20 +95,21 @@ export default function make(game) {
           hush: button('', () => send('hush', { to: id, on: !lobby.hushed.includes(id) })),
           host: button('Make host', () => confirm(`Make ${lobby.name(id)} the host?`) && send('host', { to: id })),
         }
-      const extra = el('div', { className: 'people-do', hidden: true }, acts.block, acts.hush, acts.host),
+      const extra = el('div', { className: 'people-do', hidden: true }, acts.block, acts.report, acts.hush, acts.host),
         open = button('More', () => {
           extra.hidden = !extra.hidden
           open.setAttribute('aria-expanded', !extra.hidden)
         })
       open.setAttribute('aria-expanded', false)
-      const li = el(
-        'li',
-        {},
-        el('div', {}, name, about),
-        el('div', { className: 'people-do' }, acts.mute, acts.report, acts.kick, open),
-        extra,
-      )
-      return { li, about, acts }
+      const face = el('img', { className: 'face', alt: '', width: 34, height: 34 }),
+        li = el(
+          'li',
+          {},
+          el('div', { className: 'people-who' }, face, name, about),
+          el('div', { className: 'people-do' }, acts.mute, acts.kick, open),
+          extra,
+        )
+      return { li, face, about, acts }
     }
     // Only what changed is touched, so a button does not vanish from under a finger or lose the keyboard.
     const put = (node, text) => node.textContent === text || (node.textContent = text)
@@ -196,7 +201,9 @@ export default function make(game) {
             next = [...rows].find(([o, q]) => q !== r && q.li.isConnected && far(others.people.get(o)) > d)
           list.insertBefore(r.li, next?.[1].li ?? null)
         }
-        const d = far(p)
+        const d = far(p),
+          src = avatar(p.look, p.wear)
+        if (r.src !== src) r.face.src = r.src = src
         put(
           r.about,
           [
@@ -216,7 +223,7 @@ export default function make(game) {
       }
     }
     const leave = act => () => {
-      for (const d of [$('card'), $('phone')]) if (d.open) d.close()
+      for (const d of document.querySelectorAll('dialog[open]')) d.close()
       act()
     }
     // Where players host, there is no list of lobbies to show: people get in with a link.
@@ -291,27 +298,14 @@ export default function make(game) {
     refresh()
     if (!MEET) lobbies()
     lobby.changed.add(refresh)
-    const timer = setInterval(() => {
-      if (root.isConnected) return refresh()
+    const timer = setInterval(() => (root.isConnected ? refresh() : done()), 1000)
+    const done = () => {
       clearInterval(timer)
       lobby.changed.delete(refresh)
-    }, 1000)
+    }
+    return done
   }
-  function open() {
-    const root = el('div')
-    game.card('People', root)
-    draw(root)
-  }
-
   ;(game.apps ??= []).push({ id: 'people', name: 'People', icon: ICON, open: draw })
-  // Tab also moves between buttons, for anyone using the keyboard. It only opens the list while you are walking.
-  addEventListener('keydown', e => {
-    const on = document.activeElement
-    if (e.code !== 'Tab' || e.shiftKey || e.metaKey || e.ctrlKey || e.altKey) return
-    if (!state.started || game.busy() || (on !== document.body && on !== game.canvas)) return
-    e.preventDefault()
-    if (!e.repeat) open()
-  })
-  game.hotkeys?.push(['People', 'Tab', 'Who is here'])
-  return {}
+  game.hotkeys?.push(['People', 'Tab', 'Hold to see who is here'])
+  return { update: tab.update }
 }

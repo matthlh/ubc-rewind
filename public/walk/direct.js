@@ -145,6 +145,7 @@ export function host({ url, campus, key, secret, paths }) {
             return channel.bufferedAmount
           },
           send: text => channel.send(text),
+          probe: n => channel.send(JSON.stringify({ t: 'ping', n })),
           // What was just sent still arrives. Then the line goes.
           close() {
             channel.close()
@@ -216,6 +217,8 @@ export function join({ url, code, secret }) {
     }
     channel.onmessage = e => {
       const good = typeof e.data === 'string' && hears(e.data)
+      // The host timing the line. The game has no part in it.
+      if (good?.t === 'ping') return line.send(JSON.stringify({ t: 'pong', n: good.n }))
       if (good) line.onmessage?.({ data: JSON.stringify({ ...good, ...(good.t === 'room' && { room: code }) }) })
     }
     channel.onclose = () => end('lost')

@@ -43,9 +43,9 @@ test('every key a feature listens for can be seen and changed in the menu', () =
 
 test('listeners ask which key was meant, so a changed key works everywhere', () => {
   // These wait for one real key: the menu while you pick a new one, and Esc and the arrows, which never change.
-  const real = { 'bindings.js': 9, 'controls.js': 2, 'emotes.js': 1, 'menu.js': 9 }
-  // Being rewritten on other branches.
-  const later = ['voice.js', 'people-list.js']
+  const real = { 'bindings.js': 9, 'controls.js': 2, 'emotes.js': 1, 'menu.js': 9, 'tab-list.js': 3 }
+  // Being rewritten on another branch.
+  const later = ['voice.js']
   for (const [f, src] of Object.entries(code)) {
     if (later.includes(f)) continue
     const n = src.match(/\b[ek]\.code\b/g)?.length ?? 0

@@ -2,6 +2,7 @@
 // Windows are not drawn on: the shader follows your line of sight into each opening, so they have
 // real depth, side walls, blinds and rooms behind the glass, for the price of a flat wall.
 import * as THREE from 'three'
+import { breathe } from './breathe.js'
 import { farLight } from './sunlight.js'
 
 const LAYERS = 7
@@ -18,8 +19,8 @@ export const pictures = (names, kind) =>
       return createImageBitmap(await r.blob(), { imageOrientation: 'flipY' })
     }),
   )
-// Stack them into one texture, straight to the graphics chip.
-export function stack(renderer, bitmaps, srgb, anisotropy) {
+// Stack them into one texture, straight to the graphics chip, one at a time so the page can breathe in between.
+export async function stack(renderer, bitmaps, srgb, anisotropy) {
   const t = new THREE.DataArrayTexture(null, bitmaps[0].width, bitmaps[0].height, bitmaps.length)
   Object.assign(t, {
     wrapS: THREE.RepeatWrapping,
@@ -33,12 +34,13 @@ export function stack(renderer, bitmaps, srgb, anisotropy) {
   if (srgb) t.colorSpace = THREE.SRGBColorSpace
   t.source.dataReady = false
   const at = new THREE.Vector3()
-  bitmaps.forEach((b, i) => {
+  for (const [i, b] of bitmaps.entries()) {
+    await breathe()
     // The smaller versions are made once, after the last one.
     t.mipmapsAutoUpdate = i === bitmaps.length - 1
     renderer.copyTextureToTexture(new THREE.Texture(b), t, null, at.setZ(i))
     b.close()
-  })
+  }
   return t
 }
 
@@ -55,10 +57,10 @@ export const SINK_V = `
 const WALLS = [...Array(LAYERS).keys()].map(i => `wall${i}`)
 export const wallPhotos = () => Promise.all(['diff', 'nor', 'arm'].map(kind => pictures(WALLS, kind)))
 
-export function facadeMaterial(renderer, photos, uniforms, anisotropy) {
-  const diff = stack(renderer, photos[0], true, anisotropy),
-    nor = stack(renderer, photos[1], false, anisotropy),
-    arm = stack(renderer, photos[2], false, 4)
+export async function facadeMaterial(renderer, photos, uniforms, anisotropy) {
+  const diff = await stack(renderer, photos[0], true, anisotropy),
+    nor = await stack(renderer, photos[1], false, anisotropy),
+    arm = await stack(renderer, photos[2], false, 4)
   const material = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide })
   material.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, uniforms, { tDiff: { value: diff }, tNor: { value: nor }, tArm: { value: arm } })

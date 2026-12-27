@@ -377,8 +377,8 @@ export async function layLand({ scene, renderer, land, layers, trees, uniforms, 
   const meshed = land.flat ? null : besides(land.h)
   const cover = new Cover(renderer, [...layers, ['gravel', gravel]], trees, phone),
     [colour, bumps] = await photos,
-    diff = stack(renderer, colour, true, anisotropy),
-    nor = stack(renderer, bumps, false, anisotropy)
+    diff = await stack(renderer, colour, true, anisotropy),
+    nor = await stack(renderer, bumps, false, anisotropy)
   const material = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 })
   material.onBeforeCompile = s => {
     Object.assign(s.uniforms, {
@@ -553,7 +553,7 @@ function sea(uniforms) {
 }
 
 /* ---------- The North Shore, Bowen Island and the city, from the national elevation model ---------- */
-export function mountains(land, haze) {
+export async function mountains(land, haze) {
   if (!land.far) return null
   const W = 1001,
     H = 751,
@@ -582,7 +582,10 @@ export function mountains(land, haze) {
   let count = 0
   for (let k = 0; k < W * H; k++)
     if (h[k] > 2) order[count++] = Math.round(Math.hypot(X(k % W), Z((k / W) | 0)) * 16) * SPOT + k
+  await breathe()
+  let n = 0
   for (const o of order.subarray(0, count).sort()) {
+    if (++n % 4096 === 0 && tired()) await breathe()
     const k = o % SPOT,
       x = X(k % W),
       z = Z((k / W) | 0),
@@ -624,7 +627,8 @@ export function mountains(land, haze) {
     }
     return slot[k]
   }
-  for (let j = 0; j < H - 1; j++)
+  for (let j = 0; j < H - 1; j++) {
+    if (tired()) await breathe()
     for (let i = 0; i < W - 1; i++) {
       const x = X(i),
         z = Z(j)
@@ -637,12 +641,15 @@ export function mountains(land, haze) {
         e = point(i + 1, j + 1)
       index.push(a, d, b, b, d, e)
     }
+  }
+  await breathe()
   const g = new THREE.BufferGeometry(),
     material = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, depthWrite: false }),
     peaks = new THREE.Group()
   g.setAttribute('position', new THREE.Float32BufferAttribute(position, 3))
   g.setAttribute('color', new THREE.Float32BufferAttribute(colour, 3))
   g.setIndex(index)
+  await breathe()
   material.onBeforeCompile = s => {
     s.vertexShader = s.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>\n${FAR_WALL}`)
   }

@@ -1,6 +1,7 @@
 // Sharp shadows are only worked out close to you. For everything further off, one picture of the whole
 // campus is taken from where the sun is, once, and used from then on.
 import * as THREE from 'three'
+import { breathe } from './breathe.js'
 import { SHADE, STILL } from './herd.js'
 
 // A layer nothing but the lights is on.
@@ -49,7 +50,7 @@ export function farLight(s, uniforms, at, up) {
     )
 }
 
-export function takeFarSun({ renderer, far, sun, height, meshes }) {
+export async function takeFarSun({ renderer, far, sun, height, meshes }) {
   const camera = new THREE.OrthographicCamera(-HALF, HALF, HALF, -HALF, 10, 5200),
     centre = new THREE.Vector3(AT[0], height, AT[1])
   camera.position.copy(centre).addScaledVector(sun, 2600)
@@ -61,19 +62,27 @@ export function takeFarSun({ renderer, far, sun, height, meshes }) {
   const scene = new THREE.Scene(),
     old = renderer.shadowMap.autoUpdate,
     home = meshes.map(m => [m, m.material, m.parent, m.customDepthMaterial])
-  for (const [m, , , depth] of home) {
-    m.material = depth
-    scene.add(m)
-  }
-  renderer.shadowMap.autoUpdate = false
-  renderer.setRenderTarget(far.target)
-  renderer.clear()
-  renderer.render(scene, camera)
-  renderer.setRenderTarget(null)
-  renderer.shadowMap.autoUpdate = old
-  for (const [m, material, parent] of home) {
-    m.material = material
-    parent.add(m)
+  // A few at a time, all into the same picture, because the first time anything is drawn it has to be sent to the graphics card.
+  const auto = renderer.autoClear
+  for (let i = 0; i < home.length; i += 24) {
+    await breathe()
+    const few = home.slice(i, i + 24)
+    for (const [m, , , depth] of few) {
+      m.material = depth
+      scene.add(m)
+    }
+    renderer.shadowMap.autoUpdate = false
+    renderer.autoClear = false
+    renderer.setRenderTarget(far.target)
+    if (!i) renderer.clear()
+    renderer.render(scene, camera)
+    renderer.setRenderTarget(null)
+    renderer.autoClear = auto
+    renderer.shadowMap.autoUpdate = old
+    for (const [m, material, parent] of few) {
+      m.material = material
+      parent.add(m)
+    }
   }
 }
 

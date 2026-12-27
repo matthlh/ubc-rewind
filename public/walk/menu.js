@@ -74,72 +74,36 @@ export default function menu(game) {
   /* ---------- Invite friends ---------- */
   function invitePage(root) {
     const { lobby } = game
-    let opening = false
     const say = el('p', { className: 'hint', role: 'status' })
-    const copy = first =>
-      el('button', {
-        type: 'button',
-        className: first ? 'primary' : 'plain',
-        textContent: 'Copy link',
-        onclick: async () => {
-          say.textContent = ''
-          say.textContent = (await game.invite())
-            ? 'Copied. Paste it to a friend.'
-            : 'This browser didn’t allow copying. The link is in the address bar.'
-        },
-      })
-    const host = el('button', {
+    const copy = el('button', {
       type: 'button',
       className: 'primary',
-      textContent: 'Host a lobby',
-      onclick: () => {
-        opening = true
-        draw()
-        lobby.start()
+      textContent: 'Copy link',
+      onclick: async () => {
+        say.textContent = ''
+        say.textContent = (await game.invite())
+          ? 'Copied. Paste it to a friend.'
+          : 'This browser didn’t allow copying. The link is in the address bar.'
       },
     })
-    const text = (textContent, className = '') => el('p', { textContent, className })
+    const about = el('p')
+    root.append(about, copy, say)
     let drawn = ''
     function draw() {
       const inside = Boolean(lobby?.room),
-        now = [inside, lobby?.locked, lobby?.open, opening].join()
+        now = [inside, lobby?.locked, lobby?.open].join()
       if (now === drawn) return
       drawn = now
       say.textContent = ''
-      host.disabled = opening
-      host.textContent = opening ? 'Opening your lobby…' : 'Host a lobby'
-      if (inside)
-        root.replaceChildren(
-          text(
-            lobby.locked
-              ? 'This lobby is locked, so nobody new can join.'
-              : `The link brings friends into this ${lobby.open ? 'public' : 'private'} lobby, right where you’re standing.`,
-          ),
-          copy(true),
-          say,
-        )
-      else if (MEET)
-        root.replaceChildren(
-          text('To walk together, host a lobby first. Then copy the link and send it.'),
-          host,
-          text(
-            'Up to 9 friends can join, for as long as this tab is open. They connect straight to you, so you could each find the other’s network address (IP).',
-            'hint',
-          ),
-          el('h3', { textContent: 'Or just show them this spot' }),
-          text('Friends who open the link start right where you’re standing, each by themselves.'),
-          copy(false),
-          say,
-        )
-      else root.replaceChildren(text('The link opens the game right where you’re standing.'), copy(true), say)
-    }
-    const change = () => {
-      opening = false
-      draw()
+      about.textContent = !inside
+        ? 'The link opens the game right where you’re standing.'
+        : lobby.locked
+          ? 'This lobby is locked, so nobody new can join.'
+          : `The link brings friends into this ${lobby.open ? 'public' : 'private'} lobby, right where you’re standing.`
     }
     draw()
-    lobby?.changed.add(change)
-    return () => lobby?.changed.delete(change)
+    lobby?.changed.add(draw)
+    return () => lobby?.changed.delete(draw)
   }
 
   /* ---------- Keys ---------- */
@@ -259,7 +223,8 @@ export default function menu(game) {
       ...modesOf(game)
         .filter(m => m.playing?.())
         .map(m => ({ id: `quit-${m.id}`, name: `Quit: ${m.name}`, act: m.stop })),
-      { id: 'invite', name: 'Invite friends', page: invitePage },
+      // Where players host, there is nothing to invite anyone to until a lobby is open, and People is where you open one.
+      { id: 'invite', name: 'Invite friends', page: invitePage, to: MEET && !game.lobby?.room && 'people' },
       fromApp('people', game.lobby?.room && `${game.others.people.size + 1} here`),
       !phone && { id: 'keys', name: 'Keys', page: keysPage },
       fromApp('wardrobe'),
@@ -325,7 +290,8 @@ export default function menu(game) {
     document.exitPointerLock?.()
     game.keys.clear()
     buttons = new Map()
-    const all = options()
+    const all = options(),
+      meant = o => all.find(p => p.id === o?.to) ?? o
     nav.replaceChildren(
       el('h2', { textContent: 'Menu' }),
       ...all.map(o => {
@@ -335,7 +301,7 @@ export default function menu(game) {
             type: 'button',
             className: o.id === 'play' ? 'play' : '',
             onclick: () => {
-              if (o.page) return choose(o)
+              if (o.page) return choose(meant(o))
               shell.close()
               o.act()
             },
@@ -343,7 +309,7 @@ export default function menu(game) {
           el('span', { textContent: o.name }),
           o.note && el('small', { textContent: o.note }),
         )
-        if (o.page) {
+        if (o.page && meant(o) === o) {
           b.setAttribute('aria-expanded', 'false')
           b.setAttribute('aria-controls', 'menu-page')
         }
@@ -356,9 +322,9 @@ export default function menu(game) {
     shell.showModal()
     // Short messages have to stay readable over the menu, and only what is inside it is drawn on top.
     shell.append($('toast'))
-    const first = id && all.find(o => o.id === id && o.page)
+    const first = id && meant(all.find(o => o.id === id && o.page))
     if (first) choose(first)
-    buttons.get(first ? id : 'play').focus()
+    buttons.get(first ? first.id : 'play').focus()
   }
   nav.addEventListener('keydown', e => {
     const step = { ArrowDown: 1, ArrowUp: -1 }[e.key],

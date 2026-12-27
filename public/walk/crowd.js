@@ -1,7 +1,7 @@
 // Students on their way somewhere. crowd-plan.js decides who and when, crowd-walk.js moves them, and this draws them,
 // gives them something to say, and lets the rest of the game bump into them.
 import { detail, label, makePerson, stroll } from './people.js'
-import { Network, nextChange, Plan, sayMoment, sayTime, vancouver, wave, weekday } from './crowd-plan.js'
+import { Network, nextChange, Plan, sayTime, vancouver, wave, weekday } from './crowd-plan.js'
 import { Crowd, GOTO, LIMP, QUEUE, SIT, Solid, TALK, WALK } from './crowd-walk.js'
 import { Far, ROWS } from './crowd-far.js'
 import { modesOf } from './board.js'
@@ -15,9 +15,7 @@ export default async function make(game) {
 
   /* ---------- Clock ---------- */
   let ahead = 0,
-    t = vancouver(Date.now()),
-    told = ''
-  const line = el('span', { id: 'clock' })
+    t = vancouver(Date.now())
   game.clock = {
     get minutes() {
       return ((t % 1440) + 1440) % 1440
@@ -31,6 +29,10 @@ export default async function make(game) {
     get t() {
       return t
     },
+    // Minutes ahead of the real time, or 0.
+    get ahead() {
+      return ahead
+    },
     skip,
   }
 
@@ -38,7 +40,7 @@ export default async function make(game) {
     .then(r => (r.ok ? r.json() : null))
     .catch(() => null)
   if (!file) {
-    game.clock.skip = () => {}
+    game.clock.skip = null
     return {
       update() {
         t = vancouver(Date.now())
@@ -54,7 +56,6 @@ export default async function make(game) {
       game.street?.stops,
       game.street?.benches,
     )
-  $('place').parentElement.append(line)
   game.hotkeys?.push(['Get around', 'N', 'Skip to the next class change'])
 
   // Jump to the moment classes let out, or back to now.
@@ -73,11 +74,19 @@ export default async function make(game) {
         fading = 0
         view.opacity = ''
         const same = next && Math.floor(next.at / 1440) === Math.floor(t / 1440),
-          day = next && new Date(next.at * 6e4).toLocaleDateString('en-CA', { weekday: 'long', timeZone: 'UTC' })
+          // A weekday alone would do for this week. After a break it can be a long way off.
+          far = next && next.at - t > 6 * 1440,
+          day =
+            next &&
+            new Date(next.at * 6e4).toLocaleDateString('en-CA', {
+              weekday: 'long',
+              ...(far && { month: 'long', day: 'numeric' }),
+              timeZone: 'UTC',
+            })
         game.toast(
           back
             ? 'Back to the real time in Vancouver.'
-            : `Skipped to ${same ? '' : `${day}, `}${sayTime(next.at)}. Classes are letting out! ${phone ? 'Tap Time' : 'Press N'} again to go back to now.`,
+            : `Skipped to ${same ? '' : `${day}, `}${sayTime(next.at)}. Classes are letting out! ${phone ? 'Tap Time' : `Press ${game.keyName('KeyN')}`} again to go back to now.`,
         )
       },
       calm ? 0 : 650,
@@ -371,8 +380,7 @@ export default async function make(game) {
   const choice = []
   let sorting = 0,
     frames = 0,
-    warm = 0,
-    heard = 0
+    warm = 0
   const goals = [
     ...new Set([...net.doors.map(d => d.node), ...net.stops.map(s => s[0]), ...net.benches.map(b => b[0])]),
   ]
@@ -479,18 +487,13 @@ export default async function make(game) {
       if (slot.person?.id === id && slot.person.mode !== LIMP) say(slot, text)
     }
   }
-  function update(dt, now) {
+  function update(dt) {
     const start = performance.now()
     clock += dt
     frames++
     t = vancouver(Date.now()) + ahead
     view.x = -Math.sin(me.yaw)
     view.z = -Math.cos(me.yaw)
-    if (now - heard > 500) {
-      heard = now
-      const s = `${sayTime(t)}, ${sayMoment(t)}`
-      if (s !== told) line.textContent = told = s
-    }
     if (!prepare(start)) return
     you.x = me.pos.x
     you.z = me.pos.z

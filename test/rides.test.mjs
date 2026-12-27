@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
+import { keyName } from '../public/walk/bindings.js'
 import { bump, KINDS, layRides, newRide, ride, scrape } from '../public/walk/rides-logic.js'
 import { inside, readBuildings, Walls } from '../public/walk/campus.js'
 
@@ -203,6 +204,7 @@ async function campus() {
     me.pos.y = land.at(me.pos.x, me.pos.z) + me.up
   }
   const game = {
+    keyName,
     THREE,
     scene: new THREE.Scene(),
     camera: new THREE.PerspectiveCamera(),

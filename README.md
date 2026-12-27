@@ -57,8 +57,8 @@ You can change any of these: press `Esc`, then **Keys**. Click a key and press t
 | Click | Throw what you hold. Hold the button for a harder throw. With a marker, draw |
 | `Q` | Drop what you hold |
 | `Enter` | Chat with players. Again to send |
-| `Y` | Microphone on or off. Players near you hear it |
-| `Tab` | Hold to see who is here |
+| `Y` | Microphone on or off, for players near you |
+| `Tab` | Hold to see who is here, where, and their ping |
 
 **Getting around**
 
@@ -139,14 +139,14 @@ The **99** runs its real route to the bus loop. When it stops, walk up to the fr
 
 ## Play with friends
 
-Press `Esc`, then **Invite friends** and **Host a lobby**. Copy the link and send it to up to 9 friends.
+Press `Esc`, then **Invite friends** and **Host a lobby**. Then **Invite friends** again to copy the link. Send it to up to 9 friends.
 
 - **It runs in your browser**, so keep the game open. When you close it, the lobby closes.
 - **You're the host.** You can lock the lobby, and mute or kick someone.
 - **Friends connect straight to you**, so you could each find the other's network address (IP). Only invite people you trust.
 - **Couldn't connect?** Some school and work Wi-Fi blocks it. Try home Wi-Fi or phone data.
-- **Voice** is off until you turn it on. Hold `Y` and people within 40 metres hear you, louder up close.
-- **Someone being awful?** Press `Tab`, then **Mute** or **Block**.
+- **Voice:** you hear people near you from the start. Press `Y` to turn your microphone on, and again to turn it off. The closer you are, the louder.
+- **Someone being awful?** Press `Esc`, then **People**, then **Mute**. **Block** and **Report** are under **More**.
 
 Notes and photos are saved in your own browser, so only you see them.
 

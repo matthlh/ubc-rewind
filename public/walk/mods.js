@@ -10,7 +10,7 @@
 //   fresh()          you are in a lobby, maybe a new one. Forget what other players did. What is different here comes next.
 //
 // game has: THREE scene camera renderer canvas uniforms id campus world street land walls buildings me body state keys others
-//   posters phone calm store project unproject toast el $ busy glide(dt) nearestBuilding() mods
+//   posters phone calm store project unproject toast el $ busy glide(dt) nearestBuilding(at, yaw) mods
 //   button(text, act)      a touch button, only shown on phones
 //   card(title, ...nodes)  opens a dialog
 //   crowd                  a Set of everyone who can be bumped or pushed:
@@ -33,6 +33,7 @@
 //   settings               game.settings?.push({ name, on(), set(on) }) adds a switch to the Esc menu and the Settings app
 //   guide                  set by guide.js: on, and toggle(), for showing a new player around
 //   memories               photos and notes: list(), leave(fields, file), mine(m), takeDown(m)
+//   clock                  set by crowd.js: t is minutes on a Vancouver clock, ahead how many of them are skipped, skip() what N does
 //   cheat                  set by dev.js: speed, jump and time multiply yours, god means nothing knocks you over
 //   ragdoll                null until shove.js sets it: ragdoll(body, { vx, vy, vz }, onUp). Makes a makePerson body fall over,
 //                          then stand up where it landed; onUp(x, z) runs when it is standing again. Always call as game.ragdoll?.()
@@ -40,7 +41,7 @@
 //   others.ears            functions that hear every message from the server: others.ears.push(m => ...)
 //   lobby                  set by lobby.js when there is a server: id (yours), room, open, host, locked, hushed, mutes, blocks,
 //                          name(id), go(room), start() for a new private one, and changed, a Set of functions to call
-//   region()               set by edge.js: the name of where you are when no building is near, or ''
+//   region(at)             set by edge.js: the name of where you, or at, are when no building is near, or ''
 //   voice                  set by voice.js: on, talking, toggle(), and near() for who you can hear
 //   award(id)              set by achievements.js. Something was achieved: an id from achievements-data.js. Safe to call every time it
 //                          happens, and with ids that don't exist. Always call as game.award?.()
@@ -86,6 +87,7 @@ import shove from './shove.js'
 import rides from './rides.js'
 import spots from './spots.js'
 import crowd from './crowd.js'
+import timebar from './timebar.js'
 import bus from './bus.js'
 import edge from './edge.js'
 import cars from './cars.js'
@@ -108,6 +110,7 @@ export const MODS = [
   spots,
   artCard,
   crowd,
+  timebar,
   edge,
   cars,
   lobby,

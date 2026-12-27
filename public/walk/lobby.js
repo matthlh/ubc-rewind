@@ -2,9 +2,9 @@
 // asks, and shows the answer. Where there is no server, MEET is set and a player's own browser does the server's part.
 import { ALONE, MEET } from '../api.js'
 import { newKey } from './codes.js'
+import { invited, kept, roomOf } from './invites.js'
 
-// The lobby in a link such as #ubcv/@-123.25,49.26/~h-abc.
-export const roomOf = hash => /\/~([phb]-[\w-]+)$/.exec(decodeURIComponent(hash))?.[1] ?? ''
+export { roomOf }
 
 const CLOSED = {
   gone: ['That invite does not work', 'Part of the link may be missing. Ask your friend to send it again.'],
@@ -84,14 +84,6 @@ export default async function make(game) {
   if (direct) others.line = connect
 
   /* ---------- When players host ---------- */
-  // The key to the lobby this window hosts, kept through a reload so friends find it again.
-  const kept = () => {
-    try {
-      return JSON.parse(sessionStorage.getItem('rewind-host')) ?? {}
-    } catch {
-      return {}
-    }
-  }
   const keep = v => {
     try {
       v ? sessionStorage.setItem('rewind-host', JSON.stringify(v)) : sessionStorage.removeItem('rewind-host')
@@ -207,7 +199,7 @@ export default async function make(game) {
       if (moved) toast('That lobby is full or gone, so this is another one.')
       else if (fresh)
         toast(
-          `${direct ? 'Your lobby is open. Keep this tab open too.' : 'This is your private lobby.'} ${game.phone ? 'Open People on your phone' : 'Press Tab'} to invite friends.`,
+          `${direct ? 'Your lobby is open. Keep this tab open too.' : 'This is your private lobby.'} ${game.phone ? 'Open People on your phone to invite friends.' : `Press ${game.keyName('Escape')}, then Invite friends.`}`,
         )
     } else if (m.t === 'rules') {
       const was = lobby.host
@@ -241,13 +233,8 @@ export default async function make(game) {
     if (state.started) lobby.go(room)
     else want = { room }
   })
-  if (direct && kept().code === want.room && want.room)
-    $('pitch').textContent = 'Your lobby is waiting. Start walking to open it again.'
-  else if (want.room.startsWith('b-'))
-    $('pitch').textContent =
-      'A friend invited you to their lobby. You connect straight to them, so you could each find the other’s network address (IP).'
-  else if (want.room.startsWith('h-') && !direct)
-    $('pitch').textContent = 'You’re invited to a private lobby on campus.'
+  const pitch = invited(want.room)
+  if (pitch) $('pitch').textContent = pitch
   else
     $('go').after(
       el('button', {
@@ -255,7 +242,6 @@ export default async function make(game) {
         className: 'people-start',
         textContent: direct ? 'Host a lobby' : 'Start a private lobby',
         onclick: () => {
-          if ($('go').disabled) return
           want = { make: true }
           $('enter').requestSubmit()
         },
