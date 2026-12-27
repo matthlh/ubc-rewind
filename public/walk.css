@@ -213,10 +213,9 @@ textarea {
 .where span {
   font-size: 0.92rem;
 }
+/* Phone and Menu, for screens without a keyboard. Everyone else has a key for each. */
 .actions {
-  right: 16px;
-  top: 16px;
-  display: flex;
+  display: none;
   gap: 8px;
 }
 .actions button {
@@ -226,9 +225,6 @@ textarea {
   font-weight: 700;
   background: var(--paper);
   white-space: nowrap;
-}
-.actions .primary {
-  background: var(--stamp);
 }
 .dot {
   left: 50%;
@@ -480,7 +476,7 @@ dialog label.check {
     display: none;
   }
   .actions {
-    top: auto;
+    display: flex;
     bottom: 76px;
     right: 12px;
     flex-direction: column;

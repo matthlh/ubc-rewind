@@ -1,18 +1,126 @@
-.menu {
-  display: grid;
-  gap: 14px;
+/* The Esc menu: options down the right edge, and the page of the one you chose beside them. The campus stays in view. */
+#menu {
+  position: fixed;
+  inset: 0 0 0 auto;
+  width: auto;
+  height: 100dvh;
+  max-width: 100vw;
+  max-height: none;
+  margin: 0;
+  border-radius: 0;
+  background: none;
+  overflow: visible;
 }
-.key-groups {
-  columns: 3;
-  column-gap: 30px;
-}
-#card:has(.key-groups) {
-  width: min(1040px, calc(100vw - 24px));
-}
-.menu-do {
+#menu[open] {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  flex-direction: row-reverse;
+}
+#menu::backdrop {
+  background: #18232940;
+}
+#menu nav {
+  flex: none;
+  width: 290px;
+  padding: 30px 0;
+  overflow: auto;
+  background: var(--ink);
+  color: #fff;
+}
+#menu[open] nav {
+  animation: slide 0.18s ease-out;
+}
+@keyframes slide {
+  from {
+    transform: translateX(40px);
+    opacity: 0;
+  }
+}
+#menu nav > h2 {
+  margin: 0 28px 20px;
+  font-size: 2.2rem;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  font-weight: 800;
+}
+#menu nav > button {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  width: 100%;
+  min-height: 54px;
+  padding: 12px 28px;
+  border: 0;
+  background: none;
+  font-size: 1.22rem;
+  font-weight: 650;
+  line-height: 1.25;
+  text-align: left;
+}
+#menu nav > button > small {
+  flex: none;
+  font-size: 0.86rem;
+  font-weight: 600;
+  opacity: 0.8;
+}
+#menu nav > button:hover {
+  background: #2c3c44;
+}
+#menu nav > .play {
+  margin-bottom: 10px;
+  background: var(--stamp);
+  color: #1d0d00;
+}
+#menu nav > .play:hover {
+  background: #ff8d3a;
+}
+/* The chosen one runs into its page. */
+#menu nav > button[aria-expanded='true'] {
+  background: var(--paper);
+  color: var(--ink);
+}
+#menu nav > button:focus-visible {
+  outline-color: #fff;
+  outline-offset: -6px;
+}
+#menu nav > .play:focus-visible,
+#menu nav > button[aria-expanded='true']:focus-visible {
+  outline-color: var(--ink);
+}
+#menu section[id] {
+  width: min(400px, calc(100vw - 290px));
+  padding: 32px 28px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--paper);
+  animation: appear 0.14s ease-out;
+}
+#menu section.menu-keys,
+#menu section.menu-people,
+#menu section.menu-wardrobe {
+  width: min(640px, calc(100vw - 290px));
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+#menu section[id] > h2 {
+  margin-bottom: 14px;
+  font-size: 1.6rem;
+  line-height: 1.15;
+}
+.menu-invite .menu-body {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+}
+.menu-invite h3 {
+  margin: 14px 0 -6px;
+  font-size: 1.05rem;
+}
+#menu .people-list {
+  max-height: none;
 }
 .plain {
   border: 1px solid #9fafb5;
@@ -22,14 +130,146 @@
   font-weight: 700;
 }
 .plain:hover {
-  background: #e4eaeb;
+  border-color: var(--ink);
 }
+
+/* Changing keys. What happened is said at the top, which stays put while the list scrolls. */
+.keys-say {
+  position: sticky;
+  top: -32px;
+  z-index: 1;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  min-height: 58px;
+  margin-bottom: 8px;
+  background: var(--paper);
+}
+.keys-say .quiet {
+  flex: none;
+}
+.keys-say .quiet:disabled {
+  visibility: hidden;
+}
+.keys-all {
+  columns: 2;
+  column-gap: 36px;
+}
+.keys-all section {
+  break-inside: avoid;
+  margin-bottom: 22px;
+}
+.keys-all h3 {
+  margin: 0 0 4px;
+  font-size: 1rem;
+}
+.keys-all ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.keys-all li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  min-height: 42px;
+  padding: 4px 0;
+  border-top: 1px solid #d3dcdf;
+  font-size: 0.95rem;
+  line-height: 1.25;
+}
+.keys-all kbd {
+  display: inline;
+  padding: 3px 9px;
+  border-color: #9fafb5;
+  border-radius: 7px;
+  font-size: 0.88rem;
+  opacity: 1;
+}
+.key {
+  flex: none;
+  min-width: 44px;
+  min-height: 32px;
+  border: 1px solid #9fafb5;
+  border-bottom-width: 3px;
+  border-radius: 7px;
+  background: #fff;
+  padding: 2px 9px;
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+.key:hover {
+  border-color: var(--ink);
+}
+.key.asking {
+  border-color: var(--stamp);
+  background: var(--stamp);
+  color: #1d0d00;
+}
+
+/* A small screen: the menu comes up from the bottom, and a page opens right below its option. */
+@media (max-width: 760px) {
+  #menu {
+    inset: auto 0 0;
+    width: 100%;
+    height: auto;
+    max-height: calc(100dvh - 40px);
+  }
+  #menu nav {
+    width: 100%;
+    max-height: calc(100dvh - 40px);
+    padding: 22px 0 max(12px, env(safe-area-inset-bottom));
+    border-radius: 14px 14px 0 0;
+  }
+  #menu nav > h2 {
+    margin: 0 20px 14px;
+    font-size: 1.7rem;
+  }
+  #menu nav > button {
+    padding-inline: 20px;
+  }
+  #menu nav section[id] {
+    width: 100%;
+    padding: 4px 20px 22px;
+    color: var(--ink);
+  }
+  #menu section[id] > h2 {
+    display: none;
+  }
+  .keys-say {
+    position: static;
+  }
+  .keys-all {
+    columns: 1;
+  }
+}
+@media (max-height: 560px) {
+  #menu nav {
+    padding-block: 14px;
+  }
+  #menu nav > h2 {
+    display: none;
+  }
+  #menu nav > button {
+    min-height: 46px;
+    padding-block: 8px;
+  }
+}
+@media (pointer: coarse) {
+  .key,
+  .plain {
+    min-height: 44px;
+  }
+}
+
 /* Settings: the name on the left, the switch or slider on the right. */
 .menu-set {
   display: grid;
   border-block: 1px solid #d3dcdf;
 }
-.menu .switch {
+.menu-set .switch {
   position: relative;
   display: flex;
   align-items: center;
@@ -84,27 +324,6 @@
   outline: 3px solid var(--stamp);
   outline-offset: 2px;
 }
-.key-groups section {
-  break-inside: avoid;
-  margin-bottom: 12px;
-}
-.key-groups h3 {
-  margin: 0 0 4px;
-  font-size: 1rem;
-}
-.key-groups dl {
-  display: grid;
-  grid-template-columns: 66px 1fr;
-  gap: 3px 10px;
-  margin: 0;
-  font-size: 0.94rem;
-}
-.key-groups dd {
-  margin: 0;
-}
-.key-groups kbd {
-  opacity: 1;
-}
 
 /* Showing a new player around. */
 .hud .guide {
@@ -147,11 +366,6 @@
 .loose #loose {
   display: inline;
 }
-@media (max-width: 1000px) {
-  .key-groups {
-    columns: 2;
-  }
-}
 @media (pointer: coarse), (max-width: 760px) {
   .hud .guide {
     left: 12px;
@@ -163,12 +377,18 @@
   .guide p {
     font-size: 0.98rem;
   }
-  .key-groups {
-    columns: 1;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   .switch i::after {
     transition: none;
   }
+  #menu[open] nav,
+  #menu section {
+    animation: none;
+  }
+}
+
+/* The emote wheel covers the middle of the screen, where the prompt would show through. */
+.hud:has(.wheel:not([hidden])) .prompt {
+  visibility: hidden;
 }

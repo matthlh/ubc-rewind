@@ -1,36 +1,44 @@
 // Showing a new player around: four things to do, one at a time, each ticked off by doing it. Off unless you ask for it.
+import { keyCap, onKeys } from './bindings.js'
+
 const NEAR = 60,
   E = [132, 365]
 
 export default function guide(game) {
   const { $, el, me, state, store, phone } = game
+  const key = game.keyName
   const holding = () => game.hands?.item
-  // Each has what to do, and done(): true once it is. skip(): leave it out from here.
+  // Each has what to do, asked for again if a key changes, and done(): true once it is. skip(): leave it out from here.
   const STEPS = [
     {
-      text: phone
-        ? 'Walk with your left thumb. Look around with your right.'
-        : 'Walk with W A S D. Move the mouse to look.',
+      text: () =>
+        phone
+          ? 'Walk with your left thumb. Look around with your right.'
+          : `Walk with ${['KeyW', 'KeyA', 'KeyS', 'KeyD'].map(key).join(' ')}. Move the mouse to look.`,
       done: () => Math.hypot(me.pos.x - from.x, me.pos.z - from.z) > 8,
     },
     {
-      text: `Pick something up. There’s a basketball on the grass by the E. ${phone ? 'Tap the button that comes up.' : 'Press E beside it.'}`,
+      text: () =>
+        `Pick something up. There’s a basketball on the grass by the E. ${phone ? 'Tap the button that comes up.' : `Press ${key('KeyE')} beside it.`}`,
       skip: () => !game.hands || Math.hypot(me.pos.x - E[0], me.pos.z - E[1]) > NEAR,
       done: holding,
     },
     {
-      text: phone ? 'Throw it with the Throw button.' : 'Throw it. Hold the mouse button for longer to throw harder.',
+      text: () =>
+        phone ? 'Throw it with the Throw button.' : 'Throw it. Hold the mouse button for longer to throw harder.',
       skip: () => !holding(),
       done: () => !holding(),
     },
     {
-      text: phone
-        ? 'Open your phone. Its map can take you anywhere on campus.'
-        : 'Press M for your phone. Its map can take you anywhere on campus.',
+      text: () =>
+        phone
+          ? 'Open your phone. Its map can take you anywhere on campus.'
+          : `Press ${key('KeyM')} for the map. It can take you anywhere on campus.`,
       done: () => $('phone').open,
     },
     {
-      text: `That’s all you need. Go where you like. ${phone ? 'Settings is on your phone.' : 'Esc has every key.'}`,
+      text: () =>
+        `That’s all you need. Go where you like. ${phone ? 'Tap Menu for settings.' : 'Esc has every key, and you can change them.'}`,
       last: true,
     },
   ]
@@ -41,7 +49,7 @@ export default function guide(game) {
       'button',
       { type: 'button', className: 'quiet', onclick: () => (stop(), game.resume()) },
       'Skip ',
-      el('kbd', { textContent: 'G' }),
+      keyCap('KeyG'),
     ),
     box = el('div', { className: 'guide', hidden: true, role: 'status' }, count, text, skip)
   $('hud').append(box)
@@ -54,10 +62,11 @@ export default function guide(game) {
     at = i
     left = 9
     count.textContent = STEPS[i].last ? 'Done' : `Showing you around, ${i + 1} of ${STEPS.length - 1}`
-    text.textContent = STEPS[i].text
+    text.textContent = STEPS[i].text()
     skip.hidden = Boolean(STEPS[i].last)
     box.hidden = false
   }
+  onKeys(() => at >= 0 && (text.textContent = STEPS[at].text()))
   function start() {
     from.x = me.pos.x
     from.z = me.pos.z

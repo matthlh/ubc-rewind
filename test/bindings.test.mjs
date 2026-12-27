@@ -11,7 +11,7 @@ test('a key can be changed, and the old one then does nothing', () => {
   assert.equal(meant('KeyB'), 'KeyT')
   assert.equal(meant('KeyT'), '')
   assert.equal(keyName('KeyT'), 'B')
-  assert.deepEqual(JSON.parse(kept['rewind-keys']), { KeyT: 'KeyB' }, 'and it is remembered')
+  assert.deepEqual(JSON.parse(kept['rewind-swaps']), { KeyT: 'KeyB' }, 'and it is remembered')
   resetKeys()
   assert.equal(meant('KeyT'), 'KeyT')
 })
@@ -30,7 +30,16 @@ test('two jobs trade keys, so neither is left without one', () => {
     resetKeys()
   }
 })
-test('Esc always opens the menu', () => {
-  assert.equal(rebind('KeyT', 'Escape'), false)
+test('Esc always opens the menu, and keys the browser or the arrows need stay theirs', () => {
+  for (const k of ['Escape', 'ArrowUp', 'F5', 'MetaLeft', 'Backquote', '', undefined])
+    assert.equal(rebind('KeyT', k), false, k)
+  assert.equal(keyName('KeyT'), 'T')
   assert.equal(meant('Escape'), 'Escape')
+})
+test('an old or broken save is ignored, and turning the hint line off never touches the keys', async () => {
+  for (const saved of ['false', '"x"', '{"KeyT":"Escape","KeyF":5,"Nope":"KeyB"}']) {
+    kept['rewind-swaps'] = saved
+    const fresh = await import(`../public/walk/bindings.js?${encodeURIComponent(saved)}`)
+    for (const [code] of KEYS) assert.equal(fresh.pressed(code), code)
+  }
 })

@@ -21,7 +21,15 @@
 //   modes                  (game.modes ??= []).push({ id, name, about, start() }) lists a game on the boards and in the Games app.
 //                          With playing() and stop() too, the Esc menu can quit it. While you play, the mouse can't reach
 //                          buttons on screen, so give every way out a key as well. G is for quitting
-//   hotkeys                game.hotkeys?.push([group, key, what it does]) lists a key in the Esc menu. Groups are in menu.js
+//   hotkeys                game.hotkeys?.push([group, key, what it does]) adds a line to Keys in the Esc menu, for the mouse or for
+//                          what a key does on a ride. The keys in bindings.js are there already, and are left out if pushed
+//   codeOf(e) keyName(code)   which of the game's keys a press means, and what to call one, since players can change them.
+//                          keyCap(code) in bindings.js draws one that stays right. See bindings.js
+//   openMenu(id)           opens the Esc menu, on a page if you name one: 'invite', 'people', 'keys', 'wardrobe' or 'settings'.
+//                          closeMenu() closes it
+//   closesOn(code)         right after card(): the key that opened it closes it too
+//   invite()               copies a link to this exact spot and your lobby. Resolves to false if the browser won't copy
+//   wheel                  set by emotes.js: open, and close()
 //   settings               game.settings?.push({ name, on(), set(on) }) adds a switch to the Esc menu and the Settings app
 //   guide                  set by guide.js: on, and toggle(), for showing a new player around
 //   memories               photos and notes: list(), leave(fields, file), mine(m), takeDown(m)
@@ -58,9 +66,8 @@ export const POSES = [
   ...['clap', 'point', 'shrug', 'bow', 'flex', 'jacks', 'pushups', 'lie', 'throw', 'lift'],
 ]
 
-// Keys: W A S D Shift Space V E T are taken. M phone. F push. X flop. Q bell. 1 to 4 wave, dance, cheer, sit. Z emote wheel.
-// H drop. Click throw or draw. N skip to the next class change. L the list of spots. Hold Y to talk. Tab the list of people.
-// O wardrobe. G quit a game. Esc the menu.
+// Which keys are taken, and by what, is KEYS in bindings.js. A new one goes there, and then it can be changed like the rest.
+// Click is throw or draw, and Esc the menu.
 // The ` key opens the developer tools, which use B to fly and K to spawn a clone while they are on.
 import achievements from './achievements.js'
 import artCard from './art-card.js'

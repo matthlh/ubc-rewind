@@ -187,7 +187,7 @@ export default async function make(game) {
     const more = wanted() - hands.size
     if (alone()) call()
     else if (more > 0) game.toast(`Heavy. ${more} more ${more === 1 ? 'person has' : 'people have'} to lift too.`)
-    else game.toast(phone ? 'Walk to carry it' : 'Walk to carry it. E puts it down.')
+    else game.toast(phone ? 'Walk to carry it' : `Walk to carry it. ${game.keyName('KeyE')} puts it down.`)
   }
   const gap = i => {
     const p = place(e, i)
@@ -398,11 +398,11 @@ export default async function make(game) {
           ? hands.size
             ? 'Help lift the E'
             : 'Lift the E'
-          : `${hands.size ? 'Help lift' : 'Lift'} the E. Hold E to paint it, Space to climb it`
+          : `${hands.size ? 'Help lift' : 'Lift'} the E. Hold ${game.keyName('KeyE')} to paint it, ${game.keyName('Space')} to climb it`
   toy.act = () => (lifting() ? letGo() : onIt() ? paints() : lift())
   let pressed = 0
   addEventListener('keyup', k => {
-    if (k.code !== 'KeyE' || !pressed) return
+    if (game.codeOf(k) !== 'KeyE' || !pressed) return
     pressed = 0
     state.offer?.act()
   })

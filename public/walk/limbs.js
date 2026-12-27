@@ -1,8 +1,7 @@
 // Your own body: seeing it in first person, and striking a pose. emotes.js has the wheel to choose one from.
 import { unseen } from './limbs-shape.js'
 
-const EMOTES = { Digit1: 'wave', Digit2: 'dance', Digit3: 'cheer', Digit4: 'sit' },
-  LASTS = { wave: 2.6, cheer: 3.4, clap: 4, point: 3, shrug: 1.85, bow: 1.85, flex: 5 },
+const LASTS = { wave: 2.6, cheer: 3.4, clap: 4, point: 3, shrug: 1.85, bow: 1.85, flex: 5 },
   STILL = new Set(['bow']),
   SEATED = new Set(['bike', 'scooter', 'board', 'sit', 'pushups', 'lie'])
 // How far your eyes sit ahead of your neck: back a little on a bike so you can see your hands, forward on a board so your shoulder stays out of the way.
@@ -41,10 +40,8 @@ export default function make(game) {
   }
 
   game.emote = emote
-  game.hotkeys?.push(['People', '1 to 4', 'Wave, dance, cheer, sit'])
 
   return {
-    key: code => Boolean(EMOTES[code]) && emote(EMOTES[code]),
     move(dt, { f, s, jump }) {
       moving = Math.hypot(f, s) > 0.1 || me.up > (me.on ?? 0) + 0.05 || jump
       if (mine && ((moving && !wasMoving) || (left -= dt) < 0 || me.act !== mine)) stop()

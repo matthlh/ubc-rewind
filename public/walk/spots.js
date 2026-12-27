@@ -1,6 +1,7 @@
 // Boards around campus where real r/UBC posts are pinned, and a few toys. The list is campuses/<id>.spots.json.
 // A post is only ever its address. Reddit's own embed shows it, so the words, the credit and any deletion stay theirs.
 import * as THREE from 'three'
+import { keyCap } from './bindings.js'
 import { closest, inside } from './campus.js'
 import { board, boardFace, TOYS } from './toys.js'
 
@@ -346,7 +347,7 @@ export default async function make(game) {
   $('place').parentElement.append(chip)
   function count() {
     const n = total()
-    chip.replaceChildren(`${n} of ${spots.length} spots `, el('kbd', { textContent: 'L' }))
+    chip.replaceChildren(`${n} of ${spots.length} spots `, keyCap('KeyL'))
     chip.hidden = !n
     tap.textContent = `Spots ${n}/${spots.length}`
     tap.hidden = !n
@@ -403,7 +404,6 @@ export default async function make(game) {
     return s ? { name: s.name, far: Math.round(s.d / 10) * 10, way: compass(s.dx, s.dz) } : null
   }
 
-  game.hotkeys?.push(['Get around', 'L', 'Spots you have found'])
   return {
     spots,
     unfound,
@@ -412,6 +412,7 @@ export default async function make(game) {
     key(code) {
       if (code !== 'KeyL') return
       list()
+      game.closesOn('KeyL')
       return true
     },
     offer() {

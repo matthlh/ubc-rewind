@@ -1,4 +1,7 @@
-// Hold Z for a wheel of poses, move the mouse to one and let go. On a phone the Emote button opens it, and you tap one.
+// T opens a wheel of poses. Move the mouse to one, then click or press T again. Esc, or any other key, puts it away.
+// On a phone the Emote button opens it, and you tap one.
+import { isOurs } from './bindings.js'
+
 const WHEEL = [
     ...[
       ['wave', 'Wave'],
@@ -35,16 +38,17 @@ export default function make(game) {
       return b
     }),
     wheel = el('div', { className: 'wheel', hidden: true }, middle, ...spokes)
-  wheel.onclick = e => {
-    if (e.target === wheel || e.target === middle) close()
-  }
+  if (phone)
+    wheel.onclick = e => {
+      if (e.target === wheel || e.target === middle) close()
+    }
   $('hud').append(wheel)
 
   function show() {
     open = true
     chosen = -1
     x = y = 0
-    middle.textContent = phone ? 'Close' : 'Move the mouse'
+    middle.textContent = phone ? 'Close' : 'Point, then click'
     for (const b of spokes) b.classList.remove('on')
     wheel.hidden = false
   }
@@ -53,12 +57,19 @@ export default function make(game) {
     wheel.hidden = true
     if (name && !game.emote?.(name)) game.toast('Stand still with nothing in the way first')
   }
+  const pick = () => close(WHEEL[chosen]?.[0])
   function aim(e) {
     if (!open || phone) return
     // The view stays still while you choose.
     e.stopPropagation()
-    x += e.movementX
-    y += e.movementY
+    if (document.pointerLockElement) {
+      x += e.movementX
+      y += e.movementY
+    } else {
+      // With the mouse free, it is wherever you see it.
+      x = e.clientX - innerWidth / 2
+      y = e.clientY - innerHeight / 2
+    }
     const d = Math.hypot(x, y)
     if (d > FAR) {
       x *= FAR / d
@@ -74,18 +85,50 @@ export default function make(game) {
     middle.textContent = WHEEL[chosen][1]
   }
   addEventListener('mousemove', aim, true)
-  addEventListener('keyup', e => {
-    if (e.code === 'KeyZ' && open) close(WHEEL[chosen]?.[0])
-  })
+  // The click that picks must not also throw what you hold, or draw with it. It picks at the very end, when the button is up.
+  for (const type of ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click'])
+    addEventListener(
+      type,
+      e => {
+        if (!open || phone) return
+        e.stopPropagation()
+        e.preventDefault()
+        if (type !== 'click') return
+        aim(e)
+        pick()
+      },
+      true,
+    )
   addEventListener('blur', () => open && close())
+  // While the mouse is free, Esc reaches the page. It closes the wheel and nothing else.
+  addEventListener(
+    'keydown',
+    e => {
+      if (!open || e.code !== 'Escape') return
+      e.stopPropagation()
+      e.preventDefault()
+      close()
+    },
+    true,
+  )
   if (phone) game.button('Emote', show)
-  game.hotkeys?.push(['People', 'Z', 'Hold for more moves'])
+  game.wheel = {
+    get open() {
+      return open
+    },
+    close: () => close(),
+  }
 
   return {
     key(code) {
-      if (code !== 'KeyZ') return false
-      show()
-      return true
+      if (code === 'KeyT') {
+        if (open) pick()
+        else show()
+        return true
+      }
+      // Anything else you do, such as walking off, puts the wheel away and still happens. Running doesn't count.
+      if (open && !code.startsWith('Shift') && (isOurs(code) || code.startsWith('Arrow'))) close()
+      return false
     },
   }
 }

@@ -1,36 +1,55 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
-import { keysOf } from '../public/walk/menu.js'
+import { KEYS } from '../public/walk/bindings.js'
+import { extrasOf } from '../public/walk/menu.js'
 
 const dir = new URL('../public/walk/', import.meta.url),
   files = readdirSync(dir).filter(f => f.endsWith('.js')),
   code = Object.fromEntries(files.map(f => [f, readFileSync(new URL(f, dir), 'utf8')]))
 
-test('keys are grouped, and a key claimed twice in a group is listed once', () => {
-  const all = keysOf([
+test('what features add is listed once, and never beside a key that is already there to change', () => {
+  const { fixed, ride } = extrasOf([
     ['People', 'F', 'Push someone'],
-    ['People', 'F', 'Something else'],
+    ['People', 'KeyY', 'Hold to talk'],
+    ['Do things', 'Click', 'Throw'],
+    ['Do things', 'Click', 'Throw again'],
     ['Nowhere', 'P', 'Not a group'],
+    ['On a ride', 'KeyA KeyD', 'Steer'],
+    ['On a ride', 'A D', 'Steer too'],
   ])
-  const people = all.find(([g]) => g === 'People')[1]
-  assert.deepEqual(people, [['People', 'F', 'Push someone']])
-  assert.ok(!all.some(([g]) => g === 'Nowhere' || g === 'On a ride'), 'no empty or unknown groups')
-  assert.ok(all.some(([, keys]) => keys.some(k => k[1] === 'Esc')))
+  assert.deepEqual(
+    fixed.map(k => k[1]),
+    ['Mouse', 'Click', 'Esc'],
+  )
+  assert.deepEqual(
+    ride.map(k => k[2]),
+    ['Steer'],
+  )
+  assert.ok(extrasOf().fixed.length, 'nothing added is fine')
 })
 
-// The developer tools have their own list on screen.
-test('every key a feature listens for is in the menu', () => {
-  const listed = new Set(['W', 'A', 'S', 'D', 'V', 'E', 'M'])
-  for (const src of Object.values(code))
-    for (const m of src.matchAll(/\['(?:Do things|People|Get around|On a ride)',\s*'([^']+)'/g))
-      for (const k of m[1].split(' ')) listed.add(k)
+// The developer tools have their own list on screen, and rewinding is switched off.
+test('every key a feature listens for can be seen and changed in the menu', () => {
+  const listed = new Set(KEYS.map(([k]) => k))
   for (const [f, src] of Object.entries(code)) {
     if (f === 'dev.js') continue
-    for (const m of src.matchAll(/'Key([A-Z])'|\bKey([A-Z]):/g)) {
+    for (const m of src.matchAll(/'(Key[A-Z]|Digit\d)'|\b(Key[A-Z]):/g)) {
       const k = m[1] ?? m[2]
-      assert.ok(listed.has(k), `${k} in ${f} is not in the menu`)
+      assert.ok(listed.has(k) || k === 'KeyR', `${k} in ${f} is not in KEYS`)
     }
+  }
+})
+
+test('listeners ask which key was meant, so a changed key works everywhere', () => {
+  // These wait for one real key: the menu while you pick a new one, and Esc and the arrows, which never change.
+  const real = { 'bindings.js': 9, 'controls.js': 2, 'emotes.js': 1, 'menu.js': 9 }
+  // Being rewritten on other branches.
+  const later = ['voice.js', 'people-list.js']
+  for (const [f, src] of Object.entries(code)) {
+    if (later.includes(f)) continue
+    const n = src.match(/\b[ek]\.code\b/g)?.length ?? 0
+    assert.ok(n <= (real[f] ?? 0), `${f} looks at e.code itself. Use game.codeOf(e)`)
   }
 })
 

@@ -7,7 +7,9 @@ export function makePanels(game) {
     THIS_YEAR = state.latest,
     memories = (game.memories = makeMemories(game))
   // Shows a card with your own content in it. Closing it puts you back in the walk.
+  let closer = '' // the key that opened this card, which also closes it
   function card(title, ...content) {
+    closer = ''
     document.exitPointerLock?.()
     $('card').replaceChildren(
       el(
@@ -24,6 +26,21 @@ export function makePanels(game) {
     )
     if (!$('card').open) $('card').showModal()
   }
+  const closesOn = code => {
+    closer = code
+  }
+  // Heard before the walk hears it, or the walk would open the card again.
+  addEventListener(
+    'keydown',
+    e => {
+      if (!closer || !$('card').open || game.codeOf(e) !== closer || e.metaKey || e.ctrlKey || e.altKey) return
+      if (e.target.matches?.('input, textarea, select')) return
+      e.preventDefault()
+      e.stopPropagation()
+      if (!e.repeat) $('card').close()
+    },
+    true,
+  )
   function openNear() {
     if (state.offer) return state.offer.act()
     const m = state.near?.m
@@ -58,15 +75,16 @@ export function makePanels(game) {
       game.arrive(spot)
     }
   })
-  $('invite').onclick = async () => {
+  // Copies a link to this exact spot, and your lobby if you are in one. False if it is only in the address bar.
+  async function invite() {
     const [lng, lat] = unproject(me.pos.x, me.pos.z),
       link = `${location.origin}${location.pathname}#${id}/@${lng.toFixed(6)},${lat.toFixed(6)},${me.yaw.toFixed(2)}${game.lobby?.tail() ?? ''}`
     history.replaceState(null, '', link)
     try {
       await navigator.clipboard.writeText(link)
-      toast('Link copied. It opens right where you’re standing.')
+      return true
     } catch {
-      toast('The link to this spot is in the address bar.')
+      return false
     }
   }
   function openTalk() {
@@ -85,12 +103,17 @@ export function makePanels(game) {
     game.resume()
   }
   $('say').onkeydown = e => {
+    // Enter held a little long would send the empty box straight away, and close it.
+    if (e.key === 'Enter' && e.repeat) e.preventDefault()
     if (e.key === 'Escape') {
+      // Only the chat closes. The menu would open on the same press.
+      e.stopPropagation()
+      e.preventDefault()
       $('talk').hidden = true
       game.resume()
     }
   }
 
   $('prompt').onclick = openNear
-  return { card, openNear, openTalk }
+  return { card, closesOn, invite, openNear, openTalk }
 }

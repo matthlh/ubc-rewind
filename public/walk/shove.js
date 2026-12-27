@@ -1182,7 +1182,6 @@ export default function make(game) {
       store.set('rewind-no-push', on)
     },
   })
-  game.hotkeys?.push(['People', 'F', 'Push someone'], ['People', 'X', 'Flop. Again to get up'])
   game.button('Push', push)
   game.button('Flop', flop)
 

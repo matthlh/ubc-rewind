@@ -34,6 +34,8 @@ Buildings, ground, paths and trees come from open maps and laser scans. Walls an
 
 ## Controls
 
+You can change any of these: press `Esc`, then **Keys**. Click a key and press the new one.
+
 **Moving**
 
 | Key | What it does |
@@ -51,30 +53,30 @@ Buildings, ground, paths and trees come from open maps and laser scans. Walls an
 | `E` | Use what is in front of you, or talk to a student |
 | `F` | Push someone, even off a bench |
 | `X` | Flop on the ground. Again to get up |
-| `1` `2` `3` `4` | Wave, dance, cheer, sit |
-| `Z` | Hold for more moves. Point at one and let go |
+| `T` | Emotes: wave, dance, sit and more. Point at one and click |
 | Click | Throw what you hold. Hold the button for a harder throw. With a marker, draw |
-| `H` | Put down what you hold |
-| `T` | Chat with players |
-| `Y` | Hold to talk out loud to players near you |
-| `Tab` | Who is here. Invite, mute or report |
-| `O` | Wardrobe and achievements |
+| `Q` | Drop what you hold |
+| `Enter` | Chat with players. Again to send |
+| `Y` | Microphone on or off. Players near you hear it |
+| `Tab` | Hold to see who is here |
 
 **Getting around**
 
 | Key | What it does |
 | --- | --- |
-| `M` | Your phone, open on the map. Again to put it away |
+| `I` | Your phone. Again to put it away |
+| `M` | The map |
+| `O` | Achievements |
 | `L` | Spots you have found, and the way to the next one |
 | `N` | Skip to the next class change. Again to come back |
 | `G` | Quit a race, or skip the tour |
-| `Esc` | Menu, keys and settings |
+| `Esc` | Menu: invite friends, people, keys, wardrobe and settings |
 
-**Playing on a phone or tablet:** left thumb walks, right thumb looks. Everything else is a button.
+**Playing on a phone or tablet:** left thumb walks, right thumb looks. Everything else is a button, and **Menu** has the rest.
 
 ## Your phone
 
-Press `M`, or the **Phone** button. Press **Apps** to see everything on it.
+Press `I`, or the **Phone** button on a touch screen.
 
 | App | What it does |
 | --- | --- |
@@ -82,7 +84,7 @@ Press `M`, or the **Phone** button. Press **Apps** to see everything on it.
 | Photos | What people left, and which buildings are still blank. Orange ones have something |
 | Leave something | Leaves a photo, clip or note right where you stand |
 | Games | Everything you can play |
-| Settings | Every key, look speed, and whether people can push you |
+| Settings | Look speed, and whether people can push you |
 
 The round map in the corner turns with you and shows the 99. Click it to open the big one.
 
@@ -128,16 +130,16 @@ The **99** runs its real route to the bus loop. When it stops, walk up to the fr
 - **Pin a Reddit post.** Each board takes real r/UBC posts about that place. Copy a post’s address and paste it in.
 - **Paint the Engineers’ Cairn.** The engineers will paint it back.
 - **Look at the art.** Press `E` beside a sculpture or pole to read who made it and where the facts come from.
-- **Dress up.** There are [10 hats and 6 outfits](docs/costumes.png). Some stand around campus and some come with achievements. Press `O` to see what is left and where to look.
+- **Dress up.** There are [10 hats and 6 outfits](docs/costumes.png). Some stand around campus and some come with achievements. Press `Esc`, then **Wardrobe**, to see what is left and where to look.
 - **Earn achievements.** Beat the 99, visit every faculty, walk 20 km. Three are secret.
 - **Walk down to Wreck Beach.** Trails 3, 4, 6 and 7 all reach the sand.
-- **Leave your mark.** Stand by a wall, press `M`, then **Apps** and **Leave something**. Your photo stays on that wall.
+- **Leave your mark.** Stand by a wall, press `I`, then **Leave something**. Your photo stays on that wall.
 
 ![The Engineers' Cairn on Main Mall](docs/engineers-e.jpg)
 
 ## Play with friends
 
-Press **Host a lobby**, then `Tab` and **Copy invite link**. Send it to up to 9 friends.
+Press `Esc`, then **Invite friends** and **Host a lobby**. Copy the link and send it to up to 9 friends.
 
 - **It runs in your browser**, so keep the game open. When you close it, the lobby closes.
 - **You're the host.** You can lock the lobby, and mute or kick someone.

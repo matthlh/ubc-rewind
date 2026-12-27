@@ -314,10 +314,10 @@ export default function make(game) {
     sound.start()
     info.hidden = bellButton.hidden = offButton.hidden = false
     document.body.classList.toggle('riding', true)
+    const k = game.keyName
     hint.textContent = phone
       ? ''
-      : { bike: 'W pedal', scooter: 'W go', board: 'W push' }[kind] +
-        ', S brake, A and D steer, Shift harder, Q bell, E get off'
+      : `${k('KeyW')} ${{ bike: 'pedal', scooter: 'go', board: 'push' }[kind]}, ${k('KeyS')} brake, ${k('KeyA')} and ${k('KeyD')} steer, ${k('ShiftLeft')} harder, ${k('KeyQ')} bell, ${k('KeyE')} get off`
     clearTimeout(hinting)
     hinting = setTimeout(() => {
       hint.textContent = ''
@@ -716,11 +716,10 @@ export default function make(game) {
   const reach = { text: '', d: 0, act: null }
   let shown = ''
   game.hotkeys?.push(
-    ['On a ride', 'W', 'Go'],
-    ['On a ride', 'S', 'Brake'],
-    ['On a ride', 'A D', 'Steer'],
-    ['On a ride', 'Q', 'Bell'],
-    ['On a ride', 'E', 'Get off'],
+    ['On a ride', 'KeyW', 'Go'],
+    ['On a ride', 'KeyS', 'Brake'],
+    ['On a ride', 'KeyA KeyD', 'Steer'],
+    ['On a ride', 'KeyE', 'Get off'],
   )
   const api = {
     key(code) {

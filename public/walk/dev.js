@@ -79,7 +79,9 @@ export default function make(game) {
       me.up = Math.max(me.up, 1.5)
       me.pos.y = land.at(me.pos.x, me.pos.z) + me.up
     }
-    game.toast(on ? 'Flying. Space up, C down, Shift faster, B to land.' : 'Landing')
+    game.toast(
+      on ? `Flying. ${game.keyName('Space')} up, C down, ${game.keyName('ShiftLeft')} faster, B to land.` : 'Landing',
+    )
     // Drop to the ground gently instead of falling out of the sky, and never inside a wall.
     if (!on) {
       me.up = 0
@@ -396,7 +398,7 @@ export default function make(game) {
     )
     // Typing here must not walk you around.
     panel.addEventListener('keydown', e => {
-      if (e.code !== 'Backquote') e.stopPropagation()
+      if (game.codeOf(e) !== 'Backquote') e.stopPropagation()
     })
     document.body.append(panel)
   }

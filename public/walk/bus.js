@@ -1,6 +1,7 @@
 // The 99 B-Line. It drives its real route through campus. Ride it, or race it to the loop.
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { keyCap } from './bindings.js'
 import { clock, drive, JOINT, LENGTH, newBus, raceOf, routeOf } from './bus-logic.js'
 import { standAt } from './spots.js'
 
@@ -245,7 +246,7 @@ export default async function make(game) {
     me.pos.copy(seat)
     me.act = 'sit'
     body.userData.pose?.('sit')
-    game.toast('E asks the driver to stop')
+    game.toast(`${game.phone ? 'The button' : game.keyName('KeyE')} asks the driver to stop`)
     game.award?.('ride-99')
   }
   function getOff() {
@@ -261,12 +262,7 @@ export default async function make(game) {
   const chip = el('div', { className: 'bus-race', hidden: true }),
     big = el('strong'),
     small = el('span'),
-    quit = el(
-      'button',
-      { type: 'button', className: 'quiet', onclick: quitRace },
-      'Quit ',
-      el('kbd', { textContent: 'G' }),
-    )
+    quit = el('button', { type: 'button', className: 'quiet', onclick: quitRace }, 'Quit ', keyCap('KeyG'))
   chip.append(big, small, quit)
   $('hud').append(chip)
   const beam = new THREE.Mesh(
@@ -422,7 +418,6 @@ export default async function make(game) {
     playing: () => Boolean(run),
     stop: quitRace,
   })
-  game.hotkeys?.push(['Do things', 'G', 'Quit a game'])
   return {
     race: startRace,
     // Where it is, for the maps. Null while it is off campus.

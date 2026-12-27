@@ -22,7 +22,8 @@
   padding: 0;
 }
 
-#card progress {
+#card progress,
+#menu progress {
   appearance: none;
   width: 100%;
   height: 10px;
@@ -31,13 +32,16 @@
   overflow: hidden;
   background: #d9dfe1;
 }
-#card progress::-webkit-progress-bar {
+#card progress::-webkit-progress-bar,
+#menu progress::-webkit-progress-bar {
   background: #d9dfe1;
 }
-#card progress::-webkit-progress-value {
+#card progress::-webkit-progress-value,
+#menu progress::-webkit-progress-value {
   background: var(--stamp);
 }
-#card progress::-moz-progress-bar {
+#card progress::-moz-progress-bar,
+#menu progress::-moz-progress-bar {
   background: var(--stamp);
 }
 .spots-list {
