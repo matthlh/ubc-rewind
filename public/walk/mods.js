@@ -97,6 +97,7 @@ import voice from './voice.js'
 import peopleList from './people-list.js'
 import wardrobe from './wardrobe.js'
 import guide from './guide.js'
+import startView from './start-view.js'
 import menu from './menu.js'
 // achievements goes first, so the others can call award. lobby, voice and peopleList each use the one before.
 // shove goes last: it bends the joints of people who are falling, after everyone else has moved theirs.
@@ -126,6 +127,7 @@ export const MODS = [
   phone,
   minimap,
   guide,
+  startView,
   menu,
   shove,
 ]

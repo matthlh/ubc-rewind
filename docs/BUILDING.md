@@ -37,6 +37,7 @@ Every push to `main` runs the tests, builds plain files with `scripts/build-page
 | `public/walk/shove.js` | Pushing and falling over |
 | `public/walk/emotes.js`, `share.js` | The emote wheel, and telling other players what you did |
 | `public/walk/items*.js`, `marker*.js` | Things to pick up and throw, and drawing on walls and the ground |
+| `public/walk/start-view*.js` | The picture behind the start screen: you, standing on the E |
 | `public/walk/carry*.js`, `security.js` | The E: starting on it, carrying it, painting it. Guards on their rounds |
 | `public/walk/quiet.js` | Where nobody can draw or put anything: near Indigenous works. Add every new work here too |
 | `public/walk/rides*.js` | Bikes, scooters and longboards |

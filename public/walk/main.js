@@ -415,15 +415,15 @@ let last = performance.now(),
   told = 0
 function tick(now) {
   requestAnimationFrame(tick)
-  const calm = !state.started || $('menu').open
-  if (!graphics.due(now, calm)) return
+  const resting = !state.started || $('menu').open
+  if (!graphics.due(now, resting)) return
   const raw = now - last,
     dt = Math.min(0.05, raw / 1000) * (game.cheat.time ?? 1)
   last = now
   // Slow machine: draw fewer pixels before anything else gives.
   if (raw < 150) slow = slow * 0.97 + raw * 0.03 // longer gaps mean the tab was in the background
   stats.fps = 1000 / slow
-  if (calm) graphics.rest()
+  if (resting) graphics.rest()
   else if (document.visibilityState === 'visible') {
     if (sharpness.frame(raw, now, graphics.gap)) resize()
     graphics.took(raw)
