@@ -3,7 +3,7 @@ import { createServer } from 'node:http'
 import { createReadStream, mkdirSync, readFileSync } from 'node:fs'
 import { readFile, stat, unlink, writeFile } from 'node:fs/promises'
 import { DatabaseSync } from 'node:sqlite'
-import { randomBytes, randomUUID, createHash } from 'node:crypto'
+import { randomBytes, randomUUID, createHash, timingSafeEqual } from 'node:crypto'
 import { pipeline } from 'node:stream'
 import { promisify } from 'node:util'
 import { gzip } from 'node:zlib'
@@ -11,6 +11,8 @@ import { extname, join, normalize, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { goLive } from './live.mjs'
 import { MAX_UPLOAD } from './public/lib.js'
+import { voiceSettings } from './relay.mjs'
+import { Safety } from './reports.mjs'
 import { lightTrees, rules, TREES, VENDOR } from './site.mjs'
 
 const root = fileURLToPath(new URL('.', import.meta.url))
@@ -67,8 +69,8 @@ function locate(asked) {
 }
 
 // The whole of an upload. Past the limit the rest is read and dropped, so the browser stays to hear why.
-function receive(req, take) {
-  if (Number(req.headers['content-length'] || 0) > MAX_UPLOAD) throw new Problem(413, TOO_BIG)
+function receive(req, take, most = MAX_UPLOAD) {
+  if (Number(req.headers['content-length'] || 0) > most) throw new Problem(413, TOO_BIG)
   return new Promise((done, fail) => {
     let chunks = [],
       size = 0
@@ -79,7 +81,7 @@ function receive(req, take) {
     req.on('data', c => {
       if (!chunks) return
       size += c.length
-      if (size > MAX_UPLOAD) return refuse(new Problem(413, TOO_BIG))
+      if (size > most) return refuse(new Problem(413, TOO_BIG))
       if (!take(c.length)) return refuse(new Problem(503, TOO_BUSY))
       chunks.push(c)
     })
@@ -89,7 +91,16 @@ function receive(req, take) {
 }
 
 // players: settings for live.mjs, such as crowd, the most connections at once.
-export function createApp({ dataDir = join(root, 'data'), players = {} } = {}) {
+// secret: what opens the reports. Without one of 16 letters or more, nobody can read them over the web.
+// posts: false stops people leaving photos and notes, so strangers can be let in before there is a review queue.
+export function createApp({
+  dataDir = join(root, 'data'),
+  players = {},
+  secret = '',
+  voice = voiceSettings({}),
+  posts = true,
+  safety: limits = {},
+} = {}) {
   const mediaDir = join(dataDir, 'media')
   mkdirSync(mediaDir, { recursive: true })
   const db = new DatabaseSync(join(dataDir, 'rewind.db'))
@@ -109,6 +120,8 @@ export function createApp({ dataDir = join(root, 'data'), players = {} } = {}) {
       .some(c => c.name === 'facing')
   )
     db.exec('ALTER TABLE memories ADD COLUMN facing REAL')
+
+  const safety = new Safety(db, limits)
 
   const sources = JSON.parse(readFileSync(join(root, 'campuses/sources.json'), 'utf8'))
   const campuses = Object.entries(sources).map(([id, s]) => ({ id, name: s.name, short: s.short }))
@@ -156,8 +169,26 @@ export function createApp({ dataDir = join(root, 'data'), players = {} } = {}) {
     sql.forget.run(campus)
   }
 
+  /* ---------- Reports, for whoever runs the site ---------- */
+  function mayRead(req) {
+    if (secret.length < 16) throw new Problem(404, 'Not found')
+    const sent = Buffer.from(hash(String(req.headers.authorization ?? '').replace(/^Bearer /, '')))
+    if (!timingSafeEqual(sent, Buffer.from(hash(secret)))) throw new Problem(401, 'That is not the secret.')
+  }
+  async function judge(req, id) {
+    let asked
+    try {
+      asked = JSON.parse(await receive(req, () => true, 1000))
+    } catch {}
+    if (!['done', 'remove', 'lift', 'unfair'].includes(asked?.act)) throw new Problem(400, 'Say what to do.')
+    const got = safety.judge(id, asked.act, asked.hours)
+    if (!got) throw new Problem(404, 'That report is gone.')
+    if (got.until) live.sendOut(got.uid, got.until)
+  }
+
   let arriving = 0
   async function add(req) {
+    if (!posts) throw new Problem(403, 'Leaving things here is switched off for now.')
     // A page on another site could otherwise post here from a visitor's browser.
     const { origin, host } = req.headers
     if (origin && (!URL.canParse(origin) || new URL(origin).host !== host)) throw new Problem(403, 'Not allowed')
@@ -399,6 +430,18 @@ export function createApp({ dataDir = join(root, 'data'), players = {} } = {}) {
         const body = rows.map(t => `{"createdAt":"${t.createdAt}","points":${t.points}}`)
         return await sendJson(req, res, Buffer.from(`[${body}]`))
       }
+      if (path === '/api/lobbies' && req.method === 'GET') return json(200, live.lobbies(query.get('campus') ?? ''))
+      if (path === '/api/health' && req.method === 'GET') return json(200, { ok: true, people: live.size })
+      const report = /^\/api\/reports(?:\/(\d{1,12}))?$/.exec(path)
+      if (report) {
+        res.setHeader('cache-control', 'no-store')
+        mayRead(req)
+        if (!report[1] && req.method === 'GET') return json(200, safety.list(query.get('all') === 'yes'))
+        if (report[1] && req.method === 'POST') {
+          await judge(req, Number(report[1]))
+          return json(200, { ok: true })
+        }
+      }
       const one = /^\/api\/memories\/([\w-]+)$/.exec(path)
       if (one && req.method === 'DELETE') {
         await remove(one[1], String(req.headers['x-memory-token'] ?? ''))
@@ -416,9 +459,12 @@ export function createApp({ dataDir = join(root, 'data'), players = {} } = {}) {
       json(500, { error: 'Something went wrong. Try again.' })
     }
   })
-  const live = goLive(server, { ...players, campuses: places, onWalk: keepWalk })
+  const live = goLive(server, { ...players, campuses: places, safety, voice, onWalk: keepWalk })
+  const daily = setInterval(() => safety.tidy(), 24 * 3600e3)
+  daily.unref()
   server.once('close', () => {
     live.stop()
+    clearInterval(daily)
     db.close()
   })
   // Open connections would keep close() waiting for ever, so let everyone go first.
@@ -433,10 +479,22 @@ export function createApp({ dataDir = join(root, 'data'), players = {} } = {}) {
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
-  const port = Number(process.env.PORT || 4173)
-  const app = createApp(process.env.DATA_DIR ? { dataDir: process.env.DATA_DIR } : {})
-  // Local only until there is a review queue. See README, "Before you share it".
-  app.listen(port, '127.0.0.1', () => console.log(`UBC Rewind is at http://localhost:${port}`))
+  // Every setting is explained in docs/HOSTING.md.
+  const { env } = process,
+    port = Number(env.PORT || 4173),
+    host = env.HOST || '127.0.0.1' // only this computer, unless told otherwise
+  const app = createApp({
+    ...(env.DATA_DIR && { dataDir: env.DATA_DIR }),
+    secret: env.ADMIN_SECRET ?? '',
+    posts: env.POSTS !== 'off',
+    voice: voiceSettings(env),
+    players: {
+      ...(env.MAX_PLAYERS && { crowd: Number(env.MAX_PLAYERS) }),
+      ...(env.MAX_PER_ADDRESS && { perLine: Number(env.MAX_PER_ADDRESS) }),
+      ...(env.ADDRESS_HEADER && { header: env.ADDRESS_HEADER.toLowerCase() }),
+    },
+  })
+  app.listen(port, host, () => console.log(`UBC Rewind is at http://localhost:${port}`))
   for (const signal of ['SIGINT', 'SIGTERM'])
     process.once(signal, async () => {
       await app.stop()

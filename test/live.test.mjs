@@ -41,7 +41,11 @@ test('people see each other, and only from the same site', async t => {
   const { memory } = await (await fetch(`${base}/api/memories`, { method: 'POST', body: data })).json()
   assert.deepEqual([memory.lng, memory.lat, memory.facing], [-123.25, 49.26, 1.5])
   assert.equal((await b.heard('memory')).memory.id, memory.id)
-  assert.equal(far.got.length, 0, 'another campus hears nothing')
+  assert.deepEqual(
+    far.got.map(m => m.t),
+    ['room'],
+    'another campus hears nothing',
+  )
 
   a.ws.close()
   await b.heard('bye')
