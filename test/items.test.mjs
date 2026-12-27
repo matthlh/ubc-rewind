@@ -1,7 +1,24 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Walls } from '../public/walk/campus.js'
-import { AWAY, FASTEST, Flight, hits, ITEMS, KINDS, throwSpeed } from '../public/walk/items-logic.js'
+import {
+  AHEAD,
+  AWAY,
+  couldBe,
+  EARLY,
+  FASTEST,
+  Flight,
+  fromHands,
+  Hands,
+  hits,
+  ITEMS,
+  KINDS,
+  loose,
+  meets,
+  REACH,
+  throwSpeed,
+} from '../public/walk/items-logic.js'
+import { Props } from '../props.mjs'
 import { clear } from '../public/walk/spots.js'
 import { buildings, land as campus, read } from './helpers/campus.mjs'
 import { serve, until, wait } from './helpers/server.mjs'
@@ -169,4 +186,214 @@ test('nobody can grab a thing from across campus, and leaving drops what you hol
   a.ws.close()
   const [rest] = await until(() => did(b, 'rest').length && did(b, 'rest'))
   assert.equal(rest.n[0], 0)
+})
+
+/* ---------- Catching ---------- */
+// Someone at z = -away facing whoever threw it, and what happens if they press `before` seconds ahead of it arriving.
+const catcher = away => ({ x: 0, y: 10, z: -away, yaw: Math.PI })
+function play(kind, power, away, before, pitch = 0) {
+  const f = Object.assign(new Flight(kind, 0, 11.5, 0, ...throwSpeed(0, pitch, power)), { by: 2 }),
+    who = catcher(away),
+    hands = new Hands()
+  let told = null,
+    pressed = false,
+    arrives = Infinity,
+    struck = 0
+  const test = Object.assign(Object.create(Flight.prototype), f)
+  while (!test.still && arrives === Infinity) {
+    test.step(flat)
+    if (loose(test) && fromHands(test, who) <= REACH) arrives = test.t
+  }
+  while (!f.still && !struck) {
+    if (told === null && meets(f, () => who, flat)) told = f.t
+    if (!pressed && f.t >= arrives - before) pressed = hands.press(f.t)
+    f.step(flat)
+    if (hands.close(f, who, f.t)) return { got: true, told, arrives, off: fromHands(f, who), at: f.t }
+    struck = hits(f, who.x, who.y, who.z)
+  }
+  return { got: false, told, arrives }
+}
+
+test('a press as it arrives catches it, and so does one a little early', () => {
+  for (const [kind, power, away] of [
+    ['disc', 0.5, 9],
+    ['disc', 1, 15],
+    ['basketball', 0.5, 6],
+    ['basketball', 1, 9],
+    ['soccer', 0.7, 7],
+  ])
+    for (const before of [0, 0.2, 0.4]) {
+      const r = play(kind, power, away, before)
+      assert.ok(r.got, `${kind} at ${away} m, ${before} s early`)
+      assert.ok(r.off <= REACH && r.at >= r.arrives, 'only once it is there')
+    }
+})
+
+test('it is not automatic: pressing much too early or not at all misses', () => {
+  assert.ok(!play('basketball', 1, 9, -9).got, 'nobody pressed')
+  assert.ok(!play('disc', 1, 18, EARLY + 0.2).got, 'too early')
+  assert.ok(!play('basketball', 1, 9, -0.3).got, 'too late: it has hit them')
+  // Hammering the key: a press that misses costs a moment.
+  const hands = new Hands()
+  assert.ok(hands.press(0))
+  assert.ok(!hands.press(0.1) && !hands.press(EARLY + 0.1))
+  assert.ok(hands.press(EARLY + 0.4))
+})
+
+test('a slow disc gives you longer than a hard ball', () => {
+  // How long after it comes within reach a press still works.
+  const late = (...throwing) => {
+    let n = 0
+    while (n < 2 && play(...throwing, -n).got) n += 0.02
+    return n
+  }
+  const slow = late('disc', 0.2, 5),
+    hard = late('basketball', 1, 9)
+  assert.ok(slow > hard + 0.1, `${slow} s against ${hard} s`)
+  assert.ok(hard > 0.03, `${hard} s, on top of the half second before`)
+})
+
+test('the prompt comes early enough to react to', () => {
+  const r = play('disc', 1, 15, 0)
+  assert.ok(r.arrives - r.told > AHEAD - 0.05 && r.arrives - r.told < AHEAD + 0.05, `${r.arrives - r.told} s`)
+  assert.equal(play('disc', 1, 60, 0).told, null, 'nothing for one that lands far short')
+})
+
+test('what is in reach: in front is easier, jumping is higher, and by your feet is not a catch', () => {
+  const who = { x: 0, y: 10, z: 0, yaw: 0 },
+    can = (x, y, z, w = who) => fromHands({ x, y: 10 + y, z }, w) <= REACH
+  assert.ok(can(0, 1.4, -1.1) && can(0.8, 1, -0.6))
+  assert.ok(!can(0, 1.4, 1.1), 'behind your back')
+  assert.ok(can(0, 1.4, 0.6), 'just behind you')
+  assert.ok(!can(0, 1.4, -1.5))
+  assert.ok(can(0, 2.4, -0.2) && !can(0, 3, 0))
+  assert.ok(can(0, 3, 0, { ...who, y: 10.7 }), 'at the top of a jump')
+  assert.ok(!can(0, 0.2, -0.3), 'rolling past')
+})
+
+test('one going over your head asks you to jump', () => {
+  const f = Object.assign(new Flight('disc', 0, 13.2, 0, 0, 0, -9), { by: 2 }),
+    m = meets(f, () => catcher(4), { ground: () => 10 })
+  assert.ok(m?.jump)
+  // But one dropping toward you only asks for a catch.
+  const down = Object.assign(new Flight('basketball', 0, 16, -4, 0, 0, 0.1), { by: 2 })
+  down.flung = 9
+  while (!down.down) {
+    assert.ok(!meets(down, () => catcher(4), flat)?.jump, `at ${down.y - 10} m`)
+    down.step(flat)
+    if (down.y < 10.5) break
+  }
+})
+
+test('you can catch your own, but not as it leaves your hand, and not something put down', () => {
+  const up = Object.assign(new Flight('basketball', 0.18, 11.5, -0.45, ...throwSpeed(0, 1.35, 0.3)), { by: 'me' }),
+    who = { x: 0, y: 10, z: 0, yaw: 0 },
+    hands = new Hands()
+  hands.press(0)
+  for (let i = 0; i < 20; i++) {
+    up.step(flat)
+    assert.ok(!hands.close(up, who, up.t))
+  }
+  // Walking after it, a step behind.
+  const later = new Hands()
+  let got = false
+  while (!up.down && !up.still && !got) {
+    who.z = Math.max(-4, up.z + 0.4)
+    if (up.vy < 0 && meets(up, () => who, flat)?.in < 0.2) later.press(up.t)
+    up.step(flat)
+    got = later.close(up, who, up.t)
+  }
+  assert.ok(got)
+  assert.ok(!loose(new Flight('basketball', 0, 11.5, 0, 0.9, 0.4, 0)), 'put down')
+})
+
+// The server's side, with a clock of our own. Ann throws the disc from where it lies toward Bo and Cy.
+function game() {
+  let now = 1000
+  const props = new Props(() => now),
+    i = ITEMS.findIndex(q => q[0] === 'disc'),
+    [, x, z] = ITEMS[i],
+    [ann, bo, cy] = [
+      { id: 1, x, z },
+      { id: 2, x: x + 12, z },
+      { id: 3, x: x + 12, z: z + 1 },
+    ],
+    act = (who, k, ...n) => props.act('ubcv', who, k, n),
+    toss = () => {
+      act(ann, 'grab', i)
+      return act(ann, 'throw', x, 95, z, 12, 2, 0)
+    }
+  for (const p of [ann, bo, cy]) props.enter('ubcv', p)
+  return { props, act, toss, i, x, z, ann, bo, cy, later: s => (now += s) }
+}
+const lost = r => !r.pass && r.back.some(m => m.k === 'lost')
+
+test('the server gives a catch to the first of two, and tells the second who has it', () => {
+  const { props, act, toss, i, x, z, ann, bo, cy, later } = game()
+  assert.ok(toss().pass)
+  later(1.1)
+  assert.ok(act(bo, 'catch', i, x + 11, 95, z, x, z).pass)
+  const second = act(cy, 'catch', i, x + 11, 95, z, x, z)
+  assert.ok(lost(second))
+  assert.deepEqual([second.back[0].k, second.back[0].id], ['grab', bo.id])
+  assert.ok(!act(ann, 'rest', i, x + 20, 94, z).pass, 'and it never lands')
+  assert.equal(props.enter('ubcv', { id: 9, x, z }).filter(m => m.k === 'grab' && m.id === bo.id).length, 1)
+  // Straight back.
+  assert.ok(act(bo, 'throw', x + 12, 95, z, -12, 2, 0).pass)
+  later(1.1)
+  assert.ok(act(ann, 'catch', i, x + 0.8, 95, z, x + 12, z).pass)
+})
+
+test('the server refuses a catch from far off, too soon, of an older throw, or with full hands', () => {
+  const { act, toss, i, x, z, ann, bo, cy, later } = game()
+  assert.ok(lost(act(bo, 'catch', i, x + 11, 95, z, x, z)), 'nobody has thrown it')
+  toss()
+  assert.ok(lost(act(bo, 'catch', i, x + 11, 95, z, x, z)), 'it cannot be there yet')
+  later(1.1)
+  assert.ok(lost(act(bo, 'catch', i, x + 3, 95, z, x, z)), 'out of their reach')
+  assert.ok(lost(act(bo, 'catch', i, x + 11, 140, z, x, z)), 'up in the sky')
+  assert.ok(lost(act(bo, 'catch', i, x + 11, 95, z, x + 4, z)), 'not the throw that is in the air')
+  const ball = ITEMS.findIndex(q => q[0] === 'basketball'),
+    { x: cx, z: cz } = cy
+  Object.assign(cy, { x: ITEMS[ball][1], z: ITEMS[ball][2] })
+  assert.ok(act(cy, 'grab', ball).pass)
+  Object.assign(cy, { x: cx, z: cz })
+  assert.ok(lost(act(cy, 'catch', i, x + 11, 95, z, x, z)), 'both hands full')
+  assert.ok(act(bo, 'catch', i, x + 11, 95, z, x, z).pass)
+  assert.ok(!act(ann, 'throw', x, 95, z, 5, 0, 0).pass, 'and Ann has nothing left to throw')
+})
+
+test('someone on a slow line can still catch what the thrower just saw land, but not a stale throw', () => {
+  for (const [wait, ok] of [
+    [0.4, true],
+    [3, false],
+  ]) {
+    const { act, toss, i, x, z, ann, bo, later } = game()
+    toss()
+    later(1.6)
+    assert.ok(act(ann, 'rest', i, x + 13, 94, z).pass)
+    later(wait)
+    assert.equal(Boolean(act(bo, 'catch', i, x + 12, 94.6, z, x, z).pass), ok, `${wait} s after`)
+  }
+  const old = { x: 0, y: 11, z: 0, v: [10, 2, 0], at: 0, over: 0 }
+  assert.ok(couldBe(old, [9, 11, 0], [0, 0], 1) && !couldBe(old, [9, 11, 0], [0, 0], 60))
+})
+
+test('two people play catch over the line, and both know who has it', async t => {
+  const { player } = await serve(t),
+    [a, b] = [await player({ name: 'a' }), await player({ name: 'b' })],
+    [, x, z] = ITEMS[0]
+  at(a, x, z)
+  at(b, x + 6, z)
+  await wait(150)
+  a.send({ t: 'do', k: 'grab', n: [0], to: 0 })
+  await until(() => did(b, 'grab').length)
+  await wait(120)
+  a.send({ t: 'do', k: 'throw', n: [x, 95, z, 9, 3, 0], to: 0 })
+  await until(() => did(b, 'throw').length)
+  await wait(500)
+  b.send({ t: 'do', k: 'catch', n: [0, x + 5, 95, z, x, z], to: 0 })
+  const [caught] = await until(() => did(a, 'catch').length && did(a, 'catch'))
+  assert.equal(caught.n[0], 0)
+  assert.equal(did(b, 'lost').length, 0)
 })

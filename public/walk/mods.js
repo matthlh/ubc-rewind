@@ -64,7 +64,7 @@
 // me.act is the pose other players see you in.
 export const POSES = [
   ...['', 'bike', 'scooter', 'board', 'sit', 'wave', 'push', 'talk', 'phone', 'dance', 'cheer', 'down'],
-  ...['clap', 'point', 'shrug', 'bow', 'flex', 'jacks', 'pushups', 'lie', 'throw', 'lift'],
+  ...['clap', 'point', 'shrug', 'bow', 'flex', 'jacks', 'pushups', 'lie', 'throw', 'catch', 'lift'],
 ]
 
 // Which keys are taken, and by what, is KEYS in bindings.js. A new one goes there, and then it can be changed like the rest.

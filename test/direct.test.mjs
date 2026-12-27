@@ -10,6 +10,7 @@ import { createMeet } from '../meet/node.mjs'
 import { allowed, netOf } from '../meet/room.mjs'
 import { codeOf, homeOf, isCode, newKey, passOf } from '../public/walk/codes.js'
 import { fair, servers } from '../public/walk/fair.js'
+import { ITEMS } from '../public/walk/items-logic.js'
 import { keepLobby, SEATS } from '../public/walk/keeper.js'
 import { host, join } from '../public/walk/direct.js'
 import { build, meetAt } from '../scripts/build-pages.mjs'
@@ -47,6 +48,31 @@ function lobby() {
   }
   return { rooms, enter }
 }
+test('a lobby in a browser: a throw is caught by one person, and the thrower hears who', async t => {
+  const { enter } = lobby(),
+    [a, b, c] = ['a', 'b', 'c'].map(l => enter(l)),
+    [, x, z] = ITEMS[0],
+    act = async (p, k, ...n) => {
+      p.say({ t: 'do', k, n })
+      await wait(110)
+    },
+    last = p => p.find('do').at(-1)
+  t.after(() => [a, b, c].forEach(p => p.line.gone()))
+  for (const [p, far] of [
+    [a, 0],
+    [b, 5],
+    [c, 6],
+  ])
+    p.say({ t: 'at', x: x + far, y: 0, z, r: 0, a: '' })
+  await act(a, 'grab', 0)
+  await act(a, 'throw', x, 95, z, 12, 3, 0)
+  await wait(250)
+  await act(b, 'catch', 0, x + 5, 95, z, x, z)
+  await act(c, 'catch', 0, x + 5, 95, z, x, z)
+  assert.deepEqual([last(a).k, last(a).id], ['catch', b.id])
+  assert.equal(last(c).k, 'lost')
+  assert.ok(!b.find('do').some(m => m.k === 'lost'))
+})
 test('a lobby in a browser: the first in is the host, and stays it', t => {
   const { enter } = lobby(),
     a = enter('a'),

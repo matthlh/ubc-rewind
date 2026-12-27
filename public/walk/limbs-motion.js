@@ -104,7 +104,7 @@ const m1 = new THREE.Matrix4(),
   q2 = Q(),
   pole = V()
 // Poses that need the right hand themselves, so whatever it holds hangs loose.
-const NO_HANDS = new Set(['bike', 'scooter', 'down', 'pushups', 'lie', 'lift', 'throw', 'phone', 'push'])
+const NO_HANDS = new Set(['bike', 'scooter', 'down', 'pushups', 'lie', 'lift', 'throw', 'catch', 'phone', 'push'])
 const HIP = { at: V(), q: Q() },
   CHEST = { at: V(), q: Q() }
 // from: the bone they hang off. bend is 1 for elbows and -1 for knees. Leaves the lower bone's direction in q2.
@@ -168,6 +168,7 @@ export function makeMotion(root, { joints: J, style: { seed, tall, bag } }) {
     prop = null,
     held = 0,
     drawn = 0
+  const goal = V(0, 1.5, -0.4)
   Object.assign(ud, {
     act: '',
     up: 0,
@@ -179,6 +180,7 @@ export function makeMotion(root, { joints: J, style: { seed, tall, bag } }) {
     owed: 0,
     holding: 0,
     reaching: false,
+    goal: null, // where both hands go in the catch pose, from the feet. items.js says
   })
   ud.bones = J
   ud.pose = name => {
@@ -791,6 +793,18 @@ export function makeMotion(root, { joints: J, style: { seed, tall, bag } }) {
           i && hand(1, 0.24, lerp(1.66, 1.42, out), lerp(0.1, -0.62, out), 0, lerp(1, 0.1, out), -1, 0, -0.5, -1, 0.2),
       )
     },
+    catch(w, dt) {
+      // Both hands up to whatever is coming, palms to it.
+      if (ud.goal) goal.lerp(ud.goal, since < 0.02 ? 1 : 1 - Math.exp(-dt * 16))
+      const high = smooth(1.2, 1.9, goal.y)
+      J.chest.rotation.x += lerp(-0.1, 0.1, high)
+      J.head.rotation.x += lerp(-0.15, 0.3, high)
+      settle()
+      for (let i = 0; i < 2; i++) {
+        const s = arms[i][4]
+        hand(i, goal.x + s * 0.13, goal.y - 0.08, goal.z + 0.04, 0, 0.9, -0.45, -s, 0.1, -0.7, 0.3, s, -0.6, 0.2)
+      }
+    },
     lift() {
       // Both arms out in front, palms on something big, leaning into it.
       const heave = Math.sin(t * 3.1) * 0.012
@@ -846,6 +860,7 @@ export function makeMotion(root, { joints: J, style: { seed, tall, bag } }) {
     EASE = {
       push: 0.07,
       throw: 0.06,
+      catch: 0.12,
       lie: 0.5,
       pushups: 0.45,
       down: 0.4,

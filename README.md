@@ -93,6 +93,7 @@ The round map in the corner turns with you and shows the 99. Click it to open th
 Balls, discs, backpacks, notebooks, coffee cups, cones and markers lie around campus. `E` picks one up. After a while it is back where it was.
 
 - **Throw.** Balls bounce, roll downhill and knock people over.
+- **Catch.** Press `E` or click as something flies to you. A little early is fine, much too early is not. Jump for the high ones. Then throw it straight back.
 - **Draw.** A marker works on walls and on the ground. It runs dry, then slowly fills up again. Drawings fade after 4 minutes. Nobody can draw within 25 m of Indigenous works.
 - **Security.** Draw where a guard can see you and they take the marker and walk you away. You can outrun them.
 
