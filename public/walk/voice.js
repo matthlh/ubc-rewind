@@ -179,7 +179,7 @@ export default function make(game) {
           textContent:
             'You can hear people near you. Your browsers connect directly, so they could find your network address (IP).',
         }),
-        el('p', { className: 'voice-esc', textContent: 'To turn it off, press Esc and find “Hear people nearby”.' }),
+        el('p', { className: 'voice-esc', textContent: 'To turn it off, press Esc, then Settings.' }),
         el('div', {}, pick('OK', true, 'primary'), pick('Turn it off', false, 'people-button')),
       )
       $('hud').append(note)
@@ -485,6 +485,7 @@ export default function make(game) {
     if (top !== raised) {
       raised = top
       sign.classList.toggle('on', live)
+      box.classList.toggle('up', live)
       if (sign.popover) {
         if (sign.matches(':popover-open')) sign.hidePopover()
         if (live) sign.showPopover()

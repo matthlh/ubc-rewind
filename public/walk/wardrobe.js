@@ -1,4 +1,4 @@
-// Your wardrobe, on O: try on hats and outfits, see how to get the rest, and find the ones that stand around campus.
+// Your wardrobe, in the Esc menu and on your phone: try on hats and outfits, see how to get the rest, and find the ones that stand around campus.
 // What there is lives in costumes.js. What you have done to get them is kept by achievements.js.
 import { howTo, owns } from './achievements.js'
 import { cleanWear, COSTUMES, HATS, OUTFITS, readWear, wearOf } from './costumes.js'
@@ -209,7 +209,6 @@ export default function make(game) {
     icon: 'M8.5 4L3 7l2 4 2-1v10h10V10l2 1 2-4-5.5-3a3.6 3.6 0 0 1-7 0z',
     open: page,
   })
-  game.hotkeys?.push(['Do things', 'O', 'Wardrobe and achievements'])
 
   /* ---------- Standing around campus ---------- */
   // Each waits on a shop dummy, facing you as you come. It is gone once you have it.
@@ -228,7 +227,7 @@ export default function make(game) {
     waiting.splice(waiting.indexOf(near), 1)
     near = null
     put({ ...worn, [slotOf(c)]: c })
-    game.toast(`Found: ${c.name}. ${phone ? 'It’s in your wardrobe' : 'O opens your wardrobe'}`)
+    game.toast(`Found: ${c.name}. ${phone ? 'It’s in your wardrobe' : 'Your wardrobe is in the Esc menu'}`)
   }
   function look() {
     near = null
@@ -252,7 +251,8 @@ export default function make(game) {
     open,
     key(code) {
       if (code !== 'KeyO') return
-      open()
+      open('achievements')
+      game.closesOn('KeyO')
       return true
     },
     offer() {

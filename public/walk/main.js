@@ -302,7 +302,7 @@ const game = {
   toast,
   el,
   $,
-  busy: () => $('card').open || $('phone').open,
+  busy: () => $('card').open || $('phone').open || $('menu').open,
   button(text, act) {
     const b = el('button', { type: 'button', textContent: text, onclick: act })
     $('acts').append(b)
@@ -312,7 +312,7 @@ const game = {
   crowd: new Set(),
   ragdoll: null,
   mods,
-  hotkeys: [['People', 'Enter', 'Chat'], ...(REWIND ? [['Do things', 'R', 'Rewind']] : [])],
+  hotkeys: REWIND ? [['Do things', 'R', 'Rewind']] : [],
   settings: [],
   mouse: 1,
   // Which of the game's keys a press means, and what to call one: players can change them. See bindings.js
@@ -323,7 +323,7 @@ const game = {
 const you = makeYou(game)
 Object.assign(game, { glide: you.glide, nearestBuilding: you.nearestBuilding, arrive: spot => you.arrive(spot) })
 const panels = makePanels(game)
-game.card = panels.card
+Object.assign(game, { card: panels.card, closesOn: panels.closesOn, invite: panels.invite })
 const controls = listen(game, {
   KeyV: () => {
     me.third = !me.third

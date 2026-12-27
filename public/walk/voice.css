@@ -30,13 +30,12 @@
   border-radius: 8px;
   padding: 5px 11px;
 }
-/* Your microphone is on. Nothing else in the game looks like this, or sits here. */
+/* Your microphone is on. Nothing else in the game looks like this. It takes the place of the quiet line above. */
 .voice-live {
   position: fixed;
-  inset: 14px auto auto 50%;
+  inset: auto auto 16px 214px;
   margin: 0;
   border: 0;
-  transform: translateX(-50%);
   display: none;
   align-items: center;
   gap: 10px;
@@ -52,6 +51,10 @@
 }
 .voice-live.on {
   display: flex;
+}
+/* So whoever is talking is named above it. */
+.voice-box.up {
+  bottom: 68px;
 }
 /* The dot swells with your voice, so you can see that it hears you. */
 .voice-live i {
@@ -92,9 +95,14 @@
   display: none;
 }
 @media (pointer: coarse), (max-width: 760px) {
-  .voice-box {
+  .voice-box,
+  .voice-box.up {
     left: 12px;
     bottom: 84px;
+  }
+  .voice-live {
+    inset: 14px auto auto 50%;
+    transform: translateX(-50%);
   }
   .voice-note {
     left: 50%;

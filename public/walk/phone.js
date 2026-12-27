@@ -1,4 +1,5 @@
-// Your phone. M raises it on the map, the Phone button on its home screen. Any feature can put an app on it: see mods.js.
+// Your phone. I raises it on its home screen, and M on the map. Any feature can put an app on it: see mods.js.
+import { keyCap } from './bindings.js'
 import { mapApp } from './phone-map.js'
 import { photosApp } from './phone-photos.js'
 import { sayTime, vancouver } from './crowd-plan.js'
@@ -30,11 +31,12 @@ export default function makePhone(game) {
   game.apps ??= []
   const back = el('button', { type: 'button', className: 'phone-back', textContent: 'Apps', onclick: home }),
     title = el('h2', { id: 'phone-title', tabIndex: -1 }),
+    key = keyCap('KeyI'),
     away = el(
       'button',
       { type: 'button', className: 'phone-away', ariaLabel: 'Put the phone away', onclick: close },
       'Close ',
-      el('kbd', { textContent: 'M' }),
+      key,
     ),
     screen = el('div', { className: 'phone-screen' })
   shell.append(el('div', { className: 'phone-case' }, el('header', {}, back, title, away), screen))
@@ -42,7 +44,8 @@ export default function makePhone(game) {
   // What the open app asked to have done when it closes.
   let tidy = null,
     posing = false,
-    up = false
+    up = false,
+    on = '' // the app that is open, or '' for the home screen
   function leave() {
     const run = tidy
     tidy = null
@@ -74,6 +77,8 @@ export default function makePhone(game) {
   }
   function home() {
     const page = show('Phone')
+    on = ''
+    keyCap('KeyI', key)
     back.hidden = true
     const near = game.nearestBuilding()?.name
     page.append(
@@ -101,6 +106,8 @@ export default function makePhone(game) {
     const app = appsOf(own, game.apps).find(a => a.id === id)
     if (!app) return home()
     const page = show(app.name, app.wide)
+    on = id
+    keyCap(id === 'map' ? 'KeyM' : 'KeyI', key)
     back.hidden = false
     try {
       const done = app.open(page)
@@ -126,11 +133,22 @@ export default function makePhone(game) {
   }
   shell.addEventListener('close', () => shell.open || down())
   shell.addEventListener('keydown', e => {
-    if (e.code !== 'KeyM' || e.metaKey || e.ctrlKey || e.altKey || e.target.matches('input, textarea, select')) return
+    const code = game.codeOf(e)
+    if (
+      (code !== 'KeyI' && code !== 'KeyM') ||
+      e.metaKey ||
+      e.ctrlKey ||
+      e.altKey ||
+      e.target.matches('input, textarea, select')
+    )
+      return
     // The walk must not hear it too, or it would raise the phone again.
     e.stopPropagation()
     e.preventDefault()
-    if (!e.repeat) close()
+    if (e.repeat) return
+    // The map key goes to the map first if something else is open.
+    if (code === 'KeyM' && on !== 'map') open('map')
+    else close()
   })
   // A click on the campus behind it puts it away.
   shell.addEventListener('pointerdown', e => {
@@ -140,8 +158,9 @@ export default function makePhone(game) {
   Object.assign(game, { openApp: open, closePhone: close })
   return {
     key(code) {
-      if (code !== 'KeyM') return false
-      open('map')
+      if (code !== 'KeyM' && code !== 'KeyI') return false
+      if (code === 'KeyM') open('map')
+      else home()
       return true
     },
   }

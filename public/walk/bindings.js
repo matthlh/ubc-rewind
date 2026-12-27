@@ -2,7 +2,7 @@
 // listener asks codeOf(event) which of the game's keys was meant, and every text asks keyName(code) what to call it.
 import { store } from './store.js'
 
-const SAVED = 'rewind-swaps'
+const SAVED = 'rewind-swaps' // not 'rewind-keys', which is whether the hint line shows
 // The game's own key, the group it is listed under, and what it does. Movement also works with the arrows, which stay put.
 export const KEYS = [
   ['KeyW', 'Move', 'Walk forward'],
@@ -28,22 +28,26 @@ export const KEYS = [
   ['KeyG', 'Get around', 'Skip the tour, or quit a race'],
 ]
 const OURS = new Set(KEYS.map(k => k[0]))
-// Esc opens the menu, where keys are changed, so it can't be given away. Nor can keys the browser or the system keeps.
-export const FIXED = new Set(['Escape', 'MetaLeft', 'MetaRight', 'ControlLeft', 'ControlRight', 'AltLeft', 'AltRight'])
+// Esc opens the menu, where keys are changed, so it can't be given away. The arrows always walk, and ` is the cheat menu.
+// Nor can keys the browser or the system keeps, such as F5.
+const FIXED = new Set([
+  ...['Escape', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Backquote', 'ContextMenu', ''],
+  ...['MetaLeft', 'MetaRight', 'ControlLeft', 'ControlRight', 'AltLeft', 'AltRight', 'Unidentified'],
+])
+export const canUse = physical => typeof physical === 'string' && !FIXED.has(physical) && !/^F\d+$/.test(physical)
 
 // swapped: { game key: the key the player presses for it }. Only what differs is kept.
 let swapped = {},
   back = new Map()
 const changed = new Set()
 function use(next) {
-  swapped = Object.fromEntries(
-    Object.entries(next ?? {}).filter(([k, v]) => OURS.has(k) && typeof v === 'string' && v !== k && !FIXED.has(v)),
-  )
+  swapped = Object.fromEntries(Object.entries(next ?? {}).filter(([k, v]) => OURS.has(k) && v !== k && canUse(v)))
   back = new Map(Object.entries(swapped).map(([k, v]) => [v, k]))
 }
 use(store.get(SAVED, {}))
 const settle = () => {
   store.set(SAVED, swapped)
+  nameCaps()
   for (const f of changed) f()
 }
 
@@ -59,10 +63,21 @@ const NAMES = { ShiftLeft: 'Shift', ShiftRight: 'Right Shift', Escape: 'Esc', Ba
 export const nameOf = physical => NAMES[physical] ?? physical.replace(/^(Key|Digit)/, '').replace(/^Numpad/, 'Pad ')
 // What to call one of the game's keys in a sentence.
 export const keyName = code => nameOf(pressed(code))
+export const isOurs = code => OURS.has(code)
+
+// A drawn key. It keeps its name right when keys change, as does any <kbd data-key="KeyE"> in index.html.
+export function keyCap(code, node = document.createElement('kbd')) {
+  node.dataset.key = code
+  node.textContent = code.split(' ').map(keyName).join(' ')
+  return node
+}
+export function nameCaps() {
+  for (const node of globalThis.document?.querySelectorAll('kbd[data-key]') ?? []) keyCap(node.dataset.key, node)
+}
 
 // Give a job a new key. If another job had it, the two trade places, so nothing is ever left without a key.
 export function rebind(code, physical) {
-  if (!OURS.has(code) || FIXED.has(physical)) return false
+  if (!OURS.has(code) || !canUse(physical)) return false
   const other = meant(physical),
     mine = pressed(code),
     next = { ...swapped, [code]: physical }

@@ -178,8 +178,8 @@ export default function make(game) {
       store.set('rewind-hands', seen + 1)
       game.toast(
         o.kind === 'marker'
-          ? 'Hold the mouse button to draw on walls and the ground. H puts it down.'
-          : 'Click to throw, and hold for a harder throw. H puts it down.',
+          ? `Hold the mouse button to draw on walls and the ground. ${game.keyName('KeyQ')} puts it down.`
+          : `Click to throw, and hold for a harder throw. ${game.keyName('KeyQ')} puts it down.`,
       )
     }
   }
@@ -438,10 +438,10 @@ export default function make(game) {
     } else if (!o.k.rolls) mesh.rotation.x = mesh.rotation.z = 0
   }
 
-  game.hotkeys?.push(['Do things', 'Click', 'Throw or draw. Hold to throw harder'], ['Do things', 'H', 'Put it down'])
+  game.hotkeys?.push(['Do things', 'Click', 'Throw or draw. Hold to throw harder'])
   return {
     key(code) {
-      if (code !== 'KeyH' || !mine) return false
+      if (code !== 'KeyQ' || !mine) return false
       drop()
       return true
     },

@@ -24,15 +24,17 @@ export function listen(game, doing) {
     if (!state.started || busy() || typing() || e.metaKey || e.ctrlKey) return
     if (e.target.type === 'range' && e.code.startsWith('Arrow')) return
     const code = codeOf(e)
+    if (!code) return
     keys.add(code)
-    if (code === 'Space' && (e.target === document.body || e.target === canvas)) {
+    // The space bar also presses whatever button has the keyboard.
+    if (code === 'Space' && (e.code !== 'Space' || e.target === document.body || e.target === canvas)) {
       e.preventDefault()
       if (!me.up) me.vy = 4.3 * (game.cheat.jump ?? 1)
     }
     if (e.repeat) return
-    if (mods.some(m => m.key?.(code))) return
+    // Enter opens the chat, and must not also press a button or send the empty box. Other keys must not land in it either.
+    if (mods.some(m => m.key?.(code))) return e.preventDefault()
     if (!doing[code]) return
-    // Chat opens a box to type in, and must not land in it.
     e.preventDefault()
     doing[code]()
   })

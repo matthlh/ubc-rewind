@@ -70,7 +70,7 @@
       <div class="where"><strong id="place">UBC</strong><span id="about"></span></div>
       <div class="actions">
         <button id="phone-button">Phone</button>
-        <button id="invite">Invite here</button>
+        <button id="menu-button">Menu</button>
       </div>
       <i class="dot" aria-hidden="true"></i>
       <button class="prompt" id="prompt" hidden></button>
@@ -85,8 +85,9 @@
         <input id="slider" type="range" step="1" aria-label="Year" />
       </div>
       <p class="keys" id="keys">
-        <span id="loose">Click to look around</span> <kbd>W A S D</kbd> walk <kbd>Shift</kbd> run <kbd>E</kbd> use
-        <kbd>I</kbd> phone <span id="rewind-key" hidden><kbd>R</kbd> rewind</span> <kbd>Esc</kbd> menu and all keys
+        <span id="loose">Click to look around</span> <kbd data-key="KeyW KeyA KeyS KeyD">W A S D</kbd> walk
+        <kbd data-key="KeyE">E</kbd> use <kbd data-key="KeyI">I</kbd> phone
+        <span id="rewind-key" hidden><kbd>R</kbd> rewind</span> <kbd>Esc</kbd> menu
       </p>
       <form id="talk" hidden>
         <input
@@ -102,6 +103,7 @@
 
     <dialog id="card"></dialog>
     <dialog id="phone" aria-labelledby="phone-title"></dialog>
+    <dialog id="menu" aria-label="Menu"></dialog>
     <div class="toast" id="toast" role="status"></div>
   </body>
 </html>

@@ -273,11 +273,12 @@ test('jumping bends the legs, landing gives, and it all settles', () => {
   assert.ok(Math.abs(b.hips.position.y - still) < 0.02)
 })
 
-test('number keys start an emote, moving stops it, and rides are never interrupted', () => {
+test('an emote starts when asked, moving stops it, and rides are never interrupted', () => {
   const body = makePerson(3),
     camera = new THREE.PerspectiveCamera(),
     me = { act: '', third: false, up: 0, pitch: 0, yaw: 0, pos: new THREE.Vector3() }
-  const mod = makeLimbs({ THREE, me, body, camera, phone: false, $: () => null, el: () => null })
+  const game = { THREE, me, body, camera, phone: false, $: () => null, el: () => null },
+    mod = makeLimbs(game)
   const frame = (f = 0) => {
     mod.move(FRAME, { f, s: 0, run: false, jump: false })
     body.position.set(0, 0, 0)
@@ -290,18 +291,19 @@ test('number keys start an emote, moving stops it, and rides are never interrupt
   frame()
   assert.ok(body.visible)
   assert.equal(body.userData.head.material.colorWrite, false)
-  assert.equal(mod.key('Digit2'), true)
+  assert.equal(mod.key, undefined, 'emotes are in the wheel, not on number keys')
+  assert.ok(game.emote('dance'))
   assert.equal(me.act, 'dance')
   frame()
   assert.equal(body.userData.act, 'dance')
   frame(1)
   assert.equal(me.act, '')
   frame()
-  mod.key('Digit1')
+  game.emote('wave')
   for (let i = 0; i < 200; i++) frame()
   assert.equal(me.act, '', 'a wave ends by itself')
   me.act = 'bike'
-  assert.equal(mod.key('Digit4'), false)
+  assert.equal(game.emote('sit'), false)
   frame(1)
   assert.equal(me.act, 'bike')
   me.act = ''
