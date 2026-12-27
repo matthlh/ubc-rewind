@@ -5,6 +5,7 @@ import * as THREE from 'three'
 import { dressed } from './costumes.js'
 import { HAT_SHAPES, HOOD_SHAPES, OUTFIT_SHAPES } from './costumes-shape.js'
 import { chance, lerp, smooth } from './maths.js'
+import { atlas, PRINT, writePrints } from './prints.js'
 
 // name, parent, then where the joint sits on someone standing straight with their arms down.
 export const BONES = [
@@ -256,10 +257,66 @@ const leg = s => {
   }
 }
 
-function buildBody({ top, bottom, bag, slight, outfit, hood, hands = 'skin' }, detail) {
+// Round the neck, with one end down the front. It is knitted in two colours, a band of each in turn.
+function wrapScarf(m, on, deep) {
+  const loop = Array.from({ length: 17 }, (_, i) => {
+      const a = (i / 16) * Math.PI * 2,
+        front = Math.max(0, -Math.cos(a))
+      return [Math.sin(a) * 0.088, 1.505 - 0.028 * front, 0.012 + Math.cos(a) * 0.085, 0.036, 0.019]
+    }),
+    // Short, so it stops above whatever the top says.
+    end = [1.47, 1.44, 1.41, 1.38, 1.35].map((y, i) => [
+      -0.062 - i * 0.004,
+      y,
+      Math.min(-0.09, -deep(0.075, y) - 0.012),
+      0.03,
+      0.009,
+    ]),
+    knit = (path, out, bands) => {
+      const step = (path.length - 1) / bands
+      for (let i = 0; i < bands; i++)
+        m.sweep(path.slice(i * step, (i + 1) * step + 1), on, { slot: i % 2 ? S.gear2 : S.gear, seg: 8, box: 3, out })
+    }
+  knit(loop, (x, y, z) => [x, 0, z], 8)
+  knit(end, () => [0, 0, -1], 2)
+}
+// A flat cloth bag behind one hip, on a long strap over the same shoulder.
+function hangTote(m, on) {
+  m.tube(
+    [
+      [-0.08, 0.76, 0.2, 0.15, 0.012],
+      [-0.08, 0.768, 0.2, 0.164, 0.026],
+      [-0.08, 0.9, 0.2, 0.166, 0.034],
+      [-0.08, 1.05, 0.2, 0.164, 0.026],
+      [-0.08, 1.085, 0.2, 0.162, 0.012],
+    ],
+    on,
+    { slot: S.bag, seg: 18, box: 7 },
+  )
+  m.sweep(
+    [
+      [-0.05, 1.05, 0.19, 0.014, 0.004],
+      [-0.07, 1.2, 0.165, 0.014, 0.004],
+      [-0.095, 1.36, 0.155, 0.014, 0.004],
+      [-0.11, 1.44, 0.115, 0.015, 0.004],
+      [-0.118, 1.482, 0.05, 0.016, 0.005],
+      [-0.12, 1.485, 0, 0.016, 0.005],
+      [-0.125, 1.45, -0.075, 0.015, 0.004],
+      [-0.135, 1.36, -0.12, 0.014, 0.004],
+      [-0.16, 1.24, -0.11, 0.014, 0.004],
+      [-0.2, 1.14, -0.02, 0.014, 0.004],
+      [-0.2, 1.08, 0.1, 0.014, 0.004],
+      [-0.19, 1.05, 0.18, 0.014, 0.004],
+    ],
+    on,
+    { slot: S.bag, seg: 5, shade: 0.85, out: (x, y, z) => [x * 0.6, y - 1.3, z] },
+  )
+}
+
+function buildBody({ top, bottom, bag, slight, outfit, hood, hands = 'skin', arms = 'top', scarf }, detail) {
   const m = new Shape(detail),
     w = slight ? 0.92 : 1,
-    loose = { hoodie: 0.014, jacket: 0.011, tee: 0.004, coat: 0.013 }[top],
+    loose = { hoodie: 0.014, crew: 0.012, jacket: 0.011, tee: 0.004, coat: 0.013 }[top],
     long = top === 'coat'
   // Trunk
   const trunk = [
@@ -318,7 +375,7 @@ function buildBody({ top, bottom, bag, slight, outfit, hood, hands = 'skin' }, d
     for (const y of [0.88, 1.0, 1.12, 1.24])
       m.egg(0.04, y, -0.1395 + Math.abs(y - 1.1) * -0.03, 0.011, 0.011, 0.005, drape, { slot: S.dark, seg: 8, rows: 4 })
   } else {
-    const hem = { hoodie: 0.915, jacket: 0.905, tee: 0.9 }[top],
+    const hem = { hoodie: 0.915, crew: 0.915, jacket: 0.905, tee: 0.9 }[top],
       g = top === 'tee' ? 0.012 : 0.008,
       wide = (0.178 * (1 + w)) / 2 + g
     m.tube(
@@ -351,7 +408,7 @@ function buildBody({ top, bottom, bag, slight, outfit, hood, hands = 'skin' }, d
         return [Math.sin(a) * r, y - front * dip, z - Math.cos(a) * r * 0.92, high, thick]
       }),
     outward = (x, y, z) => [x, 0, z - 0.01]
-  if (top === 'tee')
+  if (top === 'tee' || top === 'crew')
     m.sweep(round(0.066, 1.492, 0.008, -Math.PI, Math.PI, 0.007, 0.011, 0.022), spine, {
       slot: S.top,
       shade: 0.8,
@@ -470,9 +527,11 @@ function buildBody({ top, bottom, bag, slight, outfit, hood, hands = 'skin' }, d
         0,
         { slot: S.skin },
       )
-      tube([...sleeve.filter(r => r[0] > 1.27), [1.225, 0.06], [1.215, 0.061], [1.213, 0.05]], 0.006)
+      tube([...sleeve.filter(r => r[0] > 1.27), [1.225, 0.06], [1.215, 0.061], [1.213, 0.05]], 0.006, {
+        slot: S[arms],
+      })
     } else {
-      tube([...sleeve.slice(0, -2), [0.915, 0.038], [0.905, 0.034]], t)
+      tube([...sleeve.slice(0, -2), [0.915, 0.038], [0.905, 0.034]], t, { slot: S[arms] })
       m.tube(
         [
           [x, 0.925, 0, 0.037, 0.039],
@@ -715,7 +774,9 @@ function buildBody({ top, bottom, bag, slight, outfit, hood, hands = 'skin' }, d
       { slot: S.sole, shade: 0.92, seg: 6, box: 4 },
     )
   }
-  if (bag) {
+  if (scarf) wrapScarf(m, spine, deep)
+  if (bag === 'tote') hangTote(m, spine)
+  else if (bag) {
     const chest = B.chest
     m.tube(
       [
@@ -1129,26 +1190,39 @@ const SHINE = { skin: 0.58, lip: 0.5, hair: 0.62, shoe: 0.7, sole: 0.75, bag: 0.
 const colour = new THREE.Color()
 
 /* ---------- Materials ---------- */
+// Where someone's prints start in the spare room of their bone texture, after the bones and the colours.
+const KEPT = BONES.length * 4 + SLOTS.length
 const paint = s => {
+  s.uniforms.uPrints = { value: atlas() }
   s.vertexShader = s.vertexShader
     .replace(
       '#include <common>',
-      '#include <common>\nattribute vec2 tint; varying vec4 vTint; varying vec3 vRest; varying float vCloth;',
+      '#include <common>\nattribute vec2 tint; varying vec4 vTint; varying vec3 vRest; varying float vCloth; varying float vPlace;',
     )
     .replace(
       '#include <skinbase_vertex>',
       `#include <skinbase_vertex>
       int wide = textureSize(boneTexture, 0).x, spot = ${BONES.length * 4} + int(tint.x + .5);
       vTint = texelFetch(boneTexture, ivec2(spot % wide, spot / wide), 0); vTint.rgb *= tint.y;
-      vRest = position; vCloth = tint.x == 4. ? 2. : tint.x < 2.5 && tint.x != 1. ? 1. : 0.;`,
+      vRest = position; vCloth = tint.x == 4. ? 2. : tint.x < 2.5 && tint.x != 1. ? 1. : 0.;
+      int slot = int(tint.x + .5), pull = int(skinIndex.x);
+      vPlace = slot == ${S.bag} ? 3. : slot == ${S.hat} || slot == ${S.cap} ? 4. : slot == ${S.skin} ? 0. : pull >= ${B.armL} && pull <= ${B.gripR} ? 2. : slot == ${S.legs} && pull >= ${B.thighL} ? 5. : slot == ${S.top} ? 1. : 0.;`,
     )
   // Cloth gets folds, deepest at the elbows, knees and waist. They fade out before they would shimmer.
   s.fragmentShader = s.fragmentShader
-    .replace('#include <common>', '#include <common>\nvarying vec4 vTint; varying vec3 vRest; varying float vCloth;')
+    .replace(
+      '#include <common>',
+      `#include <common>
+      varying vec4 vTint; varying vec3 vRest; varying float vCloth; varying float vPlace;
+      uniform highp sampler2D boneTexture;
+      vec4 kept(int i) { int wide = textureSize(boneTexture, 0).x, spot = ${KEPT} + i; return texelFetch(boneTexture, ivec2(spot % wide, spot / wide), 0); }
+      ${PRINT}`,
+    )
     .replace(
       '#include <color_fragment>',
       `#include <color_fragment>
       diffuseColor.rgb *= vTint.rgb;
+      print(diffuseColor.rgb, vRest, int(vPlace + .5));
       if (vCloth > 1.5) { float a = atan(vRest.x, vRest.z + .01) * 26. + vRest.y * 9.; diffuseColor.rgb *= 1. + .2 * (sin(a) * .5 + sin(a * 2.7 + 1.) * .5) * (1. - smoothstep(.002, .008, fwidth(vRest.y) + fwidth(vRest.x))); }`,
     )
     .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vTint.a;')
@@ -1186,9 +1260,9 @@ export const unseen = once('unseen', () =>
 )
 
 /* ---------- Putting someone together ---------- */
-// look is a number, or 'dummy'. wear is a costume, from costumes.js. It goes into the same two shapes, so it costs nothing extra to draw.
+// look is a number, 'dummy', or a ready-made style, like the students' in students.js. wear is a costume, from costumes.js. It goes into the same two shapes, so it costs nothing extra to draw.
 export function shapePerson(root, look, ghost, wear = '') {
-  const own = look === 'dummy' ? DUMMY : style(ghost ? 0 : look),
+  const own = look === 'dummy' ? DUMMY : typeof look === 'object' ? look : style(ghost ? 0 : look),
     joints = {}
   const bones = BONES.map(([name, parent, x, y, z]) => {
     const b = (joints[name] = new THREE.Bone()),
@@ -1228,7 +1302,7 @@ export function shapePerson(root, look, ghost, wear = '') {
   // Puts a costume on, or '' for their own clothes. The same body keeps moving, so this can happen at any time.
   const dress = wear => {
     s = dressed(own, wear)
-    wears = [s.top, s.bottom, s.bag, s.slight, s.outfit].join(' ')
+    wears = [s.top, s.bottom, s.bag, s.slight, s.outfit, s.arms, s.scarf].join(' ')
     // Nobody sees the hair under a hood, so everyone in one can share it.
     tops = [s.hood ? '' : s.hair, s.hat, s.slight, s.gear, s.hood && s.outfit].join(' ')
     SLOTS.forEach((slot, i) => {
@@ -1237,6 +1311,7 @@ export function shapePerson(root, look, ghost, wear = '') {
       const rough = s.shine?.[slot] ?? SHINE[slot] ?? 0.88
       skeleton.boneMatrices.set([colour.r, colour.g, colour.b, rough], (BONES.length * 4 + i) * 4)
     })
+    writePrints(skeleton.boneMatrices, KEPT * 4, s.prints)
     skeleton.boneTexture.needsUpdate = true
     shape()
   }

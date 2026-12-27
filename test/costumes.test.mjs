@@ -20,7 +20,7 @@ const corners = list => list.reduce((n, m) => n + (m.geometry.index ?? m.geometr
 
 test('every costume has a shape and exactly one way to get it', () => {
   assert.equal(HATS.length, 10)
-  assert.equal(OUTFITS.length, 6)
+  assert.equal(OUTFITS.length, 7)
   assert.equal(new Set(COSTUMES.map(c => c.id)).size, COSTUMES.length)
   for (const c of HATS) assert.equal(typeof HAT_SHAPES[c.id], 'function', c.id)
   for (const c of OUTFITS) {
