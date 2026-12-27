@@ -1,12 +1,13 @@
 // Students on their way somewhere. crowd-plan.js decides who and when, crowd-walk.js moves them, and this draws them,
 // gives them something to say, and lets the rest of the game bump into them.
-import { detail, label, makePerson, stroll } from './people.js'
+import { detail, drop, label, makePerson, stroll } from './people.js'
 import { Network, nextChange, Plan, sayTime, vancouver, wave, weekday } from './crowd-plan.js'
 import { Crowd, GOTO, LIMP, QUEUE, SIT, Solid, TALK, WALK } from './crowd-walk.js'
 import { Far, ROWS } from './crowd-far.js'
 import { modesOf } from './board.js'
 import { chatter, LINES, NAMES } from './crowd-talk.js'
-import { length, mix, wrap } from './maths.js'
+import { length, wrap } from './maths.js'
+import { student } from './students.js'
 
 const TUMBLE = 0.45,
   ACTS = { sit: 1, talk: 2, phone: 3 }
@@ -96,7 +97,7 @@ export default async function make(game) {
 
   /* ---------- Bodies ---------- */
   const far = new Far({ scene, uniforms, most, shadows: !phone })
-  const looks = Array.from({ length: ROWS }, (_, i) => mix(i, 4177) % 99999),
+  const looks = Array.from({ length: ROWS }, (_, i) => student(i)),
     idle = looks.map(() => []),
     limbo = [],
     near = []
@@ -139,11 +140,15 @@ export default async function make(game) {
     return slot
   }
   function wear(p) {
-    let row = p.row,
-      slot = idle[row].pop()
+    const { row } = p
+    let slot = idle[row].pop()
     if (!slot && bodies > ROWS + room) {
-      for (let k = 1; k < ROWS && !slot; k++) slot = idle[(row + k) % ROWS].pop()
-      if (slot) p.row = slot.row
+      // Enough bodies already, but none of theirs is free. Making one beats handing them someone else's clothes.
+      const spare = idle.reduce((a, b) => (b.length > a.length ? b : a)).shift()
+      if (spare) {
+        drop(spare.body)
+        bodies--
+      }
     }
     slot ??= build(row)
     slot.person = p

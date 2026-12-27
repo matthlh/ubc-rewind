@@ -2,10 +2,11 @@
 // vertex shader. The same figures cast everyone's shadows, near people included, so shadows cost one more draw and no more.
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { PRINT, PRINT_SLOTS, atlas, writePrints } from './prints.js'
 import { farLight } from './sunlight.js'
 
 export const ROWS = 64
-const TINTS = 8,
+const TINTS = 9,
   JACKET = 0,
   SKIN = 1,
   HAIR = 2,
@@ -13,7 +14,10 @@ const TINTS = 8,
   SHOE = 4,
   BAG = 5,
   SLEEVE = 6,
-  SHIN = 7
+  SHIN = 7,
+  ARM = 8,
+  WIDE = TINTS + PRINT_SLOTS // each person's row: their colours, then the words on their clothes
+const tint = new THREE.Color()
 
 function figure() {
   const parts = []
@@ -56,7 +60,7 @@ function figure() {
     [0, -1],
     [1, 1],
   ]) {
-    add(new THREE.CylinderGeometry(0.058, 0.05, 0.34, 6), 1 + k * 2, JACKET, 0.215 * x, 1.27)
+    add(new THREE.CylinderGeometry(0.058, 0.05, 0.34, 6), 1 + k * 2, ARM, 0.215 * x, 1.27)
     add(new THREE.CylinderGeometry(0.047, 0.038, 0.28, 6), 2 + k * 2, SLEEVE, 0.215 * x, 0.98)
     add(new THREE.SphereGeometry(0.045, 6, 4), 2 + k * 2, SKIN, 0.215 * x, 0.78)
     add(new THREE.CylinderGeometry(0.082, 0.068, 0.44, 7), 5 + k * 2, TROUSERS, 0.085 * x, 0.66)
@@ -110,29 +114,36 @@ export class Far {
     g.setAttribute('aGo', (this.go = attr(4)))
     g.setAttribute('aMore', (this.more = attr(2)))
     g.instanceCount = 0
-    this.colours = new Float32Array(ROWS * TINTS * 4).fill(0.3)
-    this.map = new THREE.DataTexture(this.colours, TINTS, ROWS, THREE.RGBAFormat, THREE.FloatType)
+    this.colours = new Float32Array(ROWS * WIDE * 4).fill(0.3)
+    this.map = new THREE.DataTexture(this.colours, WIDE, ROWS, THREE.RGBAFormat, THREE.FloatType)
     this.map.needsUpdate = true
     const material = new THREE.MeshStandardMaterial({ roughness: 0.85 }),
-      u = { uTime: uniforms.uTime, uLooks: { value: this.map } }
+      u = { uTime: uniforms.uTime, uLooks: { value: this.map }, uPrints: { value: null } }
     material.onBeforeCompile = s => {
+      u.uPrints.value ??= atlas()
       Object.assign(s.uniforms, u)
       farLight(s, uniforms, 'vW', 'vec3(0., 1., 0.)')
       s.vertexShader = s.vertexShader
         .replace(
           '#include <common>',
-          `#include <common>\n${POSE}\nuniform highp sampler2D uLooks; varying vec3 vTint; varying float vFade; varying vec3 vW;`,
+          `#include <common>\n${POSE}\nuniform highp sampler2D uLooks; varying vec3 vTint; varying float vFade; varying vec3 vW; varying vec3 vRest; varying vec2 vPart;`,
         )
         .replace(
           '#include <beginnormal_vertex>',
-          'vec3 objectNormal = normal, placed = position; person(placed, objectNormal); vTint = texelFetch(uLooks, ivec2(int(aPart.y + .5), int(aMore.x)), 0).rgb; vFade = aMore.y; vW = placed;',
+          `vec3 objectNormal = normal, placed = position; person(placed, objectNormal); vTint = texelFetch(uLooks, ivec2(int(aPart.y + .5), int(aMore.x)), 0).rgb; vFade = aMore.y; vW = placed; vRest = position; vPart = vec2(floor(aMore.x), aPart.y == ${JACKET}. ? 1. : aPart.y == ${ARM}. ? 2. : aPart.y == ${BAG}. ? 3. : aPart.y == ${TROUSERS}. && aPart.x > .5 ? 5. : 0.);`,
         )
         .replace('#include <begin_vertex>', 'vec3 transformed = placed;')
       s.fragmentShader = s.fragmentShader
-        .replace('#include <common>', '#include <common>\nvarying vec3 vTint; varying float vFade; varying vec3 vW;')
+        .replace(
+          '#include <common>',
+          `#include <common>
+          varying vec3 vTint; varying float vFade; varying vec3 vW; varying vec3 vRest; varying vec2 vPart; uniform highp sampler2D uLooks;
+          vec4 kept(int i) { return texelFetch(uLooks, ivec2(${TINTS} + i, int(vPart.x + .5)), 0); }
+          ${PRINT}`,
+        )
         .replace(
           '#include <color_fragment>',
-          'if (vFade < .99 && fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715)))) > vFade) discard;\ndiffuseColor.rgb = vTint;',
+          'if (vFade < .99 && fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715)))) > vFade) discard;\ndiffuseColor.rgb = vTint; print(diffuseColor.rgb, vRest, int(vPart.y + .5));',
         )
     }
     const mesh = (this.mesh = new THREE.Mesh(g, material))
@@ -218,68 +229,24 @@ export class Far {
       a.needsUpdate = true
     }
   }
-  // Read the colours off a full body, so the same person is recognisable from any distance, whatever clothes people.js gives them.
+  // The same clothes as on the full body, so nobody changes as you walk up to them.
   dress(row, body) {
-    const spots = [
-      [0, 0.17, 1.08, 1.4, -1, -0.05],
-      [0, 0.09, 1.6, 1.72, -1, -0.07],
-      [0, 0.12, 1.79, 2, -1, 1],
-      [0.03, 0.16, 0.5, 0.78, -1, 1],
-      [0.03, 0.2, 0, 0.06, -1, 1],
-      [0, 0.13, 1.1, 1.4, 0.19, 1],
-      [0.17, 0.4, 0.88, 1.06, -1, 1],
-      [0.03, 0.17, 0.14, 0.36, -1, 1],
-    ]
-    const votes = spots.map(() => new Map()),
-      v = new THREE.Vector3(),
-      into = new THREE.Matrix4()
-    body.updateWorldMatrix(true, true)
-    into.copy(body.matrixWorld).invert()
-    body.traverse(m => {
-      const pos = m.isMesh && m.visible && m.geometry.attributes.position
-      if (!pos) return
-      // Bodies from limbs-shape.js keep their colours after the bones, and each corner says which one it wears.
-      const { tint } = m.geometry.attributes,
-        kept = tint && m.skeleton?.boneMatrices,
-        base = kept && m.skeleton.bones.length * 16
-      const colour = m.geometry.attributes.color,
-        list = [m.material].flat(),
-        step = Math.max(1, Math.floor(pos.count / 500))
-      for (let i = 0; i < pos.count; i += step) {
-        v.fromBufferAttribute(pos, i).applyMatrix4(m.matrixWorld).applyMatrix4(into)
-        const x = Math.abs(v.x),
-          c = list[0].color
-        for (let s = 0; s < spots.length; s++) {
-          const [x0, x1, y0, y1, z0, z1] = spots[s]
-          if (x < x0 || x > x1 || v.y < y0 || v.y > y1 || v.z < z0 || v.z > z1) continue
-          const rgb = kept
-              ? [0, 1, 2].map(k => kept[base + Math.round(tint.getX(i)) * 4 + k] * tint.getY(i))
-              : [0, 1, 2].map(
-                  k =>
-                    (c ? (c.getComponent?.(k) ?? [c.r, c.g, c.b][k]) : 1) *
-                    (colour && list[0].vertexColors ? colour.getComponent(i, k) : 1),
-                ),
-            key = rgb.map(n => n.toFixed(2)).join()
-          const e = votes[s].get(key) ?? { n: 0, rgb }
-          e.n++
-          votes[s].set(key, e)
-        }
-      }
-    })
-    const best = votes.map(m => [...m.values()].sort((a, b) => b.n - a.n)[0]?.rgb)
-    const or = [
-      [0.06, 0.1, 0.2],
-      [0.55, 0.35, 0.22],
-      best[1] ?? [0.05, 0.04, 0.03],
-      [0.05, 0.06, 0.08],
-      [0.6, 0.58, 0.54],
-      best[0],
-      best[0],
-      best[3],
-    ]
-    this.bags[row] = best[5] ? 1 : 0
-    this.tall[row] = body.userData.bones?.all?.scale.y ?? 1
-    for (let s = 0; s < TINTS; s++) this.colours.set(best[s] ?? or[s] ?? [0.1, 0.1, 0.12], (row * TINTS + s) * 4)
+    const { colors, prints, top, bottom, bag, hat, gear, arms = 'top' } = body.userData.style,
+      bare = bottom === 'shorts' || bottom === 'skirt'
+    const wears = []
+    wears[JACKET] = colors.top
+    wears[SKIN] = colors.skin
+    wears[HAIR] = gear ? colors.cap : hat ? colors.hat : colors.hair
+    wears[TROUSERS] = colors.legs
+    wears[SHOE] = colors.shoe
+    wears[BAG] = colors.bag
+    wears[SLEEVE] = top === 'tee' ? colors.skin : colors[arms]
+    wears[SHIN] = bare ? colors.shin : colors.legs
+    wears[ARM] = colors[arms]
+    wears.forEach((c, i) => tint.set(c).toArray(this.colours, (row * WIDE + i) * 4))
+    writePrints(this.colours, (row * WIDE + TINTS) * 4, prints)
+    this.bags[row] = bag === true ? 1 : 0
+    this.tall[row] = body.userData.bones.all.scale.y
     this.map.needsUpdate = true
   }
 }

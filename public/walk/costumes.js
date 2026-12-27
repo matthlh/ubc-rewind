@@ -9,6 +9,7 @@
 //
 // colors repaint parts of a person: top trim legs shoe sole hat under shin, cap, cap2, cap3 for a hat, and gear, gear2, gear3 for an outfit.
 // shine is how rough each looks, from 0 (a mirror) to 1. over: true is for things that sit on top of hair without pressing it flat.
+// prints are words on it, as prints.js draws them.
 // An outfit can also set what the person wears under it: top, bottom, bag. hood: true covers the hair and any hat,
 // and hands is the colour of the gloves.
 export const HATS = [
@@ -56,6 +57,15 @@ export const HATS = [
   },
 ]
 export const OUTFITS = [
+  {
+    id: 'ubc-hoodie',
+    name: 'UBC hoodie',
+    free: true,
+    bag: false,
+    top: 'hoodie',
+    colors: { top: 0x002145, trim: 0x002145 },
+    prints: { front: { design: 'block', ink: 0xf29d08 }, back: { design: 'block', ink: 0xf29d08 } },
+  },
   {
     id: 'engineer',
     name: 'Engineer’s red jacket',
@@ -178,6 +188,9 @@ export function dressed(own, wear) {
       hands: outfit.hands,
       top: outfit.top,
       bottom: outfit.bottom ?? own.bottom,
+      prints: outfit.prints,
+      arms: undefined,
+      scarf: false,
     }),
     bag: outfit?.bag ?? own.bag,
     colors: { ...own.colors, ...hat?.colors, ...outfit?.colors },

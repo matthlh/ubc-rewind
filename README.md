@@ -19,7 +19,7 @@ Buildings, ground, paths and trees come from open maps and laser scans. Walls an
 | **Ways around** | Walk, ride a bike, scooter or longboard, or take the 99 |
 | **A phone** | A map you can search, photos people left, and games |
 | **Things to mess with** | Balls to throw, markers to draw with, people to push over, and the engineers’ E to carry off |
-| **Hats, costumes and achievements** | 10 hats, 6 outfits and more than 30 achievements |
+| **Hats, costumes and achievements** | 10 hats, 7 outfits and more than 30 achievements |
 | **Art and landmarks** | More than 40 have a card that says what they are and where the facts come from |
 | **Campus stories** | Boards with real r/UBC posts, and photos, clips and notes you leave yourself |
 | **Friends** | Lobbies, chat, and voice you only hear up close. [How to play together](#play-with-friends) |
@@ -130,7 +130,7 @@ The **99** runs its real route to the bus loop. When it stops, walk up to the fr
 - **Pin a Reddit post.** Each board takes real r/UBC posts about that place. Copy a post’s address and paste it in.
 - **Paint the Engineers’ Cairn.** The engineers will paint it back.
 - **Look at the art.** Press `E` beside a sculpture or pole to read who made it and where the facts come from.
-- **Dress up.** There are [10 hats and 6 outfits](docs/costumes.png). Some stand around campus and some come with achievements. Press `Esc`, then **Wardrobe**, to see what is left and where to look.
+- **Dress up.** There are [10 hats and 7 outfits](docs/costumes.png). Some stand around campus and some come with achievements. Press `Esc`, then **Wardrobe**, to see what is left and where to look.
 - **Earn achievements.** Beat the 99, visit every faculty, walk 20 km. Three are secret.
 - **Walk down to Wreck Beach.** Trails 3, 4, 6 and 7 all reach the sand.
 - **Leave your mark.** Stand by a wall, press `I`, then **Leave something**. Your photo stays on that wall.

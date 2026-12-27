@@ -572,6 +572,8 @@ const belly = (m, on, rings, y0, high, wide, look) =>
   )
 
 export const OUTFIT_SHAPES = {
+  // Just a hoodie. The letters are in prints.js.
+  'ubc-hoodie'() {},
   engineer(m, { B, S, spine, arm, deep, loose, thin, wear }) {
     for (const s of SIDES) {
       armband(m, arm(s), s, 1.268, 1.284, 0.051 * thin + loose + 0.0025, { slot: S.gear })
