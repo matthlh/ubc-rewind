@@ -1,11 +1,12 @@
 import * as THREE from 'three'
 import { buildCampus, readBuildings, surfaces, Walls } from './campus.js'
 import { listen } from './controls.js'
+import { wallPhotos } from './facade.js'
 import { layFields } from './fields.js'
 import { growGrass } from './grass.js'
 import { Herds, still } from './herd.js'
 import { raiseLandmarks } from './landmarks.js'
-import { Land, layLand, mountains } from './land.js'
+import { groundPhotos, Land, layLand, mountains } from './land.js'
 import { MODS } from './mods.js'
 import { makePanels } from './panels.js'
 import { makePerson, Others } from './people.js'
@@ -81,9 +82,10 @@ scene.add(new THREE.HemisphereLight(0xe6ecf2, 0x9a8c74, 0.8))
 /* ---------- Load ---------- */
 const [campusId, spotId] = decodeURIComponent(location.hash.slice(1)).split('/')
 const id = /^[a-z]{2,10}$/.test(campusId) ? campusId : 'ubcv'
-const herds = new Herds(scene, camera),
-  photos = skyPhotos()
-photos.catch(() => {}) // makeSky is where it counts
+const herds = new Herds(scene, camera)
+// The big pictures start on their way at once, beside everything else. If one fails, whoever is waiting for it says so.
+const photos = { sky: skyPhotos(), ground: groundPhotos(), walls: wallPhotos() }
+for (const p of Object.values(photos)) p.catch(() => {})
 const get = async url => {
   const r = await fetch(url)
   if (!r.ok) throw new Error(url)
@@ -107,7 +109,7 @@ const [campus, world, scan, tones, street, land, extras, roads] = await Promise.
 const project = (lng, lat) => [(lng - world.origin[0]) * world.scale[0], (world.origin[1] - lat) * world.scale[1]]
 const unproject = (x, z) => [world.origin[0] + x / world.scale[0], world.origin[1] - z / world.scale[1]]
 progress(0.1)
-await makeSky({ renderer, scene, camera, uniforms, photos })
+await makeSky({ renderer, scene, camera, uniforms, photos: photos.sky })
 progress(0.25)
 const anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy())
 // UBC's files have no roads east of Wesbrook Mall, so those come from OpenStreetMap.
@@ -135,8 +137,20 @@ const ground = await layLand({
   uniforms,
   anisotropy,
   phone,
+  photos: photos.ground,
 })
-const solid = await buildCampus({ scene, herds, buildings, world, land, uniforms, anisotropy, progress })
+const solid = await buildCampus({
+  scene,
+  renderer,
+  photos: photos.walls,
+  herds,
+  buildings,
+  world,
+  land,
+  uniforms,
+  anisotropy,
+  progress,
+})
 // Drawn small and close, so they never fall off the far end of the view.
 const peaks = mountains(land, new THREE.Color(0x9db6cc))
 if (peaks) {

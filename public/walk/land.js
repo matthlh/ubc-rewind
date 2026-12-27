@@ -1,6 +1,6 @@
 // The ground: laser-scanned heights, painted with UBC's survey of every road, path, lawn and bed.
 import * as THREE from 'three'
-import { NOISE, stack } from './facade.js'
+import { NOISE, pictures, stack } from './facade.js'
 import { fixed } from './herd.js'
 import { farLight } from './sunlight.js'
 
@@ -62,57 +62,18 @@ export class Land {
   // The seabed is pushed well down, or from far away it flickers through the water.
   mesh(allow) {
     const h = this.h,
+      errors = this.errors(allow),
       T = N - 1,
-      errors = new Float32Array(N * N),
-      count = T * T * 2 - 2,
-      parents = count - T * T
-    for (let i = count - 1; i >= 0; i--) {
-      let id = i + 2,
-        ax = 0,
-        ay = 0,
-        bx = 0,
-        by = 0,
-        cx = 0,
-        cy = 0
-      if (id & 1) bx = by = cx = T
-      else ax = ay = cy = T
-      while ((id >>= 1) > 1) {
-        const mx = (ax + bx) >> 1,
-          my = (ay + by) >> 1
-        if (id & 1) {
-          bx = ax
-          by = ay
-          ax = cx
-          ay = cy
-        } else {
-          ax = bx
-          ay = by
-          bx = cx
-          by = cy
-        }
-        cx = mx
-        cy = my
-      }
-      const mx = (ax + bx) >> 1,
-        my = (ay + by) >> 1,
-        m = my * N + mx
-      let e = Math.abs((h[ay * N + ax] + h[by * N + bx]) / 2 - h[m]) / allow(mx * STEP + X0, my * STEP + Z0)
-      if (i < parents)
-        e = Math.max(
-          e,
-          errors[((ay + cy) >> 1) * N + ((ax + cx) >> 1)],
-          errors[((by + cy) >> 1) * N + ((bx + cx) >> 1)],
-        )
-      errors[m] = Math.max(errors[m], e)
-    }
-    const slot = new Uint32Array(N * N),
-      position = [],
-      index = []
+      slot = new Uint32Array(N * N),
+      spots = new Uint32Array(N * N)
+    let points = 0,
+      n = 0,
+      index = new Uint32Array(1 << 20)
     const point = (x, y) => {
       const k = y * N + x
       if (!slot[k]) {
-        position.push(x * STEP + X0, h[k] < 0 ? h[k] * 12 : h[k], y * STEP + Z0)
-        slot[k] = position.length / 3
+        spots[points++] = k
+        slot[k] = points
       }
       return slot[k] - 1
     }
@@ -122,62 +83,125 @@ export class Land {
       if (Math.abs(ax - cx) + Math.abs(ay - cy) > 1 && errors[my * N + mx] > 1) {
         split(cx, cy, ax, ay, mx, my)
         split(bx, by, cx, cy, mx, my)
-      } else index.push(point(ax, ay), point(cx, cy), point(bx, by))
+        return
+      }
+      if (n + 3 > index.length) {
+        const more = new Uint32Array(index.length * 2)
+        more.set(index)
+        index = more
+      }
+      const a = point(ax, ay),
+        c = point(cx, cy),
+        b = point(bx, by),
+        // Diagonals come out facing both ways, so turn every triangle to face the sky.
+        down = (cx - ax) * (by - ay) - (cy - ay) * (bx - ax) > 0
+      index[n++] = a
+      index[n++] = down ? b : c
+      index[n++] = down ? c : b
     }
     split(0, 0, T, T, T, 0)
     split(T, T, 0, 0, 0, T)
-    const g = new THREE.BufferGeometry(),
-      normal = new Float32Array(position.length)
-    for (let i = 0; i < position.length; i += 3) {
-      const x = position[i],
-        z = position[i + 2],
-        a = this.at(x - 2, z) - this.at(x + 2, z),
-        b = this.at(x, z - 2) - this.at(x, z + 2),
-        l = Math.hypot(a, 4, b)
+    const position = new Float32Array(points * 3),
+      normal = new Float32Array(points * 3)
+    for (let p = 0, i = 0; p < points; p++, i += 3) {
+      const k = spots[p],
+        x = k % N,
+        y = (k / N) | 0,
+        a = h[x ? k - 1 : k] - h[x < T ? k + 1 : k],
+        b = h[y ? k - N : k] - h[y < T ? k + N : k],
+        l = Math.hypot(a, 2 * STEP, b)
+      position[i] = x * STEP + X0
+      position[i + 1] = h[k] < 0 ? h[k] * 12 : h[k]
+      position[i + 2] = y * STEP + Z0
       normal[i] = a / l
-      normal[i + 1] = 4 / l
+      normal[i + 1] = (2 * STEP) / l
       normal[i + 2] = b / l
     }
-    g.setAttribute('position', new THREE.Float32BufferAttribute(position, 3))
+    const g = new THREE.BufferGeometry()
+    g.setAttribute('position', new THREE.BufferAttribute(position, 3))
     g.setAttribute('normal', new THREE.BufferAttribute(normal, 3))
-    // Diagonals come out facing both ways, so turn every triangle to face the sky.
-    for (let i = 0; i < index.length; i += 3) {
-      const [a, b, c] = [index[i] * 3, index[i + 1] * 3, index[i + 2] * 3]
-      if (
-        (position[b] - position[a]) * (position[c + 2] - position[a + 2]) -
-          (position[b + 2] - position[a + 2]) * (position[c] - position[a]) >
-        0
-      )
-        [index[i + 1], index[i + 2]] = [index[i + 2], index[i + 1]]
-    }
-    g.setIndex(index)
+    g.setIndex(new THREE.BufferAttribute(index.slice(0, n), 1))
     return g
+  }
+  // How far off the ground would be if the longest side of a triangle were left straight there, or anywhere inside it.
+  // Every spot is the middle of exactly one such side, so go through them smallest triangles first.
+  errors(allow) {
+    const h = this.h,
+      T = N - 1,
+      errors = new Float32Array(N * N)
+    const off = (k, a, b, x, y) => Math.abs((h[a] + h[b]) / 2 - h[k]) / allow(x * STEP + X0, y * STEP + Z0)
+    for (let s = 1; s < T; s *= 2) {
+      const d = s >> 1
+      // Sides that run along the grid. The triangles inside have their middles half a step off, corner to corner.
+      for (let y = 0; y <= T; y += s) {
+        const across = (y / s) % 2 === 0
+        for (let x = across ? s : 0; x <= T; x += s * 2) {
+          const k = y * N + x
+          let e = across ? off(k, k - s, k + s, x, y) : off(k, k - s * N, k + s * N, x, y)
+          if (d) {
+            if (y && x) e = Math.max(e, errors[k - d * N - d])
+            if (y && x < T) e = Math.max(e, errors[k - d * N + d])
+            if (y < T && x) e = Math.max(e, errors[k + d * N - d])
+            if (y < T && x < T) e = Math.max(e, errors[k + d * N + d])
+          }
+          errors[k] = e
+        }
+      }
+      // Sides that run corner to corner. Which corners depends on where the square sits in the one around it.
+      for (let y = s, j = 0; y < T; y += s * 2, j++)
+        for (let x = s, i = 0; x < T; x += s * 2, i++) {
+          const k = y * N + x,
+            c = (i + j) % 2 ? s * N - s : s * N + s
+          errors[k] = Math.max(
+            off(k, k - c, k + c, x, y),
+            errors[k - s],
+            errors[k + s],
+            errors[k - s * N],
+            errors[k + s * N],
+          )
+        }
+    }
+    return errors
   }
 }
 
 // Cut a big mesh into pieces that share one set of points, so whatever is behind you is never drawn.
-// size is how wide each square is, or a function that names the piece a point belongs to.
+// size is how wide each square is, or a function that numbers the piece a point belongs to.
 export function chunks(g, size) {
-  const p = g.attributes.position,
+  const p = g.attributes.position.array,
     index = g.index?.array,
-    n = index?.length ?? p.count,
-    cells = new Map(),
-    id = i => (index ? index[i] : i),
-    name = typeof size === 'function' ? size : (x, z) => `${Math.floor(x / size)},${Math.floor(z / size)}`
+    n = index?.length ?? p.length / 3,
+    pieces = new Map(),
+    of = new Uint16Array(n / 3),
+    number = typeof size === 'function' ? size : (x, z) => Math.floor(x / size) * 65536 + Math.floor(z / size)
   for (let i = 0; i < n; i += 3) {
-    const a = id(i),
-      key = name(p.getX(a), p.getZ(a))
-    let list = cells.get(key)
-    if (!list) cells.set(key, (list = []))
-    list.push(a, id(i + 1), id(i + 2))
+    const a = (index ? index[i] : i) * 3,
+      key = number(p[a], p[a + 2])
+    let piece = pieces.get(key)
+    if (!piece) pieces.set(key, (piece = { i: pieces.size, n: 0 }))
+    piece.n += 3
+    of[i / 3] = piece.i
   }
-  return [...cells.values()].map(list => {
-    const part = new THREE.BufferGeometry(),
-      box = new THREE.Box3(),
-      v = new THREE.Vector3()
+  const parts = [...pieces.values()].map(({ n }) => ({ index: new Uint32Array(n), n: 0, box: new THREE.Box3() }))
+  for (let i = 0; i < n; i++) {
+    const part = parts[of[(i / 3) | 0]],
+      { min, max } = part.box,
+      id = index ? index[i] : i,
+      x = p[id * 3],
+      y = p[id * 3 + 1],
+      z = p[id * 3 + 2]
+    part.index[part.n++] = id
+    if (x < min.x) min.x = x
+    if (y < min.y) min.y = y
+    if (z < min.z) min.z = z
+    if (x > max.x) max.x = x
+    if (y > max.y) max.y = y
+    if (z > max.z) max.z = z
+  }
+  return parts.map(({ index, box }) => {
+    const part = new THREE.BufferGeometry()
     for (const k in g.attributes) part.setAttribute(k, g.attributes[k])
-    part.setIndex(list)
-    for (const i of list) box.expandByPoint(v.fromBufferAttribute(p, i))
+    part.setIndex(new THREE.BufferAttribute(index, 1))
     part.boundingBox = box
     part.boundingSphere = box.getBoundingSphere(new THREE.Sphere())
     return part
@@ -320,10 +344,22 @@ const GROUND = [
   ['grass', 2.6],
 ]
 
-export async function layLand({ scene, renderer, land, layers, trees, uniforms, anisotropy, phone }) {
-  const cover = new Cover(renderer, layers, trees, phone)
-  const names = GROUND.map(g => g[0]),
-    [diff, nor] = await Promise.all([stack(names, 'diff', true, anisotropy), stack(names, 'nor', false, anisotropy)])
+// Start fetching these early.
+export const groundPhotos = () =>
+  Promise.all(
+    ['diff', 'nor'].map(kind =>
+      pictures(
+        GROUND.map(g => g[0]),
+        kind,
+      ),
+    ),
+  )
+
+export async function layLand({ scene, renderer, land, layers, trees, uniforms, anisotropy, phone, photos }) {
+  const cover = new Cover(renderer, layers, trees, phone),
+    [colour, bumps] = await photos,
+    diff = stack(renderer, colour, true, anisotropy),
+    nor = stack(renderer, bumps, false, anisotropy)
   const material = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 })
   material.onBeforeCompile = s => {
     Object.assign(s.uniforms, {
@@ -503,16 +539,18 @@ export function mountains(land, haze) {
   const seen = new Uint8Array(W * H),
     AROUND = 1440,
     ridge = new Float32Array(AROUND).fill(-1),
-    order = []
+    // Nearest first. Each number is the distance in 1/16 m, then which spot it is, because plain numbers sort fast.
+    order = new Float64Array(W * H),
+    SPOT = 2 ** 20
+  let count = 0
   for (let k = 0; k < W * H; k++)
-    if (h[k] > 2) {
-      const x = X(k % W),
-        z = Z((k / W) | 0)
-      order.push([Math.hypot(x, z), k, x, z])
-    }
-  order.sort((a, b) => a[0] - b[0])
-  for (const [d, k, x, z] of order) {
-    const a = Math.floor((Math.atan2(z, x) / Math.PI / 2 + 0.5) * AROUND) % AROUND,
+    if (h[k] > 2) order[count++] = Math.round(Math.hypot(X(k % W), Z((k / W) | 0)) * 16) * SPOT + k
+  for (const o of order.subarray(0, count).sort()) {
+    const k = o % SPOT,
+      x = X(k % W),
+      z = Z((k / W) | 0),
+      d = Math.hypot(x, z),
+      a = Math.floor((Math.atan2(z, x) / Math.PI / 2 + 0.5) * AROUND) % AROUND,
       wide = Math.max(1, Math.ceil(((60 / d) * AROUND) / 6.28)),
       lift = (h[k] - 60) / d
     if (d < 3000 || lift + 0.012 > ridge[a]) seen[k] = 1
