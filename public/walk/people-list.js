@@ -11,6 +11,9 @@ export const REASONS = [
   ['other', 'Something else'],
 ]
 
+const ICON =
+  'M9 11a3.2 3.2 0 1 0 0-6.4A3.2 3.2 0 0 0 9 11zM3 19.5c0-3.4 2.6-5.5 6-5.5s6 2.1 6 5.5M15.5 5a3 3 0 0 1 0 5.6M17.5 14.4c2.2.7 3.5 2.6 3.5 5.1'
+
 export default function make(game) {
   if (SOLO) return {}
   const { $, el, id, me, others, lobby, toast, phone, state } = game
@@ -215,7 +218,7 @@ export default function make(game) {
         .catch(() => [])
       const other = all.filter(l => l.room !== lobby.room)
       const leave = act => () => {
-        if ($('card').open) $('card').close()
+        for (const d of [$('card'), $('phone')]) if (d.open) d.close()
         act()
       }
       more.replaceChildren(
@@ -269,7 +272,7 @@ export default function make(game) {
     draw(root)
   }
 
-  ;(game.apps ??= []).push({ id: 'people', name: 'People', open: draw })
+  ;(game.apps ??= []).push({ id: 'people', name: 'People', icon: ICON, open: draw })
   // Tab also moves between buttons, for anyone using the keyboard. It only opens the list while you are walking.
   addEventListener('keydown', e => {
     const on = document.activeElement

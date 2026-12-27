@@ -8,6 +8,7 @@ export default function make(game) {
   let wait = 0,
     told = false,
     sand = false
+  game.region = () => (onSand(land, me.pos.x, me.pos.z) ? 'Wreck Beach' : '')
   return {
     update(dt) {
       if ((wait -= dt) > 0 || !state.started) return

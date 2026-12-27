@@ -450,7 +450,7 @@ function tell() {
   posters.name(me.pos.x, me.pos.z, state.year)
   const mark = landmarks?.near(me.pos.x, me.pos.z),
     b = mark ? null : you.nearestBuilding()
-  write('place', mark?.name ?? b?.name ?? campus.name)
+  write('place', mark?.name ?? b?.name ?? (game.region?.() || campus.name))
   write('about', [mark?.by, b?.year && `Since ${b.year}`, state.started && here()].filter(Boolean).join('. '))
 }
 function here() {

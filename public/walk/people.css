@@ -4,6 +4,9 @@
   display: grid;
   gap: 12px;
 }
+.people {
+  align-content: start;
+}
 .people-top {
   display: flex;
   flex-wrap: wrap;

@@ -4,15 +4,6 @@
 
 - **Photo quests.** The main way to progress. "Nobody has shown this room yet."
 
-## Being built
-
-- **Phone and map.** `M` opens a phone in the game with the map on it, plus a small map in the corner. No separate page. Photos and notes move there, and `F` becomes push. A bulletin board lists the game modes.
-- **Vancouver only.** The Okanagan campus is taken out for now.
-- **Playing together.** Public lobbies of up to 100, private lobbies with a host, report and kick, and voice you hear from people nearby.
-- **Hats, costumes and achievements.** Found and unlocked by exploring.
-- **Things to do with your hands.** An emote wheel, and things to pick up, throw and draw with. You start on top of the E, and enough people can carry it away.
-- **The edge of the map.** How far you can walk, a proper Wreck Beach, and cars on the roads.
-
 ## Yes
 
 **Campus**
@@ -26,7 +17,6 @@
 - Fire alarm at 3 a.m. in residence
 
 **Community**
-- Paint on the cairn that everyone sees
 - Confessions wall
 - Voice notes you hear as you walk past
 - Spots made by players, with voting
@@ -58,4 +48,4 @@
 
 ## Needs a server first
 
-Shared paint, confessions, voice notes, votes, time capsules and shared photo quests all have to save for everyone. The live site can't do that yet.
+Playing together, voice, confessions, voice notes, votes, time capsules and shared photo quests all have to save for everyone. The live site can't do that yet.

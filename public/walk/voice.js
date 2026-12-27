@@ -376,7 +376,7 @@ export default function make(game) {
     b.addEventListener('pointerdown', () => voice.on && speak())
     for (const type of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(type, hush)
     b.addEventListener('contextmenu', e => e.preventDefault())
-  } else $('keys')?.append(' ', el('kbd', { textContent: 'Y' }), ' voice')
+  } else $('keys')?.append(' ', el('kbd', { textContent: 'Y' }), ' talk')
 
   return {
     key(code) {

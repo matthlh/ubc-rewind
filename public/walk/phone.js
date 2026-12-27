@@ -81,7 +81,7 @@ export default function makePhone(game) {
         'p',
         { className: 'phone-now' },
         el('strong', { textContent: sayTime(game.clock?.t ?? vancouver(Date.now())) }),
-        el('span', { textContent: near ? `Near ${near}` : campus.name }),
+        el('span', { textContent: near ? `Near ${near}` : game.region?.() || campus.name }),
       ),
       el(
         'div',

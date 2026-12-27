@@ -156,7 +156,12 @@ export default function make(game) {
       el('ul', { className: 'earned-list' }, ...list.map(row)),
     )
   }
-  ;(game.apps ??= []).push({ id: 'achievements', name: 'Achievements', open: page })
+  ;(game.apps ??= []).push({
+    id: 'achievements',
+    name: 'Achievements',
+    icon: 'M7.5 4h9v5.5a4.5 4.5 0 0 1-9 0zM7.5 5.5H4.5c0 3 1 4.8 3.3 5M16.5 5.5h3c0 3-1 4.8-3.3 5M12 14v5M8.5 19.5h7',
+    open: page,
+  })
   game.achievements = page
 
   /* ---------- Watching the walk ---------- */

@@ -203,7 +203,12 @@ export default function make(game) {
     game.card('Your things', el('div', { className: 'tabs' }, ...tabs.map(t => t.b)), into)
     ;(tabs.find(t => t.id === first) ?? tabs[0]).choose()
   }
-  ;(game.apps ??= []).unshift({ id: 'wardrobe', name: 'Wardrobe', open: page })
+  ;(game.apps ??= []).unshift({
+    id: 'wardrobe',
+    name: 'Wardrobe',
+    icon: 'M8.5 4L3 7l2 4 2-1v10h10V10l2 1 2-4-5.5-3a3.6 3.6 0 0 1-7 0z',
+    open: page,
+  })
   if (!phone) $('keys')?.append(' ', el('kbd', { textContent: 'O' }), ' wardrobe')
 
   /* ---------- Standing around campus ---------- */
