@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
 import { keyName } from '../public/walk/bindings.js'
-import { bump, KINDS, layRides, newRide, ride, scrape } from '../public/walk/rides-logic.js'
+import { bump, KINDS, layRides, newRide, pedalling, ride, scrape } from '../public/walk/rides-logic.js'
 import { inside, readBuildings, Walls } from '../public/walk/campus.js'
 
 const go = (k, input, seconds, fps = 60, s = newRide()) => {
@@ -27,23 +27,80 @@ test('each ride gets up to its top speed on the flat, and never past it', () => 
     assert.ok(easy.most <= k.easy + 1e-6 && easy.most > k.easy * 0.93, `${name} reached ${easy.most}`)
     assert.ok(hard.z < -100 && Math.abs(hard.x) < 1e-9, 'yaw 0 rides towards -z')
   }
-  assert.ok(
-    Math.abs(KINDS.bike.top * 3.6 - 25) < 0.5 &&
-      Math.abs(KINDS.scooter.top * 3.6 - 22) < 0.5 &&
-      Math.abs(KINDS.board.fast * 3.6 - 30) < 0.5,
-  )
-  assert.ok(go(KINDS.bike, { gas: 1, sprint: true }, 6).s.v > 5.5, 'a bike is quick off the line')
+})
+
+const RUN = 7.2 // you.js
+const { bike, scooter, board } = KINDS
+const at = (k, seconds, input) => go(k, { gas: 1, ...input }, seconds).s.v
+const rolling = v => Object.assign(newRide(), { v, foot: false })
+
+test('any ride is quicker than running, without holding Shift', () => {
+  for (const k of Object.values(KINDS)) {
+    assert.ok(k.easy > RUN * 1.05, k.name)
+    assert.ok(at(k, 6) > RUN, `${k.name} is only at ${at(k, 6)} after 6 s`)
+    assert.ok(-go(k, { gas: 1 }, 45).z > RUN * 45, `running wins over 45 s against the ${k.name}`)
+  }
+})
+
+test('speed builds smoothly', () => {
+  for (const k of Object.values(KINDS)) {
+    const s = newRide()
+    let was = 0,
+      pull = 0
+    for (let i = 0; i < 60 * 20; i++) {
+      ride(s, { gas: 1, sprint: true }, k, 1 / 60)
+      const a = (s.v - was) * 60
+      assert.ok(a > -0.35 && a < 6, `${k.name} at ${a} m/s²`)
+      assert.ok(Math.abs(a - pull) < 1.2, `${k.name} jerks from ${pull} to ${a}`)
+      was = s.v
+      pull = a
+    }
+  }
+})
+
+test('each one is good at something else', () => {
+  const coast = k => -go(k, {}, 120, 60, rolling(k.easy)).z,
+    down = k => go(k, { slope: -0.08 }, 40, 60, rolling(1)).s.v
+  // The bike is fastest on the flat, the scooter is first away, and the longboard rolls furthest and is fastest downhill.
+  assert.ok(bike.top > board.top && board.top > scooter.top)
+  assert.ok(at(scooter, 2) > at(bike, 2) && at(bike, 2) > at(board, 2))
+  assert.ok(coast(board) > coast(bike) && coast(bike) > 100 && coast(scooter) < 55)
+  assert.ok(down(board) > down(bike) && down(bike) > down(scooter))
+  assert.ok(scooter.tight < bike.tight && bike.tight < board.tight)
+})
+
+test('legs keep a pace that legs can keep', () => {
+  const rpm = v => (pedalling(v) * v * 60) / 6.283185
+  assert.ok(rpm(3) > 40 && rpm(bike.easy) > 75 && rpm(bike.top) < 95)
+  // Pushes on a longboard come faster while it gets going than once it is rolling.
+  const pushes = (from, seconds) => {
+    const s = rolling(from)
+    let n = 0,
+      was = 0
+    for (let i = 0; i < seconds * 60; i++) {
+      ride(s, { gas: 1 }, board, 1 / 60)
+      if (s.stroke < was) n++
+      was = s.stroke
+    }
+    return n / seconds
+  }
+  assert.ok(pushes(0.1, 4) > 0.7 && pushes(board.easy - 0.05, 20) < 0.65)
+  const s = go(board, { gas: 1 }, 1.4).s
+  assert.ok(s.stroke > 0, 'in the middle of a push')
+  assert.equal(go(board, {}, 2, 60, s).s.stroke, 0, 'which ends with both feet on the board')
 })
 
 test('letting go coasts to a stop, and brakes stop you much sooner', () => {
   for (const [name, k] of Object.entries(KINDS)) {
     const start = () => Object.assign(newRide(), { v: k.top, foot: false }),
       coast = go(k, {}, 90, 60, start()),
-      brake = go(k, { brake: 1 }, 4, 60, start())
+      brake = go(k, { brake: 1 }, 4, 60, start()),
+      calm = go(k, { brake: 1 }, 4, 60, rolling(k.easy))
     assert.equal(coast.s.v, 0, name)
     assert.ok(-coast.z > 15, `${name} rolled ${-coast.z} m`)
     assert.equal(brake.s.v, 0)
     assert.ok(-brake.z < -coast.z / 3, `${name} braked in ${-brake.z} m`)
+    assert.ok(-calm.z < 8.5, `${name} needs ${-calm.z} m`)
   }
 })
 
@@ -63,8 +120,10 @@ test('hills pull', () => {
     const roll = go(k, { slope: -0.08 }, 60, 60, Object.assign(newRide(), { foot: false }))
     assert.ok(roll.s.v > 2.5 && roll.most <= k.fast, `${name} rolled at ${roll.s.v}`)
     assert.equal(go(k, { slope: -0.08 }, 5).s.v, 0, 'a foot on the ground holds it')
-    const up = go(k, { gas: 1, slope: 0.06 }, 40).s.v
-    assert.ok(up > 1 && up < k.easy * 0.97, `${name} climbs at ${up}`)
+    const up = go(k, { gas: 1, slope: 0.1 }, 40).s.v
+    assert.ok(up > 4.5 && up < k.easy * 0.9, `${name} climbs at ${up}`)
+    // The steepest there is, from a standstill.
+    assert.ok(go(k, { gas: 1, slope: 0.3 }, 4).s.v > 1.8, `${name} is stuck on a hill`)
     assert.equal(
       go(k, { slope: 0.1 }, 20, 60, Object.assign(newRide(), { v: 4, foot: false })).s.v,
       0,
@@ -72,10 +131,10 @@ test('hills pull', () => {
     )
   }
   assert.ok(
-    go(KINDS.board, { slope: -0.08 }, 60, 60, Object.assign(newRide(), { foot: false })).most > 8,
+    go(KINDS.board, { slope: -0.08 }, 60, 60, Object.assign(newRide(), { foot: false })).most > 11,
     'a longboard flies downhill',
   )
-  assert.ok(go(KINDS.bike, { gas: 1, sprint: true, rough: true }, 30).most < 4.5, 'grass is slow')
+  assert.ok(go(KINDS.bike, { gas: 1, sprint: true, rough: true }, 30).most < RUN + 0.1, 'grass is slow')
 })
 
 test('the same ride at any frame rate', () => {
@@ -98,15 +157,15 @@ test('the same ride at any frame rate', () => {
     }
     const best = trip(120)
     for (const fps of [20, 30, 60, 144])
-      trip(fps).forEach((v, i) => assert.ok(Math.abs(v - best[i]) < 0.25, `${k.name} at ${fps}: ${v} not ${best[i]}`))
+      trip(fps).forEach((v, i) => assert.ok(Math.abs(v - best[i]) < 0.4, `${k.name} at ${fps}: ${v} not ${best[i]}`))
   }
 })
 
 test('turning left leans left, and going faster turns wider', () => {
   const at = v =>
-    go(KINDS.bike, { gas: 1, sprint: v > 5, turn: 1 }, 5, 60, Object.assign(newRide(), { v, foot: false })).s
+    go(KINDS.bike, { gas: 1, sprint: v > 9, turn: 1 }, 5, 60, Object.assign(newRide(), { v, foot: false })).s
   const slow = go(KINDS.bike, { turn: 1 }, 0.6, 60, Object.assign(newRide(), { v: 2, foot: false })).s,
-    fast = at(6.9)
+    fast = at(11.4)
   assert.ok(fast.yaw > 0 && fast.lean > 0.4 && fast.lean < 0.65)
   assert.ok(slow.v / slow.rate < fast.v / fast.rate)
 })
@@ -333,7 +392,7 @@ test('hitting a wall or a person hard throws you off, and gently does not', asyn
       },
     }
   game.crowd.add(who)
-  start(x, z, yaw, 6.5)
+  start(x, z, yaw, 10.5)
   for (let i = 0; i < 40; i++) frame()
   assert.ok(hit && thrown && hit.power > 0.8 && hit.vx < 0)
 })

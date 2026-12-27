@@ -107,14 +107,14 @@ export function makeSound() {
     // Once a frame. coast is a freewheel spinning with nobody pedalling.
     ride(kind, v, dist, { coast, slide, drive, air }) {
       if (!ctx) return
-      const k = Math.min(1, v / 9)
+      const k = Math.min(1, v / 12)
       ease(wind.g.gain, k * k * 0.34)
-      ease(wind.f.frequency, 320 + v * 65)
+      ease(wind.f.frequency, 320 + v * 50)
       ease(rumble.g.gain, air ? 0 : kind === 'board' ? Math.min(0.5, v * 0.085) : Math.min(0.09, v * 0.014))
       ease(rumble.f.frequency, kind === 'board' ? 170 + v * 70 : 150 + v * 22)
       ease(skid.g.gain, slide && !air ? 0.3 : 0, 0.03)
       ease(motor.g.gain, kind === 'scooter' && v > 0.2 ? 0.018 + Math.min(0.035, drive * 0.02) : 0)
-      ease(motor.o.frequency, 70 + v * 52)
+      ease(motor.o.frequency, 70 + v * 38)
       if (kind === 'bike' && coast && v > 0.4 && (since += dist) > 0.115) {
         since %= 0.115
         const s = new AudioBufferSourceNode(ctx, { buffer: tick, playbackRate: 0.9 + Math.random() * 0.2 }),

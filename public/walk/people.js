@@ -18,6 +18,7 @@ export { RIG }
 //   userData.dress(wear)      puts on a costume from costumes.js, as "hat+outfit". '' for their own clothes
 //   userData.style           their own looks: fits, colours and prints, as style() in limbs-shape.js gives them
 //   userData.crank = angle    sets the pedals yourself, for coasting. Leave it unset and they turn with speed
+//   userData.kick             how far through a push a longboarder is, from 0 to 1. 0 is both feet on the board
 export function makePerson(look = 0, ghost = false, wear = '') {
   const root = new THREE.Group(),
     made = shapePerson(root, look, ghost, wear)
