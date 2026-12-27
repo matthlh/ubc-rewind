@@ -34,7 +34,7 @@ Buildings, ground, paths and trees come from open maps and laser scans. Walls an
 
 ## Controls
 
-You can change any of these: press `Esc`, then **Keys**. Click a key and press the new one.
+You can change any of these: press `Esc`, then **Keybinds**. Click a key and press the new one.
 
 **Moving**
 
@@ -86,7 +86,7 @@ Press `I`, or the **Phone** button on a touch screen.
 | Games | Everything you can play |
 | Settings | Graphics, look speed, and whether people can push you |
 
-The round map in the corner turns with you and shows the 99. Click it to open the big one.
+The round map at the top left turns with you and shows the 99. The N on its ring is north. Click it to open the big one.
 
 ## Things to pick up
 
@@ -103,6 +103,7 @@ You start on top of the engineers’ cairn. `Space` climbs back up.
 
 - **Carry it.** `E` lifts. With others around it takes 2 to 4 people. On your own, students come to help. Put it down on the grass, off the paths. It goes home after 5 minutes.
 - **Paint it.** Hold `E` and pick a faculty. The engineers paint it back.
+- **Change clothes.** Climb back onto it and press `E` to open your wardrobe.
 - **Come by at night.**
 
 ## Rides
@@ -140,14 +141,14 @@ The **99** runs its real route to the bus loop. When it stops, walk up to the fr
 
 ## Play with friends
 
-Press `Esc`, then **Invite friends** and **Host a lobby**. Then **Invite friends** again to copy the link. Send it to up to 9 friends.
+Press `Esc`, then **Friends** and **Host a lobby**. Then open **Friends** again and press **Copy invite link**. Send it to up to 9 friends.
 
 - **It runs in your browser**, so keep the game open. When you close it, the lobby closes.
 - **You're the host.** You can lock the lobby, and mute or kick someone.
 - **Friends connect straight to you**, so you could each find the other's network address (IP). Only invite people you trust.
 - **Couldn't connect?** Some school and work Wi-Fi blocks it. Try home Wi-Fi or phone data.
 - **Voice:** you hear people near you from the start. Press `Y` to turn your microphone on, and again to turn it off. The closer you are, the louder.
-- **Someone being awful?** Press `Esc`, then **People**, then **Mute**. **Block** and **Report** are under **More**.
+- **Someone being awful?** Press `Esc`, then **Friends**, then **Mute**. **Block** and **Report** are under **More**.
 
 Notes and photos are saved in your own browser, so only you see them.
 

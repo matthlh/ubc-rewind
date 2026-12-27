@@ -31,7 +31,9 @@ Every push to `main` runs the tests, builds plain files with `scripts/build-page
 | `public/walk/landmarks*.js`, `art-card.js` | Outdoor art and other landmarks. `landmarks-data.js` lists each one with its maker, facts, source and what is estimated |
 | `public/walk/plaza.js`, `plaza-logic.js`, `letters.js` | The fountain at Martha Piper Plaza, the stormwater terraces down University Boulevard, and the raised letters on signs |
 | `public/walk/people.js`, `limbs*.js` | Other players, bodies, walking and gestures |
-| `public/walk/lobby.js`, `people-list.js`, `voice.js` | Which lobby you are in, the list on `Tab`, and talking on `Y` |
+| `public/walk/lobby.js`, `people-list.js`, `voice.js` | Which lobby you are in, the Friends page (inviting, and who is here), the list while you hold `Tab`, and talking on `Y` |
+| `public/walk/guide.js`, `guide-logic.js` | Showing a new player around, and how full the bar is for each step |
+| `public/walk/phone.js`, `phone.css` | The phone: its case, home screen and dock (`DOCK`), and opening apps |
 | `public/reports.*` | The page for reading reports. Only on a server |
 | `public/walk/costumes*.js`, `wardrobe.js` | Hats and outfits: the list and how you get each one, their shapes, and trying them on |
 | `public/walk/achievements*.js` | Achievements. `achievements-data.js` is the list. Any feature can call `game.award(id)` or `game.count(id, n)` |
@@ -114,6 +116,8 @@ Lanes, speed limits, crossings, stop signs and car parks come from OpenStreetMap
 **The stormwater terraces:** small stepped pools on the north side, tall grasses on the south and concrete seats, as in [the designers’ photos](https://pfsstudio.com/portfolio/ubc-university-boulevard-stormwater-terraces/). UBC’s map has the whole basin as one stretch of water. Guessed: that there are 15 pools of 6 m each, the shape of the seats, and which plants grow there.
 
 **Water:** UBC’s map also counts dry storm basins as water. The ones at Beaty, Scarfe and the terraces are drawn as planted beds. The pond at TRIUMF is still water, because we could not check it.
+
+**The phone:** it uses UBC’s blues, but its layout, signal, battery and hills are made up. It is not UBC’s app.
 
 **Missing or wrong:**
 
