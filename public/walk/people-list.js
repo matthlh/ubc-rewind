@@ -1,4 +1,5 @@
-// The People page, in the menu and on the phone: inviting friends, and what to do about someone you would rather not hear.
+// The Friends page, in the menu and on the phone. Inviting people is at the top, and who is here below it, with what to do about
+// someone you would rather not hear.
 // Holding Tab shows who is here: see tab-list.js.
 import { ALONE, api, MEET } from '../api.js'
 import { avatar } from './avatar.js'
@@ -19,22 +20,58 @@ const ICON =
 
 export default function make(game) {
   const tab = tabList(game)
-  if (ALONE) return { update: tab.update }
-  const { $, el, id, me, others, lobby, toast } = game
+  const { $, el, id, me, others, lobby } = game
+  const app = open => (game.apps ??= []).push({ id: 'people', name: 'Friends', icon: ICON, open })
+
+  // One link does it all: it opens the game right where you are standing, in your lobby if you are in one.
+  function inviting() {
+    const about = el('p'),
+      say = el('p', { className: 'hint', role: 'status' }),
+      copy = el('button', {
+        type: 'button',
+        className: 'primary',
+        textContent: 'Copy invite link',
+        onclick: async () => {
+          say.textContent = ''
+          say.textContent = (await game.invite())
+            ? 'Copied. Paste it to a friend.'
+            : 'This browser didn’t allow copying. The link is in the address bar.'
+        },
+      }),
+      node = el(
+        'section',
+        { className: 'people-invite' },
+        el('h3', { textContent: 'Invite friends' }),
+        about,
+        copy,
+        say,
+      )
+    let was = ''
+    const refresh = () => {
+      const now = [lobby?.room, lobby?.locked, lobby?.open].join()
+      if (now === was) return
+      was = now
+      say.textContent = ''
+      about.textContent = !lobby?.room
+        ? 'The link opens the game right where you’re standing.'
+        : lobby.locked
+          ? 'This lobby is locked, so nobody new can join.'
+          : `The link brings friends into this ${lobby.open ? 'public' : 'private'} lobby, right where you’re standing.`
+    }
+    refresh()
+    return { node, refresh }
+  }
+  if (ALONE) {
+    app(root => {
+      root.classList.add('people')
+      root.replaceChildren(inviting().node)
+    })
+    return { update: tab.update }
+  }
+
   const button = (text, act, className = 'people-button') =>
     el('button', { type: 'button', textContent: text, className, onclick: act })
   const send = (t, more) => others.send({ t, ...more })
-
-  async function invite() {
-    const link = `${location.origin}${location.pathname}#${id}${lobby.tail()}`
-    try {
-      await navigator.clipboard.writeText(link)
-      toast('Link copied. It brings friends into this lobby.')
-    } catch {
-      history.replaceState(null, '', link)
-      toast('The link to this lobby is in the address bar.')
-    }
-  }
 
   function report(who) {
     const words = el('textarea', { rows: 3, maxLength: 300, id: 'people-words' }),
@@ -70,13 +107,14 @@ export default function make(game) {
   // Draws the page into any element, and keeps it up to date for as long as that element is there. Gives a way to stop sooner.
   function draw(root) {
     const rows = new Map(), // id: { li, about, act }
+      invite = inviting(),
       top = el('div', { className: 'people-top' }),
       host = el('div', { className: 'people-do' }),
       list = el('ul', { className: 'people-list' }),
       rest = el('div', { className: 'people-rest' }),
       more = el('div', { className: 'people-rest' })
     root.classList.add('people')
-    root.replaceChildren(top, host, list, rest, more)
+    root.replaceChildren(invite.node, top, host, list, rest, more)
 
     const far = p => (p.to ? length(p.to.x - me.pos.x, p.to.z - me.pos.z) : Infinity)
     function row(id) {
@@ -125,14 +163,20 @@ export default function make(game) {
       ]) // prettier-ignore
       if (key !== drawn) {
         drawn = key
-        if (MEET) hosted()
+        if (MEET) {
+          hosted()
+          // Where players host, there is nothing to invite anyone to until a lobby is open, so opening one comes first.
+          invite.node.hidden = !joined
+          joined ? rest.after(more) : root.prepend(more)
+        }
+        invite.refresh()
         top.replaceChildren(
+          el('h3', { textContent: 'Who is here' }),
           el('p', {
             textContent: !joined
               ? 'You’re walking by yourself.'
               : `${lobby.open ? 'Public' : lobby.locked ? 'Locked private' : 'Private'} lobby. ${n === 1 ? 'Just you so far' : `${n} people`}, room for ${lobby.seats}.`,
           }),
-          ...(joined ? [button('Copy invite link', invite, 'primary')] : []),
         )
         host.replaceChildren(
           ...[
@@ -305,7 +349,7 @@ export default function make(game) {
     }
     return done
   }
-  ;(game.apps ??= []).push({ id: 'people', name: 'People', icon: ICON, open: draw })
+  app(draw)
   game.hotkeys?.push(['People', 'Tab', 'Hold to see who is here'])
   return { update: tab.update }
 }

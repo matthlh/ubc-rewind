@@ -199,7 +199,7 @@ export default async function make(game) {
       if (moved) toast('That lobby is full or gone, so this is another one.')
       else if (fresh)
         toast(
-          `${direct ? 'Your lobby is open. Keep this tab open too.' : 'This is your private lobby.'} ${game.phone ? 'Open People on your phone to invite friends.' : `Press ${game.keyName('Escape')}, then Invite friends.`}`,
+          `${direct ? 'Your lobby is open. Keep this tab open too.' : 'This is your private lobby.'} ${game.phone ? 'Open Friends on your phone to invite people.' : `Press ${game.keyName('Escape')}, then Friends to invite people.`}`,
         )
     } else if (m.t === 'rules') {
       const was = lobby.host

@@ -13,8 +13,8 @@ test('what features add is listed once, and never beside a key that is already t
   const { fixed, ride } = extrasOf([
     ['People', 'F', 'Push someone'],
     ['People', 'KeyY', 'Hold to talk'],
-    ['Do things', 'Click', 'Throw'],
-    ['Do things', 'Click', 'Throw again'],
+    ['Actions', 'Click', 'Throw'],
+    ['Actions', 'Click', 'Throw again'],
     ['Nowhere', 'P', 'Not a group'],
     ['On a ride', 'KeyA KeyD', 'Steer'],
     ['On a ride', 'A D', 'Steer too'],

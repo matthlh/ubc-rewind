@@ -548,7 +548,7 @@ export default function make(game) {
     } else if (!o.k.rolls) mesh.rotation.x = mesh.rotation.z = 0
   }
 
-  game.hotkeys?.push(['Do things', 'Click', 'Throw or draw. Hold to throw harder'])
+  game.hotkeys?.push(['Actions', 'Click', 'Throw or draw. Hold to throw harder'])
   return {
     key(code) {
       if (code !== 'KeyQ' || !mine) return false

@@ -4,6 +4,10 @@ import { mapApp } from './phone-map.js'
 import { photosApp } from './phone-photos.js'
 import { sayTime, vancouver } from './crowd-plan.js'
 import { leaveApp } from './leave.js'
+import { moment, shortDate } from './timebar-logic.js'
+
+// Along the bottom of the home screen, always in reach. Everything else goes in the rows above.
+export const DOCK = ['map', 'photos', 'people', 'settings']
 
 // Feather-light pictures, drawn for this phone. An app without one gets the first letter of its name.
 export const picture = d => {
@@ -15,6 +19,14 @@ export const picture = d => {
   path.setAttribute('d', d)
   svg.append(path)
   return svg
+}
+const signal = () => picture('M3 19v-3M8.7 19v-6M14.4 19V9.5M20 19V5')
+const battery = () => {
+  const node = picture(
+    'M4 7.5h14a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2zM22.5 10.8v2.4M5 12h12',
+  )
+  node.classList.add('phone-battery')
+  return node
 }
 // Ours first, then the rest in the order they came. Broken or doubled ones are left out.
 export const appsOf = (own, added = []) => {
@@ -29,7 +41,12 @@ export default function makePhone(game) {
     shell = $('phone'),
     own = [mapApp(game), photosApp(game), leaveApp(game)]
   game.apps ??= []
-  const back = el('button', { type: 'button', className: 'phone-back', textContent: 'Apps', onclick: home }),
+  const back = el(
+      'button',
+      { type: 'button', className: 'phone-back', onclick: home },
+      picture('M14.5 5.5 8 12l6.5 6.5'),
+      'Home',
+    ),
     title = el('h2', { id: 'phone-title', tabIndex: -1 }),
     key = keyCap('KeyI'),
     away = el(
@@ -38,8 +55,29 @@ export default function makePhone(game) {
       'Close ',
       key,
     ),
-    screen = el('div', { className: 'phone-screen' })
-  shell.append(el('div', { className: 'phone-case' }, el('header', {}, back, title, away), screen))
+    screen = el('div', { className: 'phone-screen' }),
+    time = el('b'),
+    // Drawn only. Signal and battery are always full.
+    status = el('div', { className: 'phone-status' }, time, el('span', {}, signal(), battery())),
+    bar = el('button', { type: 'button', className: 'phone-bar', onclick: () => (on ? home() : close()) })
+  status.setAttribute('aria-hidden', 'true')
+  shell.append(
+    el(
+      'div',
+      { className: 'phone-case' },
+      el('div', { className: 'phone-glass' }, status, el('header', {}, back, title, away), screen, bar),
+      el('i', { className: 'phone-camera' }),
+    ),
+  )
+  const clock = () => game.clock?.t ?? vancouver(Date.now())
+  let big = null, // the time on the home screen
+    wrote = ''
+  function tellTime() {
+    const now = sayTime(clock())
+    if (now === wrote) return
+    wrote = time.textContent = now
+    if (big) big.textContent = now
+  }
 
   // What the open app asked to have done when it closes.
   let tidy = null,
@@ -61,6 +99,8 @@ export default function makePhone(game) {
     leave()
     title.textContent = name
     shell.classList.toggle('wide', Boolean(wide))
+    shell.classList.remove('home')
+    big = null
     const page = el('div', { className: 'phone-page' })
     screen.replaceChildren(page)
     if (!up) {
@@ -75,31 +115,40 @@ export default function makePhone(game) {
     title.focus()
     return page
   }
+  function icon(a) {
+    return el(
+      'button',
+      { type: 'button', onclick: () => open(a.id) },
+      Object.assign(el('i', {}, a.icon ? picture(a.icon) : a.name[0].toUpperCase()), { className: `app-${a.id}` }),
+      el('span', { textContent: a.name }),
+    )
+  }
   function home() {
     const page = show('Phone')
+    shell.classList.add('home')
     on = ''
     keyCap('KeyI', key)
+    bar.setAttribute('aria-label', 'Put the phone away')
     back.hidden = true
-    const near = game.nearestBuilding()?.name
+    const near = game.nearestBuilding()?.name,
+      t = clock(),
+      { line, then } = moment(t),
+      all = appsOf(own, game.apps),
+      docked = DOCK.map(id => all.find(a => a.id === id)).filter(Boolean)
+    big = el('strong')
+    wrote = ''
+    tellTime()
     page.append(
       el(
-        'p',
-        { className: 'phone-now' },
-        el('strong', { textContent: sayTime(game.clock?.t ?? vancouver(Date.now())) }),
-        el('span', { textContent: near ? `Near ${near}` : game.region?.() || campus.name }),
-      ),
-      el(
         'div',
-        { className: 'phone-apps' },
-        ...appsOf(own, game.apps).map(a =>
-          el(
-            'button',
-            { type: 'button', onclick: () => open(a.id) },
-            el('i', {}, a.icon ? picture(a.icon) : a.name[0].toUpperCase()),
-            el('span', { textContent: a.name }),
-          ),
-        ),
+        { className: 'phone-now' },
+        big,
+        el('span', { textContent: shortDate(Math.floor(t / 1440)) }),
+        el('p', {}, el('b', { textContent: line }), then && ` ${then}`),
+        el('p', { textContent: near ? `Near ${near}` : game.region?.() || campus.name }),
       ),
+      el('div', { className: 'phone-apps' }, ...all.filter(a => !docked.includes(a)).map(icon)),
+      el('div', { className: 'phone-apps phone-dock' }, ...docked.map(icon)),
     )
   }
   function open(id) {
@@ -109,6 +158,7 @@ export default function makePhone(game) {
     on = id
     keyCap(id === 'map' ? 'KeyM' : 'KeyI', key)
     back.hidden = false
+    bar.setAttribute('aria-label', 'Home')
     try {
       const done = app.open(page)
       if (typeof done === 'function') tidy = done
@@ -162,6 +212,9 @@ export default function makePhone(game) {
       if (code === 'KeyM') open('map')
       else home()
       return true
+    },
+    update() {
+      if (up) tellTime()
     },
   }
 }

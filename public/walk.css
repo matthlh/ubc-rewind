@@ -197,14 +197,11 @@ textarea {
   position: fixed;
 }
 .where {
-  left: 18px;
-  top: 16px;
   color: #fff;
   text-shadow:
     0 1px 6px #000a,
     0 0 2px #0009;
   pointer-events: none;
-  max-width: 46vw;
 }
 .where strong {
   display: block;
@@ -297,7 +294,7 @@ textarea {
   accent-color: var(--stamp);
 }
 .keys {
-  left: 224px;
+  left: 372px;
   right: 18px;
   bottom: 20px;
   text-align: right;
@@ -470,7 +467,7 @@ dialog label.check {
 @media (pointer: coarse), (max-width: 760px) {
   .acts {
     display: flex;
-    top: 124px;
+    top: 140px;
   }
   .keys,
   kbd,
@@ -484,10 +481,7 @@ dialog label.check {
     flex-direction: column;
     align-items: flex-end;
   }
-  .where {
-    max-width: calc(100vw - 148px);
-  }
-  /* Two lines at most, so a long name stays clear of the buttons below. */
+  /* Two lines at most, so a long name stays clear of the time below. */
   .where strong {
     display: -webkit-box;
     -webkit-box-orient: vertical;
