@@ -1,0 +1,42 @@
+.hud .minimap {
+  left: 18px;
+  bottom: 18px;
+  width: 184px;
+  height: 184px;
+  padding: 0;
+  border: 4px solid var(--ink);
+  border-radius: 50%;
+  background: #dfe6e4;
+  overflow: hidden;
+  box-shadow: 0 2px 14px #0005;
+}
+.minimap canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+/* The year slider sits below it, when that is switched on. */
+.hud:has(#tape:not([hidden])) .minimap {
+  bottom: 84px;
+}
+@media (pointer: coarse), (max-width: 760px) {
+  .hud .minimap,
+  .hud:has(#tape:not([hidden])) .minimap {
+    left: auto;
+    right: 12px;
+    top: 12px;
+    bottom: auto;
+    width: 112px;
+    height: 112px;
+    border-width: 3px;
+  }
+  .hud .nopush {
+    top: 132px;
+  }
+}
+/* Below the map, the switch and the riding buttons, so the race clock covers none of them. */
+@media (max-width: 700px) {
+  .hud .bus-race {
+    top: 228px;
+  }
+}

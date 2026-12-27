@@ -75,10 +75,10 @@ test('the ground is the real height, and every building stands on it', () => {
 })
 
 test('a campus with no scan still loads, flat', () => {
-  const okanagan = readBuildings(read('ubco'), read('ubco.world')),
+  const bare = readBuildings(read('ubcv'), read('ubcv.world')),
     flat = new Land(null, null, null)
   assert.equal(flat.at(5, 5), 0)
-  assert.ok(okanagan.length > 10 && okanagan.every(b => b.parts.length && b.floor === 0))
+  assert.ok(bare.length > 10 && bare.every(b => b.parts.length && b.floor === 0))
 })
 
 test('lamps, benches and stairs stand on mapped ground', () => {

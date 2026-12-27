@@ -1,4 +1,4 @@
-// Makes dist/: the walk and the map as plain files, for GitHub Pages or any other web host. No server, so no other players,
+// Makes dist/: the walk as plain files, for GitHub Pages or any other web host. No server, so no other players,
 // and what you leave stays in your own browser. Usage: node scripts/build-pages.mjs [/folder-it-will-live-in/]
 import { cp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
@@ -10,7 +10,6 @@ const root = fileURLToPath(new URL('..', import.meta.url))
 const HOME = {
   three: 'three',
   'ez-tree': '@dgreenheck/ez-tree',
-  maplibre: 'maplibre-gl',
   exifr: 'exifr',
   hanken: '@fontsource-variable/hanken-grotesk',
   dseg: 'dseg',
@@ -18,10 +17,7 @@ const HOME = {
 
 // The pages ask for files from the top of the site. A project page lives one folder down.
 export const rebase = (text, base) =>
-  text.replace(
-    /(["'`(])\/(?=(?:vendor|walk|campuses|textures)\/|(?:map|walk)\.css|(?:map|upload|lib|api)\.js|map\.html|#)/g,
-    `$1${base}`,
-  )
+  text.replace(/(["'`(])\/(?=(?:vendor|walk|campuses|textures)\/|walk\.css|(?:upload|lib|api)\.js|#)/g, `$1${base}`)
 
 export function page(html, base) {
   const out = rebase(html, base)
@@ -76,8 +72,6 @@ export async function build(out, base = '/') {
     for (const [, path] of text.matchAll(/["']three\/addons\/([\w./-]+)["']/g)) want.add(`three/examples/jsm/${path}`)
     await writeFile(file, extname(file) === '.html' ? page(text, base) : rebase(text, base))
   }
-  // The map library starts its worker by name, so no import line mentions it.
-  want.add('maplibre/maplibre-gl-worker.mjs')
   // Only the library files the pages use, and whatever those import in turn.
   for (const path of want) {
     const [name, ...rest] = path.split('/'),

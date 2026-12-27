@@ -4,6 +4,7 @@
 //   camera(dt)       runs after the normal camera is placed. Change game.camera here.
 //   update(dt, now)  runs every frame.
 //   offer()          { text, d, act } for the E key and the on-screen prompt, or null. d is metres away.
+//   where()          { x, z, yaw } to be drawn as the 99 on the maps, or null. Only bus.js has it.
 //   hear(id, m)      another player sent game.others.send({ t: 'do', k: 'name', n: [up to 6 numbers], to: playerId }). m has k, n and to.
 //
 // game has: THREE scene camera renderer canvas uniforms id campus world street land walls buildings me body state keys others
@@ -12,6 +13,11 @@
 //   card(title, ...nodes)  opens a dialog
 //   crowd                  a Set of everyone who can be bumped or pushed:
 //                          { body, name, get pos(), shove(vx, vz, power) }   (vx, vz in m/s; power 0 to 1)
+//   apps                   (game.apps ??= []).push({ id, name, open(el) }) puts an app on the phone. open fills el, and may return
+//                          a function to run when it closes. Optional: icon, the d of an SVG path on a 24 by 24 grid, and
+//                          wide: true to open full screen. openApp(id) raises the phone on one, closePhone() puts it away
+//   modes                  (game.modes ??= []).push({ id, name, about, start() }) lists a game on the boards and in the Games app
+//   memories               photos and notes: list(), leave(fields, file), mine(m), takeDown(m)
 //   cheat                  set by dev.js: speed, jump and time multiply yours, god means nothing knocks you over
 //   ragdoll                null until shove.js sets it: ragdoll(body, { vx, vy, vz }, onUp). Makes a makePerson body fall over,
 //                          then stand up where it landed; onUp(x, z) runs when it is standing again. Always call as game.ragdoll?.()
@@ -24,15 +30,18 @@
 // me.act is the pose other players see you in.
 export const POSES = ['', 'bike', 'scooter', 'board', 'sit', 'wave', 'push', 'talk', 'phone', 'dance', 'cheer', 'down']
 
-// Keys: W A S D Shift Space V M E F T Esc are taken. G push. X flop. Q bell. 1 to 4 wave, dance, cheer, sit. N skip to the next class change. L the list of spots.
+// Keys: W A S D Shift Space V E T Esc are taken. M phone. F push. X flop. Q bell. 1 to 4 wave, dance, cheer, sit. N skip to the next class change. L the list of spots.
 // The ` key opens the developer tools, which use B to fly and K to spawn a clone while they are on.
 import artCard from './art-card.js'
+import board from './board.js'
 import dev from './dev.js'
 import limbs from './limbs.js'
+import minimap from './minimap.js'
+import phone from './phone.js'
 import shove from './shove.js'
 import rides from './rides.js'
 import spots from './spots.js'
 import crowd from './crowd.js'
 import bus from './bus.js'
 // shove goes last: it bends the joints of people who are falling, after everyone else has moved theirs.
-export const MODS = [dev, limbs, bus, rides, spots, artCard, crowd, shove]
+export const MODS = [dev, limbs, bus, rides, spots, artCard, crowd, board, phone, minimap, shove]

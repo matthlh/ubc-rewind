@@ -10,6 +10,8 @@
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23182329'/%3E%3Cpath d='M16 8v16L5 16zM27 8v16L16 16z' fill='%23ff7a1a'/%3E%3C/svg%3E"
     />
     <link rel="stylesheet" href="/walk.css" />
+    <link rel="stylesheet" href="/walk/phone.css" />
+    <link rel="stylesheet" href="/walk/minimap.css" />
     <link rel="stylesheet" href="/walk/dev.css" />
     <link rel="stylesheet" href="/walk/limbs.css" />
     <link rel="stylesheet" href="/walk/shove.css" />
@@ -51,9 +53,8 @@
     <div class="hud" id="hud" hidden>
       <div class="where"><strong id="place">UBC</strong><span id="about"></span></div>
       <div class="actions">
-        <button id="map-button">Map <kbd>M</kbd></button>
+        <button id="phone-button">Phone</button>
         <button id="invite">Invite here</button>
-        <button id="leave" class="primary">Leave something <kbd>F</kbd></button>
       </div>
       <i class="dot" aria-hidden="true"></i>
       <button class="prompt" id="prompt" hidden></button>
@@ -68,8 +69,9 @@
         <input id="slider" type="range" step="1" aria-label="Year" />
       </div>
       <p class="keys" id="keys">
-        <kbd>W A S D</kbd> walk <kbd>Shift</kbd> run <kbd>E</kbd> use <kbd>L</kbd> places <kbd>V</kbd> view
-        <kbd>T</kbd> talk <span id="rewind-key" hidden><kbd>R</kbd> rewind</span> <kbd>Esc</kbd> free the mouse
+        <kbd>W A S D</kbd> walk <kbd>Shift</kbd> run <kbd>E</kbd> use <kbd>M</kbd> phone <kbd>L</kbd> places
+        <kbd>V</kbd> view <kbd>T</kbd> talk <span id="rewind-key" hidden><kbd>R</kbd> rewind</span> <kbd>Esc</kbd> free
+        the mouse
       </p>
       <form id="talk" hidden>
         <input
@@ -83,39 +85,8 @@
       <div class="stick" id="stick"><i></i></div>
     </div>
 
-    <div class="map" id="map" hidden></div>
-
     <dialog id="card"></dialog>
-    <dialog id="post" aria-labelledby="post-title">
-      <form id="post-form" novalidate>
-        <header>
-          <h2 id="post-title">Leave something here</h2>
-          <button type="button" class="quiet" data-close>Close</button>
-        </header>
-        <p class="hint" id="spot"></p>
-        <label class="drop" id="drop"
-          ><input type="file" id="file" accept="image/*" /><span id="drop-text"
-            >Add a photo of this spot, or skip it</span
-          ><img id="preview" alt="" hidden
-        /></label>
-        <label for="body">What happened here?</label>
-        <textarea id="body" rows="3" maxlength="600"></textarea>
-        <div class="pair">
-          <div>
-            <label for="when">Year</label><input id="when" inputmode="numeric" maxlength="4" autocomplete="off" />
-          </div>
-          <div>
-            <label for="author">Your name</label
-            ><input id="author" maxlength="60" placeholder="Optional" autocomplete="off" />
-          </div>
-        </div>
-        <label class="check"
-          ><input type="checkbox" id="ok" /> I can share this, and the people in it would be fine with that</label
-        >
-        <p class="error" id="error" role="alert"></p>
-        <button class="primary" id="submit">Put it here</button>
-      </form>
-    </dialog>
+    <dialog id="phone" aria-labelledby="phone-title"></dialog>
     <div class="toast" id="toast" role="status"></div>
   </body>
 </html>
