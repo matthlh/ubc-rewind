@@ -43,6 +43,7 @@
 }
 /* A crowd scrolls by itself, so what comes after it stays in reach. */
 .people-list:has(> li:nth-child(13)) {
+  min-height: 240px;
   max-height: 60vh;
   overflow: auto;
 }
