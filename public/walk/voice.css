@@ -110,3 +110,13 @@
     bottom: 84px;
   }
 }
+/* rides.css puts every other touch button away while you ride. Without this one the microphone could not be turned off. */
+.riding .acts .voice-button:not([hidden]) {
+  display: block;
+}
+/* Above the new player's card and the phone button. */
+@media (pointer: coarse), (max-width: 760px) {
+  .voice-note {
+    bottom: 182px;
+  }
+}
