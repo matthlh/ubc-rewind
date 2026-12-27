@@ -14,12 +14,14 @@ export { RIG }
 //   userData.up               metres off the ground   userData.seat  how high the seat is for sit, 0 for the ground
 //   userData.pedal            how far round the left pedal is, in radians. 0 is straight ahead, a quarter turn is up. It goes down as you ride
 //   userData.plain(true)      a rougher shape in one piece, for people more than a few steps away. false for the full one
+//   userData.dress(wear)      puts on a costume from costumes.js, as "hat+outfit". '' for their own clothes
 //   userData.crank = angle    sets the pedals yourself, for coasting. Leave it unset and they turn with speed
-export function makePerson(look = 0, ghost = false) {
+export function makePerson(look = 0, ghost = false, wear = '') {
   const root = new THREE.Group(),
-    made = shapePerson(root, look, ghost)
+    made = shapePerson(root, look, ghost, wear)
   root.userData.head = made.head
   root.userData.plain = made.plain
+  root.userData.dress = made.dress
   makeMotion(root, made)
   return root
 }
