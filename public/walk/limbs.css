@@ -37,7 +37,8 @@
 .wheel .two {
   background: #182329;
   color: #fff;
-  max-width: 124px;
+  width: max-content;
+  max-width: min(124px, 28vw);
   white-space: normal;
   line-height: 1.15;
 }

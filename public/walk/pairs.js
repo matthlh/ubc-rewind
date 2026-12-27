@@ -30,7 +30,6 @@ import {
   TITLES,
   verdict,
   waiting,
-  WINDOW,
 } from './pairs-logic.js'
 
 const WALKS = 2.2, // m/s, at most, while stepping into place
@@ -44,7 +43,7 @@ export default function make(game) {
     shows = new Map(), // id of whoever asked: { pair, a, b }, two other players at it
     asked = { text: '', d: 0, act: join },
     pull = { text: 'Pull your hand away', d: -1, act: pullAway },
-    lower = { text: 'Put your hand down', d: 2.5, act: () => stop() },
+    lower = { text: 'Put your hand down', d: 0, act: () => stop() },
     still = { text: '', d: -1, act() {} },
     say = el('p', { className: 'pair-say', role: 'status', hidden: true }),
     signs = SIGNS.map((s, i) => {
@@ -77,7 +76,8 @@ export default function make(game) {
       me.vx = vx
       me.vz = vz
       game.glide(dt)
-      me.yaw += wrap(to.yaw - me.yaw) * (1 - Math.exp(-dt * 11))
+      // They stand a little to your right, so in first person you look that way.
+      me.yaw += wrap(to.yaw - (me.third ? 0 : 0.2) - me.yaw) * (1 - Math.exp(-dt * 11))
       me.act = 'pair'
     },
     free() {
@@ -429,7 +429,7 @@ export default function make(game) {
       // Both sides finish by themselves, so nobody needs telling.
       return stop(pair.why === 'slow')
     }
-    if (pair.kind === FIVE && pair.stage === 'ready' && pair.t >= WINDOW && !mine.sent) {
+    if (pair.kind === FIVE && pair.shut && !mine.sent) {
       mine.sent = true
       pair.choose(yours, 0)
       if (them.id) tell('pair-go', [pair[yours]], them.id)
@@ -526,7 +526,7 @@ export default function make(game) {
         const p = others.people.get(id),
           d = p.body.position.distanceTo(me.pos)
         if (d > CLOSE || Math.abs(p.body.position.y - me.pos.y) > 0.7 || p.act !== 'pair') continue
-        if (best && best !== lower && best.d <= d) continue
+        if ((best === asked && asked.d <= d * 0.1) || !clear(p.body.position)) continue
         asked.id = id
         // Ahead of anything lying around: they are waiting for you.
         asked.d = d * 0.1
