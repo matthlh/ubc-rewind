@@ -278,7 +278,6 @@ export default function make(game) {
     e.preventDefault()
     if (!e.repeat) open()
   })
-  if (phone) game.button('People', open)
-  else $('keys')?.append(' ', el('kbd', { textContent: 'Tab' }), ' people')
+  if (!phone) $('keys')?.append(' ', el('kbd', { textContent: 'Tab' }), ' people')
   return {}
 }

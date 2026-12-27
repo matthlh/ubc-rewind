@@ -204,8 +204,7 @@ export default function make(game) {
     ;(tabs.find(t => t.id === first) ?? tabs[0]).choose()
   }
   ;(game.apps ??= []).unshift({ id: 'wardrobe', name: 'Wardrobe', open: page })
-  if (phone) game.button('Wardrobe', () => open())
-  else $('keys')?.append(' ', el('kbd', { textContent: 'O' }), ' wardrobe')
+  if (!phone) $('keys')?.append(' ', el('kbd', { textContent: 'O' }), ' wardrobe')
 
   /* ---------- Standing around campus ---------- */
   // Each waits on a shop dummy, facing you as you come. It is gone once you have it.

@@ -105,7 +105,9 @@ export default function make(game) {
       showRoom()
       if (moved) toast('That lobby is full or gone, so this is another one.')
       else if (fresh)
-        toast(`This is your private lobby. ${game.phone ? 'Open People' : 'Press Tab'} to invite friends.`)
+        toast(
+          `This is your private lobby. ${game.phone ? 'Open People on your phone' : 'Press Tab'} to invite friends.`,
+        )
     } else if (m.t === 'rules') {
       const was = lobby.host
       Object.assign(lobby, { host: m.host, locked: m.locked, hushed: m.hushed })

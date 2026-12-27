@@ -7,6 +7,8 @@
 //   where()          { x, z, yaw } to be drawn as the 99 on the maps, or null. Only bus.js has it.
 //   hear(id, m)      another player sent game.others.send({ t: 'do', k: 'name', n: [up to 6 numbers], to: playerId }). m has k, n and to.
 //
+//   fresh()          you are in a lobby, maybe a new one. Forget what other players did. What is different here comes next.
+//
 // game has: THREE scene camera renderer canvas uniforms id campus world street land walls buildings me body state keys others
 //   posters phone calm store project unproject toast el $ busy glide(dt) nearestBuilding() mods
 //   button(text, act)      a touch button, only shown on phones

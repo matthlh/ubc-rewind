@@ -63,7 +63,7 @@ export const ACHIEVEMENTS = [
   { id: 'cairn', name: 'Engineers’ Cairn', how: 'Repaint the cairn', gives: 'engineer' },
   { id: 'emote', name: 'First emote', how: 'Wave, dance or cheer' },
   { id: 'knocked-down', name: 'Knocked over', how: 'Get pushed over, or crash hard enough to fall' },
-  { id: 'left-something', name: 'Something left behind', how: 'Leave a note or a photo on campus. F does it' },
+  { id: 'left-something', name: 'Something left behind', how: 'Leave a note or a photo on campus, with your phone' },
   { id: 'dressed-up', name: 'Dressed up', how: 'Wear a hat or an outfit from your wardrobe' },
   { id: 'finds', goal: 8, name: 'Lost and found', how: 'Find all 8 hats and outfits that stand around campus' },
   { id: 'first-throw', name: 'First throw', how: 'Throw something' },
