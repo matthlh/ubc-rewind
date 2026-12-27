@@ -5,7 +5,6 @@ import { createHash } from 'node:crypto'
 export const VENDOR = {
   three: 'node_modules/three',
   'ez-tree': 'node_modules/@dgreenheck/ez-tree/build',
-  maplibre: 'node_modules/maplibre-gl/dist',
   exifr: 'node_modules/exifr/dist',
   hanken: 'node_modules/@fontsource-variable/hanken-grotesk/files',
   dseg: 'node_modules/dseg/fonts/DSEG7-Classic',
@@ -25,7 +24,7 @@ export function rules(html) {
     "connect-src 'self' blob: data:",
     "object-src 'none'",
     "base-uri 'none'",
-    "frame-src 'self' https://embed.reddit.com",
+    'frame-src https://embed.reddit.com',
   ].join('; ')
 }
 

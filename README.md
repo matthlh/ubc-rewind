@@ -29,21 +29,33 @@ You are a student loose on the real UBC campus, at its real size. Get around, ge
 | Key | What it does |
 | --- | --- |
 | `E` | Use what is in front of you |
-| `G` | Push someone |
+| `F` | Push someone |
 | `X` | Flop on the ground. Again to get up |
 | `1` `2` `3` `4` | Wave, dance, cheer, sit |
-| `F` | Leave a photo or note right here |
 | `T` | Talk to players near you |
 
 **Getting around**
 
 | Key | What it does |
 | --- | --- |
-| `M` | Map. Pick a building to go there |
+| `M` | Your phone, open on the map. Again to put it away |
 | `L` | Spots you have found, and the way to the next one |
 | `N` | Skip to the next class change. Again to come back |
 
-**On a phone:** left thumb walks, right thumb looks. Everything else is a button.
+**Playing on a phone or tablet:** left thumb walks, right thumb looks. Everything else is a button.
+
+## Your phone
+
+Press `M`, or the **Phone** button. Press **Apps** to see everything on it.
+
+| App | What it does |
+| --- | --- |
+| Map | Shows where you are and which way you face. Search or tap a place, then press **Go there** |
+| Photos | What people left, and which buildings are still blank. Orange ones have something |
+| Leave something | Leaves a photo, clip or note right where you stand |
+| Games | Everything you can play |
+
+The round map in the corner turns with you and shows the 99. Click it to open the big one.
 
 ## Rides
 
@@ -62,14 +74,14 @@ The **99** runs its real route to the bus loop. When it stops, walk up to the fr
 
 ## Things to do
 
-- **Race the 99.** Find an orange RACE THE 99 sign at the bus loop. You get a scooter and about a kilometre. Beat the bus back to the loop.
+- **Race the 99.** Find an orange RACE THE 99 sign at the bus loop. You get a scooter and about a kilometre. Beat the bus back to the loop. You can also start it from a **Games** board, like the one near where you arrive, or from your phone.
 - **Survive a class change.** Students flood the paths when classes let out, like 2:50. Then it clears.
 - **Knock people over.** They get up. They are not happy.
 - **Find every spot.** There are 79 around campus.
 - **Pin a Reddit post.** Each board takes real r/UBC posts about that place. Copy a post’s address and paste it in.
 - **Paint the Engineers’ Cairn.** The engineers will paint it back.
 - **Look at the art.** Press `E` beside a sculpture or pole to read who made it and where the facts come from.
-- **Leave your mark.** Press `F` and your photo stays on that wall.
+- **Leave your mark.** Stand by a wall, press `M`, then **Apps** and **Leave something**. Your photo stays on that wall.
 
 ![The Engineers' Cairn on Main Mall](docs/engineers-e.jpg)
 
@@ -101,7 +113,7 @@ To start with cheats on, add them to the address: `?dev&fly&speed=5&clones=20`
 
 - **Slow?** Close other tabs. The game also lowers its own sharpness until it runs smoothly.
 - **Mouse won’t look around?** Click the picture.
-- **Fell in the sea or got wedged?** Press `M` and pick a building.
+- **Fell in the sea or got wedged?** Press `M`, tap a building and press **Go there**.
 
 ## More
 
@@ -110,7 +122,7 @@ To start with cheats on, add them to the address: `?dev&fly&speed=5&clones=20`
 
 ## Credits
 
-Map data from [UBC Campus + Community Planning](https://github.com/UBCGeodata/ubc-geospatial-opendata), public domain (PDDL). Map drawn with MapLibre GL JS. 3D with three.js, trees grown with EZ-Tree. Textures and sky from [Poly Haven](https://polyhaven.com), CC0.
+Map data from [UBC Campus + Community Planning](https://github.com/UBCGeodata/ubc-geospatial-opendata), public domain (PDDL). 3D with three.js, trees grown with EZ-Tree. Textures and sky from [Poly Haven](https://polyhaven.com), CC0.
 
 Lamps, benches, stairs, hedges, crosswalks, paving, walking paths, sports fields, skybridges, the 99's route, roads east of Wesbrook Mall and some buildings © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), under the ODbL. `ubcv.street.json`, `ubcv.paths.json`, `ubcv.bus.json`, `ubcv.roads.json` and `ubcv.extras.json` are made from that data and stay under the same licence.
 

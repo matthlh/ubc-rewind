@@ -1173,13 +1173,13 @@ export default function make(game) {
   game.$('hud')?.append(toggle)
   game
     .$('keys')
-    ?.prepend(game.el('kbd', { textContent: 'G' }), ' push ', game.el('kbd', { textContent: 'X' }), ' flop ')
+    ?.prepend(game.el('kbd', { textContent: 'F' }), ' push ', game.el('kbd', { textContent: 'X' }), ' flop ')
   game.button('Push', push)
   game.button('Flop', flop)
 
   return {
     key(code) {
-      if (code === 'KeyG') {
+      if (code === 'KeyF') {
         push()
         return true
       }

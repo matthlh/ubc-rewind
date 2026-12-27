@@ -16,8 +16,7 @@ test('people see each other, and only from the same site', async t => {
   await once(stranger, 'error')
 
   const a = await player({ name: 'Ada' }),
-    b = await player({ name: 'Bo' }),
-    far = await player({ name: 'Cy', campus: 'ubco' })
+    b = await player({ name: 'Bo' })
   assert.equal((await a.heard('who')).name, 'Bo')
   assert.equal((await b.heard('who')).name, 'Ada')
   a.send('not json')
@@ -41,7 +40,6 @@ test('people see each other, and only from the same site', async t => {
   const { memory } = await (await fetch(`${base}/api/memories`, { method: 'POST', body: data })).json()
   assert.deepEqual([memory.lng, memory.lat, memory.facing], [-123.25, 49.26, 1.5])
   assert.equal((await b.heard('memory')).memory.id, memory.id)
-  assert.equal(far.got.length, 0, 'another campus hears nothing')
 
   a.ws.close()
   await b.heard('bye')
@@ -51,7 +49,11 @@ test('people see each other, and only from the same site', async t => {
   const page = await fetch(base)
   assert.equal(page.status, 200)
   assert.match(page.headers.get('content-security-policy'), /script-src 'self' 'sha256-/)
-  assert.match(page.headers.get('content-security-policy'), /frame-src 'self'/, 'the walk opens the map in a frame')
+  assert.match(
+    page.headers.get('content-security-policy'),
+    /frame-src https:\/\/embed\.reddit\.com/,
+    'only Reddit posts open in a frame',
+  )
 })
 
 test('messages made to cause trouble do not stop the server', async t => {

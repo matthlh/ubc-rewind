@@ -403,8 +403,16 @@ export default async function make(game) {
   const offered = { text: '', d: 0, act: null }
   const offer = (text, d, act) => Object.assign(offered, { text, d, act })
   placeBus()
+  ;(game.modes ??= []).unshift({
+    id: 'race99',
+    name: 'Race the 99',
+    about: 'You get a scooter. Reach the bus loop before the 99 does.',
+    start: startRace,
+  })
   return {
     race: startRace,
+    // Where it is, for the maps. Null while it is off campus.
+    where: () => (bus.gone ? null : { x: p0.x, z: p0.z, yaw: p0.yaw }),
     get bus() {
       return bus
     },
@@ -429,7 +437,7 @@ export default async function make(game) {
       return null
     },
     // No shoving or flopping from your seat.
-    key: code => Boolean(aboard) && (code === 'KeyG' || code === 'KeyX'),
+    key: code => Boolean(aboard) && (code === 'KeyF' || code === 'KeyX'),
     // Seated, or waiting for the race to start, your legs do nothing.
     move() {
       if (run && run.t < 0) {

@@ -19,6 +19,9 @@ Every push to `main` runs the tests, builds plain files with `scripts/build-page
 | `public/walk/main.js` | The walk: loading everything in order, then every frame |
 | `public/walk/you.js`, `controls.js`, `panels.js` | Moving and the camera, keys and thumbs, and every card that opens over the walk |
 | `public/walk/mods.js` | The list of features, and what each one can plug into. Start here to add your own |
+| `public/walk/phone*.js`, `leave.js`, `memories.js` | The phone and its apps, and what people leave on campus |
+| `public/walk/map-*.js`, `minimap.js` | The flat map, drawn from the campus files: its squares, places, marks and touch, and the round one in the corner |
+| `public/walk/board.js` | The Games boards and the Games app |
 | `public/walk/land.js`, `trees.js`, `grass.js`, `sky.js` | Ground, sea, mountains, trees, grass and sky |
 | `public/walk/sunlight.js`, `sharpness.js`, `herd.js` | What keeps it fast: shadows, how many pixels to draw, and many copies of one shape |
 | `public/walk/maths.js`, `mask.js` | Small sums, and asking whether a spot is on a lawn |
@@ -32,15 +35,14 @@ Every push to `main` runs the tests, builds plain files with `scripts/build-page
 | `public/walk/crowd*.js` | Students, the timetable and what they say |
 | `public/walk/spots.js`, `toys.js` | Boards for r/UBC posts, and things you can play with. The list is `public/campuses/ubcv.spots.json` |
 | `public/walk/dev.js` | Developer tools |
-| `public/map.*`, `lib.js`, `upload.js`, `api.js` | The map, photo clean-up, and saving with or without a server |
+| `public/lib.js`, `upload.js`, `api.js` | Shared sums, photo clean-up, and saving with or without a server |
 | `server.mjs`, `live.mjs` | Pages, uploads and saved posts, and passing positions between players |
 | `site.mjs` | What the server and the live-site builder must agree on |
-| `public/campuses/<id>.map.json` | A lighter copy of the campus, just for the map |
 | `test/helpers/` | Reads the campus files and starts a server for tests |
 | `scripts/` | Turns open data into `public/campuses/`. See [README-scans.md](../scripts/README-scans.md) |
 | `data/` | Uploads and the database. Not in git. Back this up |
 
-To add a feature, make a file in `public/walk/` that exports `make(game)`, then add it to the list in `mods.js`.
+To add a feature, make a file in `public/walk/` that exports `make(game)`, then add it to the list in `mods.js`. To put an app on the phone, push `{ id, name, open(el) }` to `game.apps`. To add a game to the boards and the Games app, push `{ id, name, about, start() }` to `game.modes`.
 
 To pin a Reddit post for everyone, add its address to `posts` for that place in `ubcv.spots.json`. The game shows it through Reddit’s own embed, so the author keeps the credit, and a deleted post disappears here too.
 
@@ -63,7 +65,6 @@ Run `npm test` before you push, and `npm run format` to tidy the code.
 - Some building years are renovation dates.
 - A few buildings, including the Gage towers, send no students out, because their doors cannot be reached on the mapped paths.
 - Each player sees different students, and a bike you move only moves for you.
-- The Okanagan campus has buildings only, on flat ground.
 - HEIC photos open in Safari but not in most other browsers.
 
 ## Paused
@@ -72,7 +73,7 @@ Rewind: turn back the year and campus un-builds itself, back to 1911. It is buil
 
 ## Add a campus
 
-Add an entry to `campuses/sources.json`, then run `npm run build:campus -- <id>`. The builder expects UBC's field names (`BLDG_UID`, `NAME`, `OCCU_DATE`, `BLDG_HEIGHT` and so on), so another university needs a small field mapping first.
+Add an entry to `campuses/sources.json` and the same id and names to `CAMPUSES` in `public/lib.js`, then run `npm run build:campus -- <id>`. The builder expects UBC's field names (`BLDG_UID`, `NAME`, `OCCU_DATE`, `BLDG_HEIGHT` and so on), so another university needs a small field mapping first.
 
 ## Before you put the server online
 

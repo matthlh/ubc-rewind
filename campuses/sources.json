@@ -9,8 +9,6 @@
       "buildings": "locations/geojson/ubcv_buildings.geojson",
       "green": "landscape/geojson/ubcv_landscape_soft.geojson",
       "trees": "landscape/geojson/ubcv_campus_trees.geojson",
-      "roads": "transportation/geojson/ubcv_roads_simple.geojson",
-      "water": "context/geojson/ubcv_water.geojson",
       "forest": "context/geojson/ubcv_psrp.geojson",
       "hard": "landscape/geojson/ubcv_landscape_hard.geojson",
       "doors": "locations/geojson/ubcv_building_entraces.geojson",
@@ -34,13 +32,5 @@
         "why": "UBC's record gives 2008, a renovation. https://www.library.ubc.ca/archives/bldgs/leontheakoerunivercentre.htm"
       }
     }
-  },
-  "ubco": {
-    "name": "UBC Okanagan",
-    "short": "Okanagan",
-    "view": { "center": [-119.3962, 49.9402], "zoom": 15.6, "pitch": 55, "bearing": -20 },
-    "credit": "Map data: UBC Campus + Community Planning (PDDL)",
-    "base": "https://raw.githubusercontent.com/UBCGeodata/ubc-geospatial-opendata/master/ubco/",
-    "layers": { "buildings": "locations/geojson/ubco_buildings_full.geojson" }
   }
 }

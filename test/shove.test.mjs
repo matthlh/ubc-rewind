@@ -399,7 +399,7 @@ test('a long drop knocks you over, a jump does not', () => {
   assert.ok(body.userData.limp)
 })
 
-test('G pushes the student in front of you, harder when you run', () => {
+test('F pushes the student in front of you, harder when you run', () => {
   const { game, mod, run, scene } = world(),
     { me } = game,
     hits = []
@@ -422,19 +422,19 @@ test('G pushes the student in front of you, harder when you run', () => {
   }
   const sam = add(me.pos.x, me.pos.z - 1)
   add(me.pos.x, me.pos.z + 1)
-  assert.equal(mod.key('KeyG'), true)
+  assert.equal(mod.key('KeyF'), true)
   assert.equal(me.act, 'push')
-  mod.key('KeyG')
+  mod.key('KeyF')
   assert.equal(hits.length, 1, 'one push at a time')
   assert.ok(hits[0][1] < -1 && Math.abs(hits[0][0]) < 0.1 && hits[0][2] < 0.6)
   run(1)
   assert.equal(me.act, '')
   me.speed = 7
-  mod.key('KeyG')
+  mod.key('KeyF')
   assert.ok(hits[1][2] > 0.9 && hits[1][1] < hits[0][1])
   run(1)
   sam.body.userData.limp = true
-  mod.key('KeyG')
+  mod.key('KeyF')
   run(0.5)
   assert.equal(hits.length, 2, 'nobody pushes someone who is already down')
   assert.equal(mod.key('KeyX'), true)
@@ -463,7 +463,7 @@ test('nobody falls or pushes from the air, and taking off picks you up', () => {
   game.crowd.add({ body: b, name: 'Sam', pos: b.position, shove: (...a) => hits.push(a) })
   run(0.1)
   b.position.y -= 12
-  mod.key('KeyG')
+  mod.key('KeyF')
   run(0.5)
   assert.equal(hits.length, 0, 'they are far below')
   mod.key('KeyX')

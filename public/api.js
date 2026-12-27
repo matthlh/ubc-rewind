@@ -1,4 +1,4 @@
-import { MAX_UPLOAD } from './lib.js'
+import { CAMPUSES, MAX_UPLOAD } from './lib.js'
 
 // Where memories live. With the server running, that is the server. On a plain web host such as GitHub Pages there
 // is nothing to send them to, so they stay in this browser and only you see them. scripts/build-pages.mjs adds the tag.
@@ -96,11 +96,7 @@ export function readForm(data, places, old = [], now = new Date()) {
 async function solo(path, { method = 'GET', body } = {}) {
   const url = new URL(path, 'http://x'),
     campus = url.searchParams.get('campus')
-  if (url.pathname === '/api/campuses')
-    return answer([
-      { id: 'ubcv', name: 'UBC Vancouver', short: 'Vancouver' },
-      { id: 'ubco', name: 'UBC Okanagan', short: 'Okanagan' },
-    ])
+  if (url.pathname === '/api/campuses') return answer(CAMPUSES)
   if (url.pathname === '/api/trails') return answer([])
   // Private windows can refuse storage. The walk should still open.
   const all = await run('readonly', s => s.getAll()).catch(() => [])

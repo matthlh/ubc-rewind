@@ -22,7 +22,7 @@ export function listen(game, doing) {
     if (e.repeat) return
     if (mods.some(m => m.key?.(e.code))) return
     if (!doing[e.code]) return
-    // F and T open a box to type in, and must not land in it.
+    // T opens a box to type in, and must not land in it.
     e.preventDefault()
     doing[e.code]()
   })

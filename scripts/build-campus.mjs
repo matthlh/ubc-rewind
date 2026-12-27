@@ -1,7 +1,6 @@
 // Turns a university's open building data into the files the pages read, in public/campuses/:
-//   <id>.json        buildings and forest, for both the walk and the map
-//   <id>.map.json    lawns, trees, roads and water as the map draws them. The walk never asks for these
-//   <id>.world.json  the same ground in far more detail, in metres, for the walk
+//   <id>.json        buildings and forest
+//   <id>.world.json  the ground between them, in metres
 //
 //   npm run build:campus            builds every campus listed in campuses/sources.json
 //   npm run build:campus -- ubcv    builds just one
@@ -97,8 +96,8 @@ for (const [id, src] of Object.entries(sources)) {
   if (only && only !== id) continue
   const url = path => src.base + path
   const layer = async key => (src.layers[key] ? get(url(src.layers[key])) : [])
-  const [buildings, green, trees, roads, water, forest, hard, doors, pools] = await Promise.all(
-    ['buildings', 'green', 'trees', 'roads', 'water', 'forest', 'hard', 'doors', 'pools'].map(layer),
+  const [buildings, green, trees, forest, hard, doors, pools] = await Promise.all(
+    ['buildings', 'green', 'trees', 'forest', 'hard', 'doors', 'pools'].map(layer),
   )
 
   const out = {
@@ -135,26 +134,13 @@ for (const [id, src] of Object.entries(sources)) {
     ),
     forest: shapes(forest, 0.00003),
   }
-  const drawn = {
-    green: shapes(
-      green.filter(
-        f =>
-          ['Lawn', 'Field', 'Farm', 'Wild', 'Garden'].includes(f.properties.LSSOFT_TYPE) &&
-          f.properties['SHAPE.AREA'] > 120,
-      ),
-      0.000012,
-    ),
-    trees: trees.map(f => f.geometry.coordinates.map(n => Math.round(n * 1e5) / 1e5)),
-    roads: shapes(roads, 0.00001, f => ({ name: f.properties.ROADNAME ?? f.properties.NAME ?? '' })),
-    water: shapes(water, 0.00003),
-  }
   const save = async (name, value) => {
     const text = JSON.stringify(value)
     await writeFile(new URL(`public/campuses/${name}.json`, root), text)
     return `${name} ${Math.round(text.length / 1024)} KB`
   }
-  const sizes = [await save(id, out), await save(`${id}.map`, drawn)]
-  // The walk needs far more ground detail than the map, in metres from the campus centre.
+  const sizes = [await save(id, out)]
+  // Ground detail, in metres from the campus centre.
   // x runs east and z runs south, which is how three.js lays out a floor.
   const [lng0, lat0] = src.view.center
   const mx = 111320 * Math.cos((lat0 * Math.PI) / 180),

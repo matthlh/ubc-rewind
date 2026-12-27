@@ -3,6 +3,9 @@
 // Paused until the idea is worked out. Set to true to bring back the year slider, the rewind button and the R key.
 export const REWIND = false
 
+// Every campus the game knows. The server reads campuses/sources.json, and a test keeps the two the same.
+export const CAMPUSES = [{ id: 'ubcv', name: 'UBC Vancouver', short: 'Vancouver' }]
+
 // The most the server takes in one file.
 export const MAX_UPLOAD = 60 * 1024 * 1024
 

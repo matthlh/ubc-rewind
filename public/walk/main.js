@@ -18,7 +18,7 @@ import { farSun, NearSun, takeFarSun } from './sunlight.js'
 import { plantTrees } from './trees.js'
 import { makeYou } from './you.js'
 import { api, SOLO } from '../api.js'
-import { REWIND } from '/lib.js'
+import { CAMPUSES, REWIND } from '/lib.js'
 
 const $ = id => document.getElementById(id)
 const THIS_YEAR = new Date().getFullYear(),
@@ -81,7 +81,7 @@ scene.add(new THREE.HemisphereLight(0xe6ecf2, 0x9a8c74, 0.8))
 
 /* ---------- Load ---------- */
 const [campusId, spotId] = decodeURIComponent(location.hash.slice(1)).split('/')
-const id = /^[a-z]{2,10}$/.test(campusId) ? campusId : 'ubcv'
+const id = (CAMPUSES.find(c => c.id === campusId) ?? CAMPUSES[0]).id
 const herds = new Herds(scene, camera)
 // The big pictures start on their way at once, beside everything else. If one fails, whoever is waiting for it says so.
 const photos = { sky: skyPhotos(), ground: groundPhotos(), walls: wallPhotos() }
@@ -273,7 +273,7 @@ const game = {
   toast,
   el,
   $,
-  busy: () => $('card').open || $('post').open || !$('map').hidden,
+  busy: () => $('card').open || $('phone').open,
   button(text, act) {
     const b = el('button', { type: 'button', textContent: text, onclick: act })
     $('acts').append(b)
@@ -294,12 +294,11 @@ const controls = listen(game, {
     me.third = !me.third
   },
   ...(REWIND && { KeyR: rewind }),
-  KeyM: panels.openMap,
   KeyE: panels.openNear,
-  KeyF: panels.openPost,
   KeyT: panels.openTalk,
 })
-game.resume = controls.resume
+// A card can close with the phone still up. Then the phone keeps the mouse.
+game.resume = () => game.busy() || controls.resume()
 
 setYear(THIS_YEAR)
 you.arrive(spotId)
@@ -318,7 +317,7 @@ $('enter').onsubmit = e => {
   $('hud').hidden = false
   state.started = true
   $('name').blur()
-  controls.resume()
+  game.resume()
   others.join(id, $('name').value.trim(), look)
   if (!phone)
     setTimeout(() => {
