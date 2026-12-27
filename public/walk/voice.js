@@ -143,6 +143,7 @@ export default function make(game) {
     open()
     others.send({ t: 'talk', on: true })
     told = performance.now()
+    game.award?.('first-voice')
     show()
   }
   function hush() {

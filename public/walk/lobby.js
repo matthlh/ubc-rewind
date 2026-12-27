@@ -115,6 +115,7 @@ export default function make(game) {
     else if (m.t === 'told')
       return toast(m.ok ? 'Report saved. Thank you.' : (TOLD[m.no] ?? 'That report was not saved.'))
     else if (!['who', 'bye', 'voice', 'talk'].includes(m.t)) return
+    if (lobby.hosting && others.people.size) game.award?.('hosted-lobby')
     change()
   })
   // Someone who leaves can still be reported for a while.
