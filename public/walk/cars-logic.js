@@ -153,7 +153,6 @@ export class Roads {
 //   bus      null, or { body: [{ x, z }], ahead: [{ x, z }] }: where the 99 is, and where it is about to be
 //   want     how many cars there should be
 //   hidden   (x, z) => true if you would not see a car appear there
-//   off      (lane) => true if cars should stay off that lane for now
 export class Traffic {
   constructor(roads, random = Math.random) {
     this.roads = roads
@@ -187,13 +186,12 @@ export class Traffic {
     return car
   }
   // Decide the way for the next stretch.
-  plan(car, off) {
+  plan(car) {
     let left = car.pieces[1].line.length - car.s
     for (let i = 2; i < car.pieces.length; i++) left += car.pieces[i].line.length
     while (left < 70) {
       const lane = car.pieces.at(-1)
-      let ways = this.roads.ways(lane)
-      if (off && ways.some(w => !off(w.lanes.at(-1)))) ways = ways.filter(w => !off(w.lanes.at(-1)))
+      const ways = this.roads.ways(lane)
       if (!ways.length) return
       let pick = this.random() * ways.reduce((a, w) => a + w.odds, 0),
         i = 0
@@ -232,14 +230,13 @@ export class Traffic {
   }
 
   update(dt, around) {
-    const { you, want, hidden = () => true, off } = around
+    const { you, want, hidden = () => true } = around
     const fresh = !this.last || away(you, this.last) > 60
     this.last = { x: you.x, z: you.z }
     this.cars = this.cars.filter(c => {
       if (c.done || away(c, you) > FAR) return false
-      const gone = off?.(c.pieces[1])
       // Nobody sees the end of a long queue go home.
-      return !((gone && fresh) || ((gone || c.held > 25) && hidden(c.x, c.z)))
+      return !(c.held > 25 && hidden(c.x, c.z))
     })
     if (fresh || (this.wait -= dt) <= 0) {
       this.wait = 0.35
@@ -248,15 +245,14 @@ export class Traffic {
       for (let n = fresh ? want : 1; n > 0 && this.cars.length < want; n--) this.arrive(around, fresh)
     }
     for (const car of this.cars) this.look(car, around)
-    for (const car of this.cars) this.drive(car, dt, around)
+    for (const car of this.cars) this.drive(car, dt)
   }
-  arrive({ you, bus, hidden = () => true, off }, fresh) {
+  arrive({ you, bus, hidden = () => true }, fresh) {
     const { spots } = this.roads
     for (let n = 0; n < 60; n++) {
       const p = spots[Math.floor(this.random() * spots.length)],
         d = away(p, you)
-      if (d > FAR - 20 || d < (fresh ? NEAR : 130) || (!fresh && d < 230 && !hidden(p.x, p.z)) || off?.(p.lane))
-        continue
+      if (d > FAR - 20 || d < (fresh ? NEAR : 130) || (!fresh && d < 230 && !hidden(p.x, p.z))) continue
       if (this.cars.some(c => away(c, p) < 16) || bus?.body.some(b => away(b, p) < 24)) continue
       if (bus?.ahead.some(b => away(b, p) < 12)) continue
       return this.add(p.lane, p.s)
@@ -382,7 +378,7 @@ export class Traffic {
     return true
   }
 
-  drive(car, dt, { off }) {
+  drive(car, dt) {
     if (car.came) car.rest = (car.rest ?? 0) + dt
     let want = car.pieces[1].v,
       d = -car.s
@@ -426,7 +422,7 @@ export class Traffic {
       )
         car.claim = null
     }
-    this.plan(car, off)
+    this.plan(car)
     this.place(car)
   }
 }

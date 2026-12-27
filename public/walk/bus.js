@@ -1,14 +1,11 @@
-// The 99 B-Line. It drives its real route through campus. Ride it, or race it to the loop.
+// The 99 B-Line. It drives its real route through campus. You can ride it.
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { keyCap } from './bindings.js'
-import { clock, drive, JOINT, LENGTH, newBus, raceOf, routeOf } from './bus-logic.js'
-import { standAt } from './spots.js'
+import { drive, JOINT, LENGTH, newBus, routeOf } from './bus-logic.js'
 
 const WIDE = 2.55,
   FLOOR = 0.36,
   ROOF = 3.1,
-  BEST = 'rewind-race99',
   SEE = 420
 const BODY = 0xe9ecee,
   BLUE = 0x0f3d6e,
@@ -158,20 +155,18 @@ function buildBus() {
 
 export default async function make(game) {
   if (game.id !== 'ubcv') return {}
-  const { scene, land, me, state, store, body, crowd, el, $, buildings, walls, cheat } = game
+  const { scene, land, me, body, crowd, cheat } = game
   const data = await fetch('/campuses/ubcv.bus.json')
     .then(r => (r.ok ? r.json() : null))
     .catch(() => null)
   if (!data) return {}
   const route = routeOf(data),
-    race = raceOf(route),
     { line } = route,
     turn = route.stops.find(t => t.loop).s
   const model = buildBus()
   scene.add(model.all)
   let bus = newBus(line.length * 0.3),
     aboard = null,
-    run = null,
     far = 0,
     saying = ''
   const p0 = {},
@@ -210,13 +205,10 @@ export default async function make(game) {
       }
     }
     if (!aboard) check(me.pos.x, me.pos.z)
-    const you = gap
     for (const c of crowd) check(c.pos.x, c.pos.z)
     for (const c of game.traffic?.cars ?? []) for (const p of c.body) check(p.x, p.z)
-    blocked = you < 6 && you <= gap
     return gap
   }
-  let blocked = false
   // The bus is solid: anyone it touches is moved out from beside it.
   const inside = new THREE.Vector3()
   function keepOut(part, long) {
@@ -258,168 +250,10 @@ export default async function make(game) {
     me.vx = me.vz = me.speed = 0
   }
 
-  /* ---------- Racing it ---------- */
-  const chip = el('div', { className: 'bus-race', hidden: true }),
-    big = el('strong'),
-    small = el('span'),
-    quit = el('button', { type: 'button', className: 'quiet', onclick: quitRace }, 'Quit ', keyCap('KeyG'))
-  chip.append(big, small, quit)
-  $('hud').append(chip)
-  const beam = new THREE.Mesh(
-    new THREE.CylinderGeometry(5, 5, 60, 32, 1, true),
-    new THREE.MeshBasicMaterial({
-      color: 0xff8a2a,
-      transparent: true,
-      opacity: 0.22,
-      side: THREE.DoubleSide,
-      depthWrite: false,
-      fog: false,
-    }),
-  )
-  line.at(race.end, spot)
-  const goal = { x: spot.x, z: spot.z }
-  beam.position.set(goal.x, land.at(goal.x, goal.z) + 28, goal.z)
-  beam.visible = false
-  scene.add(beam)
-  function startRace() {
-    if (aboard) getOff()
-    $('card').close?.()
-    bus = newBus(race.start)
-    placeBus()
-    // Beside the bus, on its left, facing the same way.
-    const yaw = p0.yaw,
-      x = p0.x - Math.cos(yaw) * 3.7,
-      z = p0.z + Math.sin(yaw) * 3.7
-    game.ride?.leave?.()
-    me.pos.set(x, land.at(x, z), z)
-    me.vx = me.vz = me.vy = me.up = me.speed = 0
-    me.yaw = yaw
-    me.pitch = 0
-    const mounted = game.ride?.mount?.('scooter', yaw)
-    run = { t: -3, bus: null, held: 0, fair: true, at: { x, z } }
-    beam.visible = true
-    chip.hidden = false
-    if (!mounted) game.toast('No scooter this time. Run!')
-  }
-  function quitRace() {
-    endRace('You left the race')
-    if (!game.busy()) game.resume()
-  }
-  function endRace(note) {
-    run = null
-    beam.visible = false
-    chip.hidden = true
-    if (note) game.toast(note)
-  }
-  function finish() {
-    const { t, bus: theirs, fair } = run,
-      won = theirs === null,
-      best = store.get(BEST, null),
-      record = won && fair && (best === null || t < best)
-    if (record) store.set(BEST, t)
-    // If you won, let the bus finish in our heads to say by how much.
-    let late = 0
-    const ghost = { ...bus }
-    while (won && ghost.s < race.end - 1 && late < 300) {
-      drive(ghost, route, 0.1)
-      late += 0.1
-    }
-    endRace()
-    game.card(
-      won ? 'You beat the 99!' : 'The 99 won',
-      el('p', { className: 'bus-time', textContent: clock(t) }),
-      el('p', {
-        textContent: `${won ? 'The bus was' : 'You were'} ${(won ? late : t - theirs).toFixed(1)} seconds behind.`,
-      }),
-      (best !== null || record) &&
-        el('p', { textContent: record ? 'That’s your best time.' : `Your best: ${clock(best)}` }),
-      !fair && el('p', { className: 'hint', textContent: 'You cheated or used the map, so this one isn’t saved.' }),
-      el('button', { className: 'primary', type: 'button', textContent: 'Race again', onclick: startRace }),
-    )
-  }
-  function tickRace(dt) {
-    run.t += dt
-    if (run.t < 0) {
-      big.textContent = String(Math.ceil(-run.t))
-      small.textContent = 'Get to the orange light first'
-      return
-    }
-    if (cheat.speed > 1 || cheat.jump || cheat.fly || (cheat.time ?? 1) !== 1) run.fair = false
-    // Nobody covers 12 m between two frames without the map or a cheat.
-    if (Math.hypot(me.pos.x - run.at.x, me.pos.z - run.at.z) > 12) run.fair = false
-    run.at.x = me.pos.x
-    run.at.z = me.pos.z
-    if (run.bus === null && bus.s >= race.end - 1) run.bus = run.t
-    run.held = blocked && bus.v < 0.5 ? run.held + dt : 0
-    if (run.held > 4) return endRace('You can’t win by standing in front of the bus.')
-    const left = Math.hypot(me.pos.x - goal.x, me.pos.z - goal.z)
-    if (left < 6) return finish()
-    if (run.t > 600) return endRace('Race over. The bus left ages ago.')
-    if ((run.shown = (run.shown ?? 0) - dt) > 0) return
-    run.shown = 0.15
-    const mine = line.find(me.pos.x, me.pos.z, race.start - 20, race.end).s,
-      lead = Math.round(mine - bus.s)
-    big.textContent = clock(run.t)
-    small.textContent =
-      run.bus !== null
-        ? 'The bus is there already'
-        : lead >= 0
-          ? `${lead} m ahead of the bus`
-          : `${-lead} m behind the bus`
-  }
-
-  /* ---------- Signs that start a race: one by the loop, one at the start line ---------- */
-  const signs = [
-    [data.out.stops[0][0], data.out.stops[0][1]],
-    // On the right-hand verge, out of the road.
-    [line.at(race.start, spot).x + Math.cos(spot.yaw) * 7, spot.z - Math.sin(spot.yaw) * 7],
-  ].map(at => {
-    const s = standAt({ at, face: 0 }, null, (x, z) => [x, z], { buildings, walls }, 0.6),
-      g = new THREE.Group(),
-      near = line.find(s.x, s.z),
-      face = line.at(near.s, {}),
-      post = new THREE.Mesh(
-        mergeGeometries([box(0.08, 2.5, 0.08, 0, 1.25, 0, DARK), box(1.24, 0.7, 0.05, 0, 2.2, 0, DARK)]),
-        new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 }),
-      )
-    post.castShadow = true
-    g.add(post)
-    for (const side of [1, -1]) {
-      const words = sign(1.16, 0.62, (c, W, H) => {
-        c.fillStyle = '#ff7a1a'
-        c.fillRect(0, 0, W, H)
-        c.fillStyle = '#182329'
-        c.textAlign = 'center'
-        c.textBaseline = 'middle'
-        c.font = '800 92px Hanken'
-        c.fillText('RACE', W / 2, H * 0.3)
-        c.fillText('THE 99', W / 2, H * 0.7)
-      })
-      words.write()
-      words.position.set(0, 2.2, side * 0.03)
-      if (side < 0) words.rotation.y = Math.PI
-      g.add(words)
-    }
-    g.position.set(s.x, land.at(s.x, s.z), s.z)
-    g.rotation.y = Math.atan2(face.x - s.x, face.z - s.z)
-    walls.block(s.x, s.z, 0.12)
-    scene.add(g)
-    return s
-  })
-
   const offered = { text: '', d: 0, act: null }
   const offer = (text, d, act) => Object.assign(offered, { text, d, act })
   placeBus()
-  ;(game.modes ??= []).unshift({
-    id: 'race99',
-    name: 'Race the 99',
-    about: 'You get a scooter. Reach the bus loop before the 99 does.',
-    start: startRace,
-    playing: () => Boolean(run),
-    stop: quitRace,
-  })
   return {
-    race: startRace,
     // Where it is, for the maps. Null while it is off campus.
     where: () => (bus.gone ? null : { x: p0.x, z: p0.z, yaw: p0.yaw }),
     get bus() {
@@ -428,11 +262,7 @@ export default async function make(game) {
     // For the cars, which keep out of its way.
     line,
     long: LENGTH,
-    get racing() {
-      return Boolean(run)
-    },
     offer() {
-      if (run) return null
       if (aboard)
         return bus.v < 0.4
           ? offer('Get off', 0, getOff)
@@ -445,36 +275,20 @@ export default async function make(game) {
         const d = Math.hypot(seat.x - me.pos.x, seat.z - me.pos.z)
         if (d < 3.2) return offer('Get on the 99', d, getOn)
       }
-      for (const s of signs) {
-        const d = Math.hypot(s.x - me.pos.x, s.z - me.pos.z)
-        if (d < 2.8) return offer('Race the 99 to the loop', d, startRace)
-      }
       return null
     },
     // No shoving or flopping from your seat.
     key(code) {
-      if (run && code === 'KeyG') {
-        quitRace()
-        return true
-      }
       return Boolean(aboard) && (code === 'KeyF' || code === 'KeyX')
     },
-    // Seated, or waiting for the race to start, your legs do nothing.
+    // Seated, your legs do nothing.
     move() {
-      if (run && run.t < 0) {
-        me.pos.x = run.at.x
-        me.pos.z = run.at.z
-        me.vx = me.vz = me.speed = 0
-        return true
-      }
       return Boolean(aboard)
     },
     update(dt) {
-      if (!run || run.t >= 0) {
-        // Out of sight and out of mind: far away it only needs to keep time.
-        far = Math.hypot(p0.x - me.pos.x, p0.z - me.pos.z)
-        drive(bus, route, dt, far < 90 ? gapAhead() : Infinity)
-      }
+      // Out of sight and out of mind: far away it only needs to keep time.
+      far = Math.hypot(p0.x - me.pos.x, p0.z - me.pos.z)
+      drive(bus, route, dt, far < 90 ? gapAhead() : Infinity)
       // The map or a cheat took you somewhere else, or someone knocked you over.
       if (aboard && (cheat.fly || body.userData.limp || seat.distanceTo(me.pos) > 1.5)) {
         aboard = null
@@ -485,7 +299,7 @@ export default async function make(game) {
         getOff()
         game.toast('That’s as far as this campus goes')
       }
-      model.all.visible = !bus.gone && (far < SEE || Boolean(run))
+      model.all.visible = !bus.gone && far < SEE
       if (model.all.visible) {
         placeBus()
         if (!aboard && far < 24 && !me.up) {
@@ -503,7 +317,6 @@ export default async function make(game) {
         )
         aboard.yaw = model.front.rotation.y
       }
-      if (run && state.started) tickRace(dt)
     },
     camera() {
       if (!aboard) return
