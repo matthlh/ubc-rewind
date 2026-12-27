@@ -1,6 +1,6 @@
 # Putting UBC Rewind online
 
-The live site is plain files, so everyone there walks alone. There are two ways to change that. Nothing here has been bought or set up yet.
+The live site is plain files. There are two ways to play together. The first is set up, at `rewind-meet.ubc-rewind.workers.dev`. No server has been bought.
 
 | | Players host | A server |
 | --- | --- | --- |
@@ -47,7 +47,7 @@ node meet/node.mjs
 MEET_URL=ws://localhost:4174 node scripts/build-pages.mjs
 ```
 
-**Not tested:** two people on different home networks, a full lobby of 10, and the real Cloudflare. Its own test copy ran on one computer, and worked.
+**Not tested:** two people on different home networks, and a full lobby of 10.
 
 The rest of this page is about a server.
 

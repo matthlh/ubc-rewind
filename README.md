@@ -22,7 +22,7 @@ Buildings, ground, paths and trees come from open maps and laser scans. Walls an
 | **Hats, costumes and achievements** | 10 hats, 6 outfits and more than 30 achievements |
 | **Art and landmarks** | More than 40 have a card that says what they are and where the facts come from |
 | **Campus stories** | Boards with real r/UBC posts, and photos, clips and notes you leave yourself |
-| **Friends** | Lobbies, chat, and voice you only hear up close. These [need a server](#play-with-friends) |
+| **Friends** | Lobbies, chat, and voice you only hear up close. [How to play together](#play-with-friends) |
 
 ![University Boulevard from above, with the mountains behind](docs/university-boulevard.jpg)
 
@@ -137,22 +137,23 @@ The **99** runs its real route to the bus loop. When it stops, walk up to the fr
 
 ## Play with friends
 
-The online version is just you for now. What you leave there is saved in your own browser, so only you see it.
+Press **Host a lobby**, then `Tab` and **Copy invite link**. Send it to up to 9 friends.
 
-To share one campus, run it on your computer. You need [Node 24](https://nodejs.org) or newer.
+- **It runs in your browser**, so keep the game open. When you close it, the lobby closes.
+- **You're the host.** You can lock the lobby, and mute or kick someone.
+- **Friends connect straight to you**, so you could each find the other's network address (IP). Only invite people you trust.
+- **Couldn't connect?** Some school and work Wi-Fi blocks it. Try home Wi-Fi or phone data.
+- **Voice** is off until you turn it on. Hold `Y` and people within 40 metres hear you, louder up close.
+- **Someone being awful?** Press `Tab`, then **Mute** or **Block**.
+
+Notes and photos are saved in your own browser, so only you see them.
+
+**Public lobbies** of up to 100 people need a server, and there isn't one online yet. To try them on your own computer, get [Node 24](https://nodejs.org) or newer, run this, and open http://localhost:4173 in two windows:
 
 ```bash
 npm install
 npm start
 ```
-
-Open http://localhost:4173 in two windows to try it. Friends can't join from other computers yet.
-
-- **Public lobby.** Press **Start walking**. Up to 100 people share one campus.
-- **Private lobby.** Press **Start a private lobby**, then `Tab` and **Copy invite link**. Only people with the link get in.
-- **You're the host** of a lobby you start. You can lock it, mute or kick someone, or make someone else the host.
-- **Voice** is off until you turn it on. Hold `Y` and people within 40 metres hear you, louder up close.
-- **Someone being awful?** Press `Tab`, then **Mute**, **Block** or **Report**.
 
 ## Cheats
 
