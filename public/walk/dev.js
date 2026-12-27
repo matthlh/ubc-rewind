@@ -376,10 +376,11 @@ export default function make(game) {
         b(
           'Shadows',
           () => {
+            // Turning castShadow off would build every material again, which froze the game for seconds.
             const s = game.scene.children.find(o => o.isDirectionalLight)
-            s.castShadow = !s.castShadow
+            s.shadow.intensity = s.shadow.intensity ? 0 : 1
           },
-          () => Boolean(game.scene.children.find(o => o.isDirectionalLight)?.castShadow),
+          () => Boolean(game.scene.children.find(o => o.isDirectionalLight)?.shadow.intensity),
         ),
       ),
       row(

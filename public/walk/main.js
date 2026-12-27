@@ -283,6 +283,7 @@ const mods = []
 const game = {
   THREE,
   scene,
+  herds,
   camera,
   renderer,
   canvas,

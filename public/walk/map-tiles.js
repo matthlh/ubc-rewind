@@ -1,5 +1,7 @@
 // The campus drawn flat, from the same files the walk is built from. Squares of map are drawn once and kept, so moving,
 // turning and zooming only ever copies pictures. The corner map and the full map share them.
+import { pools } from './plaza-logic.js'
+
 export const TILE = 512,
   LEVELS = [0.125, 0.25, 0.5, 1, 2, 4, 8] // pixels for each metre
 
@@ -18,7 +20,15 @@ export const INK = {
   ink: '#182329',
   mark: '#ff7a1a',
 }
-const LAYER = { road: 'road', path: 'path', concrete: 'path', gravel: 'gravel', lawn: 'green', bed: 'green' }
+const LAYER = {
+  road: 'road',
+  path: 'path',
+  concrete: 'path',
+  gravel: 'gravel',
+  lawn: 'green',
+  bed: 'green',
+  planted: 'green',
+}
 Object.assign(LAYER, { wild: 'forest', water: 'sea' })
 
 /* ---------- Where things land on the screen ---------- */
@@ -87,6 +97,8 @@ export function shapesOf({ campus, world, buildings, project }) {
       )
   for (const list of [world.soft, world.hard, world.pools])
     for (const [kind, ...rings] of list ?? []) add(LAYER[kind] ?? 'path', rings)
+  // The small pools in the planted terraces.
+  if (world.pools?.some(p => p[0] === 'planted')) for (const ring of pools()) add('sea', [ring])
   for (const b of buildings) for (const poly of b.polys) add(b.home ? 'home' : 'place', flat(poly), { b })
   return out
 }

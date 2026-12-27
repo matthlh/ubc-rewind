@@ -676,7 +676,7 @@ export function surfaces(world, campus, buildings, paved = []) {
     ['path', of(world.hard, 'path', 'concrete')],
     ['paver', paved],
     ['gravel', of(world.hard, 'gravel')],
-    ['bed', of(world.soft, 'bed', 'wild')],
+    ['bed', of(world.soft, 'bed', 'wild').concat(of(world.pools, 'planted'))],
     ['lawn', of(world.soft, 'lawn')],
     ['water', of(world.pools, 'water')],
   ]

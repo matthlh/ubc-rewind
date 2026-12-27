@@ -137,7 +137,8 @@ export class NearSun {
       x = pos.x - Math.sin(yaw) * reach * 0.55,
       z = pos.z - Math.cos(yaw) * reach * 0.55
     // The sharp part ends short of the box, by as much as the box may lag behind, so its edge glides along with you.
-    uniforms.far.uClose.value.set(x, z, reach - slack)
+    // With shadows switched off, the far ones start further away than the campus goes.
+    uniforms.far.uClose.value.set(x, z, this.sun.shadow.intensity ? reach - slack : 1e6)
     const sinking = !(Math.abs(this.year - uniforms.uYear.value) < 0.002),
       strayed = !(Math.hypot(x - at.x, z - at.z) < slack)
     if (!this.sun.castShadow || !(this.stale || sinking || strayed)) return

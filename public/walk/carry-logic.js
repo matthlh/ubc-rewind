@@ -1,8 +1,9 @@
 // Where people start, where the E stands, and where it may be carried. The walk and the server both use these.
 import { room } from './quiet.js'
 
-// The engineers' cairn: its place, how tall it is, and how much room it takes up.
-export const HOME = { x: 132.2, z: 364.9, turn: 0 }
+// The engineers' cairn: its place, how tall it is, and how much room it takes up. It stands on the three-sided concrete base
+// UBC surveyed, turned the same way, with one corner pointing east.
+export const HOME = { x: 133.4, z: 364.77, turn: -Math.PI / 2 }
 export const TALL = 2.44
 export const WIDE = 1.2
 export const STAY = 300 // seconds it stands somewhere before it is back home

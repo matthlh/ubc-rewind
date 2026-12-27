@@ -2,7 +2,7 @@
 const RAD = Math.PI / 180
 
 // Which side of the E it looks from, metres back from it, nearest and furthest, and how high the camera is over its foot.
-export const FROM = { angle: 2.6, near: 7.5, far: 15, high: 1.7 }
+export const FROM = { angle: 3.02, near: 7.5, far: 15, high: 1.7 }
 export const LOOK = 2.1 // the height it looks at: halfway up the E and whoever stands on it
 const SHOWN = 4.9 // metres that have to fit, top to bottom
 

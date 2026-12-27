@@ -88,6 +88,7 @@ import shove from './shove.js'
 import rides from './rides.js'
 import spots from './spots.js'
 import crowd from './crowd.js'
+import plaza from './plaza.js'
 import timebar from './timebar.js'
 import bus from './bus.js'
 import edge from './edge.js'
@@ -111,6 +112,7 @@ export const MODS = [
   rides,
   spots,
   artCard,
+  plaza,
   crowd,
   timebar,
   edge,

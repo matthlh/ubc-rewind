@@ -167,7 +167,10 @@ for (const [id, src] of Object.entries(sources)) {
       green,
       p => ({ Lawn: 'lawn', Field: 'lawn', Wild: 'wild', Farm: 'bed', Garden: 'bed' })[p.LSSOFT_TYPE] ?? 'bed',
     ),
-    pools: flat(pools, () => 'water'),
+    // Basins that only catch rain are planted, not open water. So is most of the Step Pool, beside University Boulevard.
+    pools: flat(pools, p =>
+      (p.SUB_TYPE === 'Storm' && p.NAME !== 'Triumf') || p.NAME === 'Step Pool' ? 'planted' : 'water',
+    ),
     trees: trees.map(f => {
       const p = f.properties,
         kind = treeKind(p),

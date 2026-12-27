@@ -8,6 +8,7 @@ import { buildingsNear, inside } from './campus.js'
 import { still } from './herd.js'
 import { chunks } from './land.js'
 import { mask } from './mask.js'
+import { rimAt } from './plaza-logic.js'
 
 const pairs = flat => {
   const out = []
@@ -238,7 +239,8 @@ export async function dressStreets({ scene, herds, world, street, land, building
   const s = street ?? {}
   if (street) {
     const lamps = clear(s.lamps),
-      benches = clear(s.benches)
+      // One is mapped in the middle of the fountain.
+      benches = clear(s.benches).filter(([x, z]) => !rimAt(x, z))
     put(shape('lamp'), solid, lamps, { far: shape('lampFar') })
     put(
       shape('globe'),
