@@ -55,16 +55,17 @@ Buildings, ground, paths and trees come from open maps and laser scans. Walls an
 | `Z` | Hold for more moves. Point at one and let go |
 | Click | Throw what you hold. Hold the button for a harder throw. With a marker, draw |
 | `H` | Put down what you hold |
-| `T` | Chat with players |
-| `Y` | Hold to talk out loud to players near you |
-| `Tab` | Who is here. Invite, mute or report |
+| `Enter` | Chat with players |
+| `Y` | Microphone on or off, for players near you |
+| `Tab` | Hold to see who is here, where, and their ping |
 | `O` | Wardrobe and achievements |
 
 **Getting around**
 
 | Key | What it does |
 | --- | --- |
-| `M` | Your phone, open on the map. Again to put it away |
+| `I` | Your phone |
+| `M` | The map on your phone. Again to put it away |
 | `L` | Spots you have found, and the way to the next one |
 | `N` | Skip to the next class change. Again to come back |
 | `G` | Quit a race, or skip the tour |
@@ -137,14 +138,14 @@ The **99** runs its real route to the bus loop. When it stops, walk up to the fr
 
 ## Play with friends
 
-Press **Host a lobby**, then `Tab` and **Copy invite link**. Send it to up to 9 friends.
+Press **Host a lobby**, then `Esc` and **Invite friends**. Send it to up to 9 friends.
 
 - **It runs in your browser**, so keep the game open. When you close it, the lobby closes.
 - **You're the host.** You can lock the lobby, and mute or kick someone.
 - **Friends connect straight to you**, so you could each find the other's network address (IP). Only invite people you trust.
 - **Couldn't connect?** Some school and work Wi-Fi blocks it. Try home Wi-Fi or phone data.
-- **Voice** is off until you turn it on. Hold `Y` and people within 40 metres hear you, louder up close.
-- **Someone being awful?** Press `Tab`, then **Mute** or **Block**.
+- **Voice:** you hear people near you from the start. Press `Y` to turn your microphone on, and again to turn it off. The closer you are, the louder.
+- **Someone being awful?** Press `Esc`, then **People**, then **Mute**. **Block** and **Report** are under **More**.
 
 Notes and photos are saved in your own browser, so only you see them.
 

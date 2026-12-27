@@ -312,7 +312,7 @@ const game = {
   crowd: new Set(),
   ragdoll: null,
   mods,
-  hotkeys: [['Do things', 'T', 'Chat'], ...(REWIND ? [['Do things', 'R', 'Rewind']] : [])],
+  hotkeys: [['People', 'Enter', 'Chat'], ...(REWIND ? [['Do things', 'R', 'Rewind']] : [])],
   settings: [],
   mouse: 1,
   // Which of the game's keys a press means, and what to call one: players can change them. See bindings.js
@@ -331,6 +331,7 @@ const controls = listen(game, {
   ...(REWIND && { KeyR: rewind }),
   KeyE: panels.openNear,
   Enter: panels.openTalk,
+  KeyI: () => $('phone-button').click(),
 })
 // A card can close with the phone still up. Then the phone keeps the mouse.
 game.resume = () => game.busy() || controls.resume()

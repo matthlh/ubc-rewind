@@ -1,5 +1,6 @@
 // The Esc menu: leave a game, change settings, see every key. The same page is the Settings app on the phone.
 // Features add to it with (game.hotkeys ??= []).push([group, key, what it does]) and (game.settings ??= []).push(...): see mods.js.
+import { ALONE, MEET } from '../api.js'
 import { modesOf } from './board.js'
 
 const GROUPS = ['Move', 'Do things', 'People', 'Get around', 'On a ride']
@@ -10,7 +11,8 @@ const BASIC = [
   ['Move', 'Space', 'Jump'],
   ['Move', 'V', 'See yourself'],
   ['Do things', 'E', 'Use what is in front of you'],
-  ['Get around', 'M', 'Phone'],
+  ['Get around', 'I', 'Phone'],
+  ['Get around', 'M', 'Map'],
   ['Get around', 'Esc', 'This menu'],
 ]
 // Every key in its group. The first to claim a key keeps it.
@@ -101,6 +103,9 @@ export default function menu(game) {
         'div',
         { className: 'menu-do' },
         button('Keep playing', null, 'primary', true),
+        !ALONE &&
+          button('Invite friends', () => (game.lobby?.room || !MEET ? $('invite').click() : game.openApp('people'))),
+        button('People', () => game.openApp('people')),
         ...playing().map(m => button(`Quit: ${m.name}`, m.stop)),
         game.guide && button(game.guide.on ? 'Stop showing me around' : 'Show me around', game.guide.toggle),
       ),

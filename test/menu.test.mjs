@@ -19,14 +19,14 @@ test('keys are grouped, and a key claimed twice in a group is listed once', () =
   assert.ok(all.some(([, keys]) => keys.some(k => k[1] === 'Esc')))
 })
 
-// The developer tools have their own list on screen.
+// The developer tools have their own list on screen, and bindings.js is itself a list.
 test('every key a feature listens for is in the menu', () => {
-  const listed = new Set(['W', 'A', 'S', 'D', 'V', 'E', 'M'])
+  const listed = new Set(['W', 'A', 'S', 'D', 'V', 'E', 'I', 'M'])
   for (const src of Object.values(code))
     for (const m of src.matchAll(/\['(?:Do things|People|Get around|On a ride)',\s*'([^']+)'/g))
       for (const k of m[1].split(' ')) listed.add(k)
   for (const [f, src] of Object.entries(code)) {
-    if (f === 'dev.js') continue
+    if (f === 'dev.js' || f === 'bindings.js') continue
     for (const m of src.matchAll(/'Key([A-Z])'|\bKey([A-Z]):/g)) {
       const k = m[1] ?? m[2]
       assert.ok(listed.has(k), `${k} in ${f} is not in the menu`)

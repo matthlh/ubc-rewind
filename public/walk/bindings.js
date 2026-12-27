@@ -2,7 +2,7 @@
 // listener asks codeOf(event) which of the game's keys was meant, and every text asks keyName(code) what to call it.
 import { store } from './store.js'
 
-const SAVED = 'rewind-keys'
+const SAVED = 'rewind-swaps'
 // The game's own key, the group it is listed under, and what it does. Movement also works with the arrows, which stay put.
 export const KEYS = [
   ['KeyW', 'Move', 'Walk forward'],

@@ -11,7 +11,7 @@ test('a key can be changed, and the old one then does nothing', () => {
   assert.equal(meant('KeyB'), 'KeyT')
   assert.equal(meant('KeyT'), '')
   assert.equal(keyName('KeyT'), 'B')
-  assert.deepEqual(JSON.parse(kept['rewind-keys']), { KeyT: 'KeyB' }, 'and it is remembered')
+  assert.deepEqual(JSON.parse(kept['rewind-swaps']), { KeyT: 'KeyB' }, 'and it is remembered')
   resetKeys()
   assert.equal(meant('KeyT'), 'KeyT')
 })
