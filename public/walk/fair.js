@@ -2,6 +2,7 @@
 // else's browser might not, so only messages we know, with sensible values in them, get through.
 import { cleanWear } from './costumes.js'
 import { MOST } from './ping.js'
+import { unpack } from './volley-logic.js'
 import { clean, line } from './words.js'
 
 const number = v => typeof v === 'number' && Math.abs(v) < 1e6, // also false for NaN
@@ -46,7 +47,8 @@ const KNOWN = {
     word(m.k) &&
     Array.isArray(m.n) &&
     m.n.length < 20000 &&
-    m.n.every(number) && { id: m.id, k: m.k, n: m.n, to: id(m.to) ? m.to : 0 },
+    m.n.every(number) &&
+    (m.k !== 'volley' || unpack(m.n)) && { id: m.id, k: m.k, n: m.n, to: id(m.to) ? m.to : 0 },
   shut: m => ({
     mutes: ids(m.mutes),
     blocks: list(m.blocks, 100)
