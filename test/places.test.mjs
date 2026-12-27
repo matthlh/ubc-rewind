@@ -1,11 +1,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import * as THREE from 'three'
 import { readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
 import { inside, readBuildings } from '../public/walk/campus.js'
 import { Land } from '../public/walk/land.js'
 import { markings } from '../public/walk/fields.js'
 import { PLACES } from '../public/walk/landmarks.js'
+import { LANDMARKS } from '../public/walk/landmarks-data.js'
 
 const read = name => JSON.parse(readFileSync(new URL(`../public/campuses/${name}.json`, import.meta.url)))
 const unpack = name => {
@@ -67,5 +69,107 @@ test('landmarks are outdoors, named and credited', () => {
     if (kind === 'chimney') continue // these do stand on a roof
     const b = buildings.find(b => inside(b, x, z))
     assert.ok(!b, `${name} is inside ${b?.name}`)
+  }
+})
+
+/* ---- art, poles and house posts ---- */
+
+const box = p => {
+  const all = new THREE.Box3()
+  for (const [, g] of p.model()) {
+    g.computeBoundingBox()
+    all.union(g.boundingBox)
+  }
+  return all
+}
+const find = kind => PLACES.find(p => p.kind === kind)
+const INDIGENOUS = LANDMARKS.filter(p => p.nation)
+
+// Sizes in metres, as the maker, the museum or UBC publishes them: [kind, height, width]. Widths are given only where the
+// source names one. Works on a wall are measured from their own lowest point.
+const SIZES = [
+  ['reconciliation', 16.76],
+  ['truth', null, 4.6],
+  ['serpentPost', 10.36],
+  ['welcome', 7.8],
+  ['pathPosts', 4.3],
+  ['victory', 5.15, 2.03],
+  ['thunder', 5],
+  ['takeOff', 8],
+  ['respect', 14.9],
+  ['massett', 11],
+  ['doubleMortuary', 5.4, 3.5],
+  ['labyrinth', null, 9.75],
+  ['hypanthium', null, 1.9],
+  ['brickWall', 4.22, 15.72],
+  ['mosaic', 6.1, 8.7],
+  ['ceramic', 3.23, 4.7],
+  ['lionAndMark', 3.95, 3.7],
+  ['leaves', 2.72, 4.55],
+  ['concerto', 2.13, 1.98],
+  ['stelas', 1.83],
+]
+test('art and poles are the size their makers and keepers say', () => {
+  for (const [kind, high, wide] of SIZES) {
+    const p = find(kind),
+      b = box(p),
+      near = (got, want, what) =>
+        assert.ok(
+          Math.abs(got - want) <= Math.max(0.1, want * 0.06),
+          `${p.name}: ${what} ${got.toFixed(2)}, not ${want}`,
+        )
+    if (high) near(b.max.y - Math.max(0, b.min.y), high, 'height')
+    if (wide) near(b.max.x - b.min.x, wide, 'width')
+  }
+})
+
+test('poles stand where the map has them', () => {
+  for (const [kind, x, z] of [
+    ['reconciliation', 262.2, 604.6],
+    ['serpentPost', 100, 13.5],
+    ['victory', -8.3, -334.3],
+    ['lawSchoolPost', -91.5, -535.1],
+    ['bearBoard', 7.3, 870.3],
+    ['welcome', -521.2, -369.5],
+    ['mortuary', -606.2, -410.8],
+    ['massett', -614, -392.7],
+    ['doubleMortuary', -590.2, -403.1],
+    ['memorial', -582, -401.6],
+  ]) {
+    const p = find(kind)
+    assert.ok(Math.hypot(p.x - x, p.z - z) < 1, `${p.name} has moved`)
+  }
+  // The museum says its Haida poles look north.
+  for (const k of ['respect', 'mortuaryHouse', 'memorial', 'doubleMortuary', 'mortuary', 'massett'])
+    assert.ok(Math.cos(find(k).turn) < -0.99, k)
+})
+
+test('works by Indigenous artists name the maker, the Nation and a source', () => {
+  assert.ok(INDIGENOUS.length >= 20)
+  for (const p of INDIGENOUS) {
+    assert.ok(p.name && p.by.includes(p.nation), p.name)
+    assert.ok(p.about.length > 20 && p.about.length < 260, p.name)
+    assert.ok(new URL(p.url).protocol === 'https:', p.name)
+  }
+  assert.ok(find('reconciliation').by.includes('James Hart'))
+})
+
+test('landmarks are light to draw and sit on the ground', () => {
+  for (const p of PLACES) {
+    let n = 0
+    for (const [colour, g] of p.model()) {
+      assert.equal(colour.length, 3)
+      n += (g.index?.count ?? g.attributes.position.count) / 3
+      for (const v of g.attributes.position.array) assert.ok(Number.isFinite(v), p.name || p.kind)
+    }
+    assert.ok(n < (p.kind === 'reconciliation' ? 7000 : 5200), `${p.name || p.kind} has ${n} triangles`)
+  }
+})
+
+test('works on walls hang on a wall', () => {
+  for (const kind of ['ceramic', 'leaves', 'concerto', 'mosaic', 'lionAndMark', 'monkeyAndMan']) {
+    const p = find(kind),
+      behind = d => buildings.some(b => inside(b, p.x - Math.sin(p.turn) * d, p.z - Math.cos(p.turn) * d))
+    assert.ok(behind(1), `${p.name || kind} floats in front of its wall`)
   }
 })
