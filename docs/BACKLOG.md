@@ -4,6 +4,15 @@
 
 - **Photo quests.** The main way to progress. "Nobody has shown this room yet."
 
+## Being built
+
+- **Phone and map.** `M` opens a phone in the game with the map on it, plus a small map in the corner. No separate page. Photos and notes move there, and `F` becomes push. A bulletin board lists the game modes.
+- **Vancouver only.** The Okanagan campus is taken out for now.
+- **Playing together.** Public lobbies of up to 100, private lobbies with a host, report and kick, and voice you hear from people nearby.
+- **Hats, costumes and achievements.** Found and unlocked by exploring.
+- **Things to do with your hands.** An emote wheel, and things to pick up, throw and draw with. You start on top of the E, and enough people can carry it away.
+- **The edge of the map.** How far you can walk, a proper Wreck Beach, and cars on the roads.
+
 ## Yes
 
 **Campus**
@@ -28,6 +37,14 @@
 
 ## Backlog
 
+- Scavenger hunt, for orientation and for clubs
+- Wash the campus together, a bit each day
+- Rewind as a mystery: go back to earlier years for clues to something happening now
+- Club events: baking, badminton, intramurals
+- Classes: iClickers, studying at IKB, the CBTF
+- Murder mystery and zombie rounds
+- Mods made by players
+- A way for alumni to come back and look around
 - Daily "where on campus is this?" photo guess
 - Storm the Wall as its own game mode, with obstacles and a relay team
 
