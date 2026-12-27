@@ -3,6 +3,7 @@
 import * as THREE from 'three'
 import { keyCap } from './bindings.js'
 import { closest, inside } from './campus.js'
+import { compass } from './maths.js'
 import { board, boardFace, TOYS } from './toys.js'
 
 const REACH = 4,
@@ -102,10 +103,7 @@ export function standAt(p, door, project, game, r = 0.8) {
     }
   return spare ?? { x: x0, z: z0, turn }
 }
-export const compass = (dx, dz) =>
-  ['north', 'northeast', 'east', 'southeast', 'south', 'southwest', 'west', 'northwest'][
-    Math.round(Math.atan2(dx, -dz) / (Math.PI / 4) + 8) % 8
-  ]
+export { compass }
 
 export default async function make(game) {
   const { scene, land, walls, buildings, me, state, store, project, el, $, calm } = game
@@ -393,15 +391,16 @@ export default async function make(game) {
     }
   }
 
-  // The nearest place you have not found yet, for people to tell you about. Not one you can already see from here.
+  // The nearest places you have not found yet, for people to tell you about. Not ones you can already see from here.
   function unfound() {
-    const s = spots
+    return spots
       .filter(s => !s.toy && !found[s.p.id] && s.year <= state.year)
       .map(s => ({ name: s.p.name, dx: s.mark.x - me.pos.x, dz: s.mark.z - me.pos.z }))
       .map(s => ({ ...s, d: Math.hypot(s.dx, s.dz) }))
-      .filter(s => s.d > 60)
-      .sort((a, b) => a.d - b.d)[0]
-    return s ? { name: s.name, far: Math.round(s.d / 10) * 10, way: compass(s.dx, s.dz) } : null
+      .filter(s => s.d > 60 && s.d < 900)
+      .sort((a, b) => a.d - b.d)
+      .slice(0, 14)
+      .map(s => ({ name: s.name, far: Math.round(s.d / 10) * 10, way: compass(s.dx, s.dz) }))
   }
 
   return {

@@ -358,6 +358,7 @@ export class Plan {
         teach: 0,
         hub,
         home: 0,
+        rooms: LECTURES.test(p.name), // has lecture halls or classrooms
       }
       if ((/Academic/.test(p.use) && size > 700) || /Orchard Commons/.test(p.name))
         s.teach =
@@ -378,6 +379,7 @@ export class Plan {
       x: stops[i][0],
       z: stops[i][1],
       turn: stops[i][2],
+      name: stops[i][4] ?? '',
       pull: /UBC Exchange/.test(stops[i][4]) ? (/Unloading/.test(stops[i][4]) ? 0 : 3) : 0.5,
     }))
     this.seats = net.benches.map(([node, i]) => ({ node, i, x: benches[i][0], z: benches[i][1], turn: benches[i][2] }))

@@ -5,7 +5,7 @@ import { gunzipSync } from 'node:zlib'
 import { inside, readBuildings, Walls } from '../public/walk/campus.js'
 import { changesOn, localTime, Network, nextChange, Plan, vancouver, wave } from '../public/walk/crowd-plan.js'
 import { Crowd, LIMP, SIT, Solid, TALK, WALK } from '../public/walk/crowd-walk.js'
-import { chatter, LINES, NAMES, spoken } from '../public/walk/crowd-talk.js'
+import { LINES, NAMES, spoken } from '../public/walk/crowd-talk.js'
 
 const at = name => new URL(`../public/campuses/${name}`, import.meta.url),
   read = name => JSON.parse(readFileSync(at(name)))
@@ -281,19 +281,8 @@ test('someone pushed off a bench leaves the seat free and walks away', () => {
   assert.ok(p, 'somebody was sitting on a bench at lunch')
 })
 
-test('what people tell you is short, true to where they are going, and ends', () => {
-  const place = { name: 'the Nest', far: 120, way: 'north' }
-  for (const s of plan.sources)
-    for (const seed of [0, 1, 2, 3]) {
-      const lines = chatter({ name: 'Mei', doing: 'walk', going: s.name, place, change: '2:50 pm', seed })
-      assert.ok(lines.length >= 3 && lines.length <= 4)
-      assert.equal(new Set(lines).size, lines.length)
-      assert.equal(lines.at(-1), 'See you around.')
-      for (const l of lines) assert.ok(l.length <= 110 && !/[—–]|undefined|null| {2}/.test(l), l)
-    }
+test('buildings are named the way people say them', () => {
   assert.equal(spoken('Totem Park Residence - Haida/Salish House'), 'Totem Park Residence')
   assert.equal(spoken('AMS Student Nest'), 'the Nest')
   assert.equal(spoken('The Leonard S. Klinck Building'), 'the Leonard S. Klinck Building')
-  assert.ok(chatter({ name: 'Mei', doing: 'walk', going: '' })[0].endsWith('to the bus.'))
-  assert.ok(chatter({ name: 'Mei', doing: 'sit' }).length >= 3)
 })
