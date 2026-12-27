@@ -25,6 +25,7 @@
 //   settings               game.settings?.push({ name, on(), set(on) }) adds a switch to the Esc menu and the Settings app
 //   guide                  set by guide.js: on, and toggle(), for showing a new player around
 //   memories               photos and notes: list(), leave(fields, file), mine(m), takeDown(m)
+//   clock                  set by crowd.js: t is minutes on a Vancouver clock, ahead how many of them are skipped, skip() what N does
 //   cheat                  set by dev.js: speed, jump and time multiply yours, god means nothing knocks you over
 //   ragdoll                null until shove.js sets it: ragdoll(body, { vx, vy, vz }, onUp). Makes a makePerson body fall over,
 //                          then stand up where it landed; onUp(x, z) runs when it is standing again. Always call as game.ragdoll?.()
@@ -79,6 +80,7 @@ import shove from './shove.js'
 import rides from './rides.js'
 import spots from './spots.js'
 import crowd from './crowd.js'
+import timebar from './timebar.js'
 import bus from './bus.js'
 import edge from './edge.js'
 import cars from './cars.js'
@@ -101,6 +103,7 @@ export const MODS = [
   spots,
   artCard,
   crowd,
+  timebar,
   edge,
   cars,
   lobby,
