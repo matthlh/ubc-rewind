@@ -1,13 +1,13 @@
 // The Esc menu: a few big options down the right of the screen, the campus still in view beside them. An option either does
 // something and closes the menu, or opens one page next to it. The pages for people, clothes and settings are the phone's own apps.
 // Features add to it with game.hotkeys.push([group, key, what it does]) and (game.settings ??= []).push(...): see mods.js.
-import { ALONE, MEET } from '../api.js'
+import { ALONE } from '../api.js'
 import { FEEDBACK_FORM, PHOTO_FORM } from '../lib.js'
 import { codeOf, isOurs, keyCap, keyName, KEYS, nameCaps, nameOf, pressed, rebind, resetKeys } from './bindings.js'
 import { modesOf } from './board.js'
 
 const RIDE = 'On a ride',
-  GROUPS = ['Move', 'Do things', 'People', 'Get around', RIDE]
+  GROUPS = ['Move', 'Actions', 'People', 'Get around', RIDE]
 const MOUSE = ['Move', 'Mouse', 'Look around'],
   ESC = ['Get around', 'Esc', 'This menu']
 // 'E' and 'KeyE' are the same key, whichever way a feature wrote it.
@@ -95,42 +95,7 @@ export default function menu(game) {
       ),
   })
 
-  /* ---------- Invite friends ---------- */
-  function invitePage(root) {
-    const { lobby } = game
-    const say = el('p', { className: 'hint', role: 'status' })
-    const copy = el('button', {
-      type: 'button',
-      className: 'primary',
-      textContent: 'Copy link',
-      onclick: async () => {
-        say.textContent = ''
-        say.textContent = (await game.invite())
-          ? 'Copied. Paste it to a friend.'
-          : 'This browser didn’t allow copying. The link is in the address bar.'
-      },
-    })
-    const about = el('p')
-    root.append(about, copy, say)
-    let drawn = ''
-    function draw() {
-      const inside = Boolean(lobby?.room),
-        now = [inside, lobby?.locked, lobby?.open].join()
-      if (now === drawn) return
-      drawn = now
-      say.textContent = ''
-      about.textContent = !inside
-        ? 'The link opens the game right where you’re standing.'
-        : lobby.locked
-          ? 'This lobby is locked, so nobody new can join.'
-          : `The link brings friends into this ${lobby.open ? 'public' : 'private'} lobby, right where you’re standing.`
-    }
-    draw()
-    lobby?.changed.add(draw)
-    return () => lobby?.changed.delete(draw)
-  }
-
-  /* ---------- Keys ---------- */
+  /* ---------- Keybinds ---------- */
   function keysPage(root) {
     const say = el('p', { role: 'status' }),
       hello = 'Click a key to change it.',
@@ -247,10 +212,8 @@ export default function menu(game) {
       ...modesOf(game)
         .filter(m => m.playing?.())
         .map(m => ({ id: `quit-${m.id}`, name: `Quit: ${m.name}`, act: m.stop })),
-      // Where players host, there is nothing to invite anyone to until a lobby is open, and People is where you open one.
-      { id: 'invite', name: 'Invite friends', page: invitePage, to: MEET && !game.lobby?.room && 'people' },
-      fromApp('people', game.lobby?.room && `${game.others.people.size + 1} here`),
-      !phone && { id: 'keys', name: 'Keys', page: keysPage },
+      fromApp('people', game.lobby?.room ? `${game.others.people.size + 1} here` : 'Invite'),
+      !phone && { id: 'keys', name: 'Keybinds', page: keysPage },
       PHOTO_FORM && {
         id: 'send-photo',
         name: 'Send a photo',
@@ -326,8 +289,7 @@ export default function menu(game) {
     document.exitPointerLock?.()
     game.keys.clear()
     buttons = new Map()
-    const all = options(),
-      meant = o => all.find(p => p.id === o?.to) ?? o
+    const all = options()
     nav.replaceChildren(
       el('h2', { textContent: 'Menu' }),
       ...all.map(o => {
@@ -337,7 +299,7 @@ export default function menu(game) {
             type: 'button',
             className: o.id === 'play' ? 'play' : '',
             onclick: () => {
-              if (o.page) return choose(meant(o))
+              if (o.page) return choose(o)
               shell.close()
               o.act()
             },
@@ -345,7 +307,7 @@ export default function menu(game) {
           el('span', { textContent: o.name }),
           o.note && el('small', { textContent: o.note }),
         )
-        if (o.page && meant(o) === o) {
+        if (o.page) {
           b.setAttribute('aria-expanded', 'false')
           b.setAttribute('aria-controls', 'menu-page')
         }
@@ -358,7 +320,9 @@ export default function menu(game) {
     shell.showModal()
     // Short messages have to stay readable over the menu, and only what is inside it is drawn on top.
     shell.append($('toast'))
-    const first = id && meant(all.find(o => o.id === id && o.page))
+    // Inviting was once a page of its own.
+    const want = id === 'invite' ? 'people' : id,
+      first = want && all.find(o => o.id === want && o.page)
     if (first) choose(first)
     buttons.get(first ? first.id : 'play').focus()
   }

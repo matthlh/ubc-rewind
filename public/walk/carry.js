@@ -389,17 +389,22 @@ export default async function make(game) {
       }),
     )
   }
+  // Everyone starts up here, so clothes only come up once you have been off it and climbed back.
+  let left = false
   toy.label = () =>
     lifting()
       ? 'Put the E down'
       : onIt()
-        ? 'Paint the E'
+        ? !left
+          ? 'Paint the E'
+          : `Open your wardrobe${phone ? '' : `. Hold ${game.keyName('KeyE')} to paint the E`}`
         : phone
           ? hands.size
             ? 'Help lift the E'
             : 'Lift the E'
           : `${hands.size ? 'Help lift' : 'Lift'} the E. Hold ${game.keyName('KeyE')} to paint it, ${game.keyName('Space')} to climb it`
-  toy.act = () => (lifting() ? letGo() : onIt() ? paints() : lift())
+  const change = () => (phone ? game.openApp : game.openMenu)('wardrobe')
+  toy.act = () => (lifting() ? letGo() : onIt() ? (left ? change() : paints()) : lift())
   let pressed = 0
   addEventListener('keyup', k => {
     if (game.codeOf(k) !== 'KeyE' || !pressed) return
@@ -529,7 +534,8 @@ export default async function make(game) {
         if (me.on > 0 && me.up - me.on < 0.02 && !climbing) me.vy = 4.3 * (game.cheat.jump ?? 1)
         return false
       }
-      if (code !== 'KeyE' || !state.offer || state.offer.text !== toy.label() || lifting() || onIt()) return false
+      if (code !== 'KeyE' || !state.offer || state.offer.text !== toy.label() || lifting() || (onIt() && !left))
+        return false
       pressed = clock || 0.001
       return true
     },
@@ -581,6 +587,7 @@ export default async function make(game) {
         paints()
       }
       arrive(dt)
+      if (!left && state.started && !fresh && me.up < 1) left = true
       if (e.until && clock > e.until) goHome()
       const up = hands.size && (leads() ? enough() : e.up)
       if (leads() && up) {

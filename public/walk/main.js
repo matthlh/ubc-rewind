@@ -320,7 +320,7 @@ const game = {
   crowd: new Set(),
   ragdoll: null,
   mods,
-  hotkeys: REWIND ? [['Do things', 'R', 'Rewind']] : [],
+  hotkeys: REWIND ? [['Actions', 'R', 'Rewind']] : [],
   settings: [graphics.setting(toast)],
   mouse: 1,
   // Which of the game's keys a press means, and what to call one: players can change them. See bindings.js

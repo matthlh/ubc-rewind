@@ -85,32 +85,24 @@
   background: var(--stamp);
   box-shadow: 0 0 0 2px var(--ink);
 }
-/* Long names of places wrap before they reach the bar. */
-@media (pointer: fine) and (min-width: 761px) {
-  .hud:has(.time-bar:not([hidden])) .where {
-    max-width: calc(50vw - 252px);
-  }
-}
-/* On a phone: the time and one line, tucked under the round map. */
+/* On a phone: the time and one line, under the name of the place, beside the round map. */
 @media (pointer: coarse), (max-width: 760px) {
   .hud .time-bar {
-    top: 132px;
-    right: 12px;
-    left: auto;
-    width: 112px;
+    top: 92px;
+    left: 140px;
+    width: min(232px, calc(100vw - 152px));
     transform: none;
-    display: block;
-    padding: 5px 9px 9px;
-    font-size: 0.78rem;
-    white-space: normal;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 4px 10px;
+    padding: 5px 10px 8px;
+    font-size: 0.8rem;
   }
   .time-bar strong {
     font-size: 0.86rem;
   }
   .time-line {
-    display: block;
-    margin-bottom: 6px;
-    line-height: 1.25;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .hud .time-then,
   .hud .time-hint {

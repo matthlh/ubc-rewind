@@ -21,12 +21,12 @@
 //   modes                  (game.modes ??= []).push({ id, name, about, start() }) lists a game on the boards and in the Games app.
 //                          With playing() and stop() too, the Esc menu can quit it. While you play, the mouse can't reach
 //                          buttons on screen, so give every way out a key as well. G is for quitting
-//   hotkeys                game.hotkeys?.push([group, key, what it does]) adds a line to Keys in the Esc menu, for the mouse or for
+//   hotkeys                game.hotkeys?.push([group, key, what it does]) adds a line to Keybinds in the Esc menu, for the mouse or for
 //                          what a key does on a ride. The keys in bindings.js are there already, and are left out if pushed
 //   codeOf(e) keyName(code)   which of the game's keys a press means, and what to call one, since players can change them.
 //                          keyCap(code) in bindings.js draws one that stays right. See bindings.js
-//   openMenu(id)           opens the Esc menu, on a page if you name one: 'invite', 'people', 'keys', 'wardrobe' or 'settings'.
-//                          closeMenu() closes it
+//   openMenu(id)           opens the Esc menu, on a page if you name one: 'people' ('invite' is the same page), 'keys', 'wardrobe'
+//                          or 'settings'. closeMenu() closes it
 //   closesOn(code)         right after card(): the key that opened it closes it too
 //   invite()               copies a link to this exact spot and your lobby. Resolves to false if the browser won't copy
 //   wheel                  set by emotes.js: open, and close()
