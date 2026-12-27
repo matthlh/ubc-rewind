@@ -1,0 +1,103 @@
+# Putting UBC Rewind online
+
+The live site is plain files, so everyone there walks alone. Playing together needs `server.mjs` running somewhere, all the time. Nothing here has been bought or set up yet.
+
+## Which one
+
+**Pick: a DigitalOcean Droplet in San Francisco (SFO3).** $6 a month for 100 people at once. For 500, the $12 size, about $20 with the extra data. Add 20% for weekly backups.
+
+The game is one small program that keeps lobbies in memory and saves to one file. It needs a machine that stays on, a disk that stays put, and cheap data. A small rented computer is all three. The catch is that you look after it: updates, and restarting it if something breaks.
+
+If you would rather not, **Fly.io** does more of that for you, for about $22 and $70.
+
+Prices are in US dollars before tax, from each company's own page on 26 December 2026. They assume the worst case, that many people walking about all day, every day: about 600 GB a month for 100 and 3,000 GB for 500. Real use will be far lower.
+
+| | 100 people | 500 people | Worth knowing |
+| --- | --- | --- | --- |
+| [DigitalOcean Droplet](https://www.digitalocean.com/pricing/droplets) | **$6** (1 GB memory, 1,000 GB data) | **$20** (2 GB, 2,000 GB, then [$0.01 a GB](https://docs.digitalocean.com/platform/billing/bandwidth/)) | Going over costs little |
+| [AWS Lightsail](https://aws.amazon.com/lightsail/pricing/), Oregon | $7 (1 GB, 2,000 GB) | $24 (4 GB, 4,000 GB) | Closest to Vancouver. Going over costs [about $0.09 a GB](https://aws.amazon.com/lightsail/faq/), so a busy month can hurt |
+| [Hetzner](https://www.hetzner.com/cloud/regular-performance/), Oregon | $21 | $23 | US prices went up in 2026 |
+| [Fly.io](https://fly.io/docs/about/pricing/) | $22 | $70 | Data is $0.02 a GB. Goes down for a moment when you update it |
+| [Railway](https://docs.railway.com/pricing/plans) | about $47 | about $167 | Partly a guess, since it charges by how hard the server works |
+| [Render](https://render.com/pricing) | $99 | $459 | Data is $0.15 a GB after the first 5 |
+| [Oracle Always Free](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm) | $0 | $0 | Often has no room, and takes back machines that look idle. Only for trying things |
+
+Left out: Vercel, Netlify and GitHub Pages, which are not made for a program that stays running. Cloudflare Durable Objects could be cheap, but the server would have to be rewritten.
+
+**Not tested:** 500 people. A run with 150 fake players in three lobbies used under a fifth of one core on a fast laptop, fake players included, and sent each player about 2.3 KB a second. A rented core is slower. Watch the graph in the control panel, and take the next size up if it stays over 70%.
+
+First visits add data too, about 16 MB each. A thousand new people is 16 GB.
+
+## Setting it up
+
+You need a domain name, from any seller, usually $10 to $20 a year.
+
+1. Make a Droplet: San Francisco 3, the Docker image from the Marketplace, Basic, $6, weekly backups on, and sign in with an SSH key.
+2. At your domain seller, add an `A` record that points the name to the Droplet's address.
+3. In the Droplet's firewall, let in only ports 22, 80 and 443 (TCP), and 443 (UDP).
+4. On the Droplet:
+
+   ```bash
+   git clone https://github.com/matthlh/ubc-rewind.git && cd ubc-rewind && cp .env.example .env
+   ```
+
+5. Fill in `.env`. Set `SITE` to your domain and `ADMIN_SECRET` to a long random password.
+6. Start it. The HTTPS certificate is made for you.
+
+   ```bash
+   docker compose up -d --build
+   ```
+
+To update, run `git pull`, then the same command again. Everyone drops off for a few seconds and comes back by themselves. Links to private lobbies keep working.
+
+To see what it is saying, run `docker compose logs -f game`.
+
+The files `Dockerfile`, `compose.yaml` and `.env.example` have not been run in Docker yet. The same steps were run by hand and worked.
+
+## Settings
+
+| Setting | What it does | If left out |
+| --- | --- | --- |
+| `SITE` | Your domain. Only `compose.yaml` uses it | It will not start |
+| `ADMIN_SECRET` | Opens `/reports.html`. At least 16 characters | Nobody can read reports over the web |
+| `POSTS=off` | Stops people leaving photos and notes | They can, and it shows at once |
+| `MAX_PLAYERS` | The most people at once | 600 |
+| `MAX_PER_ADDRESS` | The most from one network. Everyone in a residence may share one | 200 |
+| `ADDRESS_HEADER` | Where the program in front puts each visitor's address. `compose.yaml` sets it | The direct connection's address |
+| `PORT`, `HOST` | Where it listens. `HOST=0.0.0.0` lets other computers in | 4173, this computer only |
+| `DATA_DIR` | Where everything is saved | `data/` |
+| `VOICE=off` | No voice | Voice is on |
+| `CLOUDFLARE_TURN_KEY`, `CLOUDFLARE_TURN_TOKEN` | Voice through Cloudflare's relay | No relay |
+| `TURN_URLS`, `TURN_SECRET` | Voice through your own relay, such as coturn | No relay |
+| `STUN_URLS` | Helps direct voice find a way between home networks | Mostly works only on one network |
+| `VOICE_DIRECT=1` | Tries a direct line first, even with a relay | With a relay, everything goes through it |
+
+Get `ADDRESS_HEADER` right. If something sits in front of the server and this is missing, everyone looks like one person, so reports never add up and only 200 people fit. If nothing is in front and this is set, visitors can make up an address.
+
+## Voice
+
+Voice goes from browser to browser. The server never hears it, so it cannot be recorded or filtered.
+
+**Without a relay, people can find out each other's network address (IP).** Anyone within about 90 metres who has voice on could look it up. It shows roughly where someone lives and which company they use, and it can be used to attack their connection. The game says so before voice turns on, but few people know what it means. Many networks also block direct lines, so voice would work for some people and not for others.
+
+**So use a relay for strangers.** With one, people only ever see the relay's address. Until then, keep `VOICE=off`.
+
+[Cloudflare's relay](https://developers.cloudflare.com/realtime/turn/faq/) is the easiest. Its FAQ says the first 1,000 GB a month is free, then $0.05 a GB, though its [other page](https://developers.cloudflare.com/realtime/turn/) mentions only the price. Nothing is sent while nobody is talking. One person talking sends about 4.4 KB a second to each listener, so an hour of non-stop talking to six people is under 100 MB, and 1,000 GB is over 10,000 such hours. Make a TURN key in the Cloudflare dashboard, put both values in `.env`, and take out `VOICE=off`.
+
+## Reports
+
+Open `/reports.html` on your site and type the admin secret. Each report shows who, why, and the last ten minutes of chat in that lobby, up to 30 lines. You can remove someone, let them back in, or call a report unfair, and then the people behind it stop counting.
+
+The server also removes people from public lobbies by itself, for 15 minutes, then an hour, then a day. It takes 4 to 6 separate people within half an hour, more in a fuller lobby. People on the same network, in the same browser or from the same invite count as one, so a group of friends cannot gang up. The cost is that a crowd on one Wi-Fi counts as one too, so on campus Wi-Fi it may never happen by itself. Look at reports often.
+
+Nobody has an account, so someone who is removed can come back with a new browser on a new network.
+
+**What is saved:** reports for 90 days, with both names and the chat lines. Network addresses are scrambled first. Other chat is never saved to disk.
+
+## Before strangers come in
+
+1. A way to approve photos and notes before they show. Until then, keep `POSTS=off`.
+2. A page that says what is saved and who to write to about a problem.
+3. Someone who reads the reports.
+4. Location data taken out of clips. Photos are already cleaned in the browser.
+5. A test restore from a backup. Everything worth keeping is in the `data` volume.

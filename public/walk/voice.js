@@ -53,6 +53,11 @@ export default function make(game) {
     near: () => [...peers].filter(([, p]) => p.pc.connectionState === 'connected').map(([id]) => id),
     peers, // for checking how a line is doing
   })
+  // While you are quiet, nothing at all is sent. Even silence takes data, and a relay charges for it.
+  const sound = () => (voice.talking ? mic : null)
+  function open() {
+    for (const { pc } of peers.values()) for (const s of pc.getSenders()) s.replaceTrack(sound()).catch(() => {})
+  }
   const say = (to, k, s = '') => others.send({ t: 'rtc', to, k, s })
   const changed = () => {
     for (const f of lobby.changed) f()
@@ -135,6 +140,7 @@ export default function make(game) {
     if (lobby.hushed.includes(lobby.id)) return toast('The host has muted you.')
     if (voice.talking) return
     voice.talking = mic.enabled = true
+    open()
     others.send({ t: 'talk', on: true })
     told = performance.now()
     show()
@@ -143,6 +149,7 @@ export default function make(game) {
     if (!voice.talking) return
     voice.talking = false
     if (mic) mic.enabled = false
+    open()
     others.send({ t: 'talk', on: false })
     show()
   }
@@ -195,7 +202,7 @@ export default function make(game) {
   // Only the one with the lower number makes an offer, so two never cross.
   async function call(id) {
     const { pc } = link(id)
-    pc.addTransceiver(mic ?? 'audio', { direction: 'sendrecv' })
+    pc.addTransceiver('audio', { direction: 'sendrecv' }).sender.replaceTrack(sound())
     await pc.setLocalDescription()
     say(id, 'offer', pc.localDescription.sdp)
   }
@@ -206,7 +213,7 @@ export default function make(game) {
     await pc.setRemoteDescription({ type: 'offer', sdp })
     const [t] = pc.getTransceivers()
     t.direction = 'sendrecv'
-    await t.sender.replaceTrack(mic)
+    await t.sender.replaceTrack(sound())
     await pc.setLocalDescription()
     say(id, 'answer', pc.localDescription.sdp)
     modest(t.sender)

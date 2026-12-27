@@ -63,7 +63,7 @@ export default function make(game) {
     change()
     const [title, text] = CLOSED[why] ?? [
       'You’re out of public lobbies for now',
-      `Several people reported you. You can join again at ${new Date(until).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}${until - Date.now() > 864e5 / 2 ? ` on ${new Date(until).toLocaleDateString([], { month: 'long', day: 'numeric' })}` : ''}. Until then you can walk by yourself, or in a private lobby.`,
+      `You were removed because of reports about you. You can join again at ${new Date(until).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}${until - Date.now() > 864e5 / 2 ? ` on ${new Date(until).toLocaleDateString([], { month: 'long', day: 'numeric' })}` : ''}. Until then you can walk by yourself, or in a private lobby.`,
     ]
     const go = (text, act, className) =>
       el('button', {

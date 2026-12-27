@@ -33,7 +33,9 @@ You are a student loose on the real UBC campus, at its real size. Get around, ge
 | `X` | Flop on the ground. Again to get up |
 | `1` `2` `3` `4` | Wave, dance, cheer, sit |
 | `F` | Leave a photo or note right here |
-| `T` | Talk to players near you |
+| `T` | Chat with players |
+| `Y` | Hold to talk out loud to players near you |
+| `Tab` | Who is here. Invite, mute or report |
 
 **Getting around**
 
@@ -83,6 +85,12 @@ npm start
 ```
 
 Open http://localhost:4173 in two windows to try it. Friends can't join from other computers yet.
+
+- **Public lobby.** Press **Start walking**. Up to 100 people share one campus.
+- **Private lobby.** Press **Start a private lobby**, then `Tab` and **Copy invite link**. Only people with the link get in.
+- **You're the host** of a lobby you start. You can lock it, mute or kick someone, or make someone else the host.
+- **Voice** is off until you turn it on. Hold `Y` and people within 40 metres hear you, louder up close.
+- **Someone being awful?** Press `Tab`, then **Mute**, **Block** or **Report**.
 
 ## Cheats
 

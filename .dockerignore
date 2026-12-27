@@ -1,0 +1,7 @@
+*
+!*.mjs
+!package.json
+!package-lock.json
+!campuses
+!public
+**/.DS_Store

@@ -8,7 +8,7 @@ Every push to `main` runs the tests, builds plain files with `scripts/build-page
 
 | | Live site | `npm start` |
 | --- | --- | --- |
-| Other players and chat | No | Yes |
+| Other players, lobbies, chat and voice | No | Yes |
 | What you leave | Saved in your own browser | Saved in `data/` for everyone on the server |
 | Everything else | Yes | Yes |
 
@@ -26,6 +26,8 @@ Every push to `main` runs the tests, builds plain files with `scripts/build-page
 | `public/walk/street.js`, `fields.js` | Lamps and benches, and sports fields |
 | `public/walk/landmarks*.js`, `art-card.js` | Outdoor art and other landmarks. `landmarks-data.js` lists each one with its maker, facts, source and what is estimated |
 | `public/walk/people.js`, `limbs*.js` | Other players, bodies, walking and gestures |
+| `public/walk/lobby.js`, `people-list.js`, `voice.js` | Which lobby you are in, the list on `Tab`, and talking on `Y` |
+| `public/reports.*` | The page for reading reports. Only on a server |
 | `public/walk/shove.js` | Pushing and falling over |
 | `public/walk/rides*.js` | Bikes, scooters and longboards |
 | `public/walk/bus.js`, `bus-logic.js` | The 99: how it drives, riding it and racing it |
@@ -33,7 +35,9 @@ Every push to `main` runs the tests, builds plain files with `scripts/build-page
 | `public/walk/spots.js`, `toys.js` | Boards for r/UBC posts, and things you can play with. The list is `public/campuses/ubcv.spots.json` |
 | `public/walk/dev.js` | Developer tools |
 | `public/map.*`, `lib.js`, `upload.js`, `api.js` | The map, photo clean-up, and saving with or without a server |
-| `server.mjs`, `live.mjs` | Pages, uploads and saved posts, and passing positions between players |
+| `server.mjs`, `live.mjs` | Pages, uploads and saved posts, and passing messages between players |
+| `lobbies.mjs`, `reports.mjs`, `words.mjs`, `relay.mjs` | Who is in which lobby and who runs it, mutes, reports and removals, the word filter, and what voice needs to connect |
+| `Dockerfile`, `compose.yaml`, `.env.example` | For running the server online |
 | `site.mjs` | What the server and the live-site builder must agree on |
 | `public/campuses/<id>.map.json` | A lighter copy of the campus, just for the map |
 | `test/helpers/` | Reads the campus files and starts a server for tests |
@@ -76,12 +80,18 @@ Add an entry to `campuses/sources.json`, then run `npm run build:campus -- <id>`
 
 ## Before you put the server online
 
-The server only answers on this computer, on purpose. Posts go live immediately, so before strangers can reach it, it needs:
+The server only answers on this computer, on purpose. [HOSTING.md](HOSTING.md) says where to put it, what it costs, every setting, and what is still missing before strangers come in.
 
-1. A review queue, so nothing shows until someone approves it
-2. A report button and a takedown contact
-3. Sign-in or rate limits against spam
-4. A way to mute or remove people from chat
-5. Location data removed from clips (photos are already cleaned in the browser)
-6. Hosting with storage that is backed up
+## Lobbies and safety
+
+The server decides everything. The browser only asks, so a changed copy of the game cannot kick, unmute or hear more than it should.
+
+- New people go to the busiest public lobby with fewer than 90 in it. The last 10 of the 100 places are for friends coming in by link.
+- The lobby is at the end of an invite link, after `~`. Codes are signed, so nobody can guess one or make one up.
+- If the host leaves, whoever has been there longest takes over. A host who is back within 5 minutes gets it back.
+- Someone the server has never seen gets a signed pass, kept in their browser. That is how a mute, a kick or a removal lasts.
+- Muting is only for you. Blocking hides you both from each other.
+- `test/lobbies.test.mjs` and `test/reports.test.mjs` show each rule at work.
+
+Voice lines go straight between browsers, to the nearest 6 people within 40 metres, and carry nothing while you are quiet.
 
