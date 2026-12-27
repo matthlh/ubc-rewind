@@ -15,17 +15,24 @@
 //   cheat                  set by dev.js: speed, jump and time multiply yours, god means nothing knocks you over
 //   ragdoll                null until shove.js sets it: ragdoll(body, { vx, vy, vz }, onUp). Makes a makePerson body fall over,
 //                          then stand up where it landed; onUp(x, z) runs when it is standing again. Always call as game.ragdoll?.()
+//   award(id)              set by achievements.js. Something was achieved: an id from achievements-data.js. Safe to call every time it
+//                          happens, and with ids that don't exist. Always call as game.award?.()
+//   count(id, n, thing)    set by achievements.js. Adds n to something that adds up, and awards whatever that finishes. With a thing
+//                          (a name or id), each different one counts once. Always call as game.count?.()
+//   apps                   pages the phone can show: (game.apps ??= []).push({ id, name, open(el) }). open fills el
 //   ride                   set by rides.js. kind: 'bike', 'scooter', 'board' or null, whatever you are riding now.
 //                          mount(kind, yaw) puts a fresh one under you, standing still. False if you are falling or flying.
 //                          leave() gets off normally, with no fall
 //
 // Bodies come from makePerson(look) in people.js. Feet at the origin, facing -z, 1.8 m tall.
+//   body.userData.dress(wear)      puts on a costume from costumes.js, as 'hat+outfit'. '' for their own clothes
 //   body.userData.walk(speed, dt)  every frame     body.userData.bones  joints     body.userData.pose(name)  one of POSES
 // me.act is the pose other players see you in.
 export const POSES = ['', 'bike', 'scooter', 'board', 'sit', 'wave', 'push', 'talk', 'phone', 'dance', 'cheer', 'down']
 
-// Keys: W A S D Shift Space V M E F T Esc are taken. G push. X flop. Q bell. 1 to 4 wave, dance, cheer, sit. N skip to the next class change. L the list of spots.
+// Keys: W A S D Shift Space V M E F T Esc are taken. G push. X flop. Q bell. 1 to 4 wave, dance, cheer, sit. N skip to the next class change. L the list of spots. O wardrobe.
 // The ` key opens the developer tools, which use B to fly and K to spawn a clone while they are on.
+import achievements from './achievements.js'
 import artCard from './art-card.js'
 import dev from './dev.js'
 import limbs from './limbs.js'
@@ -34,5 +41,6 @@ import rides from './rides.js'
 import spots from './spots.js'
 import crowd from './crowd.js'
 import bus from './bus.js'
+import wardrobe from './wardrobe.js'
 // shove goes last: it bends the joints of people who are falling, after everyone else has moved theirs.
-export const MODS = [dev, limbs, bus, rides, spots, artCard, crowd, shove]
+export const MODS = [dev, achievements, limbs, bus, rides, spots, artCard, crowd, wardrobe, shove]

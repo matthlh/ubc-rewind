@@ -14,7 +14,9 @@ export default function artCard(game) {
     }
     return at
   }
-  const open = p =>
+  const open = p => {
+    game.count?.('art', 1, p.name)
+    if (p.nation) game.count?.('indigenous-art', 1, p.name)
     game.card(
       p.name,
       p.by && el('p', { textContent: p.by }),
@@ -27,6 +29,7 @@ export default function artCard(game) {
         el('a', { href: p.url, target: '_blank', rel: 'noopener', textContent: new URL(p.url).hostname }),
       ),
     )
+  }
   return {
     offer() {
       const p = here()

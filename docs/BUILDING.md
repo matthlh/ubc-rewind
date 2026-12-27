@@ -26,6 +26,8 @@ Every push to `main` runs the tests, builds plain files with `scripts/build-page
 | `public/walk/street.js`, `fields.js` | Lamps and benches, and sports fields |
 | `public/walk/landmarks*.js`, `art-card.js` | Outdoor art and other landmarks. `landmarks-data.js` lists each one with its maker, facts, source and what is estimated |
 | `public/walk/people.js`, `limbs*.js` | Other players, bodies, walking and gestures |
+| `public/walk/costumes*.js`, `wardrobe.js` | Hats and outfits: the list and how you get each one, their shapes, and trying them on |
+| `public/walk/achievements*.js` | Achievements. `achievements-data.js` is the list. Any feature can call `game.award(id)` or `game.count(id, n)` |
 | `public/walk/shove.js` | Pushing and falling over |
 | `public/walk/rides*.js` | Bikes, scooters and longboards |
 | `public/walk/bus.js`, `bus-logic.js` | The 99: how it drives, riding it and racing it |

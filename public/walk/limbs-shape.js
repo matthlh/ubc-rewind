@@ -950,10 +950,19 @@ function buildHead({ hair, hat, slight, gear, over, hood, outfit }, detail) {
   if (!hood && hair === 'tail')
     m.sweep(
       [
-        [0, 1.742, 0.092, 0.016, 0.016],
-        [0, 1.748, 0.118, 0.024, 0.022],
-        [0, 1.72, 0.145, 0.03, 0.025],
-        [0, 1.65, 0.155, 0.032, 0.025],
+        // Under a costume hat it is tied lower, clear of the brim.
+        ...(gear && !over
+          ? [
+              [0, 1.668, 0.085, 0.016, 0.014],
+              [0, 1.67, 0.115, 0.024, 0.017],
+              [0, 1.662, 0.14, 0.03, 0.02],
+            ]
+          : [
+              [0, 1.742, 0.092, 0.016, 0.016],
+              [0, 1.748, 0.118, 0.024, 0.022],
+              [0, 1.72, 0.145, 0.03, 0.025],
+            ]),
+        [0, gear && !over ? 1.63 : 1.65, 0.155, 0.032, 0.025],
         [0, 1.57, 0.15, 0.028, 0.021],
         [0, 1.5, 0.142, 0.018, 0.014],
         [0, 1.47, 0.138, 0.006, 0.005],
@@ -1108,6 +1117,14 @@ export function style(look = 0) {
     },
   }
 }
+// A shop dummy in pale wood, for costumes that stand around campus waiting to be found.
+const WOOD = 0xc9ab82,
+  DUMMY = {
+    ...style(0),
+    ...{ slight: false, top: 'tee', bottom: 'slim', hair: 'crop', hat: '', bag: false, tall: 1 },
+    // Its eyes are painted on. Costumes use the same two colours for theirs.
+    colors: { ...Object.fromEntries(SLOTS.map(slot => [slot, WOOD])), dark: 0x1a1210, white: 0xe9e5df },
+  }
 const SHINE = { skin: 0.58, lip: 0.5, hair: 0.62, shoe: 0.7, sole: 0.75, bag: 0.78, dark: 0.25, white: 0.35 }
 const colour = new THREE.Color()
 
@@ -1169,9 +1186,9 @@ export const unseen = once('unseen', () =>
 )
 
 /* ---------- Putting someone together ---------- */
-// wear is a costume, from costumes.js. It goes into the same two shapes, so it costs nothing extra to draw.
+// look is a number, or 'dummy'. wear is a costume, from costumes.js. It goes into the same two shapes, so it costs nothing extra to draw.
 export function shapePerson(root, look, ghost, wear = '') {
-  const own = style(ghost ? 0 : look),
+  const own = look === 'dummy' ? DUMMY : style(ghost ? 0 : look),
     joints = {}
   const bones = BONES.map(([name, parent, x, y, z]) => {
     const b = (joints[name] = new THREE.Bone()),

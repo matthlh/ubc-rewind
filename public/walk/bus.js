@@ -245,6 +245,7 @@ export default async function make(game) {
     me.act = 'sit'
     body.userData.pose?.('sit')
     game.toast('E asks the driver to stop')
+    game.award?.('ride-99')
   }
   function getOff() {
     atPart(model.front, WIDE / 2 + 1.1, 0, 1.1, seat)

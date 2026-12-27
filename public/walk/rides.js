@@ -408,6 +408,7 @@ export default function make(game) {
     if (!game.ragdoll) return stepAside(fx, fz)
     me.act = 'down'
     down = 7
+    game.award?.('knocked-down')
     const vx = fx * v * 0.75 * push,
       vz = fz * v * 0.75 * push
     others.send({ t: 'do', k: 'flop', n: [vx, 2.4, vz] })

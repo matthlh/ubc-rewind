@@ -1,5 +1,6 @@
 // Who is walking around right now. Positions are passed on, never tied to a name on disk.
 import { WebSocketServer } from 'ws'
+import { cleanWear } from './public/walk/costumes.js'
 
 const PULSE = 100 // ms between rounds of positions
 // How often you hear about someone who moved, by how far away they are: [metres, pulses]. Past the last, every 2 s.
@@ -47,7 +48,7 @@ export function goLive(server, { campuses, onWalk = () => {}, crowd = CROWD, hel
     const line = JSON.stringify(m)
     for (const p of people.values()) if (p.campus === campus && p.id !== except) post(p.ws, line)
   }
-  const who = p => JSON.stringify({ t: 'who', id: p.id, name: p.name, look: p.look })
+  const who = p => JSON.stringify({ t: 'who', id: p.id, name: p.name, look: p.look, wear: p.wear || undefined })
 
   function enter(ws, m) {
     const me = {
@@ -56,6 +57,7 @@ export function goLive(server, { campuses, onWalk = () => {}, crowd = CROWD, hel
       campus: m.campus,
       name: text(m.name, 24),
       look: Number.isFinite(m.look) ? Math.abs(m.look | 0) % 100000 : 0,
+      wear: cleanWear(m.wear),
       x: 0,
       z: 0,
       row: null, // what others are sent: [id, x, y, z, turn, pose?] as text
@@ -64,6 +66,7 @@ export function goLive(server, { campuses, onWalk = () => {}, crowd = CROWD, hel
       trail: [],
       said: 0,
       did: 0,
+      wore: 0,
     }
     for (const p of people.values()) if (p.campus === me.campus) post(ws, who(p))
     people.set(me.id, me)
@@ -85,6 +88,13 @@ export function goLive(server, { campuses, onWalk = () => {}, crowd = CROWD, hel
       me.did = Date.now()
       const n = (Array.isArray(m.n) ? m.n : []).slice(0, 6).map(v => (near(v) ? v : 0))
       tell(me.campus, { t: 'do', id: me.id, k: m.k, n, to: Number.isInteger(m.to) ? m.to : 0 }, me.id)
+    },
+    // A change of costume, for everyone already here. People who arrive later hear it in who.
+    wear(me, m) {
+      const wear = cleanWear(m.wear)
+      if (wear === me.wear || Date.now() - me.wore <= 300) return
+      Object.assign(me, { wear, wore: Date.now() })
+      tell(me.campus, { t: 'wear', id: me.id, wear }, me.id)
     },
     say(me, m) {
       const line = text(m.text, 140)

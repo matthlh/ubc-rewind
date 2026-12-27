@@ -16,7 +16,7 @@ export const HATS = [
   {
     id: 'hard-hat',
     name: 'Hard hat',
-    at: [241, 338],
+    at: [237.5, 341.5],
     area: 'near the engineering buildings',
     colors: { cap: 0xf2b90f, cap2: 0x2a2c31 },
     shine: { cap: 0.35 },
@@ -32,7 +32,7 @@ export const HATS = [
   {
     id: 'bucket-hat',
     name: 'Bucket hat',
-    at: [-633, 392],
+    at: [-668.3, 347.2],
     area: 'down on Wreck Beach',
     colors: { cap: 0x6f8f7a, cap2: 0xe3ddcc },
   },
@@ -50,8 +50,8 @@ export const HATS = [
     id: 'flower-crown',
     over: true,
     name: 'Flower crown',
-    at: [-316, -14],
-    area: 'by the Rose Garden',
+    at: [-322, -411],
+    area: 'in the Rose Garden',
     colors: { cap: 0x4d7440, cap2: 0xe58aa5, cap3: 0xf6e9da },
   },
 ]
@@ -65,7 +65,7 @@ export const OUTFITS = [
   {
     id: 'lab-coat',
     name: 'Lab coat',
-    at: [-5, -84],
+    at: [-12.1, -76.9],
     area: 'around the Chemistry buildings',
     top: 'coat',
     colors: { top: 0xf1f0ec, under: 0x5d7f9e, gear: 0x5d7f9e, gear2: 0x23262d, gear3: 0xb5332c },
@@ -88,8 +88,8 @@ export const OUTFITS = [
   {
     id: 'rain-gear',
     name: 'Rain gear',
-    at: [1741, 806],
-    area: 'on the edge of Pacific Spirit Park',
+    at: [312, -228],
+    area: 'near the bus loop',
     bag: false,
     top: 'coat',
     bottom: 'slim',

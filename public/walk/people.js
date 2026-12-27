@@ -88,7 +88,7 @@ export class Others {
     const ws = (this.ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/live`))
     ws.onopen = () => {
       this.wait = 1000
-      ws.send(JSON.stringify({ t: 'hi', campus, name, look }))
+      ws.send(JSON.stringify({ t: 'hi', campus, name, look, wear: this.wear }))
     }
     ws.onmessage = e => this.hear(JSON.parse(e.data))
     ws.onclose = () => {
@@ -101,7 +101,7 @@ export class Others {
   hear(m) {
     if (m.t === 'who') {
       this.leave(m.id)
-      const body = makePerson(m.look)
+      const body = makePerson(m.look, false, m.wear)
       if (m.name) body.add(label(m.name))
       body.visible = false
       this.scene.add(body)
@@ -131,6 +131,7 @@ export class Others {
         }, 7000)
       }
     }
+    if (m.t === 'wear') this.people.get(m.id)?.body.userData.dress(m.wear)
     if (m.t === 'do') this.onDo?.(m.id, m)
     if (m.t === 'memory') this.onMemory(m.memory)
     this.onCount(this.people.size)
