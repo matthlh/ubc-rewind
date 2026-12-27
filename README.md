@@ -113,6 +113,7 @@ Bikes, scooters and longboards wait at bike racks. Press `E` to get on or off.
 | Key | What it does |
 | --- | --- |
 | `W` | Go |
+| `Shift` | Pedal or push harder |
 | `S` | Brake |
 | `A` `D` | Steer |
 | `Q` | Bell |
