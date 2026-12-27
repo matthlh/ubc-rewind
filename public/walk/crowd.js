@@ -134,6 +134,14 @@ export default async function make(game) {
       },
       shove: (vx, vz, power) => shove(slot, vx, vz, power),
       dodge: () => dodge(slot),
+      // For pairs.js: they stop for an emote with you, or get on with their day. False if they can't just now.
+      join(on) {
+        const p = slot.person
+        if (!p || slot.limp || (on && (p.id === chat.id || ![WALK, TALK, QUEUE].includes(p.mode)))) return false
+        if (on) hush(slot)
+        p.pair = on
+        return crowd.chat(p, on ? 25 : 0)
+      },
     }
     if (!bodies++)
       room = Math.max(phone ? 6 : 14, Math.min(phone ? 10 : 34, Math.round((phone ? 130 : 440) / meshes.length)))
@@ -166,7 +174,7 @@ export default async function make(game) {
     hush(slot)
     near.splice(near.indexOf(slot), 1)
     game.crowd.delete(slot.entry)
-    if (slot.person) slot.person.near = null
+    if (slot.person) Object.assign(slot.person, { near: null, pair: false })
     slot.person = null
     if (slot.body.userData.limp) limbo.push(slot)
     else put(slot)
@@ -460,6 +468,7 @@ export default async function make(game) {
   }
   // What their hands are doing. Up close, people who stand together take turns to talk.
   function doing(p) {
+    if (p.pair) return 'pair'
     if (p.mode === SIT) return 'sit'
     if (p.mode === TALK) return !p.near || p.near.bubble || (p.id + Math.floor(clock / 3.1)) % 3 === 0 ? 'talk' : ''
     if ((p.pose && p.mode !== GOTO && !(p.stagger > 0)) || (p.mode === QUEUE && p.id % 3)) return 'phone'

@@ -55,6 +55,7 @@
 //   hands                  set by items.js: item is what you hold or null, drop() puts it down, home() sends it back
 //   struck(vx, vz, power)  set by shove.js: something hit you
 //   emote(name)            set by limbs.js: strike a pose
+//   pair(kind)             set by pairs.js: hold a hand out for a high five, a dap or rock paper scissors. False if you can't
 //   ride                   set by rides.js. kind: 'bike', 'scooter', 'board' or null, whatever you are riding now.
 //                          mount(kind, yaw) puts a fresh one under you, standing still. False if you are falling or flying.
 //                          leave() gets off normally, with no fall
@@ -65,7 +66,7 @@
 // me.act is the pose other players see you in.
 export const POSES = [
   ...['', 'bike', 'scooter', 'board', 'sit', 'wave', 'push', 'talk', 'phone', 'dance', 'cheer', 'down'],
-  ...['clap', 'point', 'shrug', 'bow', 'flex', 'jacks', 'pushups', 'lie', 'throw', 'catch', 'lift'],
+  ...['clap', 'point', 'shrug', 'bow', 'flex', 'jacks', 'pushups', 'lie', 'throw', 'catch', 'lift', 'pair'],
 ]
 
 // Which keys are taken, and by what, is KEYS in bindings.js. A new one goes there, and then it can be changed like the rest.
@@ -88,6 +89,7 @@ import shove from './shove.js'
 import rides from './rides.js'
 import spots from './spots.js'
 import crowd from './crowd.js'
+import pairs from './pairs.js'
 import timebar from './timebar.js'
 import bus from './bus.js'
 import edge from './edge.js'
@@ -112,6 +114,7 @@ export const MODS = [
   spots,
   artCard,
   crowd,
+  pairs,
   timebar,
   edge,
   cars,
