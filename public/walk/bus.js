@@ -286,7 +286,8 @@ export default async function make(game) {
       return Boolean(aboard)
     },
     update(dt) {
-      // Out of sight and out of mind: far away it only needs to keep time.
+      // Far away it isn't drawn, but it still moves on the maps and comes back round to you.
+      line.at(bus.s, p0)
       far = Math.hypot(p0.x - me.pos.x, p0.z - me.pos.z)
       drive(bus, route, dt, far < 90 ? gapAhead() : Infinity)
       // The map or a cheat took you somewhere else, or someone knocked you over.
