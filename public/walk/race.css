@@ -48,6 +48,14 @@
 .race-list b {
   font-variant-numeric: tabular-nums;
 }
+/* Not enough room in the middle: a long place name would run under it. */
+@media (max-width: 1310px) {
+  .race-chip {
+    left: auto;
+    right: 18px;
+    translate: none;
+  }
+}
 /* Below the map and beside the riding buttons, so it covers neither them nor the road. */
 @media (max-width: 700px) {
   .race-chip {
