@@ -30,9 +30,9 @@ export async function until(check, what = 'that', tries = 150) {
   throw new Error(`waited too long for ${what}`)
 }
 
-// Someone walking around. got is everything they have heard.
-async function player(port, origin, { hi = true, ...who } = {}) {
-  const ws = new WebSocket(`ws://127.0.0.1:${port}/live`, { origin }),
+// Someone walking around. got is everything they have heard. from: their network address, if the server reads the header.
+async function player(port, origin, { hi = true, from, ...who } = {}) {
+  const ws = new WebSocket(`ws://127.0.0.1:${port}/live`, { origin, headers: from && { 'x-forwarded-for': from } }),
     got = [],
     send = m => ws.send(typeof m === 'string' ? m : JSON.stringify(m))
   ws.on('message', m => got.push(JSON.parse(m)))

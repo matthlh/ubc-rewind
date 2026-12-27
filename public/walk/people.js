@@ -79,22 +79,41 @@ export const drop = o => {
 export class Others {
   constructor(scene, { land, onCount, onMemory }) {
     Object.assign(this, { scene, land, onCount, onMemory, people: new Map(), ghosts: [], wait: 1000 })
+    this.ears = [] // functions that hear every message from the server, after this has
+    this.hello = () => ({}) // more for the first message. lobby.js says which lobby
   }
   join(campus, name, look) {
     if (SOLO) return
     Object.assign(this, { campus, name, look })
+    clearTimeout(this.retry)
     const ws = (this.ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/live`))
     ws.onopen = () => {
       this.wait = 1000
-      ws.send(JSON.stringify({ t: 'hi', campus, name, look }))
+      ws.send(JSON.stringify({ t: 'hi', campus, name, look, ...this.hello() }))
     }
-    ws.onmessage = e => this.hear(JSON.parse(e.data))
+    ws.onmessage = e => ws === this.ws && this.hear(JSON.parse(e.data))
     ws.onclose = () => {
-      for (const id of [...this.people.keys()]) this.leave(id)
+      if (ws !== this.ws) return
+      this.quit()
       this.onCount(null)
-      setTimeout(() => this.join(this.campus, this.name, this.look), this.wait)
+      this.retry = setTimeout(() => this.join(this.campus, this.name, this.look), this.wait)
       this.wait = Math.min(20000, this.wait * 2)
     }
+  }
+  // Off the line, and nobody else is here any more. Join again to come back.
+  quit() {
+    const { ws } = this
+    this.ws = null
+    clearTimeout(this.retry)
+    ws?.close()
+    for (const id of [...this.people.keys()]) this.leave(id)
+    this.onCount(0)
+  }
+  // Leaves and comes straight back, for going to another lobby.
+  again() {
+    if (!this.campus) return
+    this.quit()
+    this.join(this.campus, this.name, this.look)
   }
   hear(m) {
     if (m.t === 'who') {
@@ -103,7 +122,7 @@ export class Others {
       if (m.name) body.add(label(m.name))
       body.visible = false
       this.scene.add(body)
-      this.people.set(m.id, { body, to: null, speed: 0 })
+      this.people.set(m.id, { body, to: null, speed: 0, name: m.name, voice: Boolean(m.voice) })
     }
     if (m.t === 'bye') this.leave(m.id)
     if (m.t === 'all')
@@ -132,6 +151,7 @@ export class Others {
     if (m.t === 'do') this.onDo?.(m.id, m)
     if (m.t === 'memory') this.onMemory(m.memory)
     this.onCount(this.people.size)
+    for (const ear of this.ears) ear(m)
   }
   leave(id) {
     const p = this.people.get(id)

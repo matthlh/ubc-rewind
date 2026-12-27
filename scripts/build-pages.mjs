@@ -63,7 +63,7 @@ async function walk(dir) {
 
 export async function build(out, base = '/') {
   await rm(out, { recursive: true, force: true })
-  await cp(join(root, 'public'), out, { recursive: true, filter: f => !f.endsWith('.DS_Store') })
+  await cp(join(root, 'public'), out, { recursive: true, filter: f => !/\.DS_Store$|[/\\]reports\.(html|js)$/.test(f) })
   const want = new Set()
   for (const file of await walk(out)) {
     if (!['.js', '.css', '.html'].includes(extname(file))) continue

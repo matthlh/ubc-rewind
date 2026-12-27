@@ -60,7 +60,7 @@ export function makePanels(game) {
   })
   $('invite').onclick = async () => {
     const [lng, lat] = unproject(me.pos.x, me.pos.z),
-      link = `${location.origin}${location.pathname}#${id}/@${lng.toFixed(6)},${lat.toFixed(6)},${me.yaw.toFixed(2)}`
+      link = `${location.origin}${location.pathname}#${id}/@${lng.toFixed(6)},${lat.toFixed(6)},${me.yaw.toFixed(2)}${game.lobby?.tail() ?? ''}`
     history.replaceState(null, '', link)
     try {
       await navigator.clipboard.writeText(link)

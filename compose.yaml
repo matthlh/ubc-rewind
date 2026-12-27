@@ -1,0 +1,26 @@
+# The game, and Caddy in front of it for HTTPS. Copy .env.example to .env first. See docs/HOSTING.md.
+services:
+  game:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      # Caddy writes each visitor's real address here. Without it, everyone looks like one visitor.
+      ADDRESS_HEADER: x-forwarded-for
+    volumes:
+      - data:/data
+  web:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    command: caddy reverse-proxy --from ${SITE:?Put your domain in .env} --to game:4173
+    ports:
+      - '80:80'
+      - '443:443'
+      - '443:443/udp'
+    volumes:
+      - certificates:/data
+    depends_on:
+      - game
+volumes:
+  data:
+  certificates:

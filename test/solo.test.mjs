@@ -27,6 +27,7 @@ test('the plain-files build has every file it asks for, one folder down', async 
     assert.match(html, /rewind-solo/)
     assert.match(html, /script-src 'self' 'sha256-/)
     assert.ok(existsSync(join(out, '.nojekyll')))
+    for (const f of ['reports.html', 'reports.js']) assert.ok(!existsSync(join(out, f)), `${f} needs a server`)
     const early = html.indexOf('modulepreload')
     assert.ok(early > html.indexOf('</script>', html.indexOf('importmap')), 'preloads have to follow the import map')
     assert.match(html, /modulepreload" href="\/ubc-rewind\/walk\/roof\.js"/)

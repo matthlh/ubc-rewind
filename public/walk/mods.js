@@ -22,6 +22,11 @@
 //   ragdoll                null until shove.js sets it: ragdoll(body, { vx, vy, vz }, onUp). Makes a makePerson body fall over,
 //                          then stand up where it landed; onUp(x, z) runs when it is standing again. Always call as game.ragdoll?.()
 //   traffic                set by cars.js: cars is a list of { x, z, yaw, v, body: 3 points along it }
+//   others.ears            functions that hear every message from the server: others.ears.push(m => ...)
+//   lobby                  set by lobby.js when there is a server: id (yours), room, open, host, locked, hushed, mutes, blocks,
+//                          name(id), go(room), start() for a new private one, and changed, a Set of functions to call
+//   voice                  set by voice.js: on, talking, toggle(), and near() for who you can hear
+//   apps                   (game.apps ??= []) is for the phone: { id, name, open(el) }
 //   ride                   set by rides.js. kind: 'bike', 'scooter', 'board' or null, whatever you are riding now.
 //                          mount(kind, yaw) puts a fresh one under you, standing still. False if you are falling or flying.
 //                          leave() gets off normally, with no fall
@@ -32,6 +37,7 @@
 export const POSES = ['', 'bike', 'scooter', 'board', 'sit', 'wave', 'push', 'talk', 'phone', 'dance', 'cheer', 'down']
 
 // Keys: W A S D Shift Space V E T Esc are taken. M phone. F push. X flop. Q bell. 1 to 4 wave, dance, cheer, sit. N skip to the next class change. L the list of spots.
+// Hold Y to talk. Tab the list of people.
 // The ` key opens the developer tools, which use B to fly and K to spawn a clone while they are on.
 import artCard from './art-card.js'
 import board from './board.js'
@@ -46,5 +52,25 @@ import crowd from './crowd.js'
 import bus from './bus.js'
 import edge from './edge.js'
 import cars from './cars.js'
+import lobby from './lobby.js'
+import voice from './voice.js'
+import peopleList from './people-list.js'
 // shove goes last: it bends the joints of people who are falling, after everyone else has moved theirs.
-export const MODS = [dev, limbs, bus, rides, spots, artCard, crowd, edge, cars, board, phone, minimap, shove]
+export const MODS = [
+  dev,
+  limbs,
+  bus,
+  rides,
+  spots,
+  artCard,
+  crowd,
+  edge,
+  cars,
+  lobby,
+  voice,
+  peopleList,
+  board,
+  phone,
+  minimap,
+  shove,
+]

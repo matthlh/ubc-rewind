@@ -1,0 +1,134 @@
+.people,
+.people-rest,
+.people-report {
+  display: grid;
+  gap: 12px;
+}
+.people-top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: space-between;
+  align-items: center;
+}
+.people-do {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.people-do:empty {
+  display: none;
+}
+.people-button {
+  border: 1px solid #9fafb5;
+  border-radius: 8px;
+  background: #fff;
+  padding: 7px 12px;
+  font-weight: 600;
+}
+.people-button:hover {
+  border-color: var(--ink);
+}
+#card .people-do .primary {
+  padding: 8px 16px;
+}
+.people-list {
+  list-style: none;
+  margin: 0;
+  padding: 3px;
+  max-height: 46vh;
+  overflow: auto;
+}
+.people-list:empty {
+  display: none;
+}
+.people-list li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  justify-content: space-between;
+  align-items: center;
+  padding: 9px 0;
+  border-bottom: 1px solid #dde5e7;
+}
+.people-list li > div:first-child {
+  flex: 1 1 150px;
+  min-width: 0;
+}
+.people-list strong {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.people h3 {
+  margin: 6px 0 0;
+  font-size: 1rem;
+}
+.people-report fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.people-report legend {
+  font-weight: 600;
+  padding: 0 0 8px;
+}
+.people-report fieldset label {
+  display: flex;
+  gap: 9px;
+  font-weight: 400;
+}
+/* The site draws every other input as a wide box to type in. */
+.people-report input[type='radio'][name] {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  margin: 2px 0 0;
+  padding: 0;
+  accent-color: var(--ink);
+}
+#start .people-start {
+  width: 100%;
+  margin-top: 8px;
+  border: 1px solid #9fafb5;
+  border-radius: 10px;
+  background: none;
+  padding: 11px 18px;
+  font-weight: 600;
+}
+.people-voice {
+  left: 18px;
+  bottom: 20px;
+  display: grid;
+  gap: 5px;
+  justify-items: start;
+  color: #fff;
+  font-weight: 600;
+  font-size: 0.92rem;
+  pointer-events: none;
+}
+.people-voice span {
+  background: #182329d9;
+  border-radius: 8px;
+  padding: 5px 11px;
+}
+.people-voice .talker,
+.people-voice.mine span:first-child {
+  background: var(--stamp);
+  color: #1d0d00;
+}
+.people-hold {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+@media (pointer: coarse), (max-width: 760px) {
+  .people-button {
+    min-height: 44px;
+  }
+  .people-voice {
+    left: 12px;
+  }
+}
