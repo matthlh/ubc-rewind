@@ -1,173 +1,308 @@
-// Talking to people near you. Hold Y. The sound goes from browser to browser, or through a relay if the server has one.
-// The server only passes on the messages that connect two people, and only when both have turned voice on.
+// Talking to people near you. You hear them by yourself, and turn your own microphone on and off with a key.
+// The sound goes from browser to browser, or through a relay if the server has one. The server only passes on the messages
+// that connect two people, and only when neither has turned hearing people off.
 import { ALONE, MEET } from '../api.js'
 import { length } from './maths.js'
 
-const REACH = 40, // metres you can be heard
-  DROP = 52, // and how far someone goes before the line to them is closed, so walking on the edge does not flicker
+// How loud someone is. Outdoors, sound halves (-6 dB) each time the distance doubles, and good proximity chat does the same.
+// Within FULL you hear all of it: that is a normal distance to stand and talk. From there, 4 m is half, 8 m a quarter, and
+// 20 m, the back row of a lecture hall, a tenth, which you can still follow if it is quiet. Real sound never quite ends, but
+// lines to people have to, so the last stretch from EASE to REACH fades to nothing. At REACH it would only be 1/16 anyway, so
+// nobody is heard stopping, and people along Main Mall are many separate conversations.
+const FULL = 2,
+  EASE = 20,
+  REACH = 32,
+  CALL = 36, // metres at which a line is made, a little early so it is ready when they can be heard
+  DROP = 44, // and how far someone goes before it is closed, so walking on the edge does not flicker
   MOST = 6, // lines you ask for
   ROOM = 9, // lines you hold at all, since others may ask for you
-  AGAIN = 5000 // ms before trying the same person again
+  AGAIN = 5000, // ms before trying the same person again. Doubles each time it fails
+  WALL = 3 // a building in the way makes someone as quiet as if they stood this many times further off again
 
-// Where someone is as you hear them: x to your right, z behind you, and how loud from 0 to 1.
-export function hearAt(me, yaw, at) {
+// metres to loudness, from 0 to 1.
+export function loudAt(d) {
+  const k = Math.max(0, Math.min(1, (REACH - d) / (REACH - EASE)))
+  return (FULL / Math.max(FULL, d)) * k * k * (3 - 2 * k)
+}
+// Someone as you hear them. x is to your right and z behind you. d: metres. loud: 0 to 1. clear: the highest pitch that
+// gets through, in Hz. Air, your own head and buildings all take the high sounds first. wall: 0 to 1, how much is in the way.
+export function hearAt(me, yaw, at, wall = 0) {
   const dx = at.x - me.x,
     dz = at.z - me.z,
-    d = length(dx, dz),
+    d = Math.hypot(dx, dz, (at.y ?? 0) - (me.y ?? 0)),
     sin = Math.sin(yaw),
-    cos = Math.cos(yaw)
+    cos = Math.cos(yaw),
+    x = dx * cos - dz * sin,
+    z = dx * sin + dz * cos,
+    behind = Math.max(0, z / Math.max(d, FULL)) // someone right beside you is not behind you
   return {
-    x: dx * cos - dz * sin,
-    z: dx * sin + dz * cos,
-    loud: Math.max(0, Math.min(1, 1 - (d - 2) / (REACH - 2))) ** 2,
+    ...{ x, z, d },
+    loud: loudAt(d) / (1 + WALL * wall),
+    clear: 18000 * 3 ** (-Math.min(d, REACH) / REACH) * (1 - 0.4 * behind) * 0.1 ** wall,
   }
 }
-// Who to have a line to: the nearest few. People you already have a line to stay a little longer.
-// list: [{ id, d, linked }], d in metres.
+// How much of a building stands between you and them, from 0 to 1. Three looks, so it grows as you walk round a corner.
+export function between(walls, me, at, year) {
+  const dx = at.x - me.x,
+    dz = at.z - me.z,
+    d = length(dx, dz)
+  if (d < 1) return 0
+  let hit = 0
+  for (const side of [-1.2, 0, 1.2]) {
+    const x = dx - (dz / d) * side,
+      z = dz + (dx / d) * side,
+      far = length(x, z)
+    if (walls.look(me.x, me.z, x / far, z / far, far, year)) hit++
+  }
+  return hit / 3
+}
+// Who to have a line to: the few you would hear best. People you already have a line to stay a little longer.
+// list: [{ id, d, linked, wall, mic }], d in metres. With their microphone on, they count as three times nearer.
 export function choose(list, most = MOST) {
+  const rank = p => (p.d * (1 + WALL * (p.wall ?? 0))) / (p.mic ? 3 : 1) - (p.linked ? 4 : 0)
   return list
-    .filter(p => p.d < (p.linked ? DROP : REACH))
-    .sort((a, b) => a.d - (a.linked ? 4 : 0) - (b.d - (b.linked ? 4 : 0)))
+    .filter(p => p.d < (p.linked ? DROP : CALL))
+    .sort((a, b) => rank(a) - rank(b))
     .slice(0, most)
     .map(p => p.id)
 }
 
+const NOTICE = 20, // seconds the first note stays up
+  THINK = 8, // and how many of them you have to turn it off before anyone connects to you
+  AWAY = 5000, // ms the microphone stays on while another window has the keyboard
+  KEEP = 10000, // ms the browser holds the microphone after you turn it off
+  VOICED = 0.01 // how loud counts as talking
+
 export default function make(game) {
   if (ALONE || !globalThis.RTCPeerConnection) return {}
-  const { THREE, $, el, me, others, lobby, toast, phone } = game
-  const peers = new Map(), // id: { pc, gain, panner, sound, early, since }
-    tried = new Map(), // id: when we last asked for them
+  const { THREE, $, el, me, others, lobby, toast, phone, store, state } = game
+  const peers = new Map(), // id: { pc, gain, panner, filter, level, sound, early, since, wall }
+    tried = new Map(), // id: { at, fails }, when we last asked for them
     icons = new Map()
-  let ctx = null,
-    mic = null,
+  let hearing = store.get('rewind-hear', true) !== false, // the switch in Settings
+    ctx = null,
+    mic = null, // the track, while the browser has the microphone open for us
+    mine = null, // its level
+    live = false, // it is on, and people hear you
+    asking = 0, // which press is still waiting for the browser
+    presses = 0,
+    release = 0,
+    away = 0,
     config = null,
+    ask = 0,
     checked = 0,
+    walled = 0,
     placed = 0,
-    told = 0,
-    turning = false
+    told = 0
+  const listening = () => Boolean(hearing && lobby.voice && lobby.id && others.ws)
+  const muted = () => lobby.hushed.includes(lobby.id)
+  const Y = () => game.keyName('KeyY')
   const voice = (game.voice = {
-    on: false,
-    talking: false,
-    listenOnly: false,
-    toggle: () => (voice.on ? stop() : offer()),
+    // Who can be heard saying something this moment. Yourself too.
+    talking: id => (id === lobby.id ? live && loud(mine) : Boolean(others.people.get(id)?.talking)),
+    get live() {
+      return live
+    },
+    get listening() {
+      return listening()
+    },
+    get on() {
+      return listening()
+    },
+    toggle: () => hear(!hearing), // hearing people at all
+    speak: () => (live || asking ? off() : speak()), // the microphone
     near: () => [...peers].filter(([, p]) => p.pc.connectionState === 'connected').map(([id]) => id),
     peers, // for checking how a line is doing
   })
-  // While you are quiet, nothing at all is sent. Even silence takes data, and a relay charges for it.
-  const sound = () => (voice.talking ? mic : null)
-  function open() {
-    for (const { pc } of peers.values()) for (const s of pc.getSenders()) s.replaceTrack(sound()).catch(() => {})
-  }
   const say = (to, k, s = '') => others.send({ t: 'rtc', to, k, s })
   const changed = () => {
     for (const f of lobby.changed) f()
   }
 
-  /* ---------- On and off ---------- */
-  function offer() {
-    if (!lobby.voice) return toast('There is no voice here.')
-    if (!others.ws) return toast('Join a lobby first.')
-    const start = listen => () => {
-      $('card').close()
-      begin(listen)
+  /* ---------- Hearing people ---------- */
+  function hear(on) {
+    hearing = on
+    store.set('rewind-hear', on)
+    if (on) ctx?.resume()
+    else {
+      off(true)
+      hangUp(true)
+      others.send({ t: 'voice', on: false })
+      ctx?.suspend()
     }
-    game.card(
-      'Talk to people near you?',
-      el('p', {
-        textContent: `People within ${REACH} metres hear you, louder the closer they are. Your microphone only sends sound while you hold ${phone ? 'the Talk button' : 'Y'}.`,
-      }),
-      el('p', {
-        textContent:
-          lobby.voice === 'relay'
-            ? 'Voice goes through a relay, so other people can’t see your network address.'
-            : 'Voice goes straight from your browser to theirs, so people near you could find your network address (IP). That can show roughly where you are. If that matters to you, leave voice off.',
-      }),
-      el('p', {
-        className: 'hint',
-        textContent: `Voice is not recorded. You can mute ${MEET ? 'or block' : 'or report'} anyone in the people list.`,
-      }),
-      el(
-        'div',
-        { className: 'people-do' },
-        el('button', { type: 'button', className: 'primary', textContent: 'Turn on voice', onclick: start(false) }),
-        el('button', { type: 'button', className: 'people-button', textContent: 'Only listen', onclick: start(true) }),
-      ),
-    )
+    changed()
   }
-  async function begin(listen) {
-    if (voice.on || turning) return
-    turning = true
-    ctx ??= new AudioContext()
-    ctx.resume()
-    voice.listenOnly = listen
-    if (!listen)
+  function hangUp(tell) {
+    for (const id of [...peers.keys()]) cut(id, tell)
+    tried.clear()
+    config = null
+    ask = 0
+  }
+  game.settings?.push({ name: 'Hear people nearby', on: () => hearing, set: hear })
+  // Browsers play nothing until you press something, and phones stop it again after a call.
+  const wake = () => {
+    if (!ctx || ctx.state === 'running' || !listening()) return
+    ctx.resume().catch(() => {})
+    for (const p of peers.values()) p.sound?.play().catch(() => {})
+  }
+  for (const type of ['pointerdown', 'pointerup', 'click', 'keydown'])
+    addEventListener(type, wake, { capture: true, passive: true })
+
+  // Without a relay, people near you could find your network address. That is said until you have chosen, and nobody connects
+  // until you have had a moment to read it.
+  let seen = 0,
+    note = null
+  const chosen = () => store.get('rewind-hear', null) !== null
+  const ready = () => lobby.voice === 'relay' || chosen() || seen >= THINK
+  function notice(dt) {
+    if (lobby.voice !== 'direct' || chosen() || seen > NOTICE) {
+      note?.remove()
+      note = null
+      return
+    }
+    seen += dt
+    if (!note) {
+      const pick = (textContent, on, className) =>
+        el('button', {
+          type: 'button',
+          className,
+          textContent,
+          onclick: () => {
+            hear(on)
+            game.resume?.()
+          },
+        })
+      note = el(
+        'div',
+        { className: 'voice-note', role: 'status' },
+        el('p', {
+          textContent:
+            'You can hear people near you. Your browsers connect directly, so they could find your network address (IP).',
+        }),
+        el('p', { className: 'voice-esc', textContent: 'To turn it off, press Esc and find “Hear people nearby”.' }),
+        el('div', {}, pick('OK', true, 'primary'), pick('Turn it off', false, 'people-button')),
+      )
+      $('hud').append(note)
+    }
+    // Buttons are no use while the game has the mouse.
+    note.classList.toggle('held', Boolean(document.pointerLockElement))
+  }
+
+  /* ---------- Your microphone ---------- */
+  // While it is off, nothing at all is sent. Even silence takes data, and a relay charges for it.
+  const sound = () => (live ? mic : null)
+  function open() {
+    for (const { pc } of peers.values()) for (const s of pc.getSenders()) s.replaceTrack(sound()).catch(() => {})
+  }
+  async function speak() {
+    if (!others.ws || !lobby.id)
+      return toast(MEET ? 'Host or join a lobby first, then you can talk.' : 'Join a lobby first.')
+    if (!lobby.voice) return toast('There is no voice here.')
+    if (!hearing) return toast('To talk, turn on “Hear people nearby” in Settings.')
+    if (muted()) return toast('The host has muted you.')
+    clearTimeout(release)
+    if (!mic) {
+      const press = (asking = ++presses)
+      show()
       try {
+        if (!navigator.mediaDevices) throw { name: 'Insecure' }
         const stream = await navigator.mediaDevices.getUserMedia({
           audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
         })
-        mic = stream.getAudioTracks()[0]
-        mic.enabled = false
-        mic.onended = () => voice.on && (toast('Your microphone was unplugged, so voice is off.'), stop())
-      } catch {
-        voice.listenOnly = true
-        toast('Your browser did not allow the microphone, so you can only listen.')
+        const [track] = stream.getAudioTracks()
+        // You pressed again, or left, while the browser was asking.
+        if (asking !== press) return track.stop()
+        mic = track
+        mic.onended = () => {
+          if (live) toast('Your microphone was disconnected, so it’s off.')
+          off(true)
+        }
+        start()
+        mine = ctx.createAnalyser()
+        mine.fftSize = 1024
+        mine.from = ctx.createMediaStreamSource(new MediaStream([mic]))
+        mine.from.connect(mine)
+      } catch (e) {
+        if (asking !== press) return
+        toast(
+          {
+            NotAllowedError: `Your browser blocked the microphone. Allow it next to the web address, then ${phone ? 'tap Mic' : `press ${Y()}`} again.`,
+            NotFoundError: `No microphone found. Plug one in, then ${phone ? 'tap Mic' : `press ${Y()}`} again.`,
+            NotReadableError: 'Your microphone didn’t start. Another app may be using it.',
+            Insecure: 'The microphone only works on a secure (https) address.',
+          }[e?.name] ?? 'Your microphone didn’t start. Try again.',
+        )
+        return
+      } finally {
+        if (asking === press) asking = 0
+        show()
       }
-    turning = false
-    voice.on = true
-    others.send({ t: 'voice', on: true })
-    if (!voice.listenOnly) toast(phone ? 'Voice is on. Hold Talk to speak.' : 'Voice is on. Hold Y to talk.')
-    show()
-    changed()
-  }
-  function stop() {
-    hush()
-    voice.on = false
-    config = null
-    mic?.stop()
-    mic = null
-    for (const id of [...peers.keys()]) cut(id, true)
-    others.send({ t: 'voice', on: false })
-    ctx?.suspend()
-    toast('Voice is off.')
-    show()
-    changed()
-  }
-
-  /* ---------- Holding Y ---------- */
-  function speak() {
-    if (!voice.on) return offer()
-    if (!mic) return toast('You can only listen. Turn voice off and on to use a microphone.')
-    if (lobby.hushed.includes(lobby.id)) return toast('The host has muted you.')
-    if (voice.talking) return
-    voice.talking = mic.enabled = true
+      if (!listening() || muted()) return off(true)
+    }
+    live = mic.enabled = true
+    seen = Math.max(seen, THINK) // you want to be heard now
     open()
-    others.send({ t: 'talk', on: true })
+    tell()
+    show()
+    changed()
+  }
+  function tell() {
     told = performance.now()
-    game.award?.('first-voice')
+    others.send({ t: 'talk', on: true })
+    if (voice.near().length) game.award?.('first-voice')
+  }
+  // now: let the browser close the microphone at once. Otherwise it is kept a moment, so a quick word back starts without
+  // a gap. After that the recording light goes out, and Bluetooth headphones go back to sounding good.
+  function off(now = false) {
+    asking = 0
+    clearTimeout(release)
+    clearTimeout(away)
+    if (mic) release = setTimeout(close, now ? 0 : KEEP)
+    if (live) {
+      live = mic.enabled = false
+      open()
+      others.send({ t: 'talk', on: false })
+      changed()
+    }
     show()
   }
-  function hush() {
-    if (!voice.talking) return
-    voice.talking = false
-    if (mic) mic.enabled = false
-    open()
-    others.send({ t: 'talk', on: false })
-    show()
+  function close() {
+    if (live) return
+    mine?.from.disconnect()
+    mic?.stop()
+    mic = mine = null
   }
-  // These are listened for directly, not once a frame, so the microphone never stays open in a tab you left.
-  addEventListener('keyup', e => e.code === 'KeyY' && hush())
-  addEventListener('blur', hush)
-  document.addEventListener('visibilitychange', hush)
+  // These are listened for directly, not once a frame, so the microphone never stays on in a tab you left.
+  document.addEventListener('visibilitychange', () => document.hidden && off(true))
+  addEventListener('pagehide', () => off(true))
+  // In another window the key can't turn it off, and you may be talking to someone else there. A few seconds are fine: a
+  // permission question or a stray click outside also takes the keyboard away.
+  addEventListener('blur', () => {
+    clearTimeout(away)
+    if (live) away = setTimeout(off, AWAY, true)
+  })
+  addEventListener('focus', () => clearTimeout(away))
+  // With the menu or the phone up the game's keys rest, but the microphone can always be turned off.
+  addEventListener('keydown', e => {
+    if (!live || e.repeat || e.metaKey || e.ctrlKey || e.altKey || !game.busy() || game.codeOf(e) !== 'KeyY') return
+    if (!document.activeElement?.matches?.('input:not([type=checkbox], [type=radio], [type=range]), textarea')) off()
+  })
 
   /* ---------- Lines to other people ---------- */
+  function start() {
+    ctx ??= new AudioContext()
+    if (ctx.state !== 'running') ctx.resume().catch(() => {})
+  }
   function link(id) {
+    start()
     const pc = new RTCPeerConnection(config),
-      p = { pc, early: [], since: performance.now() }
+      p = { pc, early: [], since: performance.now(), wall: 0, inWay: 0 }
     peers.set(id, p)
     pc.onicecandidate = e => e.candidate && say(id, 'ice', JSON.stringify(e.candidate))
     pc.onconnectionstatechange = () => {
       if (peers.get(id) !== p) return
-      if (pc.connectionState === 'failed') cut(id, true)
+      if (pc.connectionState === 'failed') cut(id, true, true)
+      else if (pc.connectionState === 'connected') tried.delete(id)
       changed()
     }
     pc.ontrack = ({ track }) => {
@@ -175,18 +310,23 @@ export default function make(game) {
       // Chrome only lets a call's sound into the mixer while something is also playing it.
       p.sound = Object.assign(new Audio(), { srcObject: stream, muted: true })
       p.sound.play().catch(() => {})
+      // HRTF bends the sound the way a head and ears do, so you can tell front from back. It is a little work for each voice,
+      // which a computer never notices with nine. Phones get plain left and right.
       p.panner = new PannerNode(ctx, { panningModel: phone ? 'equalpower' : 'HRTF', rolloffFactor: 0 })
+      p.filter = new BiquadFilterNode(ctx, { type: 'lowpass', frequency: 18000, Q: -3 })
       p.gain = new GainNode(ctx, { gain: 0 })
+      p.level = new AnalyserNode(ctx, { fftSize: 1024 })
       p.source = ctx.createMediaStreamSource(stream)
-      p.source.connect(p.panner).connect(p.gain).connect(ctx.destination)
+      p.source.connect(p.level)
+      p.source.connect(p.filter).connect(p.panner).connect(p.gain).connect(ctx.destination)
     }
     return p
   }
-  function cut(id, tell) {
+  function cut(id, tell, failed) {
     const p = peers.get(id)
     if (!p) return
     peers.delete(id)
-    tried.set(id, performance.now())
+    tried.set(id, { at: performance.now(), fails: failed ? (tried.get(id)?.fails ?? 0) + 1 : 0 })
     p.source?.disconnect()
     p.gain?.disconnect()
     if (p.sound) p.sound.srcObject = null
@@ -223,8 +363,8 @@ export default function make(game) {
   async function catchUp(p) {
     for (const c of p.early.splice(0)) await p.pc.addIceCandidate(c).catch(() => {})
   }
-  async function hear({ from, k, s }) {
-    if (!voice.on || !config || !others.people.has(from)) return
+  async function signal({ from, k, s }) {
+    if (!listening() || !config || !others.people.has(from)) return
     const p = peers.get(from),
       full = !p && peers.size >= ROOM
     if (k === 'bye') cut(from)
@@ -247,56 +387,130 @@ export default function make(game) {
     const p = others.people.get(id)
     return p?.to && p.voice && !lobby.mutes.includes(id) ? p : null
   }
+  const far = o => Math.hypot(o.to.x - me.pos.x, o.to.y - me.pos.y, o.to.z - me.pos.z)
+  const inWay = at => between(game.walls, me.pos, at, state.year)
   function check(now) {
+    const list = []
     for (const [id, p] of peers) {
       const o = here(id),
-        d = o ? length(o.to.x - me.pos.x, o.to.z - me.pos.z) : Infinity
-      if (d > DROP || (p.pc.connectionState !== 'connected' && now - p.since > 15000)) cut(id, Boolean(o))
+        late = p.pc.connectionState !== 'connected' && now - p.since > 15000
+      if (!o || late || far(o) > DROP) cut(id, Boolean(o), late)
     }
-    const list = []
-    for (const id of others.people.keys()) {
-      const o = here(id)
-      if (o) list.push({ id, d: length(o.to.x - me.pos.x, o.to.z - me.pos.z), linked: peers.has(id) })
+    for (const [id, p] of others.people) {
+      const d = here(id) ? far(p) : Infinity
+      if (d < DROP)
+        list.push({ id, d, linked: peers.has(id), mic: p.mic && !lobby.hushed.includes(id), wall: inWay(p.to) })
     }
-    for (const id of choose(list)) {
-      if (peers.has(id) || peers.size >= ROOM || now - (tried.get(id) ?? -Infinity) < AGAIN) continue
-      tried.set(id, now)
-      if (lobby.id < id) call(id).catch(() => cut(id, true))
+    const order = choose(list, Infinity)
+    for (const id of order.slice(0, MOST)) {
+      const last = tried.get(id)
+      if (peers.has(id) || (last && now - last.at < Math.min(60000, AGAIN * 2 ** last.fails))) continue
+      // Every line is taken. Someone you can hear goes before someone you can't.
+      if (peers.size >= ROOM)
+        cut(
+          order.findLast(o => peers.has(o)),
+          true,
+        )
+      tried.set(id, { at: now, fails: last?.fails ?? 0 })
+      if (lobby.id < id) call(id).catch(() => cut(id, true, true))
       else say(id, 'want')
     }
   }
-  function place() {
+  // Everything glides to where it should be, since a sudden step in loudness or place is a click.
+  function place(now) {
+    const look = now - walled > 250,
+      t = ctx?.currentTime
+    if (look) walled = now
     for (const [id, p] of peers) {
       const o = others.people.get(id)
       if (!p.panner || !o) continue
-      const at = hearAt(me.pos, me.yaw, o.body.position),
-        t = ctx.currentTime
-      // Straight on top of you has no direction.
-      p.panner.positionX.setTargetAtTime(at.x, t, 0.05)
-      p.panner.positionZ.setTargetAtTime(at.z || -0.1, t, 0.05)
-      p.gain.gain.setTargetAtTime(lobby.hushed.includes(id) ? 0 : at.loud, t, 0.05)
+      const at = o.body.position
+      if (look) p.inWay = inWay(at)
+      p.wall += (p.inWay - p.wall) * 0.2
+      const h = hearAt(me.pos, me.yaw, at, p.wall)
+      p.panner.positionX.setTargetAtTime(h.x, t, 0.05)
+      // Very close they pass over your head, not through it, or they would jump from one ear to the other.
+      p.panner.positionY.setTargetAtTime(Math.max(0, 1 - h.d), t, 0.05)
+      p.panner.positionZ.setTargetAtTime(h.z || -0.1, t, 0.05)
+      p.filter.frequency.setTargetAtTime(h.clear, t, 0.05)
+      p.gain.gain.setTargetAtTime(here(id) && !lobby.hushed.includes(id) ? h.loud : 0, t, 0.05)
     }
   }
 
   /* ---------- Who is talking ---------- */
-  const box = el('div', { className: 'people-voice', role: 'status', hidden: true })
-  $('hud').append(box)
-  let shown = ''
-  function show() {
-    const names = []
-    if (voice.on) {
-      names.push(
-        voice.talking ? 'You’re talking' : voice.listenOnly ? 'Listening' : phone ? 'Voice on' : 'Voice on. Hold Y',
-      )
-      for (const [id, p] of others.people)
-        if (p.talking && here(id) && length(p.to.x - me.pos.x, p.to.z - me.pos.z) < REACH) names.push(lobby.name(id))
+  // A microphone can be on while nobody speaks, so this goes by the sound. Between words it holds on for a moment.
+  const wave = new Float32Array(1024)
+  function loud(level) {
+    if (!level) return false
+    if (ctx.state !== 'running') return true // no sound to go by yet
+    level.getFloatTimeDomainData(wave)
+    let sum = 0
+    for (const v of wave) sum += v * v
+    level.rms = Math.sqrt(sum / wave.length)
+    if (level.rms > VOICED) level.last = performance.now()
+    return performance.now() - (level.last ?? -Infinity) < 500
+  }
+  function ears() {
+    for (const [id, p] of others.people) {
+      const on = Boolean(p.mic && here(id) && far(p) < REACH && loud(peers.get(id)?.level))
+      if (on !== Boolean(p.talking)) mark(id, on)
     }
-    const text = names.join('\n')
-    if (text === shown) return
-    shown = text
-    box.hidden = !names.length
-    box.classList.toggle('mine', voice.talking)
-    box.replaceChildren(...names.map((n, i) => el('span', { textContent: n, className: i ? 'talker' : '' })))
+  }
+  const box = el('div', { className: 'voice-box', hidden: true }),
+    line = el('span', { role: 'status' }),
+    names = el('div'),
+    sign = el('div', { className: 'voice-live', role: 'status' })
+  // On top of everything, dialogs too, because a microphone you forgot is worse than one you see too much of.
+  if (sign.showPopover) sign.popover = 'manual'
+  box.append(names, line)
+  $('hud').append(box)
+  document.body.append(sign)
+  const button = phone && game.button('Mic off', voice.speak)
+  if (button) button.classList.add('voice-button')
+  let shown = '',
+    raised = null
+  function show() {
+    const on = listening(),
+      talkers = on ? [...others.people].filter(([, p]) => p.talking).map(([id]) => lobby.name(id)) : [],
+      // Alone, there is nothing to say about it.
+      text =
+        !on || live || phone || !others.people.size
+          ? ''
+          : asking
+            ? 'Waiting for your microphone'
+            : `Mic off. Press ${Y()} to talk`,
+      key = JSON.stringify([on, live, asking, talkers, text, Y()])
+    // A dialog that opened since would cover it, so it goes up again.
+    const top = live && `${game.busy()}`
+    if (top !== raised) {
+      raised = top
+      sign.classList.toggle('on', live)
+      if (sign.popover) {
+        if (sign.matches(':popover-open')) sign.hidePopover()
+        if (live) sign.showPopover()
+      }
+    }
+    if (live) sign.style.setProperty('--loud', Math.min(1, (loud(mine), mine?.rms ?? 0) * 8).toFixed(2))
+    if (key === shown) return
+    shown = key
+    box.hidden = !text && !talkers.length
+    line.textContent = text
+    names.replaceChildren(...talkers.map(textContent => el('span', { textContent })))
+    sign.replaceChildren(
+      ...(live
+        ? [
+            el('i'),
+            el('b', { textContent: 'Microphone on' }),
+            !phone && el('span', { textContent: `Press ${Y()} to turn off` }),
+          ].filter(Boolean)
+        : []),
+    )
+    if (button) {
+      button.hidden = !on
+      button.textContent = asking ? 'Mic…' : live ? 'Mic on' : 'Mic off'
+      button.classList.toggle('on', live)
+      button.setAttribute('aria-pressed', live)
+    }
   }
   let speaker = null
   function drawSpeaker() {
@@ -329,11 +543,10 @@ export default function make(game) {
     return map
   }
   function mark(id, on) {
-    const p = others.people.get(id)
-    if (on && p?.talking && icons.has(id)) return
     icons.get(id)?.removeFromParent()
     icons.get(id)?.material.dispose()
     icons.delete(id)
+    const p = others.people.get(id)
     if (p) p.talking = on
     if (!p || !on) return
     speaker ??= drawSpeaker()
@@ -347,62 +560,77 @@ export default function make(game) {
   }
 
   others.ears.push(m => {
-    if (m.t === 'rtc') hear(m).catch(() => cut(m.from, true))
+    const p = others.people.get(m.id)
+    if (m.t === 'rtc') signal(m).catch(() => cut(m.from, true, true))
     else if (m.t === 'room') {
-      // A new line to the server. It does not know that voice was on.
-      for (const id of [...peers.keys()]) cut(id)
-      config = null
-      if (voice.on) lobby.voice ? others.send({ t: 'voice', on: true }) : stop()
+      // Another lobby, or a new line to the server. Nobody there knows you, so nobody hears you until you press again.
+      off(true)
+      hangUp()
     } else if (m.t === 'ice') {
+      if (!listening()) return
       if (m.failed) {
-        stop()
-        toast('Voice did not start. Try again in a minute.')
+        // The relay did not answer. Say you can't, and ask again later.
+        others.send({ t: 'voice', on: false })
+        ask = performance.now() + 30000
+        if (live) toast('Voice didn’t connect. It will try again in a moment.')
       } else config = { iceServers: m.servers, iceTransportPolicy: m.hidden ? 'relay' : 'all' }
     } else if (m.t === 'voice') {
-      const p = others.people.get(m.id)
       if (p) p.voice = m.on
-      if (!m.on) (mark(m.id, false), cut(m.id))
-    } else if (m.t === 'talk') mark(m.id, m.on)
-    else if (m.t === 'bye') {
+      if (!m.on) {
+        if (p) p.mic = false
+        cut(m.id)
+      }
+    } else if (m.t === 'talk') {
+      if (p) p.mic = m.on
+    } else if (m.t === 'who' || m.t === 'bye') {
       icons.delete(m.id)
       cut(m.id)
-    } else if (m.t === 'no' && voice.on) stop()
-    else if (m.t === 'rules' && m.hushed.includes(lobby.id)) hush()
+      tried.delete(m.id)
+    } else if (m.t === 'rules' && muted() && (live || asking)) {
+      off(true)
+      toast('The host has muted you.')
+    }
   })
+  if (!phone) game.hotkeys?.push(['People', 'Y', 'Microphone on or off'])
 
-  // Walking alone, where players host. There is nobody to talk to.
-  lobby.changed.add(() => voice.on && !lobby.id && stop())
-
-  if (phone) {
-    const b = game.button('Talk', () => voice.on || offer())
-    b.classList.add('people-hold')
-    b.addEventListener('pointerdown', () => voice.on && speak())
-    for (const type of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(type, hush)
-    b.addEventListener('contextmenu', e => e.preventDefault())
-  } else game.hotkeys?.push(['People', 'Y', 'Hold to talk out loud'])
+  // Walking alone again, where players host. There is nobody to talk to.
+  lobby.changed.add(() => {
+    if (lobby.id || !(live || asking || peers.size || config)) return
+    off(true)
+    hangUp()
+  })
 
   return {
     key(code) {
       if (code !== 'KeyY') return
-      speak()
+      voice.speak()
       return true
     },
     update(dt, now) {
-      if (!voice.on) return
+      if (now - placed < 60) return
+      const passed = Math.min(0.25, (now - placed) / 1000)
+      placed = now
+      if (!listening()) {
+        if (live || asking) off(true)
+        note?.remove()
+        note = null
+        return show()
+      }
+      notice(passed)
+      if (!config && ready() && now > ask) {
+        // The server ignores you for a second after you turn it off, so this may take two tries.
+        ask = now + 2000
+        others.send({ t: 'voice', on: true })
+      }
       if (config && now - checked > 700) {
         checked = now
         check(now)
       }
       // Again for anyone who has just come close.
-      if (voice.talking && now - told > 2000) {
-        told = now
-        others.send({ t: 'talk', on: true })
-      }
-      if (now - placed > 60) {
-        placed = now
-        place()
-        show()
-      }
+      if (live && now - told > 2000) tell()
+      place(now)
+      ears()
+      show()
     },
   }
 }

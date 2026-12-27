@@ -33,7 +33,7 @@
 //   lobby                  set by lobby.js when there is a server: id (yours), room, open, host, locked, hushed, mutes, blocks,
 //                          name(id), go(room), start() for a new private one, and changed, a Set of functions to call
 //   region()               set by edge.js: the name of where you are when no building is near, or ''
-//   voice                  set by voice.js: on, talking, toggle(), and near() for who you can hear
+//   voice                  set by voice.js: talking(id), live (your microphone is on), listening, speak() to turn it on or off
 //   award(id)              set by achievements.js. Something was achieved: an id from achievements-data.js. Safe to call every time it
 //                          happens, and with ids that don't exist. Always call as game.award?.()
 //   count(id, n, thing)    set by achievements.js. Adds n to something that adds up, and awards whatever that finishes. With a thing
@@ -59,7 +59,7 @@ export const POSES = [
 ]
 
 // Keys: W A S D Shift Space V E T are taken. M phone. F push. X flop. Q bell. 1 to 4 wave, dance, cheer, sit. Z emote wheel.
-// H drop. Click throw or draw. N skip to the next class change. L the list of spots. Hold Y to talk. Tab the list of people.
+// H drop. Click throw or draw. N skip to the next class change. L the list of spots. Y microphone. Tab the list of people.
 // O wardrobe. G quit a game. Esc the menu.
 // The ` key opens the developer tools, which use B to fly and K to spawn a clone while they are on.
 import achievements from './achievements.js'

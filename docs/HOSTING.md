@@ -127,7 +127,7 @@ Get `ADDRESS_HEADER` right. If something sits in front of the server and this is
 
 Voice goes from browser to browser. The server never hears it, so it cannot be recorded or filtered.
 
-**Without a relay, people can find out each other's network address (IP).** Anyone within about 90 metres who has voice on could look it up. It shows roughly where someone lives and which company they use, and it can be used to attack their connection. The game says so before voice turns on, but few people know what it means. Many networks also block direct lines, so voice would work for some people and not for others.
+**Without a relay, people can find out each other's network address (IP).** Everyone hears people nearby unless they turn that off, so anyone within about 90 metres could look it up. It shows roughly where someone lives and which company they use, and it can be used to attack their connection. The game says so once, a few seconds before anyone connects, but few people know what it means. Many networks also block direct lines, so voice would work for some people and not for others.
 
 **So use a relay for strangers.** With one, people only ever see the relay's address. Until then, keep `VOICE=off`.
 
