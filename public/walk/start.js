@@ -1,8 +1,8 @@
 // The start screen. It is a small file of its own, so it works from the first moment, long before the campus has arrived.
 import { ALONE, MEET, SOLO } from '../api.js'
 import { PHOTO_FORM } from '../lib.js'
-import { invited } from './invites.js'
-import { store } from './store.js'
+import { invited } from './online/invites.js'
+import { store } from './engine/store.js'
 
 const $ = id => document.getElementById(id)
 let go = null,

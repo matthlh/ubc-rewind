@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as THREE from 'three'
-import { makePerson } from '../public/walk/people.js'
-import make, { canCrouch, shown } from '../public/walk/crouch.js'
+import { makePerson } from '../public/walk/people/people.js'
+import make, { canCrouch, shown } from '../public/walk/people/crouch.js'
 
 const settle = (p, speed = 0) => {
   for (let i = 0; i < 90; i++) p.userData.walk(speed, 1 / 60)

@@ -1,7 +1,7 @@
-// The things a group shares, with the campus paths read from disk. The rules are in public/walk/props.js.
+// The things a group shares, with the campus paths read from disk. The rules are in public/walk/online/props.js.
 import { readFileSync } from 'node:fs'
-import { Props as Rules } from '../public/walk/props.js'
-import { Ways } from '../public/walk/carry-logic.js'
+import { Props as Rules } from '../public/walk/online/props.js'
+import { Ways } from '../public/walk/play/carry-logic.js'
 
 let ways
 const paths = () => {

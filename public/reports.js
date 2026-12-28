@@ -1,5 +1,5 @@
 // The page for reading reports, at /reports.html. The secret stays in this tab's memory and is never saved.
-import { el } from './walk/page.js'
+import { el } from './walk/engine/page.js'
 
 const $ = id => document.getElementById(id)
 const WHY = {

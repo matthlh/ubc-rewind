@@ -1,10 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Walls } from '../public/walk/campus.js'
-import { Ways } from '../public/walk/carry-logic.js'
-import { aim, BOARD, bounce, BY_E, follow, hoopAt, POLE, RIM, RING } from '../public/walk/hoop-logic.js'
-import { Flight, KINDS, throwSpeed } from '../public/walk/items-logic.js'
-import { clear } from '../public/walk/spots.js'
+import { Walls } from '../public/walk/buildings/campus.js'
+import { Ways } from '../public/walk/play/carry-logic.js'
+import { aim, BOARD, bounce, BY_E, follow, hoopAt, POLE, RIM, RING } from '../public/walk/play/hoop-logic.js'
+import { Flight, KINDS, throwSpeed } from '../public/walk/play/items-logic.js'
+import { clear } from '../public/walk/play/spots.js'
 import { buildings, land as campus, read } from './helpers/campus.mjs'
 
 const R = KINDS.basketball.r,

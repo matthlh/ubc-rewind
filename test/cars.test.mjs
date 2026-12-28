@@ -1,11 +1,11 @@
 // Cars: they stay on the road, keep right, and stop for people, for the 99 and for each other.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { darkness, howMany, KINDS, Roads, Traffic } from '../public/walk/cars-logic.js'
-import { drive, LENGTH, newBus, routeOf } from '../public/walk/bus-logic.js'
-import { bustle, localTime, wave } from '../public/walk/crowd-plan.js'
-import { onMap } from '../public/walk/edge-logic.js'
-import { inRing } from '../public/walk/lines.js'
+import { darkness, howMany, KINDS, Roads, Traffic } from '../public/walk/travel/cars-logic.js'
+import { drive, LENGTH, newBus, routeOf } from '../public/walk/travel/bus-logic.js'
+import { bustle, localTime, wave } from '../public/walk/crowd/crowd-plan.js'
+import { onMap } from '../public/walk/ground/edge-logic.js'
+import { inRing } from '../public/walk/engine/lines.js'
 import { buildings, read } from './helpers/campus.mjs'
 
 const data = read('ubcv.cars'),

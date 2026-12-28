@@ -5,7 +5,7 @@
 import { readFile, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { resolve } from 'node:path'
-import { closest, inside, readBuildings } from '../public/walk/campus.js'
+import { closest, inside, readBuildings } from '../public/walk/buildings/campus.js'
 
 const root = new URL('..', import.meta.url),
   id = 'ubcv'

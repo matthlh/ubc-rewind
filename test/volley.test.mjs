@@ -1,11 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Walls } from '../public/walk/campus.js'
-import { Ways } from '../public/walk/carry-logic.js'
-import { fair } from '../public/walk/fair.js'
-import { room } from '../public/walk/quiet.js'
-import { clear } from '../public/walk/spots.js'
-import * as V from '../public/walk/volley-logic.js'
+import { Walls } from '../public/walk/buildings/campus.js'
+import { Ways } from '../public/walk/play/carry-logic.js'
+import { fair } from '../public/walk/online/fair.js'
+import { room } from '../public/walk/art/quiet.js'
+import { clear } from '../public/walk/play/spots.js'
+import * as V from '../public/walk/play/volley-logic.js'
 import { buildings, land as campus, read } from './helpers/campus.mjs'
 
 const { Ball, COURT, fall, NET, R } = V

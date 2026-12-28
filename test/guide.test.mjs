@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { nearing, WALK, walker } from '../public/walk/guide-logic.js'
-import { onRing } from '../public/walk/minimap.js'
+import { nearing, WALK, walker } from '../public/walk/screen/guide-logic.js'
+import { onRing } from '../public/walk/screen/minimap.js'
 
 test('the walking step fills with what you walk, in any direction, and stops at full', () => {
   const walked = walker()

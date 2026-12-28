@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import * as dev from '../public/walk/dev.js'
+import * as dev from '../public/walk/screen/dev.js'
 
 test('flying goes where you look, and up and down on their own', () => {
   const at = dev.flyStep({ x: 0, y: 10, z: 0 }, { yaw: 0, pitch: 0 }, { f: 1, s: 0, lift: 0 }, 10, 0.5)

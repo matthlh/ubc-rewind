@@ -1,12 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { LANDMARKS } from '../public/walk/landmarks-data.js'
-import { KEEP, quiet, room, WORKS } from '../public/walk/quiet.js'
+import { LANDMARKS } from '../public/walk/art/landmarks-data.js'
+import { KEEP, quiet, room, WORKS } from '../public/walk/art/quiet.js'
 import { buildings, read } from './helpers/campus.mjs'
-import { ITEMS } from '../public/walk/items-logic.js'
-import { ROUNDS } from '../public/walk/security.js'
-import { HOME, passes, stands, WIDE } from '../public/walk/carry-logic.js'
-import { pack, refuse, unpack } from '../public/walk/marker-logic.js'
+import { ITEMS } from '../public/walk/play/items-logic.js'
+import { ROUNDS } from '../public/walk/play/security.js'
+import { HOME, passes, stands, WIDE } from '../public/walk/play/carry-logic.js'
+import { pack, refuse, unpack } from '../public/walk/play/marker-logic.js'
 
 const spots = read('ubcv.spots'),
   world = read('ubcv.world'),

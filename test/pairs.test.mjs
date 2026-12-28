@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as THREE from 'three'
-import { hash } from '../public/walk/codes.js'
-import { fair } from '../public/walk/fair.js'
+import { hash } from '../public/walk/online/codes.js'
+import { fair } from '../public/walk/online/fair.js'
 import {
   beats,
   DAP,
@@ -23,8 +23,8 @@ import {
   stand,
   verdict,
   WINDOW,
-} from '../public/walk/pairs-logic.js'
-import { makePerson } from '../public/walk/people.js'
+} from '../public/walk/people/pairs-logic.js'
+import { makePerson } from '../public/walk/people/people.js'
 
 const STEP = 1 / 60
 // Two real bodies, stood where the game would stand them and moved with the pose the game uses.

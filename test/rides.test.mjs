@@ -2,9 +2,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
-import { keyName } from '../public/walk/bindings.js'
-import { bump, KINDS, layRides, newRide, pedalling, ride, scrape } from '../public/walk/rides-logic.js'
-import { inside, readBuildings, Walls } from '../public/walk/campus.js'
+import { keyName } from '../public/walk/screen/bindings.js'
+import { bump, KINDS, layRides, newRide, pedalling, ride, scrape } from '../public/walk/travel/rides-logic.js'
+import { inside, readBuildings, Walls } from '../public/walk/buildings/campus.js'
 
 const go = (k, input, seconds, fps = 60, s = newRide()) => {
   let x = 0,
@@ -216,8 +216,8 @@ const unpack = name => {
 let ubc = null
 async function campus() {
   const THREE = await import('three'),
-    { Land } = await import('../public/walk/land.js'),
-    { default: make } = await import('../public/walk/rides.js')
+    { Land } = await import('../public/walk/ground/land.js'),
+    { default: make } = await import('../public/walk/travel/rides.js')
   if (!ubc) {
     const world = read('ubcv.world'),
       buildings = readBuildings(read('ubcv'), world, read('ubcv.scan')),

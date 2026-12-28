@@ -4,7 +4,7 @@ import { createServer } from 'node:http'
 import { pathToFileURL } from 'node:url'
 import { WebSocketServer } from 'ws'
 import { addressOf } from '../server/live.mjs'
-import { isCode } from '../public/walk/codes.js'
+import { isCode } from '../public/walk/online/codes.js'
 import { voiceSettings } from '../server/relay.mjs'
 import { allowed, heard, netOf, ROOM } from './room.mjs'
 

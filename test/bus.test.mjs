@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { drive, LENGTH, Line, newBus, routeOf } from '../public/walk/bus-logic.js'
-import { Walls } from '../public/walk/campus.js'
+import { drive, LENGTH, Line, newBus, routeOf } from '../public/walk/travel/bus-logic.js'
+import { Walls } from '../public/walk/buildings/campus.js'
 import { buildings, read } from './helpers/campus.mjs'
 
 const route = routeOf(JSON.parse(readFileSync(new URL('../public/campuses/ubcv.bus.json', import.meta.url))))

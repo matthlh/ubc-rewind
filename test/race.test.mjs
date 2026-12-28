@@ -1,9 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { HOME } from '../public/walk/carry-logic.js'
-import { fair } from '../public/walk/fair.js'
-import { LANDMARKS } from '../public/walk/landmarks-data.js'
-import { room } from '../public/walk/quiet.js'
+import { HOME } from '../public/walk/play/carry-logic.js'
+import { fair } from '../public/walk/online/fair.js'
+import { LANDMARKS } from '../public/walk/art/landmarks-data.js'
+import { room } from '../public/walk/art/quiet.js'
 import {
   along,
   clock,
@@ -23,8 +23,8 @@ import {
   step,
   Trail,
   YAW,
-} from '../public/walk/race-logic.js'
-import { finder, KINDS, newRide, ride } from '../public/walk/rides-logic.js'
+} from '../public/walk/travel/race-logic.js'
+import { finder, KINDS, newRide, ride } from '../public/walk/travel/rides-logic.js'
 import { read } from './helpers/campus.mjs'
 import { campus } from './helpers/feet.mjs'
 import { serve, until, wait } from './helpers/server.mjs'

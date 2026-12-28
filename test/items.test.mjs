@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Walls } from '../public/walk/campus.js'
+import { Walls } from '../public/walk/buildings/campus.js'
 import {
   AHEAD,
   AWAY,
@@ -17,9 +17,9 @@ import {
   meets,
   REACH,
   throwSpeed,
-} from '../public/walk/items-logic.js'
+} from '../public/walk/play/items-logic.js'
 import { Props } from '../server/props.mjs'
-import { clear } from '../public/walk/spots.js'
+import { clear } from '../public/walk/play/spots.js'
 import { buildings, land as campus, read } from './helpers/campus.mjs'
 import { serve, until, wait } from './helpers/server.mjs'
 

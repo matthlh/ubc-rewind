@@ -2,8 +2,8 @@
 // reported, and who has to stay out of public lobbies for a while. Everything here is decided on the server.
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
 import { isSame } from './lobbies.mjs'
-import { homeOf } from '../public/walk/codes.js'
-import { WHY } from '../public/walk/rooms.js'
+import { homeOf } from '../public/walk/online/codes.js'
+import { WHY } from '../public/walk/online/rooms.js'
 
 export { WHY }
 

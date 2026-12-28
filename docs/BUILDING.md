@@ -14,67 +14,140 @@ Every push to `main` runs the tests, builds plain files with `scripts/build-page
 
 ## How it fits together
 
+### The game, in `public/walk/`
+
+Three files stay at the top. Everything else is in a folder by what it is about.
+
+| File | What it does |
+| --- | --- |
+| `main.js` | The walk: loading everything in order, then every frame |
+| `mods.js` | The list of features, and what each one can plug into. Start here to add your own |
+| `start.js` | The start screen, which works from the first moment, long before campus has arrived |
+
+A file ending in `-logic.js` has the rules of something and draws nothing, so tests can run it. A `.css` file sits beside the feature it is for.
+
+**`engine/`** What everything else stands on: drawing fast, small sums, simple shapes and sounds.
+
+| File | What it does |
+| --- | --- |
+| `sunlight.js`, `sharpness.js`, `herd.js` | What keeps it fast: shadows, how many pixels to draw, and many copies of one shape |
+| `graphics.js`, `graphics-logic.js` | Low, Medium and High, which one Auto picks, and the limit of 60 frames a second, or 30 on Low, on the start screen and in the menu. The numbers for each level are in `LEVELS` |
+| `maths.js`, `mask.js` | Small sums, and asking whether a spot is on a lawn |
+| `shapes.js`, `sounds.js`, `page.js` | Simple coloured shapes, short sounds and page elements to build a feature from |
+| `store.js` | What this browser remembers between visits |
+| `breathe.js`, `lines.js` | Letting the page breathe while campus is built, and shapes on the map |
+
+**`ground/`** The land and what grows or stands on it.
+
+| File | What it does |
+| --- | --- |
+| `land.js`, `trees.js`, `grass.js`, `sky.js` | Ground, sea, mountains, trees, grass and sky |
+| `street.js`, `fields.js` | Lamps and benches, and sports fields |
+| `edge.js`, `edge-logic.js` | Where the map ends, and how it turns you back |
+| `beach.js` | Wreck Beach: sand, trails, stairs, logs and the old searchlight towers |
+| `ground-mesh.js`, `ground-worker.js` | The shape of the ground, worked out beside the page |
+| `tops.js` | The flat tops you can jump up onto |
+
+**`buildings/`** Outsides, and the insides you can walk into.
+
+| File | What it does |
+| --- | --- |
+| `campus.js`, `facade.js`, `roof.js` | Buildings, walls and windows, roofs, and what you bump into. `level()` in `campus.js` lays small torn pieces of scanned roof flat |
+| `handbuilt.js`, `kit.js` | Buildings modelled by hand: which ones, by UBC’s building id, and the walls, windows, glass, roofs and columns they are made from |
+| `inside*.js` | Buildings you can walk into. `inside-data.js` has the rooms, doors, furniture and labels of each one, `inside-logic.js` the walls, floors and seats, `inside-build.js` the shapes and the light, and `inside.js` the seats and the indoor camera |
+| `nest.js`, `totem-house.js`, `aquatic.js`, `koerner.js`, `moa.js`, `alumni.js` | The buildings modelled by hand: the AMS Student Nest, the Totem Park house c̓əsnaʔəm leləm̓, the Aquatic Centre, Koerner Library, the Museum of Anthropology’s Great Hall and the Alumni Centre |
+
+**`art/`** Outdoor art and landmarks.
+
+| File | What it does |
+| --- | --- |
+| `landmarks*.js`, `art-card.js` | Outdoor art and other landmarks. `landmarks-data.js` lists each one with its maker, facts, source and what is estimated |
+| `plaza.js`, `plaza-logic.js`, `letters.js` | The fountain at Martha Piper Plaza, the stormwater terraces down University Boulevard, and the raised letters on signs |
+| `quiet.js` | Where nobody can draw or put anything: near Indigenous works. Add every new work here too |
+
+**`people/`** You, other players, bodies, clothes and gestures.
+
+| File | What it does |
+| --- | --- |
+| `you.js` | Moving, and the camera |
+| `crouch.js` | Crouching. It sits beside the poses, so you can throw or wave while low |
+| `people.js`, `limbs*.js` | Other players, bodies, walking and gestures |
+| `costumes*.js`, `wardrobe.js` | Hats and outfits: the list and how you get each one, their shapes, and trying them on |
+| `shove.js` | Pushing and falling over |
+| `emotes.js` | The emote wheel |
+| `pairs*.js` | High fives, daps and rock paper scissors. `pairs-logic.js` has the timing, where hands meet and how picks stay secret |
+| `avatar.js`, `prints.js` | The small picture of someone, and the words on clothes |
+
+**`crowd/`** Students and the timetable.
+
+| File | What it does |
+| --- | --- |
+| `crowd*.js` | Students, the timetable and what they say. `crowd-lines.js` has every line and when it fits, and `crowd-talk.js` picks one and remembers what was said near you |
+| `students.js`, `term-dates.js` | What students wear, and the university year |
+| `timebar*.js` | The bar at the top: the time, and what is on |
+
+**`travel/`** Anything that moves you, and cars.
+
+| File | What it does |
+| --- | --- |
+| `rides*.js` | Bikes, scooters and longboards |
+| `bus.js`, `bus-logic.js` | The 99: how it drives, and riding it |
+| `race.js`, `race-logic.js` | The Main Mall race: its course, checkpoints, your ghost, and racing friends |
+| `cars*.js` | Cars: `cars-logic.js` drives them, `cars-models.js` builds them, `cars.js` puts them in the world |
+
+**`play/`** Things to do.
+
+| File | What it does |
+| --- | --- |
+| `board.js` | The Games boards and the Games app |
+| `achievements*.js` | Achievements. `achievements-data.js` is the list. Any feature can call `game.award(id)` or `game.count(id, n)` |
+| `items*.js`, `marker*.js` | Things to pick up and throw, and drawing on walls and the ground |
+| `carry*.js`, `security.js` | The E: starting on it, carrying it, painting it. Guards on their rounds |
+| `hoops.js`, `hoop-logic.js` | Basketball: the hoops, nets, sparkles and shot meter, and how a ball meets the board, ring and pole |
+| `volley*.js`, `volley.css` | Volleyball: `volley-logic.js` has the flight, net, blocks, rules, score and message, `volley-court.js` draws the court, and `volley.js` is playing it |
+| `squirrel.js`, `squirrel-logic.js` | The squirrel by the E: what it looks like and petting it, and what it does and when it runs |
+| `spots.js`, `toys.js` | Boards for r/UBC posts, and things you can play with. The list is `public/campuses/ubcv.spots.json` |
+
+**`online/`** Playing together. The server runs some of these files too, so they never touch the page.
+
+| File | What it does |
+| --- | --- |
+| `lobby.js`, `people-list.js`, `voice.js` | Which lobby you are in, the Friends page (inviting, and who is here), the list while you hold `Tab`, and talking on `Y` |
+| `share.js` | Telling other players what you did, no faster than the server takes it |
+| `rooms.js`, `lobbies.js`, `props.js`, `words.js` | The rules of playing together: passing messages on, who is in which lobby and who runs it, what a group shares (what was picked up, drawings, where the E is), and the word filter. The server runs these, and so does a player's browser when they host. `lobbies.mjs` and `props.mjs` add what only a server has |
+| `direct.js`, `keeper.js`, `tick.js` | Hosting a lobby in a browser: connecting to friends, the lobby itself, and a clock that keeps going in a hidden tab |
+| `fair.js`, `codes.js` | Checking everything a host's browser says, and the codes in invite links |
+| `invites.js`, `tab-list.js`, `ping.js` | What an invite link says, the list while you hold `Tab`, and how good a connection is |
+
+**`screen/`** Keys, menus, the phone and the maps.
+
+| File | What it does |
+| --- | --- |
+| `controls.js`, `panels.js` | Keys, mouse and thumbs, and every card that opens over the walk |
+| `touch.css` | Where everything sits on a phone or tablet: map and thumb pad on the left, buttons on the right. It is loaded last, so it wins over each feature's own file |
+| `phone*.js`, `leave.js`, `memories.js` | The phone and its apps, and what people leave on campus |
+| `map-*.js`, `minimap.js` | The flat map, drawn from the campus files: its squares, places, marks and touch, and the round one in the corner |
+| `guide.js`, `guide-logic.js` | Showing a new player around, and how full the bar is for each step |
+| `phone.js`, `phone.css` | The phone: its case, home screen and dock (`DOCK`), and opening apps |
+| `start-view*.js` | The picture behind the start screen: you, standing on the E |
+| `dev.js` | Developer tools |
+| `bindings.js`, `menu.js` | Which key does what, and the Esc menu |
+| `posters.js` | Photos and notes, hung on walls or standing where they were left |
+
+### Around it
+
 | Path | What it does |
 | --- | --- |
-| `public/walk/main.js` | The walk: loading everything in order, then every frame |
-| `public/walk/you.js`, `controls.js`, `panels.js` | Moving and the camera, keys and thumbs, and every card that opens over the walk |
-| `public/walk/touch.css` | Where everything sits on a phone or tablet: map and thumb pad on the left, buttons on the right. It is loaded last, so it wins over each feature's own file |
-| `public/walk/mods.js` | The list of features, and what each one can plug into. Start here to add your own |
-| `public/walk/phone*.js`, `leave.js`, `memories.js` | The phone and its apps, and what people leave on campus |
-| `public/walk/map-*.js`, `minimap.js` | The flat map, drawn from the campus files: its squares, places, marks and touch, and the round one in the corner |
-| `public/walk/board.js` | The Games boards and the Games app |
-| `public/walk/land.js`, `trees.js`, `grass.js`, `sky.js` | Ground, sea, mountains, trees, grass and sky |
-| `public/walk/sunlight.js`, `sharpness.js`, `herd.js` | What keeps it fast: shadows, how many pixels to draw, and many copies of one shape |
-| `public/walk/graphics.js`, `graphics-logic.js` | Low, Medium and High, which one Auto picks, and the limit of 60 frames a second, or 30 on Low, on the start screen and in the menu. The numbers for each level are in `LEVELS` |
-| `public/walk/maths.js`, `mask.js` | Small sums, and asking whether a spot is on a lawn |
-| `public/walk/campus.js`, `facade.js`, `roof.js` | Buildings, walls and windows, roofs, and what you bump into. `level()` in `campus.js` lays small torn pieces of scanned roof flat |
-| `public/walk/handbuilt.js`, `kit.js` | Buildings modelled by hand: which ones, by UBC’s building id, and the walls, windows, glass, roofs and columns they are made from |
-| `public/walk/crouch.js` | Crouching. It sits beside the poses, so you can throw or wave while low |
-| `public/walk/inside*.js` | Buildings you can walk into. `inside-data.js` has the rooms, doors, furniture and labels of each one, `inside-logic.js` the walls, floors and seats, `inside-build.js` the shapes and the light, and `inside.js` the seats and the indoor camera |
-| `public/walk/nest.js`, `totem-house.js`, `aquatic.js`, `koerner.js`, `moa.js`, `alumni.js` | The buildings modelled by hand: the AMS Student Nest, the Totem Park house c̓əsnaʔəm leləm̓, the Aquatic Centre, Koerner Library, the Museum of Anthropology’s Great Hall and the Alumni Centre |
-| `public/walk/street.js`, `fields.js` | Lamps and benches, and sports fields |
-| `public/walk/landmarks*.js`, `art-card.js` | Outdoor art and other landmarks. `landmarks-data.js` lists each one with its maker, facts, source and what is estimated |
-| `public/walk/plaza.js`, `plaza-logic.js`, `letters.js` | The fountain at Martha Piper Plaza, the stormwater terraces down University Boulevard, and the raised letters on signs |
-| `public/walk/people.js`, `limbs*.js` | Other players, bodies, walking and gestures |
-| `public/walk/lobby.js`, `people-list.js`, `voice.js` | Which lobby you are in, the Friends page (inviting, and who is here), the list while you hold `Tab`, and talking on `Y` |
-| `public/walk/guide.js`, `guide-logic.js` | Showing a new player around, and how full the bar is for each step |
-| `public/walk/phone.js`, `phone.css` | The phone: its case, home screen and dock (`DOCK`), and opening apps |
 | `public/reports.*` | The page for reading reports. Only on a server |
-| `public/walk/costumes*.js`, `wardrobe.js` | Hats and outfits: the list and how you get each one, their shapes, and trying them on |
-| `public/walk/achievements*.js` | Achievements. `achievements-data.js` is the list. Any feature can call `game.award(id)` or `game.count(id, n)` |
-| `public/walk/shove.js` | Pushing and falling over |
-| `public/walk/emotes.js`, `share.js` | The emote wheel, and telling other players what you did |
-| `public/walk/pairs*.js` | High fives, daps and rock paper scissors. `pairs-logic.js` has the timing, where hands meet and how picks stay secret |
-| `public/walk/items*.js`, `marker*.js` | Things to pick up and throw, and drawing on walls and the ground |
-| `public/walk/start-view*.js` | The picture behind the start screen: you, standing on the E |
-| `public/walk/carry*.js`, `security.js` | The E: starting on it, carrying it, painting it. Guards on their rounds |
-| `public/walk/quiet.js` | Where nobody can draw or put anything: near Indigenous works. Add every new work here too |
-| `public/walk/rides*.js` | Bikes, scooters and longboards |
-| `public/walk/hoops.js`, `hoop-logic.js` | Basketball: the hoops, nets, sparkles and shot meter, and how a ball meets the board, ring and pole |
-| `public/walk/volley*.js`, `volley.css` | Volleyball: `volley-logic.js` has the flight, net, blocks, rules, score and message, `volley-court.js` draws the court, and `volley.js` is playing it |
-| `public/walk/squirrel.js`, `squirrel-logic.js` | The squirrel by the E: what it looks like and petting it, and what it does and when it runs |
-| `public/walk/bus.js`, `bus-logic.js` | The 99: how it drives, and riding it |
-| `public/walk/race.js`, `race-logic.js` | The Main Mall race: its course, checkpoints, your ghost, and racing friends |
-| `public/walk/cars*.js` | Cars: `cars-logic.js` drives them, `cars-models.js` builds them, `cars.js` puts them in the world |
-| `public/walk/edge.js`, `edge-logic.js` | Where the map ends, and how it turns you back |
-| `public/walk/beach.js` | Wreck Beach: sand, trails, stairs, logs and the old searchlight towers |
-| `public/walk/crowd*.js` | Students, the timetable and what they say. `crowd-lines.js` has every line and when it fits, and `crowd-talk.js` picks one and remembers what was said near you |
-| `public/walk/spots.js`, `toys.js` | Boards for r/UBC posts, and things you can play with. The list is `public/campuses/ubcv.spots.json` |
-| `public/walk/dev.js` | Developer tools |
 | `public/lib.js`, `upload.js`, `api.js` | Shared sums, photo clean-up, and saving with or without a server |
-| `server.mjs`, `live.mjs` | Pages, uploads and saved posts, and the connections to players |
-| `public/walk/rooms.js`, `lobbies.js`, `props.js`, `words.js` | The rules of playing together: passing messages on, who is in which lobby and who runs it, what a group shares (what was picked up, drawings, where the E is), and the word filter. The server runs these, and so does a player's browser when they host. `lobbies.mjs` and `props.mjs` add what only a server has |
-| `public/walk/direct.js`, `keeper.js`, `tick.js` | Hosting a lobby in a browser: connecting to friends, the lobby itself, and a clock that keeps going in a hidden tab |
-| `public/walk/fair.js`, `codes.js` | Checking everything a host's browser says, and the codes in invite links |
+| `server/` | The game server. `index.mjs` starts it, and `app.mjs` says what it answers at each address. `memories.mjs` keeps photos, notes and paths, `files.mjs` sends files, `live.mjs` connects players, `reports.mjs` has mutes, reports and removals, and `relay.mjs` what voice needs to connect. `lobbies.mjs` and `props.mjs` add to the files in `online/` what only a server has. `site.mjs` is what the server and the live-site builder must agree on |
 | `meet/` | Introduces friends to whoever is hosting. `room.mjs` is the rules, `worker.mjs` runs them on Cloudflare, `node.mjs` anywhere else |
-| `reports.mjs`, `relay.mjs` | Mutes, reports and removals, and what voice needs to connect |
-| `Dockerfile`, `compose.yaml`, `.env.example` | For running the server online |
-| `site.mjs` | What the server and the live-site builder must agree on |
-| `test/helpers/` | Reads the campus files and starts a server for tests |
+| `Dockerfile`, `compose.yaml`, `.env.example`, `scripts/*-server.sh` | For running the server online. See [HOSTING.md](HOSTING.md) |
+| `test/` | `files.test.mjs` finds imports that go nowhere, or that nothing uses. `helpers/` reads the campus files and starts a server for tests |
 | `scripts/` | Turns open data into `public/campuses/`. See [README-scans.md](../scripts/README-scans.md) |
 | `data/` | Uploads and the database. Not in git. Back this up |
 
-To add a feature, make a file in `public/walk/` that exports `make(game)`, then add it to the list in `mods.js`. To put an app on the phone, push `{ id, name, open(el) }` to `game.apps`. To add a game to the boards and the Games app, push `{ id, name, about, start() }` to `game.modes`.
+To add a feature, make a file in the folder of `public/walk/` it belongs to, that exports `make(game)`, then add it to the list in `mods.js`. To put an app on the phone, push `{ id, name, open(el) }` to `game.apps`. To add a game to the boards and the Games app, push `{ id, name, about, start() }` to `game.modes`.
 
 To pin a Reddit post for everyone, add its address to `posts` for that place in `ubcv.spots.json`. The game shows it through Reddit’s own embed, so the author keeps the credit, and a deleted post disappears here too.
 

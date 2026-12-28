@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { backFor, clearing, FROM } from '../public/walk/start-view-logic.js'
+import { backFor, clearing, FROM } from '../public/walk/screen/start-view-logic.js'
 
 test('the E goes beside the card on a wide screen, and above it on a tall one', () => {
   const wide = clearing({ left: 60, right: 460, top: 200, bottom: 840 }, 1400, 900)

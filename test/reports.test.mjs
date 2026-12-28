@@ -4,7 +4,7 @@ import { once } from 'node:events'
 import { DatabaseSync } from 'node:sqlite'
 import { voiceSettings } from '../server/relay.mjs'
 import { needed, Safety, separate } from '../server/reports.mjs'
-import { clean, isClean, line } from '../public/walk/words.js'
+import { clean, isClean, line } from '../public/walk/online/words.js'
 import { serve, until, wait } from './helpers/server.mjs'
 
 const MIN = 60e3

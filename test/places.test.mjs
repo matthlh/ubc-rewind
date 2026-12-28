@@ -3,11 +3,11 @@ import assert from 'node:assert/strict'
 import * as THREE from 'three'
 import { readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
-import { inside, readBuildings } from '../public/walk/campus.js'
-import { Land } from '../public/walk/land.js'
-import { markings } from '../public/walk/fields.js'
-import { PLACES } from '../public/walk/landmarks.js'
-import { LANDMARKS } from '../public/walk/landmarks-data.js'
+import { inside, readBuildings } from '../public/walk/buildings/campus.js'
+import { Land } from '../public/walk/ground/land.js'
+import { markings } from '../public/walk/ground/fields.js'
+import { PLACES } from '../public/walk/art/landmarks.js'
+import { LANDMARKS } from '../public/walk/art/landmarks-data.js'
 
 const read = name => JSON.parse(readFileSync(new URL(`../public/campuses/${name}.json`, import.meta.url)))
 const unpack = name => {

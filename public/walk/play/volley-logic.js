@@ -1,0 +1,438 @@
+// Volleyball: the court, how the ball flies, what a touch does to it, and who wins a point. No drawing here.
+// Everything is in the court's own numbers: u runs along it from the net at 0 to the back lines at 8 and -8, w runs across it,
+// and y is up from the grass. Side 0 is the one nearer the E, where u is below 0.
+import { clamp, lerp } from '../engine/maths.js'
+
+export const COURT = { x: 150, z: 395, turn: 0.5, long: 8, wide: 4 } // 16 by 8 m, as grass and beach courts are
+export const NET = { top: 2.43, low: 1.43, half: 4.25, pole: 4.75, thick: 0.05 }
+export const R = 0.105,
+  STEP = 1 / 120,
+  FALL = 9.8
+const AIR = 0.0192, // how much the air slows it, for every m/s squared: 270 g, 21 cm across
+  CURL = 0.26, // how hard full topspin pulls it down, for every m/s
+  TINY = 0.03,
+  sin = Math.sin(COURT.turn),
+  cos = Math.cos(COURT.turn)
+export const toCourt = (x, z) => {
+  const dx = x - COURT.x,
+    dz = z - COURT.z
+  return { u: dx * sin + dz * cos, w: dx * cos - dz * sin }
+}
+export const toWorld = (u, w) => [COURT.x + u * sin + w * cos, COURT.z + u * cos - w * sin]
+export const sideOf = u => (u < 0 ? 0 : 1)
+export const sign = side => (side ? 1 : -1)
+const flat = () => 0
+
+/* ---------- Flight ---------- */
+export class Ball {
+  constructor(u = 0, y = R, w = 0, vu = 0, vy = 0, vw = 0, spin = 0) {
+    Object.assign(this, { u, y, w, vu, vy, vw, spin, down: false, knock: 0 })
+  }
+  get speed() {
+    return Math.hypot(this.vu, this.vy, this.vw)
+  }
+  put(o) {
+    for (const k of ['u', 'y', 'w', 'vu', 'vy', 'vw', 'spin']) if (o[k] !== undefined) this[k] = o[k]
+    this.down = false
+    return this
+  }
+  copy() {
+    return new Ball(this.u, this.y, this.w, this.vu, this.vy, this.vw, this.spin)
+  }
+  pull() {
+    const v = this.speed,
+      wide = Math.hypot(this.vu, this.vw),
+      drag = AIR * v,
+      lift = this.spin * CURL
+    let { vu, vy, vw } = this
+    // Topspin bends the path towards the ground, at right angles to the way it is going.
+    if (lift && wide > 0.1) {
+      const back = lift * this.vy
+      vu += (this.vu / wide) * back * STEP
+      vw += (this.vw / wide) * back * STEP
+      vy -= lift * wide * STEP
+    }
+    this.vu = vu - this.vu * drag * STEP
+    this.vw = vw - this.vw * drag * STEP
+    this.vy = vy - (this.vy * drag + FALL) * STEP
+  }
+  // heard(what) is told of the 'net', 'tape', 'pole', 'under' and 'ground' as they happen.
+  step(heard, ground = flat) {
+    const { u, y, w } = this
+    if (this.down) {
+      const v = Math.hypot(this.vu, this.vw),
+        keep = Math.max(0, 1 - (1.3 * STEP) / (v || 1))
+      this.vu *= keep
+      this.vw *= keep
+      this.vy = 0
+    } else this.pull()
+    const du = this.vu * STEP,
+      dy = this.vy * STEP,
+      dw = this.vw * STEP,
+      n = Math.max(1, Math.ceil(Math.hypot(du, dy, dw) / TINY))
+    let hit = ''
+    for (let i = 1; i <= n && !hit; i++) {
+      this.u = u + (du * i) / n
+      this.y = y + (dy * i) / n
+      this.w = w + (dw * i) / n
+      hit = this.meet(u)
+    }
+    if (hit) heard?.(hit)
+    else if (u * this.u < 0 && this.y < NET.low && Math.abs(this.w) < NET.pole) heard?.('under')
+    const low = ground(this.u, this.w) + R
+    if (this.y > low + 0.03) this.down = false
+    if (this.y > low) return
+    this.y = low
+    if (this.down) return
+    const into = -this.vy
+    this.knock = Math.max(this.knock, into)
+    heard?.('ground')
+    this.spin = 0
+    this.vu *= 0.7
+    this.vw *= 0.7
+    this.vy = into * 0.55 // grass
+    if (this.vy < 0.6) {
+      this.vy = 0
+      this.down = true
+    }
+  }
+  // Off (nu, ny): what goes into it comes back smaller, and the rest rubs along.
+  off(nu, ny, keep, rub) {
+    const into = this.vu * nu + this.vy * ny
+    if (into >= 0) return
+    this.knock = Math.max(this.knock, -into)
+    this.vu = (this.vu - nu * into) * rub - nu * into * keep
+    this.vy = (this.vy - ny * into) * rub - ny * into * keep
+    this.vw *= rub
+    this.spin *= 0.3
+  }
+  // from: which side of the net it was on a step ago.
+  meet(from) {
+    const { u, y, w } = this
+    for (const s of [-1, 1]) {
+      const d = Math.hypot(u, w - s * NET.pole)
+      if (y > NET.top + 0.12 || d >= R + NET.thick || !d) continue
+      const nu = u / d,
+        nw = (w - s * NET.pole) / d,
+        into = this.vu * nu + this.vw * nw
+      this.u = nu * (R + NET.thick)
+      this.w = s * NET.pole + nw * (R + NET.thick)
+      if (into < 0) {
+        this.vu -= nu * into * 1.6
+        this.vw -= nw * into * 1.6
+      }
+      return 'pole'
+    }
+    if (Math.abs(w) > NET.half || Math.abs(u) >= R) return ''
+    const up = y - NET.top
+    if (up >= 0) {
+      // On the tape: it can go either way from there.
+      const d = Math.hypot(u, up)
+      if (d >= R) return ''
+      const nu = d ? u / d : -Math.sign(this.vu),
+        ny = d ? up / d : 0
+      this.u = nu * R
+      this.y = NET.top + ny * R
+      this.off(nu, ny, 0.35, 0.86)
+      return 'tape'
+    }
+    if (y < NET.low - R * 0.5) return ''
+    // Into the net: it gives, and the ball drops down it.
+    const side = Math.sign(from) || -Math.sign(this.vu) || 1
+    this.u = side * R
+    if (this.vu * side < 0) {
+      this.knock = Math.max(this.knock, Math.abs(this.vu))
+      this.vu *= -0.14
+      this.vw *= 0.35
+      this.vy *= 0.45
+      this.spin = 0
+    }
+    return 'net'
+  }
+}
+
+// Where a ball will be when it comes down to a height, with no net in the way: { u, w, t, top, over }, or null if it never
+// is that high again. over is how high it is as it crosses the net, if it does.
+export function fall(ball, y = R, most = 5) {
+  const b = ball.copy ? ball.copy() : new Ball(ball.u, ball.y, ball.w, ball.vu, ball.vy, ball.vw, ball.spin)
+  let top = b.y,
+    over = null
+  if (b.y <= y && b.vy <= 0) return null
+  for (let t = STEP; t < most; t += STEP) {
+    const { u } = b
+    b.pull()
+    b.u += b.vu * STEP
+    b.y += b.vy * STEP
+    b.w += b.vw * STEP
+    top = Math.max(top, b.y)
+    if (over === null && u * b.u <= 0 && u !== b.u) over = b.y
+    if (b.vy <= 0 && b.y <= y) return top < y ? null : { u: b.u, w: b.w, t, top, over }
+  }
+  return null
+}
+
+/* ---------- Sending it somewhere ---------- */
+// Up to apex, and down on (to.u, to.w) at height to.y.
+export function loft(from, to, apex) {
+  const y = to.y ?? R,
+    high = Math.max(apex, from.y + 0.15, y + 0.15)
+  let vy = Math.sqrt(2 * FALL * (high - from.y)),
+    t = vy / FALL + Math.sqrt((2 * (high - y)) / FALL),
+    vu = (to.u - from.u) / t,
+    vw = (to.w - from.w) / t
+  for (let i = 0; i < 7; i++) {
+    const f = fall({ ...from, vu, vy, vw, spin: 0 }, y)
+    if (!f) {
+      vy *= 1.05
+      continue
+    }
+    vu += (to.u - f.u) / f.t
+    vw += (to.w - f.w) / f.t
+    vy += (high - f.top) * 0.8
+    t = f.t
+  }
+  return { ...pick(from), vu, vy, vw, spin: 0 }
+}
+// Hard and flat at a speed, down on (to.u, to.w). over is how high it crosses the net.
+export function drive(from, to, speed, spin = 0) {
+  const du = to.u - from.u,
+    dw = to.w - from.w,
+    d = Math.hypot(du, dw) || 1
+  let low = -1.3,
+    high = 0.7,
+    out = null
+  for (let i = 0; i < 15; i++) {
+    const a = (low + high) / 2,
+      go = Math.cos(a) * speed
+    out = { ...pick(from), vu: (du / d) * go, vy: Math.sin(a) * speed, vw: (dw / d) * go, spin }
+    const f = fall(out)
+    out.over = f?.over ?? null
+    if (f && Math.hypot(f.u - from.u, f.w - from.w) < d) low = a
+    else high = a
+  }
+  return out
+}
+const pick = ({ u, y, w }) => ({ u, y, w })
+// A hit that wants to go over. If it would catch the net it goes a bit deeper, then a bit slower. room: metres over the tape.
+export function spike(from, to, speed, spin = 0.8, room = 0.1) {
+  const s = Math.sign(to.u) || 1,
+    clears = v => v.over !== null && v.over > NET.top + R + room
+  let best = null
+  for (let v = speed; v > 6; v *= 0.93) {
+    for (let deep = Math.abs(to.u); deep <= Math.max(Math.abs(to.u), 7.4) + 1e-6; deep += 0.8) {
+      const go = drive(from, { u: s * deep, w: to.w }, v, spin)
+      best ??= go
+      if (clears(go)) return go
+    }
+  }
+  return room > 0.3 ? best : loft(from, { u: s * Math.max(4, Math.abs(to.u)), w: to.w }, NET.top + 1)
+}
+
+/* ---------- Your touches ---------- */
+export const KINDS = ['', 'serve', 'toss', 'bump', 'set', 'spike', 'tip', 'block', 'body']
+export const REACH = { bump: 0.8, set: 2.05, spike: 2.45 } // metres from your feet to the ball as you play it
+// What a press means, from where the ball is now. up: how far your feet are off the ground. first: nobody on your side
+// has touched it yet. Gives 'spike', 'set' or 'bump'.
+export function choose(ball, up, first = false) {
+  const y = ball.y - up
+  if (up > 0.12 && ball.y > 2.1 && y > 1.5) return 'spike'
+  const quick = ball.speed ?? Math.hypot(ball.vu, ball.vy, ball.vw)
+  if (quick > (first ? 8.5 : 11) || y < 1.5) return 'bump'
+  // Overhead now, or just about to be.
+  const f = y > REACH.set ? fall(ball, REACH.set + up) : { t: 0 }
+  return f && f.t < 0.42 ? 'set' : 'bump'
+}
+// How well timed: 1 is just right. lead: seconds between the press and the ball getting there. off: metres you had to stretch.
+// quick: how fast it came, in m/s. pace: how fast you were moving.
+export function quality(lead, off = 0, quick = 0, pace = 0) {
+  const time = lead < 0.03 ? 0.72 : 1 - clamp((lead - 0.34) / 0.3) * 0.45
+  return clamp(time - clamp((off - 0.7) / 0.9) * 0.35 - clamp((quick - 13) / 10) * 0.35 - clamp((pace - 4) / 4) * 0.15)
+}
+// A point across from you, in the direction you look. face: [u, w], any length. deep: metres past the net.
+function across(from, face, deep) {
+  const s = -sign(sideOf(from.u)),
+    go = Math.max(0.25, face[0] * s),
+    w = from.w + (face[1] / go) * (deep + Math.abs(from.u))
+  return { u: s * deep, w: clamp(w, -3.5, 3.5) }
+}
+// from: { u, y, w } where it is touched. face: the way you look, as [u, w]. o: { q, held, last, pitch, wild } where held is
+// that you kept the button down, last that it has to go over now, and wild two numbers from -1 to 1 for what goes wrong.
+export function play(kind, from, face, o = {}) {
+  const { q = 1, held = false, last = false, pitch = 0, wild = [0, 0] } = o,
+    side = sideOf(from.u),
+    s = sign(side),
+    long = Math.hypot(face[0], face[1]) || 1,
+    [fu, fw] = [face[0] / long, face[1] / long],
+    miss = (1 - q) * 2.6
+  if (kind === 'spike' || kind === 'tip') {
+    const to = across(from, [fu, fw], kind === 'tip' ? 2.6 : lerp(6.3, 3.4, clamp((-pitch - 0.12) / 0.5)))
+    to.w += wild[1] * miss * 0.8
+    to.u += -s * wild[0] * miss * 0.7
+    if (kind === 'tip') return loft(from, to, Math.max(from.y, NET.top) + 0.75)
+    const high = clamp((from.y - 2.45) / 0.55)
+    return spike(from, to, lerp(12, 17, q) + 3.5 * high * q, 0.85, lerp(-0.12, 0.09, clamp(q * 1.6)))
+  }
+  if (held || last) {
+    const to = across(from, [fu, fw], held && !last ? 5.8 : 5)
+    to.u += -s * wild[0] * miss
+    to.w += wild[1] * miss
+    return loft(from, to, kind === 'set' ? 3.9 : 4.4)
+  }
+  // To your own side: up near the net, on the side you look towards.
+  const far = kind === 'set' ? 2.6 : 3.6,
+    net = kind === 'set' ? 0.95 : 1.7,
+    to = {
+      u: s * clamp(Math.abs(from.u + fu * far), net, 7),
+      w: clamp(from.w + fw * far, -3.4, 3.4),
+      y: kind === 'set' ? 2.5 : 2,
+    }
+  // Facing the net, it never goes further than just short of it.
+  if ((from.u + fu * far) * s < net) to.u = s * net
+  to.u = s * clamp(Math.abs(to.u) + wild[0] * miss, 0.3, 9)
+  to.w += wild[1] * miss
+  return loft(from, to, kind === 'set' ? 4.7 : 4.5)
+}
+// power: 0 to 1. About half lands it well in. In the air it is a jump serve: faster, with topspin.
+export const serveDeep = power => lerp(-1.5, 11, power)
+export function serve(from, face, power, jump = false) {
+  const deep = serveDeep(power),
+    s = -sign(sideOf(from.u)),
+    w = clamp(from.w + (face[1] / Math.max(0.25, face[0] * s)) * (Math.abs(from.u) + deep), -4.6, 4.6),
+    to = { u: s * deep, w }
+  if (jump && deep > 2) return spike(from, to, 17.5, 0.9, 0.12)
+  return loft(from, to, lerp(3.1, 4.4, clamp(power * 1.2)))
+}
+// Up in front of you, to hit yourself.
+export const toss = (from, face, power) => {
+  const long = Math.hypot(...face) || 1
+  return loft(
+    from,
+    { u: from.u + (face[0] / long) * 0.5, w: from.w + (face[1] / long) * 0.5, y: 2.4 },
+    3.4 + power * 1.8,
+  )
+}
+
+// Hands over the net. b: { u, w, up }: where the one blocking stands, and how far off the ground.
+export const BLOCK = { half: 0.42, tall: 2.42, low: 0.75, near: 1.15 }
+export function blocked(ball, was, b) {
+  const s = Math.sign(b.u) || 1,
+    at = s * 0.12,
+    top = b.up + BLOCK.tall
+  // Only a ball that comes at them from the other side, crossing the line of their hands on this step.
+  if (Math.abs(b.u) > BLOCK.near || b.up < 0.12 || ball.vu * s <= 0) return null
+  const before = (was.u - at) * s,
+    after = (ball.u - at) * s
+  if (before > R * 0.5 || after < -R) return null
+  if (Math.abs(ball.w - b.w) > BLOCK.half + R * 0.6 || ball.y > top + R || ball.y < top - BLOCK.low) return null
+  const edge = (ball.w - b.w) / BLOCK.half,
+    fast = Math.hypot(ball.vu, ball.vy, ball.vw),
+    high = (ball.y - (top - 0.1)) / R
+  return {
+    ...{ u: s * 0.02, y: ball.y, w: ball.w, spin: 0 },
+    vu: -s * (1.2 + fast * 0.33),
+    // Off the fingertips it pops up, and off the palms it goes down.
+    vy: high > 0 ? 3.2 : -1.5 - fast * 0.08,
+    vw: ball.vw * 0.3 + edge * 1.6,
+  }
+}
+
+/* ---------- Rules ---------- */
+export const WHY = ['', 'In', 'Out', 'Net', 'Under the net', 'Four touches', 'Two in a row']
+export const BEST = 15 // first to 15, by 2
+const LINE = 0.07 // the ball only has to touch the line
+export const inside = (u, w) => Math.abs(u) <= COURT.long + LINE && Math.abs(w) <= COURT.wide + LINE
+
+// A rally, as everyone keeps it. touches: how many side has had. last: who touched it last, any value.
+export const rally = () => ({ side: 0, touches: 0, last: null, kind: '', netted: false })
+// Someone on a side touches it. Gives the rally after, and a number from WHY if that was a fault.
+export function touched(r, side, who, kind) {
+  const next = { side, touches: 1, last: who, kind, netted: false }
+  if (kind === 'serve' || kind === 'toss') return { ...next, touches: 0, last: kind === 'serve' ? who : null, why: 0 }
+  if (kind === 'block') return { ...next, touches: 0, last: null, why: 0 }
+  if (r.side !== side || r.kind === 'serve') return { ...next, why: 0 }
+  next.touches = r.touches + 1
+  return { ...next, why: next.touches > 3 ? 5 : r.last !== null && r.last === who ? 6 : 0 }
+}
+// It came down at (u, w). Gives { to: the side that wins the point, why }.
+export function landed(r, u, w) {
+  const at = sideOf(u)
+  if (r.netted && at === r.side) return { to: 1 - r.side, why: 3 }
+  if (!inside(u, w)) return { to: 1 - r.side, why: 2 }
+  return { to: 1 - at, why: 1 }
+}
+export const won = ([a, b]) => Math.max(a, b) >= BEST && Math.abs(a - b) >= 2
+
+/* ---------- Who goes for it ---------- */
+// people: [{ id, side, u, w, bot }]. spot: where it comes down. Gives the one who should play it, or null. A person is left
+// anything near them, and a bot covers what they can't get to.
+export function taker(people, side, spot, last) {
+  let best = null,
+    least = Infinity
+  for (const p of people) {
+    if (p.side !== side || p.id === last) continue
+    const d = Math.hypot(p.u - spot.u, p.w - spot.w),
+      cost = p.bot ? d : d > 5.5 ? d + 2 : d - 1.2
+    if (cost < least) {
+      least = cost
+      best = p
+    }
+  }
+  return best
+}
+// How a bot would play the ball, with n touches gone on its side: { kind, y } and where and when, or null.
+export function chance(ball, side, n) {
+  const s = sign(side),
+    tries = [n === 2 && ['spike', 2.85], n > 0 && ['set', 2.05], ['bump', 0.8]]
+  for (const go of tries) {
+    if (!go) continue
+    const f = fall(ball, go[1])
+    if (!f || f.t < (go[0] === 'spike' ? 0.42 : 0.12)) continue
+    if (go[0] === 'spike' && (f.u * s < 0.35 || f.u * s > 3.2 || Math.abs(f.w) > 4.3)) continue
+    if (go[0] === 'set' && f.top < 2.7) continue
+    return { kind: go[0], y: go[1], ...f }
+  }
+  return null
+}
+
+/* ---------- Over the line ---------- */
+// Six numbers, each two in one: a signed part up to 4999, and a part after the point up to 9999.
+export const PHASES = ['idle', 'held', 'live', 'dead']
+const join = (p, q) => clamp(Math.round(p), -4999, 4998) + clamp(Math.round(q), 0, 9999) / 1e4
+const part = v => {
+  const p = Math.floor(v + 5e-5)
+  return [p, Math.round((v - p) * 1e4)]
+}
+// m: { ball, phase, kind, who, by, side, touches, first, counts, why, score, seq }. who: 0 for the sender or by, 1 to 4 for a
+// bot. by: which player holds or touched it. first: who served, 0 or 1.
+export const pack = m => [
+  join(m.ball.vu * 100, m.ball.u * 100 + 5000),
+  join(m.ball.vy * 100, m.ball.y * 100 + 1000),
+  join(m.ball.vw * 100, m.ball.w * 100 + 5000),
+  join(m.ball.spin * 1000, KINDS.indexOf(m.kind) * 1000 + m.who * 100 + m.touches * 10 + m.why),
+  join(m.score[0] * 100 + m.score[1], m.seq % 10000),
+  join(PHASES.indexOf(m.phase) * 1000 + m.side * 100 + m.first * 10 + (m.counts ? 1 : 0), m.by % 10000),
+]
+// null when any of it makes no sense: it may come from somebody else's browser.
+export function unpack(n) {
+  if (!Array.isArray(n) || n.length !== 6 || !n.every(v => Number.isFinite(v) && Math.abs(v) < 5000)) return null
+  const [[vu, u], [vy, y], [vw, w], [spin, what], [points, seq], [state, by]] = n.map(part),
+    kind = KINDS[Math.floor(what / 1000)],
+    who = Math.floor(what / 100) % 10,
+    touches = Math.floor(what / 10) % 10,
+    why = what % 10,
+    phase = PHASES[Math.floor(state / 1000)],
+    side = Math.floor(state / 100) % 10,
+    first = Math.floor(state / 10) % 10,
+    score = [Math.floor(points / 100), points % 100],
+    ball = new Ball(u / 100 - 50, y / 100 - 10, w / 100 - 50, vu / 100, vy / 100, vw / 100, spin / 1000)
+  if (kind === undefined || !phase || state < 0 || points < 0 || who > 4 || touches > 4 || why >= WHY.length)
+    return null
+  if (side > 1 || first > 1 || state % 10 > 1 || Math.max(...score) > 40 || Math.abs(ball.spin) > 1) return null
+  if (Math.abs(ball.u) > 30 || Math.abs(ball.w) > 30 || ball.y < -3 || ball.y > 30 || ball.speed > 40) return null
+  return { ball, phase, kind, who, by, side, touches, first, counts: state % 10 === 1, why, score, seq }
+}
+// Is a message newer than what we have? The numbers go round after 9999. With two at once, the lower id wins on every screen.
+export function newer(seq, from, mine, owner) {
+  const ahead = (((seq - mine) % 10000) + 10000) % 10000
+  return ahead ? ahead < 5000 : from < owner
+}

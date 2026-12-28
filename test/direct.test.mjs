@@ -8,11 +8,11 @@ import { join as path } from 'node:path'
 import WebSocket from 'ws'
 import { createMeet } from '../meet/node.mjs'
 import { allowed, netOf } from '../meet/room.mjs'
-import { codeOf, homeOf, isCode, newKey, passOf } from '../public/walk/codes.js'
-import { fair, servers } from '../public/walk/fair.js'
-import { ITEMS } from '../public/walk/items-logic.js'
-import { keepLobby, SEATS } from '../public/walk/keeper.js'
-import { host, join } from '../public/walk/direct.js'
+import { codeOf, homeOf, isCode, newKey, passOf } from '../public/walk/online/codes.js'
+import { fair, servers } from '../public/walk/online/fair.js'
+import { ITEMS } from '../public/walk/play/items-logic.js'
+import { keepLobby, SEATS } from '../public/walk/online/keeper.js'
+import { host, join } from '../public/walk/online/direct.js'
 import { address, build } from '../scripts/build-pages.mjs'
 import { until, wait } from './helpers/server.mjs'
 
@@ -423,8 +423,8 @@ test('the plain files only learn about hosting when told where the service is', 
     const html = await readFile(path(out, 'index.html'), 'utf8')
     assert.match(html, /<meta name="rewind-meet" content="wss:\/\/meet\.example">/)
     assert.match(html, /connect-src 'self' blob: data: wss:\/\/meet\.example;/)
-    for (const f of ['direct', 'tick', 'keeper', 'rooms']) assert.ok(existsSync(path(out, 'walk', `${f}.js`)))
-    assert.doesNotMatch(html, /modulepreload" href="\/walk\/direct\.js"/, 'fetched only when it is needed')
+    for (const f of ['direct', 'tick', 'keeper', 'rooms']) assert.ok(existsSync(path(out, 'walk/online', `${f}.js`)))
+    assert.doesNotMatch(html, /modulepreload" href="\/walk\/online\/direct\.js"/, 'fetched only when it is needed')
   } finally {
     await rm(out, { recursive: true })
   }

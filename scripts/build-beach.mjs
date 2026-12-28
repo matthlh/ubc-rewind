@@ -7,8 +7,8 @@
 import { readFile, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { gunzipSync, gzipSync } from 'node:zlib'
-import { onMap } from '../public/walk/edge-logic.js'
-import { onto } from '../public/walk/lines.js'
+import { onMap } from '../public/walk/ground/edge-logic.js'
+import { onto } from '../public/walk/engine/lines.js'
 
 if (!process.argv[2]) throw new Error('Save the answer to the query at the top of this file first, then name the file.')
 const SCANS = process.env.SCANS ?? `${homedir()}/Library/Caches/ubc-rewind`,

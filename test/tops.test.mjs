@@ -1,10 +1,10 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { Walls } from '../public/walk/campus.js'
-import { KINDS } from '../public/walk/cars-logic.js'
-import { carStep, carTop } from '../public/walk/cars-models.js'
-import { solidTo, Tops } from '../public/walk/tops.js'
-import { makeYou } from '../public/walk/you.js'
+import { Walls } from '../public/walk/buildings/campus.js'
+import { KINDS } from '../public/walk/travel/cars-logic.js'
+import { carStep, carTop } from '../public/walk/travel/cars-models.js'
+import { solidTo, Tops } from '../public/walk/ground/tops.js'
+import { makeYou } from '../public/walk/people/you.js'
 
 const DT = 1 / 60
 // Flat ground at a height, one thing on it, and you beside it.

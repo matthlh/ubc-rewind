@@ -25,7 +25,7 @@ Needs Node 24 or newer.
 ## House rules
 
 - Don't invent jokes, quotes or facts. Signs and boards use real r/UBC posts.
-- Indigenous works get no jokes, and every fact needs a source. When you add one, add it to `public/walk/quiet.js` too.
+- Indigenous works get no jokes, and every fact needs a source. When you add one, add it to `public/walk/art/quiet.js` too.
 - Keep the screen quiet. Extras go in the `Esc` menu or the phone.
 - Rewind is paused. Leave `REWIND` off and don't build on it.
 - Say what is real and what is guessed in `docs/BUILDING.md`.
@@ -33,8 +33,8 @@ Needs Node 24 or newer.
 
 ## Code
 
-- A new feature is its own file in `public/walk/` that exports `make(game)`, added to the list in `mods.js`.
-- If you add a message between players, or a field to one, add it to `public/walk/fair.js` too. Otherwise friends in a lobby hosted by a player never get it.
+- A new feature is its own file, in the folder of `public/walk/` it belongs to, that exports `make(game)`, added to the list in `mods.js`.
+- If you add a message between players, or a field to one, add it to `public/walk/online/fair.js` too. Otherwise friends in a lobby hosted by a player never get it.
 - Rules that can be tested without drawing anything go in their own `-logic.js` file, with tests in `test/`.
 - Change `README.md` when players would notice, and `docs/BUILDING.md` when files or facts change.
 
