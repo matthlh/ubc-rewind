@@ -13,6 +13,9 @@ Ideas that are not decisions yet are in [BACKLOG.md](BACKLOG.md).
 
 - **A social place first, with games on top** (2026-12-26). Judge a feature by whether it gives people a reason to show up together and come back.
 - **Keep it quiet** (2026-12-26). There is already a lot to take in, and new players get lost when everything shows at once. Extras go in the `Esc` menu or the phone, not on the screen. No side features nobody asked for.
+- **Report a bug is always on screen** (2026-12-27). It is the one exception to keeping it quiet: a button at the top, a key and the `Esc` menu, so nobody has to look for it.
+- **No weapons, violence or references to killers** (2026-12-27). Pushing stays for now because it is funny, but will probably be toned down later.
+- **Smaller buildings only need the right shape and colour** (2026-12-27). Save the detail for the ones people know.
 - **Rewind is paused** (2026-12-26). Turning back the years is built but switched off with `REWIND` in `public/lib.js`, because the idea is not fully worked out. Keep the code and the name. Don't extend it or lead with it.
 - **Vancouver campus only, for now** (2026-12-26). No Okanagan.
 - **A campus you walk around together, built by its community** (2026-12-25). This came ahead of a queue for reviewing posts. That queue matters again before a big public launch.

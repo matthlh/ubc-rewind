@@ -211,6 +211,15 @@ export default function menu(game) {
     const { x, z } = game.me.pos
     return `Near ${game.nearestBuilding()?.name ?? game.campus.name} (${Math.round(x)}, ${Math.round(z)})`
   }
+  // The same form takes bugs and any other feedback.
+  function report() {
+    document.exitPointerLock?.()
+    window.open(feedbackFrom(spot()), '_blank', 'noopener')
+  }
+  game.report = FEEDBACK_FORM && report
+  const bug = $('bug-button')
+  bug.hidden = !FEEDBACK_FORM
+  bug.onclick = report
   const options = () =>
     [
       { id: 'play', name: 'Keep playing', act() {}, note: !phone && 'Esc' },
@@ -218,6 +227,12 @@ export default function menu(game) {
         .filter(m => m.playing?.())
         .map(m => ({ id: `quit-${m.id}`, name: `Quit: ${m.name}`, act: m.stop })),
       fromApp('people', game.lobby?.room ? `${game.others.people.size + 1} here` : 'Invite'),
+      FEEDBACK_FORM && {
+        id: 'feedback',
+        name: 'Report a bug',
+        note: phone ? 'New tab' : keyName('KeyB'),
+        act: report,
+      },
       !phone && { id: 'keys', name: 'Keybinds', page: keysPage },
       PHOTO_FORM && {
         id: 'send-photo',
@@ -227,12 +242,6 @@ export default function menu(game) {
       },
       fromApp('wardrobe'),
       fromApp('settings'),
-      FEEDBACK_FORM && {
-        id: 'feedback',
-        name: 'Send feedback',
-        note: 'New tab',
-        act: () => window.open(feedbackFrom(spot()), '_blank', 'noopener'),
-      },
       game.guide && {
         id: 'guide',
         name: game.guide.on ? 'Stop showing me around' : 'Show me around',

@@ -8,6 +8,7 @@ import { wallPhotos } from './buildings/facade.js'
 import { layFields } from './ground/fields.js'
 import { readGraphics } from './engine/graphics.js'
 import { growGrass } from './ground/grass.js'
+import { matCorners } from './play/volley-logic.js'
 import { Herds, still } from './engine/herd.js'
 import { raiseLandmarks } from './art/landmarks.js'
 import { layFloors } from './buildings/inside-logic.js'
@@ -136,6 +137,8 @@ const paving = pavers(world, street)
 await breathe()
 const layers = surfaces(world, campus, buildings, paving)
 await breathe()
+// The volleyball court lies in a shallow hole, so the ground never comes up through it.
+const court = id === 'ubcv' ? [matCorners(0.1)] : []
 const ground = await layLand({
   scene,
   renderer,
@@ -146,6 +149,7 @@ const ground = await layLand({
   anisotropy,
   small,
   photos: photos.ground,
+  holes: court,
 })
 loading(0.5, 'Putting up the buildings')
 await breathe()
@@ -202,7 +206,15 @@ const plants = await dressStreets({
   phone,
 })
 await breathe()
-const grass = growGrass({ scene, herds, world, land, uniforms, phone, covers: fields.covers })
+const grass = growGrass({
+  scene,
+  herds,
+  world,
+  land,
+  uniforms,
+  phone,
+  covers: [...fields.covers, ...court.map(c => [c.flat()])],
+})
 await breathe()
 const posters = new Posters(scene, buildings, project, land)
 let memories = await (await api(`/api/memories?campus=${id}`)).json()
@@ -341,6 +353,7 @@ const controls = listen(game, {
   KeyE: panels.openNear,
   Enter: panels.openTalk,
   KeyI: () => $('phone-button').click(),
+  KeyB: () => game.report?.(),
 })
 // A card can close with the phone still up. Then the phone keeps the mouse.
 game.resume = () => game.busy() || controls.resume()

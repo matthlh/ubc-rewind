@@ -212,10 +212,17 @@ textarea {
 .where span {
   font-size: 0.92rem;
 }
-/* Phone and Menu, for screens without a keyboard. Everyone else has a key for each. */
+/* Report a bug, top right on every screen. Phone and Menu are for screens without a keyboard: everyone else has a key for each. */
 .actions {
-  display: none;
+  display: flex;
+  top: 16px;
+  right: 16px;
   gap: 8px;
+}
+.actions #phone-button,
+.actions #menu-button,
+#bug-button .short {
+  display: none;
 }
 .actions button {
   border: 0;
@@ -224,6 +231,9 @@ textarea {
   font-weight: 700;
   background: var(--paper);
   white-space: nowrap;
+}
+#bug-button {
+  background: var(--stamp);
 }
 .dot {
   left: 50%;
@@ -474,8 +484,16 @@ dialog label.check {
   .dot {
     display: none;
   }
+  .actions #phone-button,
+  .actions #menu-button,
+  #bug-button .short {
+    display: inline;
+  }
+  #bug-button span:not(.short) {
+    display: none;
+  }
   .actions {
-    display: flex;
+    top: auto;
     bottom: 76px;
     right: 12px;
     flex-direction: column;
