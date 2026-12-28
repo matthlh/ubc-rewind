@@ -10,6 +10,7 @@ More than one person works on this, each with their own Claude. Claudes don't sh
 - [docs/BUILDING.md](docs/BUILDING.md): what each file does, and what on campus is real or guessed.
 - [docs/BACKLOG.md](docs/BACKLOG.md): ideas, sorted by how sure we are.
 - [docs/HOSTING.md](docs/HOSTING.md): where the site and the game server live.
+- [docs/WORKING-TOGETHER.md](docs/WORKING-TOGETHER.md): issues, branches, pull requests and code review, for when more than one person is sending changes.
 - The top of `public/walk/mods.js`: everything a feature can plug into.
 
 ## Commands
