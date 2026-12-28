@@ -126,6 +126,9 @@ The **99** runs its real route to the bus loop. When it stops, walk up to the fr
 ## Things to do
 
 - **Race down Main Mall.** Find the orange sign by the E. You get a bike and 745 metres. Go through every checkpoint to the finish. Alone, you race a ghost of your best run. Friends in your lobby get 15 seconds to join. Press `G` to quit. You can also start it from a **Games** board or your phone.
+- **Play basketball.** There is a hoop by the E. Pick up a basketball, look at the hoop, hold the left button and let go at about half. It bounces off the board and the ring.
+- **Play volleyball.** The court is on Main Mall, behind the hoop. `E` picks up the ball and `Q` puts it down. Stand behind the back line, hold and let go to serve. Click to pass a low ball or set a high one. Jump and click to hit, and jump at the net to block. Hold the button to send the ball over. Press `E` at a net pole for the rules.
+- **Pet the squirrel.** A black squirrel lives by the E. Walk up slowly and press `E`. Run at it and it goes up a tree.
 - **Survive a class change.** Students flood the paths when classes let out, like 2:50. Then it clears.
 - **Knock people over.** They get up. They are not happy.
 - **High five someone.** Press `T` next to a friend or a student and pick **High five**, **Dap** or **Rock paper scissors**. They press `E` to join in. Press `E` at the last moment to pull your hand away.

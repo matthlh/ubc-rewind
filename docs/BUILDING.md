@@ -30,7 +30,7 @@ Every push to `main` runs the tests, builds plain files with `scripts/build-page
 | `public/walk/handbuilt.js`, `kit.js` | Buildings modelled by hand: which ones, by UBC’s building id, and the walls, windows, glass, roofs and columns they are made from |
 | `public/walk/crouch.js` | Crouching. It sits beside the poses, so you can throw or wave while low |
 | `public/walk/inside*.js` | Buildings you can walk into. `inside-data.js` has the rooms, doors, furniture and labels of each one, `inside-logic.js` the walls, floors and seats, `inside-build.js` the shapes and the light, and `inside.js` the seats and the indoor camera |
-| `public/walk/nest.js`, `totem-house.js` | The AMS Student Nest, and the Totem Park house c̓əsnaʔəm leləm̓ |
+| `public/walk/nest.js`, `totem-house.js`, `aquatic.js`, `koerner.js`, `moa.js`, `alumni.js` | The buildings modelled by hand: the AMS Student Nest, the Totem Park house c̓əsnaʔəm leləm̓, the Aquatic Centre, Koerner Library, the Museum of Anthropology’s Great Hall and the Alumni Centre |
 | `public/walk/street.js`, `fields.js` | Lamps and benches, and sports fields |
 | `public/walk/landmarks*.js`, `art-card.js` | Outdoor art and other landmarks. `landmarks-data.js` lists each one with its maker, facts, source and what is estimated |
 | `public/walk/plaza.js`, `plaza-logic.js`, `letters.js` | The fountain at Martha Piper Plaza, the stormwater terraces down University Boulevard, and the raised letters on signs |
@@ -49,6 +49,9 @@ Every push to `main` runs the tests, builds plain files with `scripts/build-page
 | `public/walk/carry*.js`, `security.js` | The E: starting on it, carrying it, painting it. Guards on their rounds |
 | `public/walk/quiet.js` | Where nobody can draw or put anything: near Indigenous works. Add every new work here too |
 | `public/walk/rides*.js` | Bikes, scooters and longboards |
+| `public/walk/hoops.js`, `hoop-logic.js` | Basketball: the hoops, nets, sparkles and shot meter, and how a ball meets the board, ring and pole |
+| `public/walk/volley*.js`, `volley.css` | Volleyball: `volley-logic.js` has the flight, net, blocks, rules, score and message, `volley-court.js` draws the court, and `volley.js` is playing it |
+| `public/walk/squirrel.js`, `squirrel-logic.js` | The squirrel by the E: what it looks like and petting it, and what it does and when it runs |
 | `public/walk/bus.js`, `bus-logic.js` | The 99: how it drives, and riding it |
 | `public/walk/race.js`, `race-logic.js` | The Main Mall race: its course, checkpoints, your ghost, and racing friends |
 | `public/walk/cars*.js` | Cars: `cars-logic.js` drives them, `cars-models.js` builds them, `cars.js` puts them in the world |
@@ -127,11 +130,24 @@ Lanes, speed limits, crossings, stop signs and car parks come from OpenStreetMap
 
 **c̓əsnaʔəm leləm̓ at Totem Park:** modelled by hand. Its outline, heights and roof slopes are from the map and scan. The window strips are measured from the [2015 permit drawings](https://planning.ubc.ca/totem-park-residence-infill-phase-2), so the built ones may differ. Guessed: the porch and the inside walls. The artwork on its sign is left out on purpose. Two bumps in the scanned ground under it are taken out by `HUMPS` in `land.js`.
 
+**Four more buildings modelled by hand, for their shape only:** outlines and heights are from UBC’s map and the height scan. Everything below the roof is read off photos, so the look is close and the exact places of windows, fins and folds are guessed.
+
+- **UBC Aquatic Centre** ([Dezeen](https://www.dezeen.com/2018/02/11/aquatic-centre-swimming-pool-university-british-columbia-vancouver-mjma/), [SAB Magazine](https://sabmagazine.com/?p=15213)): the ridge, valley and slopes of the roof are measured. How low the white metal comes down along each side is guessed.
+- **Walter C. Koerner Library** ([photos and drawings](https://tboake.com/koerner.html)): guessed are the size of the white steel fan, the stair towers and the number of diamond windows.
+- **Museum of Anthropology** ([photos](https://commons.wikimedia.org/wiki/Category:UBC_Museum_of_Anthropology_-_Building)): only the Great Hall. The scan gives the width and height of each row of beams, and the longest comes out at 55 m, [as published](https://montecristomagazine.com/magazine/volume-17/as-vancouvers-museum-of-anthropology-reopens-architecture-and-culture-strike-a-fine-balance). The number of rows and the places of the posts are guessed. You cannot see any of the works inside it.
+- **Robert H. Lee Alumni Centre** ([Dezeen](https://www.dezeen.com/2016/09/01/robert-h-lee-alumni-centre-university-british-columbia-vancouver-kpmb-fritted-glass-rough-sawn-cedar/)): the fins are evenly spaced here and the height of each floor is guessed.
+
+They have no more detail than that on purpose, to keep the game fast. Together they are under 3,000 triangles.
+
 **Roofs:** small ragged pieces of the scan are laid level at the height of their middle, so a few real small slopes may be flatter than they should be, for example on Life Sciences.
 
 **Inside the Abdul Ladha Science Student Centre:** rooms 103, 104 and 105 are real first-floor meeting rooms, and [the Science Undergraduate Society lists](https://sus.ubc.ca/alssc/meeting-rooms/) the chairs, screens and whiteboards in them. The desks, printer and lift are real too ([SUS](https://sus.ubc.ca/alssc/about/)), and the look inside and out follows [the architect’s photos](https://jdarch.ca/project/abdul-ladha-science-student-centre/). Guessed: which corner each room is in, every size, where the furniture, printer, lift and stairs stand, the closed rooms at the back, the north and west sides, and the belt across the stairs. To correct any of it, change `inside-data.js`.
 
 **The Main Mall race:** made up for the game. Its course, checkpoints, painted lines and sign are not real. Ride speeds are tuned for feel, not measured.
+
+**Ball games:** the campus basketball courts are real, from OpenStreetMap, and the hoops on them are guessed. The hoop by the E and the volleyball court are made up, and so are the players on it.
+
+**The squirrel:** this one, and its home by the E, are made up. The trees it climbs are surveyed. [Eastern grey squirrels](https://bcinvasives.ca/invasives/eastern-grey-squirrel/) came to Vancouver through Stanley Park, and they can be [grey or black](https://spca.bc.ca/wp-content/uploads/best-practices-squirrels.pdf). Each player sees their own.
 
 **What students say:** made-up small talk. The building names, floors, distances, bus stops and dates in it come from the game’s data. Floor counts may include basements. Building years are left out because some are renovation dates. Students never name the buildings in `leaveAlone`.
 
