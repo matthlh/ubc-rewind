@@ -1,8 +1,8 @@
 # Putting UBC Rewind online
 
-The site is plain files on Vercel, at https://ubc-rewind.vercel.app. The game server is a separate program, and is not online yet.
+The site is plain files on Vercel, at https://ubc-rewind.vercel.app. The game server is a separate program, on [a small Amazon computer](#the-server-on-amazon) at `3.143.59.75.sslip.io`.
 
-There are two ways to play together. The first is set up, at `rewind-meet.ubc-rewind.workers.dev`. With both, the game tries the server first, and falls back to players hosting when it doesn't answer.
+There are two ways to play together, and both are set up. The one that introduces players to each other is at `rewind-meet.ubc-rewind.workers.dev`. The game tries the server first, and falls back to players hosting when it doesn't answer.
 
 | | Players host | A server |
 | --- | --- | --- |
@@ -58,7 +58,7 @@ The Vercel project `ubc-rewind` is linked to this repository. Every push to `mai
 | Variable | What it does |
 | --- | --- |
 | `MEET_URL` | Set. Lets players host lobbies |
-| `SERVER_URL` | Not set yet. The game server's address, such as `wss://1.2.3.4.sslip.io` |
+| `SERVER_URL` | Set. The game server's address, `wss://3.143.59.75.sslip.io` |
 
 After changing one, open **Deployments** and redeploy the latest.
 
@@ -72,13 +72,13 @@ The free Hobby plan is for personal projects that make no money. A first visit l
 
 One small computer (EC2) that sets itself up, gets its own HTTPS address, and updates itself from `main` when nobody is playing. If people are always playing, it updates at 4 in the morning.
 
-**What it costs.** [A new account](https://aws.amazon.com/free/free-tier-faqs/) gets $100 in credit, and up to $100 more for trying things. The free plan ends after 6 months, or when the credit runs out. Then Amazon closes the account unless you upgrade to paying, which is about $10 a month for this: $6 for the computer and [$3.60 for its address](https://aws.amazon.com/vpc/pricing/). Accounts from before have no free offer left. Prices were checked on 27 December 2026.
+**What it costs.** [A new account](https://aws.amazon.com/free/free-tier-faqs/) gets $100 in credit, and up to $100 more for trying things. The free plan ends after 6 months, or when the credit runs out. Then Amazon closes the account unless you upgrade to paying, which is about $10 a month for this: $6 for the computer and [$3.60 for its address](https://aws.amazon.com/vpc/pricing/). This one was made on 27 December 2026, so its free plan ends in late June 2027. Accounts from before have no free offer left. Prices were checked on 27 December 2026.
 
-**Is it big enough for 50 people?** It should be. With 50 fake players on a fast laptop, the server used 65 MB of memory and 3% of one core. Amazon's computer is slower, and this has not been tried there. The first [100 GB of data a month](https://aws.amazon.com/ec2/pricing/on-demand/) is free, which is about 180 hours of 50 people playing.
+**Is it big enough for 50 people?** Yes. On 27 December 2026, 50 fake players walked in one spot on it for 30 seconds. Nobody was dropped, and the delay went from 75 to 78 ms. The first [100 GB of data a month](https://aws.amazon.com/ec2/pricing/on-demand/) is free, which is about 180 hours of 50 people playing spread out, or 50 hours if they all stand together.
 
-1. Make an [AWS account](https://aws.amazon.com/free/) and pick the free plan. At the top right, pick the region **US West (Oregon)**, the closest cheap one to Vancouver.
+1. Make an [AWS account](https://aws.amazon.com/free/) and pick the free plan. Amazon picks the region. Ours is **US East (Ohio)**, and the free plan can't change it: Oregon, which is closer to Vancouver, needs a paid plan. Connecting took about 80 ms when it was set up.
 2. Open **EC2**, then **Launch instance**. Name it `ubc-rewind`, and pick:
-   - **Ubuntu Server 24.04 LTS**
+   - **Ubuntu Server 24.04 LTS**, which is not the one it starts on
    - Type **t3.micro**
    - A new key pair, or none. The **Connect** button works without one
    - Under network settings: allow **SSH**, **HTTPS** and **HTTP** from the internet
@@ -112,7 +112,7 @@ sudo tail -50 /var/log/cloud-init-output.log
 
 **Voice** is on in private lobbies only. **Photos and notes** are off, until there is a way to check them.
 
-**Not tested:** a real Amazon computer. Every pull request runs the same script on the same version of Ubuntu, asks the server how it is, and updates it.
+**Not tested:** real people from many networks at once, a full 100, and the server updating itself on Amazon. Every pull request runs the same script on the same version of Ubuntu, asks the server how it is, and updates it.
 
 The rest of this page is about other places to run the server, and running it well.
 
