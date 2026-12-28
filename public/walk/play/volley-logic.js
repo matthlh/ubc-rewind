@@ -415,11 +415,12 @@ export function lift(from, face) {
 // Badly timed it can go long, wide or into the net. A click is there for whoever does not want that.
 export function swing(from, face, jump, { q = 1, pitch = 0, wild = [0, 0], sharp = false } = {}) {
   const miss = (1 - q) * (sharp ? 5 : 3),
-    to = across(from, face, lerp(jump ? 7.6 : 7.2, 4.4, clamp((-pitch - 0.1) / 0.4)), sharp ? -0.5 : 0.5)
+    to = across(from, face, lerp(COURT.long - (jump ? 1.4 : 1.8), 4.4, clamp((-pitch - 0.1) / 0.4)), sharp ? -0.5 : 0.5)
   to.u += Math.sign(to.u) * wild[0] * miss
   to.w += wild[1] * miss * 0.7
   if (!jump) return loft(from, to, 3.35 + (1 - q) * 0.9)
-  return spike(from, to, lerp(14.5, 22, q), 0.95, lerp(-0.45, 0.12, clamp(q * 1.4)))
+  // Two people have more ground to cover, so on the beach it is slower.
+  return spike(from, to, lerp(14.5, COURT.front ? 22 : 16.5, q), 0.95, lerp(-0.45, 0.12, clamp(q * 1.4)))
 }
 // Up in front of you, to hit yourself.
 export const toss = (from, face) => {

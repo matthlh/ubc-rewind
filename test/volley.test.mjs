@@ -157,6 +157,24 @@ test('you toss it up in front of you with time to jump, and timing decides where
   assert.ok(lost(0.55, false) < lost(0.4, true))
 })
 
+test('on the beach serves fit the smaller court, and the jump serve is slower', () => {
+  const hard = () => V.swing({ u: 0.6 - COURT.long, y: 2.95, w: 1 }, [1, 0], true),
+    speed = v => Math.hypot(v.vu, v.vy, v.vw),
+    six = speed(hard())
+  T.playGame(1)
+  try {
+    const go = hard(),
+      from = { u: -COURT.long - 0.4, y: 2.35, w: 1 }
+    assert.ok(speed(go) < six - 4)
+    for (const x of [go, V.swing({ ...from, y: 2.4 }, [1, 0], false), V.easyServe(from, [1, 0])]) {
+      const { b } = fly(new Ball().put(x))
+      assert.ok(b.u > 3 && b.u < COURT.long - 0.8, `${b.u}`)
+    }
+  } finally {
+    T.playGame(0)
+  }
+})
+
 test('a tossed ball is only for whoever serves, and a serve only for the other side', () => {
   const up = V.touched(V.rally(), 0, 'a', 'lift'),
     away = V.touched(up, 0, 'a', 'serve')
