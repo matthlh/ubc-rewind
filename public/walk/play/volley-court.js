@@ -3,6 +3,7 @@ import * as THREE from 'three'
 import { COURT, MAT, matCorners, NET, R, toWorld } from './volley-logic.js'
 import { clamp } from '../engine/maths.js'
 import { box, build, tube } from '../engine/shapes.js'
+import { BENCHES } from './volley-team.js'
 
 const GOLD = '#e8b53a',
   BLUE = '#1f4f8f'
@@ -122,6 +123,20 @@ function surface(land, beach) {
   mesh.receiveShadow = true
   mesh.position.set(COURT.x, 0, COURT.z)
   return mesh
+}
+
+// Along the side line, for whoever is waiting.
+function benches(land) {
+  return BENCHES.map(({ u, w }) => {
+    const [x, z] = toWorld(u, w),
+      mesh = build(
+        ...[-0.16, 0, 0.16].map(d => box(2, 0.045, 0.14, 0, 0.45, d, 0x7a5a3c)),
+        ...[-0.8, 0.8].map(d => box(0.06, 0.45, 0.42, d, 0.22, 0, 0x1d2023)),
+      )
+    mesh.position.set(x, land.at(x, z) + 0.03, z)
+    mesh.rotation.y = COURT.turn + Math.PI / 2
+    return mesh
+  })
 }
 
 // Turned so that across the court is its own x and along it is z.
@@ -266,6 +281,7 @@ export function drawCourt(land, floor) {
   mesh.group.position.set(COURT.x, floor, COURT.z)
   mesh.group.rotation.y = COURT.turn
   const parts = { group, net: mesh, ball: ball(), ring: rings(), lay }
+  parts.spare = parts.ball.clone() // for the two who pepper
   let under = []
   // Draws the court for the game that is being played.
   function lay() {
@@ -278,6 +294,6 @@ export function drawCourt(land, floor) {
     group.add(...under)
   }
   lay()
-  group.add(mesh.group, parts.ball, parts.ring.group)
+  group.add(mesh.group, parts.ball, parts.spare, parts.ring.group, ...benches(land))
   return parts
 }

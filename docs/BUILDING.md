@@ -234,7 +234,7 @@ They have no more detail than that on purpose, to keep the game fast. Together t
 
 **Rides:** their speeds, like walking and running, are tuned for feel, not measured.
 
-**Ball games:** the campus basketball courts are real, from OpenStreetMap, and the hoops on them are guessed. The hoop by the E and the volleyball court are made up, and so are the players on it. So are its two floors, the gym mat and the sand: the real spot is lawn. The ground is cut away under it (`matCorners` in `volley-logic.js`), or it would come up through the court.
+**Ball games:** the campus basketball courts are real, from OpenStreetMap, and the hoops on them are guessed. The hoop by the E and the volleyball court are made up, and so are the players on it. So are its two benches and its two floors, the gym mat and the sand: the real spot is lawn. While nobody plays, two of the players pepper and up to four sit (`relax` in `volley-team.js`). The rest are not drawn until a game starts. The ground is cut away under it (`matCorners` in `volley-logic.js`), or it would come up through the court.
 
 **The squirrel:** this one, and its home by the E, are made up. The trees it climbs are surveyed. [Eastern grey squirrels](https://bcinvasives.ca/invasives/eastern-grey-squirrel/) came to Vancouver through Stanley Park, and they can be [grey or black](https://spca.bc.ca/wp-content/uploads/best-practices-squirrels.pdf). Each player sees their own.
 

@@ -455,3 +455,42 @@ test('the choice of game and teams reaches friends, and nonsense does not', () =
     // prettier-ignore
     assert.ok(!send(bad), JSON.stringify(bad))
 })
+
+test('while nobody plays, two pepper, four sit, and the rest are not there', () => {
+  const bots = T.makeBots(),
+    count = what => bots.filter(b => b.rest?.[what]).length
+  const wait = (people, sizes, busy = false) => {
+    T.lineup(people, bots, busy, sizes)
+    T.relax(bots, busy)
+    return [count('pepper'), count('sit')]
+  }
+  assert.deepEqual(wait([], [6, 6]), [2, 4])
+  const before = bots.map(b => b.rest)
+  wait([], [6, 6])
+  assert.deepEqual(
+    bots.map(b => b.rest),
+    before,
+    'they keep their places',
+  )
+  assert.equal(new Set(before.filter(Boolean)).size, 6)
+  assert.deepEqual(wait([], [2, 1]), [2, 1])
+  assert.deepEqual(wait([], [1, 0]), [0, 1], 'nobody peppers alone')
+  assert.deepEqual(wait([], [0, 0]), [0, 0])
+  assert.deepEqual(wait([{ id: 'p1', n: 1, side: 0, role: 4 }], [6, 6], true), [0, 0], 'everybody plays')
+})
+
+test('a ball that is peppered goes from hand to hand and never jumps', () => {
+  const kinds = new Set()
+  let was = T.pepper(0)
+  for (let t = 0.01; t < 12; t += 0.01) {
+    const now = T.pepper(t)
+    assert.ok(Math.hypot(now.w - was.w, now.y - was.y) < 0.15, `it jumps at ${t}`)
+    assert.ok(now.y > 0.7 && now.y < 4)
+    if (now.left < 0.02) {
+      kinds.add(`${now.who} ${now.kind}`)
+      assert.ok(Math.abs(now.w - T.REST[now.who].w) < 0.5, 'it comes to whoever plays it')
+    }
+    was = now
+  }
+  assert.equal(kinds.size, 6, 'both of them pass, set and hit')
+})

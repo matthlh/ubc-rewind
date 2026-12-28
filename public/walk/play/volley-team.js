@@ -43,11 +43,65 @@ const far = (a, b) => Math.hypot(a.u - b.u, a.w - b.w)
 export const makeBots = looks =>
   Array.from({ length: V.BOTS }, (_, i) => ({
     ...{ slot: i + 1, id: `b${i + 1}`, side: i < SIX ? 0 : 1, role: i % SIX, look: looks?.[i] ?? i, body: null },
-    ...{ ...aside(i < SIX ? 0 : 1, i % SIX), up: 0, vy: 0, yaw: 0, speed: 0, act: '', until: 0, serving: 0 },
+    ...{
+      ...gate({ side: i < SIX ? 0 : 1, role: i % SIX }),
+      rest: null,
+      gone: true,
+      up: 0,
+      vy: 0,
+      yaw: 0,
+      speed: 0,
+      act: '',
+      until: 0,
+      serving: 0,
+    },
     ...{ bot: true, on: false, leapt: null },
   }))
-// Beside the court, for whoever is not playing.
-const aside = (side, role) => ({ u: sign(side) * (1.4 + role * 1.35), w: 5.3 })
+// Where they come from and go to: behind the back line. Nobody is drawn once they are there.
+const gate = b => ({ u: sign(b.side) * (COURT.long + 2), w: b.role % 2 ? -3.2 : 3.2 })
+
+/* ---------- While nobody is playing ---------- */
+// Two of them pepper, which is passing, setting and hitting a ball back and forth, and up to four sit on the benches. The rest
+// are not there until a game starts, so that nobody stands around waiting for you.
+export const BENCHES = [-3.6, 3.6].map(u => ({ u, w: 5.8 }))
+export const REST = [
+  ...[2.4, -2.4].map(w => ({ u: 4.5, w, pepper: true })),
+  ...BENCHES.flatMap(b => [0.45, -0.45].map(d => ({ u: b.u + d, w: b.w, sit: true }))),
+]
+// Gives everyone who is on a team a place to wait, or null. They keep the one they have for as long as it is needed.
+export function relax(bots, busy) {
+  const team = bots.filter(b => b.in),
+    want = busy ? [] : REST.filter(r => r.sit || team.length > 1).slice(0, team.length)
+  for (const b of bots) if (!b.in || !want.includes(b.rest)) b.rest = null
+  for (const r of want) {
+    if (team.some(b => b.rest === r)) continue
+    const free = team.filter(b => !b.rest)
+    free.reduce((a, b) => (far(b, r) < far(a, r) ? b : a)).rest = r
+  }
+}
+// A touch, how high the ball is for it, and how long it then flies to the other one. Three touches and two people, so each of
+// them gets to do everything.
+const BEATS = [
+  { kind: 'bump', y: 0.85, takes: 1.15 },
+  { kind: 'set', y: 2.1, takes: 1.05 },
+  { kind: 'spike', y: 2.3, takes: 0.5 },
+]
+const ROUND = BEATS.reduce((sum, b) => sum + b.takes, 0)
+// The ball t seconds in: where it is, and who (0 or 1) plays it next, how, and in how many seconds.
+export function pepper(t) {
+  let n = Math.floor(t / ROUND) * 3,
+    into = t % ROUND
+  while (into >= BEATS[n % 3].takes) into -= BEATS[n++ % 3].takes
+  const now = BEATS[n % 3],
+    next = BEATS[(n + 1) % 3],
+    k = into / now.takes,
+    // Each plays it a little in front of them.
+    [a, b] = [n % 2, (n + 1) % 2].map(i => REST[i].w * 0.86)
+  return {
+    ...{ u: REST[0].u, w: a + (b - a) * k, y: now.y + (next.y - now.y) * k + 4.9 * now.takes ** 2 * k * (1 - k) },
+    ...{ who: (n + 1) % 2, kind: next.kind, left: now.takes - into },
+  }
+}
 
 /* ---------- Who has which job ---------- */
 // The job whose spot you are standing nearest to.
@@ -206,7 +260,7 @@ export function stand(b, S, plan, clock, skill) {
   const { side } = b,
     s = sign(side),
     job = ROLES[b.role]
-  if (!b.on) return aside(side, b.role)
+  if (!b.on) return b.rest ?? gate(b)
   if (S.phase === 'held' && S.who === b.slot) return serveSpot(side)
   const serving = S.phase === 'held' ? S.rally.side === side : S.rally.kind === 'serve' && S.rally.side === side,
     waiting = spot(side, ...(b.base ?? job.wait)),

@@ -20,6 +20,7 @@ const { Ball, COURT, fall, NET, R, sideOf, sign } = V
 const SEE = 170, // metres. The court is drawn from this far
   AWAKE = 60, // and the players without a person from this far
   FULL = 0.9, // seconds of holding for all of the meter
+  SEAT = 0.48, // metres, how high the benches are
   STRETCH = 2.1, // metres from the ball a press still carries you to it
   CALLS = ['Digit1', 'Digit2', 'Digit3'], // the keys for a quick, a medium and a high set
   TEAMS = 'Digit4', // the key to change the game and the teams
@@ -54,6 +55,11 @@ export default function make(game) {
 
   // You can walk round the net and not through it.
   for (let w = -NET.pole; w <= NET.pole + 0.01; w += 0.25) walls.block(...V.toWorld(0, w), NET.thick)
+  for (const { u, w } of T.BENCHES) {
+    const [x, z] = V.toWorld(u, w)
+    for (const d of [-0.7, 0, 0.7]) walls.block(...V.toWorld(u + d, w), 0.26, land.at(x, z) + SEAT)
+    walls.tops.add({ x, z, turn: COURT.turn + Math.PI / 2, wide: 1, long: 0.26, high: SEAT })
+  }
 
   let clock = 0,
     court = null
@@ -83,7 +89,8 @@ export default function make(game) {
   let role = null, // your spot on the team, as an index into ROLES
     tempo = 3,
     teams = { game: 0, sizes: [6, 6], n: 0, by: 0 }, // n: 0 until somebody changes it, and by: who did
-    mode = 0 // the game the court is drawn for
+    mode = 0, // the game the court is drawn for
+    settled = false
   function gather() {
     humans = []
     const mine = V.toCourt(me.pos.x, me.pos.z)
@@ -102,7 +109,14 @@ export default function make(game) {
       if (inReach(at))
         humans.push({ id: key(n), n, side: sideOf(at.u), ...at, up: p.body.userData.up ?? 0, ...places.get(n) })
     }
-    folk = T.lineup(humans, bots, humans.length > 0 && S.phase !== 'idle', teams.sizes)
+    const busy = humans.length > 0 && S.phase !== 'idle'
+    folk = T.lineup(humans, bots, busy, teams.sizes)
+    // Walking up to them sends nobody away. They make room for you once a game starts.
+    if (!busy) T.lineup([], bots, false, teams.sizes)
+    T.relax(bots, busy)
+    // The first time you see them they are there already.
+    if (!settled) for (const b of bots) Object.assign(b, T.stand(b, S), { gone: !b.rest })
+    settled = true
   }
   const myself = () => folk.find(p => p.me)
   // Between rallies you take the spot you go and stand in, and whoever had it steps off.
@@ -422,13 +436,17 @@ export default function make(game) {
     b.act = name
     b.until = clock + seconds
   }
-  function moveBot(b, dt, seen) {
+  function moveBot(b, dt, seen, near) {
     const to = T.stand(b, S, plan, clock, skill),
       { du, dw, d } = T.move(b, to, S, plan, clock, dt, strikeBot)
-    const eye = S.phase === 'idle' ? { u: 0, w: 0 } : S.ball,
-      yaw = d > 1.2 && !b.on ? yawOf(du, dw) : yawOf(eye.u - b.u, eye.w - b.w)
+    const { rest } = b,
+      sat = rest?.sit && d < 0.12,
+      eye = rest?.pepper ? { u: rest.u, w: -rest.w } : sat ? { u: b.u, w: 0 } : S.ball,
+      yaw = d > (rest ? 0.4 : 1.2) && !b.on ? yawOf(du, dw) : yawOf(eye.u - b.u, eye.w - b.w)
+    b.gone = !b.on && !rest && (b.gone || d < 0.3)
+    if (b.body) b.body.visible = near && !b.gone
     b.yaw += wrap(yaw - b.yaw) * (1 - Math.exp(-dt * 8))
-    if (!seen) return
+    if (!seen || b.gone) return
     b.body ??= scene.add(makePerson(b.look)).children.at(-1)
     const [x, z] = V.toWorld(b.u, b.w),
       ud = b.body.userData
@@ -436,8 +454,23 @@ export default function make(game) {
     b.body.rotation.y = b.yaw
     ud.up = b.up
     ud.holding = S.phase === 'held' && S.who === b.slot && !b.serving ? 2 : 0
-    ud.pose(b.act)
+    if (sat) ud.seat = SEAT
+    ud.pose(sat ? 'sit' : b.act)
     stroll(b.body, b.speed, dt, b.body.position.distanceToSquared(me.pos))
+  }
+  // The two who pass a ball back and forth while nobody is playing.
+  let since = 0
+  function pepper(dt) {
+    const two = [0, 1].map(i => bots.find(b => b.rest === T.REST[i])),
+      ready = two.every(b => b && Math.hypot(b.u - b.rest.u, b.w - b.rest.w) < 0.3)
+    court.spare.visible = ready
+    if (!ready) return void (since = 0)
+    const { u, w, y, who, kind, left } = T.pepper((since += dt)),
+      b = two[who]
+    if (left < 0.3 && !b.act) strikeBot(b, kind, left + 0.4)
+    const [x, z] = V.toWorld(u, w)
+    court.spare.position.set(x, land.at(x, z) + y, z)
+    court.spare.rotateX(dt * 5)
   }
   // Only on the computer that looks after the ball.
   function botPlays() {
@@ -974,10 +1007,8 @@ export default function make(game) {
       view(playing)
       // Nobody walks through the game, not even where somebody walked before.
       if (playing) for (const g of others.ghosts ?? []) if (inReach(spotOf(g.body.position))) g.body.visible = false
-      for (const b of bots) {
-        if (b.body) b.body.visible = far < AWAKE + 20 && b.in
-        moveBot(b, dt, far < AWAKE)
-      }
+      for (const b of bots) moveBot(b, dt, far < AWAKE, far < AWAKE + 20)
+      pepper(dt)
       court.net.update(dt)
       drawBall(dt)
       marker()
@@ -990,6 +1021,7 @@ export default function make(game) {
       setTeams({ game: 0, sizes: [6, 6], n: 0, by: 0 })
       body.userData.holding = game.hands?.item ? body.userData.holding : 0
       reset()
+      settled = false
     },
   }
 }
