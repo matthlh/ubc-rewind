@@ -11,7 +11,7 @@ UBC Rewind is a 3D copy of UBC’s Vancouver campus at its real size. You are a 
 ## Try this first
 
 1. **Climb down from the E** and pick up a ball. Throw it at someone.
-2. **Grab a bike** and race down Main Mall.
+2. **Grab a bike** and ride down Main Mall.
 3. **Take the 99** to the bus loop.
 4. **Walk to Wreck Beach**, down the real trails.
 5. **Bring a friend.** Press `Esc`, then **Friends** and **Host a lobby**, and send them the link.

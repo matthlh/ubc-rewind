@@ -1,7 +1,7 @@
 // How a ride moves, and where parked ones stand. No three.js here, so Node can test it.
 import { wrap } from '../engine/maths.js'
 
-// Speeds are m/s. Running is 7.2, so every ride has to beat that on W alone, or there is no point getting on.
+// Speeds are m/s. Running is 10.8 (pace.js), so every ride has to beat that on W alone, or there is no point getting on.
 // easy is what W gives you, top is with Shift, fast is the most any hill gives you, crawl is what you keep on any hill, foot down.
 // push and power limit how hard you can accelerate, and ramp is how soon your legs or the motor come in, per second.
 // roll and drag slow you when you coast. tight is the smallest turning circle, grip is how hard you may corner, and quick is
@@ -12,22 +12,22 @@ import { wrap } from '../engine/maths.js'
 export const KINDS = {
   bike: {
     name: 'bike',
-    easy: 9,
-    top: 11.5,
-    fast: 14,
+    easy: 12.4,
+    top: 14.8,
+    fast: 18,
     crawl: 3,
-    push: 3,
-    easyPower: 9.5,
-    power: 16,
+    push: 3.9,
+    easyPower: 18,
+    power: 30,
     ramp: 7,
     roll: 0.17,
     drag: 0.0046,
-    brake: 6.4,
+    brake: 9,
     tight: 1.8,
-    grip: 6.6,
+    grip: 8,
     quick: 7.5,
     rough: 0.62,
-    throws: 9.6,
+    throws: 13.2,
     wheel: 0.34,
     front: 0.78,
     back: 0.3,
@@ -36,22 +36,22 @@ export const KINDS = {
   },
   scooter: {
     name: 'e-scooter',
-    easy: 8.6,
-    top: 8.6,
-    fast: 10,
+    easy: 12,
+    top: 12,
+    fast: 13.6,
     crawl: 3.2,
-    push: 3.4,
-    easyPower: 14,
-    power: 14,
+    push: 4.4,
+    easyPower: 30,
+    power: 30,
     ramp: 12,
-    roll: 0.55,
-    drag: 0.006,
-    brake: 5.6,
+    roll: 0.6,
+    drag: 0.0105,
+    brake: 8,
     tight: 1.4,
-    grip: 5.6,
+    grip: 7,
     quick: 9,
     rough: 0.5,
-    throws: 9.6,
+    throws: 13.2,
     wheel: 0.11,
     front: 0.52,
     back: 0.5,
@@ -60,22 +60,22 @@ export const KINDS = {
   },
   board: {
     name: 'longboard',
-    easy: 7.8,
-    top: 9.2,
-    fast: 14,
+    easy: 11.8,
+    top: 13,
+    fast: 18,
     crawl: 2.4,
-    push: 1.9,
-    easyPower: 6.5,
-    power: 9,
+    push: 2.25,
+    easyPower: 16.5,
+    power: 24,
     ramp: 5,
     roll: 0.12,
     drag: 0.0036,
-    brake: 3.6,
+    brake: 6.8,
     tight: 2.2,
-    grip: 5,
+    grip: 6.4,
     quick: 5,
     rough: 0.36,
-    throws: 9.6,
+    throws: 12.6,
     wheel: 0.036,
     front: 0.36,
     back: 0.36,
@@ -84,9 +84,9 @@ export const KINDS = {
     kicks: true,
   },
 }
-// How far round the pedals go for each metre, in radians. Legs keep a pace they like and the gears do the rest: about 65 turns
-// a minute at 5 m/s, 85 at 9 and 90 flat out.
-export const pedalling = v => 6.283185 / (2.4 + 0.45 * Math.max(0, v))
+// How far round the pedals go for each metre, in radians. Legs keep a pace they like and the gears do the rest: about 60 turns
+// a minute at 5 m/s, 85 at 12 and 90 flat out.
+export const pedalling = v => 6.283185 / (2.4 + 0.5 * Math.max(0, v))
 // How hard a longboarder's foot pushes at each point of a stroke, 1 on average: down at 0, off the ground by KICK, then riding.
 export const KICK = 0.55
 const shove = at => 0.35 + (at < KICK ? 0.65 * (2 / KICK) * Math.sin((Math.PI * at) / KICK) ** 2 : 0)

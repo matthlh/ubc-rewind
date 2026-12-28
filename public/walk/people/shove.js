@@ -703,7 +703,7 @@ export function pickTarget(from, list, reach = 1.6, cone = 70) {
   return best
 }
 // How hard you push, from how fast you are going. Standing still is only ever a stumble.
-export const pushPower = speed => clamp(0.32 + num(speed) * 0.09, 0.32, 1)
+export const pushPower = speed => clamp(0.32 + num(speed) * 0.06, 0.32, 1)
 // Numbers from other people's browsers. Whatever they say, a push is only ever this big.
 export function cleanPush(n) {
   let [x, z, power] = Array.isArray(n) ? n.map(num) : [0, 0, 0]
@@ -1145,7 +1145,7 @@ export default function make(game) {
     const s = Math.sin(me.yaw),
       c = Math.cos(me.yaw),
       k = Math.hypot(me.vx, me.vz) < 1 && Math.random() < 0.35 ? -1.9 : 1.9
-    fall({ vx: me.vx * 0.9 - s * k, vy: Math.max(1.4, me.vy * 0.6), vz: me.vz * 0.9 - c * k })
+    fall({ vx: me.vx * 0.6 - s * k, vy: Math.max(1.4, me.vy * 0.6), vz: me.vz * 0.6 - c * k })
   }
   function fall(v) {
     mine.position.copy(me.pos)
@@ -1154,17 +1154,17 @@ export default function make(game) {
   }
   // Two people meeting at a run both lose their footing.
   function bump() {
-    if (me.speed < 5 || RIDING.has(me.act) || game.cheat?.god || clock < bumped || pushing > 0 || mine.userData.limp)
+    if (me.speed < 7.5 || RIDING.has(me.act) || game.cheat?.god || clock < bumped || pushing > 0 || mine.userData.limp)
       return
     const t = pickTarget({ x: me.pos.x, z: me.pos.z, yaw: Math.atan2(-me.vx, -me.vz) }, around(0.7), 0.62, 130)
     if (!t) return
     bumped = clock + 1.4
-    if (t.entry) t.entry.shove?.(me.vx * 0.35, me.vz * 0.35, 0.3)
+    if (t.entry) t.entry.shove?.(me.vx * 0.24, me.vz * 0.24, 0.3)
     else {
-      others.send({ t: 'do', k: 'push', n: [me.vx * 0.35, me.vz * 0.35, 0.3], to: t.id })
-      knock(t.other, me.vx * 0.35, me.vz * 0.35, 0.3)
+      others.send({ t: 'do', k: 'push', n: [me.vx * 0.24, me.vz * 0.24, 0.3], to: t.id })
+      knock(t.other, me.vx * 0.24, me.vz * 0.24, 0.3)
     }
-    trip(-me.vx * 0.12 + me.vz * 0.2, -me.vz * 0.12 - me.vx * 0.2)
+    trip(-me.vx * 0.08 + me.vz * 0.13, -me.vz * 0.08 - me.vx * 0.13)
   }
   // Something hit you: a shove, or a ball. False if you are down already or nothing can push you just now.
   function struck(vx, vz, power) {
@@ -1338,7 +1338,7 @@ export default function make(game) {
         me.act = ''
         mine.userData.pose?.('')
       }
-      // Being put somewhere else, like the start of a race, is not a fall.
+      // Being put somewhere else, like getting off the 99, is not a fall.
       if (Math.hypot(me.pos.x - was.x, me.pos.z - was.z) > 3) peak = -Infinity
       was.copy(me.pos)
       if (!mine.userData.limp) {

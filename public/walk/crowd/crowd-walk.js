@@ -1034,7 +1034,7 @@ export class Crowd {
             if (me.speed < 0.4) this.event(p, 'blocked')
           }
         }
-        if (me.speed > 5 && d < 2.2) this.event(p, 'runby')
+        if (me.speed > 7.5 && d < 2.2) this.event(p, 'runby')
       }
     }
     // Trunks and posts just ahead.

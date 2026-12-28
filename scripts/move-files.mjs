@@ -11,9 +11,9 @@ const FOLDERS = {
     'alumni aquatic campus facade handbuilt inside inside-build inside-data inside-logic kit koerner moa nest roof totem-house',
   art: 'art-card landmarks landmarks-art landmarks-carve landmarks-data landmarks-kit landmarks-models landmarks-poles letters plaza plaza-logic quiet',
   people:
-    'avatar costumes costumes-shape crouch emotes limbs limbs-motion limbs-shape pairs pairs-logic people prints shove wardrobe you',
+    'avatar costumes costumes-shape crouch emotes limbs limbs-motion limbs-shape pace pairs pairs-logic people prints shove wardrobe you',
   crowd: 'crowd crowd-far crowd-lines crowd-plan crowd-talk crowd-walk students term-dates timebar timebar-logic',
-  travel: 'bus bus-logic cars cars-logic cars-models race race-logic rides rides-logic rides-models rides-sound',
+  travel: 'bus bus-logic cars cars-logic cars-models rides rides-logic rides-models rides-sound',
   play: 'achievements achievements-data board carry carry-logic hoop-logic hoops items items-logic marker marker-logic security spots squirrel squirrel-logic toys volley volley-court volley-logic volley-team',
   online: 'codes direct fair invites keeper lobbies lobby people-list ping props rooms share tab-list tick voice words',
   screen:

@@ -316,8 +316,6 @@ export const TIPS = [
   'There are longboards on some of the bike racks.',
   'You can jump up on the benches, and on the parked cars.',
   'The 99 comes through campus. You can get on when it stops.',
-  'You can race a bike down Main Mall. The start is by the E.',
-  'There’s a board of games to play beside the E.',
   'If you paint the E, the engineers paint it back.',
   'There are balls and discs lying around. Pick one up and throw it.',
   'If someone throws you something, you can catch it.',

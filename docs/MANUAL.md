@@ -46,7 +46,7 @@ You can change any of these: press `Esc`, then **Keybinds**. Click a key and pre
 | `O` | Achievements |
 | `L` | Spots you have found, and the way to the next one |
 | `N` | Skip to the next class change. Again to come back |
-| `G` | Quit a race, or skip the tour |
+| `G` | Skip the tour |
 | `Esc` | Menu: invite friends, people, keys, wardrobe and settings. Send a photo or feedback here too. Feedback already says where you are standing |
 
 **Playing on a phone or tablet:** left thumb walks, right thumb looks. The faint circle at the bottom left is for walking, but anywhere on the left side works. Everything else is a button, and **Menu** has the rest.
@@ -95,13 +95,12 @@ Bikes, scooters and longboards wait at bike racks. Press `E` to get on or off.
 | `A` `D` | Steer |
 | `Q` | Bell |
 
-Hit something fast and you fly off. Downhill is quicker.
+Any ride is faster than running. Hit something fast and you fly off. Downhill is quicker.
 
 The **99** runs its real route to the bus loop. When it stops, walk up to the front door and press `E` to get on. Press `E` again to get off.
 
 ## Things to do
 
-- **Race down Main Mall.** Find the orange sign by the E. You get a bike and 745 metres. Go through every checkpoint to the finish. Alone, you race a ghost of your best run. Friends in your lobby get 15 seconds to join. Press `G` to quit. You can also start it from a **Games** board or your phone.
 - **Play basketball.** There is a hoop by the E. Pick up a basketball, look at the hoop, hold the left button and let go at about half. It bounces off the board and the ring.
 - **Play volleyball, six a side.** The court is on Main Mall, behind the hoop. `E` picks up the ball and `Q` puts it down. Stand behind the back line, hold and let go to serve. Stand in a spot before the serve and it is yours: setter, a hitter at the net, or the back. Click to pass a low ball to the setter. Click under a high one to set it, and look left, ahead or right to pick who hits. Press `1`, `2` or `3` for quick, medium or high sets, by you and to you. Jump and click to hit, and jump at the net to block. Hold the button to send the ball over. Press `E` at a net pole for the rules.
 - **Pet the squirrel.** A black squirrel lives by the E. Walk up slowly and press `E`. Run at it and it goes up a tree.
@@ -116,7 +115,7 @@ The **99** runs its real route to the bus loop. When it stops, walk up to the fr
 - **Paint the Engineers’ Cairn.** The engineers will paint it back.
 - **Look at the art.** Press `E` beside a sculpture or pole to read who made it and where the facts come from.
 - **Dress up.** There are [10 hats and 7 outfits](costumes.png). Some stand around campus and some come with achievements. Press `Esc`, then **Wardrobe**, to see what is left and where to look.
-- **Earn achievements.** Finish the Main Mall race, visit every faculty, walk 20 km. Three are secret.
+- **Earn achievements.** Ride the 99, visit every faculty, walk 20 km. Three are secret.
 - **Walk down to Wreck Beach.** Trails 3, 4, 6 and 7 all reach the sand.
 - **Leave your mark.** Stand by a wall, press `I`, then **Leave something**. Your photo stays on that wall.
 

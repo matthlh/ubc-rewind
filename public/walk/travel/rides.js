@@ -4,7 +4,7 @@ import { bump, finder, KINDS, layRides, newRide, PAINTS, pedalling, ride, scrape
 import { makeVehicle, material, parked } from './rides-models.js'
 import { makeSound } from './rides-sound.js'
 
-const THROW = 6.5 // m/s straight into a wall, and you are off
+const THROW = 7.5 // m/s straight into a wall, and you are off
 // How far each lies over once it has fallen, resting on its bar end.
 const FLAT = { bike: 1.27, scooter: 1.31, board: 0 },
   SHARED = 0x4b2a63
@@ -452,7 +452,6 @@ export default function make(game) {
     for (const [id, o] of others.people)
       if (
         o.body.visible &&
-        !game.rivals?.has(id) &&
         strike(o, o.body.position, now, (vx, vz, power) =>
           others.send({ t: 'do', k: 'push', n: [vx, vz, power], to: id }),
         )
@@ -477,7 +476,7 @@ export default function make(game) {
       return false
     hits.set(who, now)
     const shove = Math.min(6, s.v * 0.8)
-    push(fx * shove, fz * shove, clamp(s.v / 10, 0.15, 1))
+    push(fx * shove, fz * shove, clamp(s.v / 13, 0.15, 1))
     if (s.v > cur.k.throws) {
       crash(0.7)
       return true
@@ -584,7 +583,7 @@ export default function make(game) {
       const c = cur,
         root = c.v.root,
         view = c.cam + c.off,
-        pace = calm ? 0 : clamp(c.s.v / 9, 0, 1.3)
+        pace = calm ? 0 : clamp(c.s.v / 12, 0, 1.3)
       place(root, c.kind, me.pos.x, me.pos.z, c.s.yaw, c.kind === 'board' ? 0 : c.roll, me.up)
       // Pedals go where the feet are, if the body is moving its own.
       c.v.spin(body.userData.pedal ?? c.crank)
@@ -711,7 +710,7 @@ export default function make(game) {
         ease = 1 - Math.exp(-dt * 7)
       r.rate += (wrap(yaw - r.yaw) / Math.max(dt, 0.001) - r.rate) * ease
       r.speed = (r.speed ?? 0) + (v - (r.speed ?? 0)) * ease
-      r.lean += (clamp(Math.atan((r.speed * r.rate) / 9.81), -0.6, 0.6) - r.lean) * ease
+      r.lean += (clamp(Math.atan((r.speed * r.rate) / 9.81), -0.7, 0.7) - r.lean) * ease
       const working = r.speed > 0.4 && r.speed > r.last - 0.012
       if (working) r.crank = (r.crank - dist * pedalling(r.speed)) % 6.283185
       // Nobody tells us when they push, so this is a guess from how they are going. A push that has begun is finished.

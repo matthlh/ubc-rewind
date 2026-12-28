@@ -231,7 +231,7 @@ export class Others {
         p.high = b.position.y
         b.rotation.y += wrap(p.to.r - b.rotation.y) * k
         const went = Math.hypot(b.position.x - x, p.high - high, b.position.z - z)
-        p.speed += (Math.min(8, went / Math.max(dt, 0.001)) - p.speed) * 0.2
+        p.speed += (Math.min(12, went / Math.max(dt, 0.001)) - p.speed) * 0.2
         stroll(b, p.speed, dt, b.position.distanceToSquared(me))
       }
     for (const g of this.ghosts) {

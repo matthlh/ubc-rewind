@@ -5,6 +5,7 @@ import { gunzipSync } from 'node:zlib'
 import * as THREE from 'three'
 import { inside, readBuildings, Walls } from '../public/walk/buildings/campus.js'
 import { Land } from '../public/walk/ground/land.js'
+import { JOG, RUN, WALK } from '../public/walk/people/pace.js'
 import { makePerson } from '../public/walk/people/people.js'
 import make, {
   cleanPush,
@@ -185,7 +186,7 @@ test('you push whoever is in front of you', () => {
     beside,
     'yaw turns left, so -90 degrees faces east',
   )
-  assert.ok(pushPower(0) < 0.6 && pushPower(7) > 0.6 && pushPower(NaN) < 0.6 && pushPower(1e9) === 1)
+  assert.ok(pushPower(WALK) < 0.6 && pushPower(JOG) > 0.6 && pushPower(NaN) < 0.6 && pushPower(1e9) === 1)
 })
 
 test('nobody can be kept on the ground, and the switch stops everything', () => {
@@ -429,7 +430,7 @@ test('F pushes the student in front of you, harder when you run', () => {
   assert.ok(hits[0][1] < -1 && Math.abs(hits[0][0]) < 0.1 && hits[0][2] < 0.6)
   run(1)
   assert.equal(me.act, '')
-  me.speed = 7
+  me.speed = RUN
   mod.key('KeyF')
   assert.ok(hits[1][2] > 0.9 && hits[1][1] < hits[0][1])
   run(1)

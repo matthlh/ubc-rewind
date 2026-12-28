@@ -75,6 +75,7 @@ A file ending in `-logic.js` has the rules of something and draws nothing, so te
 | File | What it does |
 | --- | --- |
 | `you.js` | Moving, and the camera |
+| `pace.js` | How fast you walk and run. Both are much quicker than real life, because campus is its real size. Rides are set to beat running |
 | `crouch.js` | Crouching. It sits beside the poses, so you can throw or wave while low |
 | `people.js`, `limbs*.js` | Other players, bodies, walking and gestures |
 | `costumes*.js`, `wardrobe.js` | Hats and outfits: the list and how you get each one, their shapes, and trying them on |
@@ -97,14 +98,13 @@ A file ending in `-logic.js` has the rules of something and draws nothing, so te
 | --- | --- |
 | `rides*.js` | Bikes, scooters and longboards |
 | `bus.js`, `bus-logic.js` | The 99: how it drives, and riding it |
-| `race.js`, `race-logic.js` | The Main Mall race: its course, checkpoints, your ghost, and racing friends |
 | `cars*.js` | Cars: `cars-logic.js` drives them, `cars-models.js` builds them, `cars.js` puts them in the world |
 
 **`play/`** Things to do.
 
 | File | What it does |
 | --- | --- |
-| `board.js` | The Games boards and the Games app |
+| `board.js` | The Games boards and the Games app. Both stay away while no game is listed in `game.modes`, as now |
 | `achievements*.js` | Achievements. `achievements-data.js` is the list. Any feature can call `game.award(id)` or `game.count(id, n)` |
 | `items*.js`, `marker*.js` | Things to pick up and throw, and drawing on walls and the ground |
 | `carry*.js`, `security.js` | The E: starting on it, carrying it, painting it. Guards on their rounds |
@@ -143,6 +143,7 @@ A file ending in `-logic.js` has the rules of something and draws nothing, so te
 
 | Path | What it does |
 | --- | --- |
+| `public/preview.jpg` | The picture a shared link shows, 1200 by 630. The tags for it are at the top of `public/index.html` |
 | `public/reports.*` | The page for reading reports. Only on a server |
 | `public/lib.js`, `upload.js`, `api.js` | Shared sums, photo clean-up, and saving with or without a server |
 | `server/` | The game server. `index.mjs` starts it, and `app.mjs` says what it answers at each address. `memories.mjs` keeps photos, notes and paths, `files.mjs` sends files, `live.mjs` connects players, `reports.mjs` has mutes, reports and removals, and `relay.mjs` what voice needs to connect. `lobbies.mjs` and `props.mjs` add to the files in `online/` what only a server has. `site.mjs` is what the server and the live-site builder must agree on |
@@ -231,7 +232,7 @@ They have no more detail than that on purpose, to keep the game fast. Together t
 
 **Inside the Abdul Ladha Science Student Centre:** rooms 103, 104 and 105 are real first-floor meeting rooms, and [the Science Undergraduate Society lists](https://sus.ubc.ca/alssc/meeting-rooms/) the chairs, screens and whiteboards in them. The desks, printer and lift are real too ([SUS](https://sus.ubc.ca/alssc/about/)), and the look inside and out follows [the architect’s photos](https://jdarch.ca/project/abdul-ladha-science-student-centre/). Guessed: which corner each room is in, every size, where the furniture, printer, lift and stairs stand, the closed rooms at the back, the north and west sides, and the belt across the stairs. To correct any of it, change `inside-data.js`.
 
-**The Main Mall race:** made up for the game. Its course, checkpoints, painted lines and sign are not real. Ride speeds are tuned for feel, not measured.
+**Rides:** their speeds, like walking and running, are tuned for feel, not measured.
 
 **Ball games:** the campus basketball courts are real, from OpenStreetMap, and the hoops on them are guessed. The hoop by the E and the volleyball court are made up, and so are the players on it.
 
