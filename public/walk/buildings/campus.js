@@ -3,6 +3,8 @@ import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { breathe, tired } from '../engine/breathe.js'
 import { chunks, empty, sendOnce } from '../ground/land.js'
+import { inShape } from '../engine/lines.js'
+import { addTo, eachSquare, projector, QUAD } from '../engine/maths.js'
 import { farLight } from '../engine/sunlight.js'
 import { facadeMaterial, styleFor, SINK_V } from './facade.js'
 import { HANDBUILT } from './handbuilt.js'
@@ -29,13 +31,10 @@ const area = ring =>
 // Each roof piece is a tilted plane: height = a * x + b * z + c.
 // tones: { id: [[red, green, blue, plants] per roof piece] }, in thousandths, from scripts/scan-roofs.py.
 export function readBuildings(campus, world, scan = null, tones = null) {
-  const [lng, lat] = world.origin,
-    [mx, mz] = world.scale
+  const project = projector(world)
   return campus.buildings.features.map(({ properties: p, geometry: g }) => {
     const polys = (g.type === 'Polygon' ? [g.coordinates] : g.coordinates)
-      .map(poly =>
-        poly.map(ring => pairs(ring.flatMap(([x, y]) => [(x - lng) * mx, (lat - y) * mz]))).filter(r => r.length > 2),
-      )
+      .map(poly => poly.map(ring => pairs(ring.flatMap(corner => project(...corner)))).filter(r => r.length > 2))
       .filter(poly => poly.length)
     // A building modelled by hand says where its ground floor is. Its upper floors can reach out over you.
     const hand = HANDBUILT[p.id],
@@ -145,29 +144,31 @@ export function cut(wall, gates) {
   return pieces
 }
 // The two sides of a passage, only where the building is really there.
-function linings(g, polys) {
+function linings(gate, polys) {
   const out = []
   for (const side of [-1, 1]) {
     let from = null
-    for (let s = 0; s <= g.len + 0.25; s += 0.25) {
-      const p = g.at(s, side * (g.half + 0.02)),
-        solid = s <= g.len && inside({ polys }, p.x, p.y)
+    for (let s = 0; s <= gate.len + 0.25; s += 0.25) {
+      const p = gate.at(s, side * (gate.half + 0.02)),
+        solid = s <= gate.len && inside({ polys }, p.x, p.y)
       if (solid && from === null) from = s
-      if (!solid && from !== null) {
-        const a = g.at(from, side * g.half),
-          b = g.at(s, side * g.half),
-          len = a.distanceTo(b),
-          // Facing the middle of the passage.
-          m = g.at((from + s) / 2, 0),
-          nx = (m.x - (a.x + b.x) / 2) / g.half,
-          nz = (m.y - (a.y + b.y) / 2) / g.half,
-          flip = (b.x - a.x) * nz - (b.y - a.y) * nx < 0
-        if (len > 0.4) out.push({ a: flip ? b : a, b: flip ? a : b, len, nx, nz })
-        from = null
-      }
+      if (solid || from === null) continue
+      const wall = lining(gate, side, from, s)
+      if (wall.len > 0.4) out.push(wall)
+      from = null
     }
   }
   return out
+}
+// One wall along a side of the passage, between two distances from where it starts. It faces the middle.
+function lining(gate, side, from, to) {
+  const a = gate.at(from, side * gate.half),
+    b = gate.at(to, side * gate.half),
+    middle = gate.at((from + to) / 2, 0),
+    nx = (middle.x - (a.x + b.x) / 2) / gate.half,
+    nz = (middle.y - (a.y + b.y) / 2) / gate.half,
+    flip = (b.x - a.x) * nz - (b.y - a.y) * nx < 0
+  return { a: flip ? b : a, b: flip ? a : b, len: a.distanceTo(b), nx, nz }
 }
 // On a mostly flat roof, the scan reads a plant room, pipes or a tree over the edge as a small tilted piece with a ragged
 // outline, and its walls came out as torn grey slabs. Those are laid level, at the height of their middle.
@@ -242,423 +243,301 @@ class Numbers {
   }
 }
 const lists = names => Object.fromEntries(names.split(' ').map(name => [name, new Numbers()]))
+// Adds a shape with four corners, as two triangles.
+const quad = (to, corners) => {
+  for (const i of QUAD) to.push(...corners[i])
+}
+// The same value for n corners in a row. Two triangles have six.
+const fill = (to, value, n = 6) => {
+  for (let i = 0; i < n; i++) to.push(...value)
+}
 
-export async function buildCampus({
-  scene,
-  renderer,
-  photos,
-  herds,
-  buildings,
-  world,
-  land,
-  uniforms,
-  anisotropy,
-  progress,
-}) {
-  const loader = new THREE.TextureLoader()
-  const tex = (name, srgb) => {
-    const t = loader.load(`/textures/${name}.webp`)
-    t.wrapS = t.wrapT = THREE.RepeatWrapping
-    t.anisotropy = anisotropy
-    if (srgb) t.colorSpace = THREE.SRGBColorSpace
-    return t
+/* ---------- Drawing one building ----------
+   draw is what everything is added to: { wall, roof, shade, clear, land }. */
+// Inside a passage: plain concrete sides and a ceiling.
+function dressPassage({ roof, land }, gate, building) {
+  const ceiling = along => {
+    const p = gate.at(along, 0)
+    return land.at(p.x, p.y) + gate.high
   }
-
-  /* ---- walls, roofs, edges ---- */
-  const wall = lists('position normal aM aWall aWin aLook aTint aGlass aAccent aYear aTop')
-  const roof = lists('position normal uv color aRoof aYear aTop')
-  const shade = lists('position alpha aYear')
-  const clear = lists('position normal aYear aTop')
-  const quad = (to, corners) => {
-    for (const i of [0, 1, 2, 0, 2, 3]) to.push(...corners[i])
+  const face = (corners, normal) => {
+    quad(roof.position, corners)
+    fill(roof.normal, normal)
+    fill(roof.uv, [0, 0])
+    fill(roof.color, [0.2, 0.2, 0.195])
+    fill(roof.aRoof, [KIND.plain, building.style.seed])
+    fill(roof.aYear, [building.year])
+    fill(roof.aTop, [building.height + 6])
   }
-  const fill = (to, value, n = 6) => {
-    for (let i = 0; i < n; i++) to.push(...value)
-  }
-  // Inside a passage: plain concrete sides and a ceiling.
-  function dressPassage(g, b) {
-    const top = s => {
-      const p = g.at(s, 0)
-      return land.at(p.x, p.y) + g.high
-    }
-    const plain = [KIND.plain, b.style.seed],
-      grey = [0.2, 0.2, 0.195]
-    const face = (corners, normal) => {
-      quad(roof.position, corners)
-      fill(roof.normal, normal)
-      fill(roof.uv, [0, 0])
-      fill(roof.color, grey)
-      fill(roof.aRoof, plain)
-      fill(roof.aYear, [b.year])
-      fill(roof.aTop, [b.height + 6])
-    }
-    for (const { a, b: z, nx, nz } of b.lining)
-      face(
-        [
-          [a.x, land.at(a.x, a.y) - 0.3, a.y],
-          [z.x, land.at(z.x, z.y) - 0.3, z.y],
-          [z.x, top(g.along(z.x, z.y)) + 0.1, z.y],
-          [a.x, top(g.along(a.x, a.y)) + 0.1, a.y],
-        ],
-        [nx, 0, nz],
-      )
-    const N = Math.ceil(g.len / 1.5)
-    for (let i = 0; i < N; i++) {
-      const [s, e] = [(i / N) * g.len, ((i + 1) / N) * g.len]
-      for (let d = -g.half; d < g.half - 0.01; d += g.half / 4) {
-        const mid = g.at((s + e) / 2, d + g.half / 8)
-        if (!inside(b, mid.x, mid.y)) continue
-        const at = (q, w) => {
-          const p = g.at(q, w)
-          return [p.x, top(q), p.y]
-        }
-        face([at(s, d), at(e, d), at(e, d + g.half / 4), at(s, d + g.half / 4)], [0, -1, 0])
-      }
-    }
-  }
-  let built = 0
-  for (const b of buildings) {
-    if (tired()) {
-      progress((built / buildings.length) * 0.7)
-      await breathe()
-    }
-    built++
-    b.style = styleFor(b)
-    if (b.hand) {
-      const kit = new Kit({ wall, roof, shade, glass: clear, land, b, place: b.hand.place })
-      if (b.hand.base) kit.grounded(b.hand.base)
-      b.hand.build(kit)
-      if (!b.hand.rest) continue
-      b.parts = b.parts.filter(b.hand.rest)
-    }
-    // One you can go into has its own walls and doors.
-    if (b.indoors) {
-      dressOutside(roof, b, land)
-      continue
-    }
-    const whole = [b.year],
-      deep = [b.height + 6],
-      square = heading(b.walls)
-    for (const p of b.parts) {
-      const s = styleFor(b, (p.box[0] + p.box[1]) / 2, (p.box[2] + p.box[3]) / 2, p.tilt > 0.22)
-      // Small raised blocks on a roof are fan rooms and lift heads: plain metal, no windows.
-      const plant =
-        p.size < 90 &&
-        b.parts.length > 2 &&
-        b.parts.some(
-          q =>
-            q !== p &&
-            q.size > p.size * 2 &&
-            p.top - q.top > 0.8 &&
-            p.box[0] > q.box[0] - 1 &&
-            p.box[1] < q.box[1] + 1 &&
-            p.box[2] > q.box[2] - 1 &&
-            p.box[3] < q.box[3] + 1,
-        )
-      const { kind, color: cover, uv } = roofing(b, p, s, plant, square),
-        from0 = v => (v.x + v.y) / 3,
-        look = [kind, s.seed]
-      const lip = p.tilt < 0.03 && !plant && p.top - b.floor > 4.5 ? 0.45 : 0,
-        sides = edges(p.rings)
-      for (const e of sides) {
-        const cx = (e.a.x + e.b.x) / 2 + e.nx * 0.14,
-          cz = (e.a.y + e.b.y) / 2 + e.nz * 0.14
-        e.next = b.parts.find(
-          q => q !== p && cx > q.box[0] && cx < q.box[1] && cz > q.box[2] && cz < q.box[3] && inside(q, cx, cz),
-        )
-      }
-      const hung =
-        !plant &&
-        !s.sloped &&
-        eaves(roof, p, sides, { kind, cover, uv, trim: s.trim, year: b.year, deep: deep[0], seed: s.seed })
-      for (const e of b.gates.length ? sides.flatMap(e => (e.next ? [e] : cut(e, b.gates))) : sides) {
-        const { a, b: z, len, nx, nz, next, high } = e
-        const ta = p.at(a.x, a.y),
-          tz = p.at(z.x, z.y)
-        let ba, bz
-        if (next) {
-          ba = next.at(a.x, a.y)
-          bz = next.at(z.x, z.y)
-          if (ta - ba < 0.12 && tz - bz < 0.12) continue
-          ba = Math.min(ba, ta)
-          bz = Math.min(bz, tz)
-        } else if (high) ba = bz = land.at((a.x + z.x) / 2, (a.y + z.y) / 2) + high
-        else ba = bz = Math.min(b.low, land.at(a.x, a.y), land.at(z.x, z.y)) - 0.6
-        // Little steps in a roof are roofing, not wall.
-        if (next && ta - ba < 1.5 && tz - bz < 1.5) {
-          quad(roof.position, [
-            [a.x, ba, a.y],
-            [z.x, bz, z.y],
-            [z.x, tz, z.y],
-            [a.x, ta, a.y],
-          ])
-          fill(roof.normal, [nx * 0.5, 0.866, nz * 0.5])
-          quad(roof.uv, [
-            [from0(a), 0],
-            [from0(z), 0],
-            [from0(z), 0.3],
-            [from0(a), 0.3],
-          ])
-          fill(roof.color, cover)
-          fill(roof.aRoof, [KIND.plain, s.seed])
-          fill(roof.aYear, whole)
-          fill(roof.aTop, deep)
-          continue
-        }
-        const rise = next && ta - ba < 1.2 && tz - bz < 1.2 ? 0 : lip,
-          A = ta + rise,
-          Z = tz + rise
-        // Windows line up along the whole side of a building, not just this piece of it.
-        const side = next
-          ? null
-          : b.walls.find(w => w.nx * nx + w.nz * nz > 0.995 && closest(w, (a.x + z.x) / 2, (a.y + z.y) / 2).d < 0.12)
-        const from = side
-            ? ((a.x - side.a.x) * (side.b.x - side.a.x)) / side.len +
-              ((a.y - side.a.y) * (side.b.y - side.a.y)) / side.len
-            : 0,
-          run = side?.len ?? len
-        quad(wall.position, [
-          [a.x, ba, a.y],
-          [z.x, bz, z.y],
-          [z.x, Z, z.y],
-          [a.x, A, a.y],
-        ])
-        quad(wall.aM, [
-          [from, ba - b.floor],
-          [from + len, bz - b.floor],
-          [from + len, Z - b.floor],
-          [from, A - b.floor],
-        ])
-        fill(wall.normal, [nx, 0, nz])
-        fill(wall.aTint, plant ? [0.95, 0.97, 1] : s.tint)
-        fill(wall.aGlass, s.glass)
-        fill(wall.aAccent, plant ? [0, 0, 0, 0] : s.accent)
-        fill(wall.aYear, whole)
-        fill(wall.aTop, deep)
-        const bays = Math.max(1, Math.round(run / s.bay))
-        const tall = Math.min(A, Z) - b.floor,
-          storey = (tall - 0.45) / Math.max(1, Math.round((tall - 0.45) / s.floor))
-        fill(wall.aWall, [run / bays, storey > 2.2 ? storey : s.floor, tall, run])
-        fill(wall.aWin, plant || len < 1.5 || run < 1.7 ? [0, 0, 0, 0] : s.win)
-        fill(wall.aLook, plant ? [5, 3, 0, s.seed] : [s.layer, s.size, s.kind, s.seed])
-        // Metal cap along the top edge.
-        const o = 0.07,
-          i = -0.26,
-          x = (q, k) => q.x + nx * k,
-          y = (q, k) => q.y + nz * k,
-          up = 0.06
-        if (!(hung && !next) && (!next || ta - ba > 1.2)) {
-          quad(roof.position, [
-            [x(a, o), A + up, y(a, o)],
-            [x(z, o), Z + up, y(z, o)],
-            [x(z, i), Z + up, y(z, i)],
-            [x(a, i), A + up, y(a, i)],
-          ])
-          fill(roof.normal, [0, 1, 0])
-          quad(roof.position, [
-            [x(a, o), A - 0.16, y(a, o)],
-            [x(z, o), Z - 0.16, y(z, o)],
-            [x(z, o), Z + up, y(z, o)],
-            [x(a, o), A + up, y(a, o)],
-          ])
-          fill(roof.normal, [nx, 0, nz])
-          if (rise) {
-            quad(roof.position, [
-              [x(z, i), Z - rise, y(z, i)],
-              [x(a, i), A - rise, y(a, i)],
-              [x(a, i), A + up, y(a, i)],
-              [x(z, i), Z + up, y(z, i)],
-            ])
-            fill(roof.normal, [-nx, 0, -nz])
-          }
-          const n = rise ? 18 : 12
-          fill(
-            roof.color,
-            s.trim.map(v => v * 0.3),
-            n,
-          )
-          fill(roof.aRoof, [KIND.plain, 0], n)
-          fill(roof.aYear, whole, n)
-          fill(roof.aTop, deep, n)
-          fill(roof.uv, [0, 0], n)
-        }
-        if (!next && !high) {
-          const g = (q, k) => land.at(x(q, k), y(q, k)) + 0.04
-          quad(shade.position, [
-            [a.x, g(a, 0), a.y],
-            [z.x, g(z, 0), z.y],
-            [x(z, 2.4), g(z, 2.4), y(z, 2.4)],
-            [x(a, 2.4), g(a, 2.4), y(a, 2.4)],
-          ])
-          quad(shade.alpha, [[1], [1], [0], [0]])
-          fill(shade.aYear, whole)
-        }
-      }
-      const [outer, ...holes] = p.rings,
-        all = p.rings.flat(),
-        l = Math.hypot(p.a, 1, p.b),
-        normal = [-p.a / l, 1 / l, -p.b / l]
-      for (const f of THREE.ShapeUtils.triangulateShape(outer, holes)) {
-        const [u, q, r] = f.map(i => all[i])
-        for (const v of (q.x - u.x) * (r.y - u.y) - (q.y - u.y) * (r.x - u.x) < 0 ? [u, q, r] : [u, r, q]) {
-          roof.position.push(v.x, p.at(v.x, v.y), v.y)
-          roof.normal.push(...normal)
-          roof.uv.push(...uv(v.x, v.y))
-          roof.color.push(...cover)
-          roof.aRoof.push(...look)
-          roof.aYear.push(b.year)
-          roof.aTop.push(deep[0])
-        }
-      }
-    }
-    equipment(roof, b, square, deep[0])
-    for (const g of b.gates) dressPassage(g, b)
-  }
-  const geometry = async (o, sizes) => {
-    const g = new THREE.BufferGeometry()
-    for (const k in o) {
-      if (tired()) await breathe()
-      g.setAttribute(k, new THREE.BufferAttribute(o[k].all, sizes[k]))
-      // Code that stays around would keep it.
-      o[k] = null
-    }
-    return g
-  }
-  const wallLook = [
-    await geometry(wall, {
-      position: 3,
-      normal: 3,
-      aM: 2,
-      aWall: 4,
-      aWin: 4,
-      aLook: 4,
-      aTint: 3,
-      aGlass: 4,
-      aAccent: 4,
-      aYear: 1,
-      aTop: 1,
-    }),
-    await facadeMaterial(renderer, await photos, uniforms, anisotropy),
-  ]
-  progress(0.8)
-  await breathe()
-  const sinking = (material, extra = '', lit = false) => {
-    material.onBeforeCompile = shader => {
-      if (lit) farLight(shader, uniforms, 'vAt', 'normalize(vUpward)')
-      shader.uniforms.uYear = uniforms.uYear
-      shader.vertexShader = shader.vertexShader
-        .replace(
-          '#include <common>',
-          '#include <common>\nattribute float aYear; attribute float aTop; uniform float uYear; varying float vY; varying vec3 vAt; varying vec3 vUpward;',
-        )
-        .replace(
-          '#include <begin_vertex>',
-          `#include <begin_vertex>\n${SINK_V}\nvY = transformed.y; vAt = transformed; vUpward = vec3(0., 1., 0.);\n${lit ? 'vUpward = normal;' : ''}`,
-        )
-      shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', '#include <common>\nvarying float vY; varying vec3 vAt; varying vec3 vUpward;')
-        .replace('#include <clipping_planes_fragment>', `if (vY < -.02) discard;\n${extra}`)
-    }
-    return material
-  }
-  const roofLook = [
-    await geometry(roof, { position: 3, normal: 3, uv: 2, color: 3, aRoof: 2, aYear: 1, aTop: 1 }),
-    roofMaterial(
-      sinking(
-        new THREE.MeshStandardMaterial({ map: tex('gravel_diff', true), vertexColors: true, roughness: 0.95 }),
-        '',
-        true,
-      ),
-    ),
-  ]
-  const depth = () =>
-    sinking(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }))
-  const shadow = depth(),
-    solid = []
-  for (const [g, material] of [wallLook, roofLook]) {
-    await breathe()
-    for (const part of chunks(g, 120)) {
-      const mesh = new THREE.Mesh(part, material)
-      mesh.castShadow = mesh.receiveShadow = true
-      mesh.customDepthMaterial = shadow
-      scene.add(still(mesh))
-      solid.push(mesh)
-    }
-  }
-
-  // Glass you can see through, on the hand-built ones only.
-  if (clear.position.length) {
-    const mesh = new THREE.Mesh(
-      sendOnce(await geometry(clear, { position: 3, normal: 3, aYear: 1, aTop: 1 })),
-      sinking(
-        new THREE.MeshStandardMaterial({
-          color: 0x9fc0c4,
-          roughness: 0.05,
-          metalness: 0.25,
-          transparent: true,
-          opacity: 0.2,
-          side: THREE.DoubleSide,
-          depthWrite: false,
-        }),
-      ),
+  for (const { a, b, nx, nz } of building.lining)
+    face(
+      [
+        [a.x, land.at(a.x, a.y) - 0.3, a.y],
+        [b.x, land.at(b.x, b.y) - 0.3, b.y],
+        [b.x, ceiling(gate.along(b.x, b.y)) + 0.1, b.y],
+        [a.x, ceiling(gate.along(a.x, a.y)) + 0.1, a.y],
+      ],
+      [nx, 0, nz],
     )
-    scene.add(still(mesh))
+  const pieces = Math.ceil(gate.len / 1.5),
+    wide = gate.half / 4,
+    corner = (along, across) => {
+      const p = gate.at(along, across)
+      return [p.x, ceiling(along), p.y]
+    }
+  for (let i = 0; i < pieces; i++) {
+    const [from, to] = [(i / pieces) * gate.len, ((i + 1) / pieces) * gate.len]
+    for (let d = -gate.half; d < gate.half - 0.01; d += wide) {
+      const middle = gate.at((from + to) / 2, d + gate.half / 8)
+      if (!inside(building, middle.x, middle.y)) continue
+      face([corner(from, d), corner(to, d), corner(to, d + wide), corner(from, d + wide)], [0, -1, 0])
+    }
   }
-
-  const shadeMesh = new THREE.Mesh(
-    sendOnce(await geometry(shade, { position: 3, alpha: 1, aYear: 1 })),
-    new THREE.ShaderMaterial({
-      transparent: true,
-      depthWrite: false,
-      side: THREE.DoubleSide,
-      polygonOffset: true,
-      polygonOffsetFactor: -4,
-      polygonOffsetUnits: -8,
-      uniforms: { uYear: uniforms.uYear },
-      vertexShader:
-        'attribute float alpha; attribute float aYear; uniform float uYear; varying float a; void main(){ a = alpha * clamp(uYear - aYear + 1., 0., 1.); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-      fragmentShader: 'varying float a; void main(){ gl_FragColor = vec4(.02, .025, .03, a * a * .42); }',
-    }),
+}
+// Small raised blocks on a roof are fan rooms and lift heads: plain metal, no windows.
+function isPlantRoom(building, part) {
+  const surrounds = other =>
+    other !== part &&
+    other.size > part.size * 2 &&
+    part.top - other.top > 0.8 &&
+    part.box[0] > other.box[0] - 1 &&
+    part.box[1] < other.box[1] + 1 &&
+    part.box[2] > other.box[2] - 1 &&
+    part.box[3] < other.box[3] + 1
+  return part.size < 90 && building.parts.length > 2 && building.parts.some(surrounds)
+}
+// The part of the same building that starts right behind this edge, if there is one.
+function partBehind(building, part, edge) {
+  const x = (edge.a.x + edge.b.x) / 2 + edge.nx * 0.14,
+    z = (edge.a.y + edge.b.y) / 2 + edge.nz * 0.14
+  return building.parts.find(
+    other =>
+      other !== part &&
+      x > other.box[0] &&
+      x < other.box[1] &&
+      z > other.box[2] &&
+      z < other.box[3] &&
+      inside(other, x, z),
   )
-  shadeMesh.renderOrder = -4
-  shadeMesh.frustumCulled = false
-  scene.add(fixed(shadeMesh))
+}
+function drawBuilding(draw, building) {
+  building.style = styleFor(building)
+  if (building.hand) {
+    const { hand } = building,
+      { wall, roof, shade, clear, land } = draw,
+      kit = new Kit({ wall, roof, shade, glass: clear, land, b: building, place: hand.place })
+    if (hand.base) kit.grounded(hand.base)
+    hand.build(kit)
+    if (!hand.rest) return
+    building.parts = building.parts.filter(hand.rest)
+  }
+  // One you can go into has its own walls and doors.
+  if (building.indoors) return dressOutside(draw.roof, building, draw.land)
+  const square = heading(building.walls)
+  for (const part of building.parts) drawPart(draw, building, part, square)
+  equipment(draw.roof, building, square, building.height + 6)
+  for (const gate of building.gates) dressPassage(draw, gate, building)
+}
+function drawPart(draw, building, part, square) {
+  const style = styleFor(building, (part.box[0] + part.box[1]) / 2, (part.box[2] + part.box[3]) / 2, part.tilt > 0.22),
+    plant = isPlantRoom(building, part),
+    { kind, color: cover, uv } = roofing(building, part, style, plant, square),
+    deep = building.height + 6,
+    sides = edges(part.rings)
+  for (const edge of sides) edge.next = partBehind(building, part, edge)
+  const hung =
+    !plant &&
+    !style.sloped &&
+    eaves(draw.roof, part, sides, { kind, cover, uv, trim: style.trim, year: building.year, deep, seed: style.seed })
+  const look = {
+    style,
+    plant,
+    cover,
+    hung,
+    // How far the wall stands up past a flat roof.
+    lip: part.tilt < 0.03 && !plant && part.top - building.floor > 4.5 ? 0.45 : 0,
+  }
+  const cutSides = building.gates.length ? sides.flatMap(e => (e.next ? [e] : cut(e, building.gates))) : sides
+  for (const edge of cutSides) drawEdge(draw, building, part, edge, look)
+  drawRoofTop(draw.roof, building, part, { cover, uv, kind: [kind, style.seed] })
+}
+// How high the bottom of a wall is at each end. Null if the roof behind it is as high, so there is no wall.
+function footOf(land, building, { a, b, next, high }, topA, topB) {
+  if (next) {
+    const [footA, footB] = [next.at(a.x, a.y), next.at(b.x, b.y)]
+    if (topA - footA < 0.12 && topB - footB < 0.12) return null
+    return [Math.min(footA, topA), Math.min(footB, topB)]
+  }
+  const foot = high
+    ? land.at((a.x + b.x) / 2, (a.y + b.y) / 2) + high
+    : Math.min(building.low, land.at(a.x, a.y), land.at(b.x, b.y)) - 0.6
+  return [foot, foot]
+}
+function drawEdge(draw, building, part, edge, look) {
+  const { a, b, next, high } = edge,
+    topA = part.at(a.x, a.y),
+    topB = part.at(b.x, b.y),
+    foot = footOf(draw.land, building, edge, topA, topB)
+  if (!foot) return
+  const [footA, footB] = foot,
+    lowerThan = metres => next && topA - footA < metres && topB - footB < metres
+  // Little steps in a roof are roofing, not wall.
+  if (lowerThan(1.5)) return drawRoofStep(draw.roof, building, edge, look, [footA, footB, topA, topB])
+  const rise = lowerThan(1.2) ? 0 : look.lip,
+    tops = [topA + rise, topB + rise]
+  drawWall(draw.wall, building, edge, look, foot, tops)
+  if (next ? topA - footA > 1.2 : !look.hung) drawCap(draw.roof, building, edge, look, tops, rise)
+  if (!next && !high) drawShade(draw, building, edge)
+}
+function drawRoofStep(roof, building, { a, b, nx, nz }, { style, cover }, [footA, footB, topA, topB]) {
+  const across = v => (v.x + v.y) / 3
+  quad(roof.position, [
+    [a.x, footA, a.y],
+    [b.x, footB, b.y],
+    [b.x, topB, b.y],
+    [a.x, topA, a.y],
+  ])
+  fill(roof.normal, [nx * 0.5, 0.866, nz * 0.5])
+  quad(roof.uv, [
+    [across(a), 0],
+    [across(b), 0],
+    [across(b), 0.3],
+    [across(a), 0.3],
+  ])
+  fill(roof.color, cover)
+  fill(roof.aRoof, [KIND.plain, style.seed])
+  fill(roof.aYear, [building.year])
+  fill(roof.aTop, [building.height + 6])
+}
+// Windows line up along the whole side of a building, not just this piece of it.
+function sideOf(building, { a, b, len, nx, nz, next }) {
+  const side =
+    !next &&
+    building.walls.find(w => w.nx * nx + w.nz * nz > 0.995 && closest(w, (a.x + b.x) / 2, (a.y + b.y) / 2).d < 0.12)
+  if (!side) return { from: 0, run: len }
+  const from =
+    ((a.x - side.a.x) * (side.b.x - side.a.x)) / side.len + ((a.y - side.a.y) * (side.b.y - side.a.y)) / side.len
+  return { from, run: side.len }
+}
+function drawWall(wall, building, edge, { style, plant }, [footA, footB], [topA, topB]) {
+  const { a, b, len, nx, nz } = edge,
+    { floor } = building,
+    { from, run } = sideOf(building, edge)
+  quad(wall.position, [
+    [a.x, footA, a.y],
+    [b.x, footB, b.y],
+    [b.x, topB, b.y],
+    [a.x, topA, a.y],
+  ])
+  quad(wall.aM, [
+    [from, footA - floor],
+    [from + len, footB - floor],
+    [from + len, topB - floor],
+    [from, topA - floor],
+  ])
+  fill(wall.normal, [nx, 0, nz])
+  fill(wall.aTint, plant ? [0.95, 0.97, 1] : style.tint)
+  fill(wall.aGlass, style.glass)
+  fill(wall.aAccent, plant ? [0, 0, 0, 0] : style.accent)
+  fill(wall.aYear, [building.year])
+  fill(wall.aTop, [building.height + 6])
+  const bays = Math.max(1, Math.round(run / style.bay)),
+    tall = Math.min(topA, topB) - floor,
+    storey = (tall - 0.45) / Math.max(1, Math.round((tall - 0.45) / style.floor))
+  fill(wall.aWall, [run / bays, storey > 2.2 ? storey : style.floor, tall, run])
+  fill(wall.aWin, plant || len < 1.5 || run < 1.7 ? [0, 0, 0, 0] : style.win)
+  fill(wall.aLook, plant ? [5, 3, 0, style.seed] : [style.layer, style.size, style.kind, style.seed])
+}
+// Metal cap along the top edge.
+function drawCap(roof, building, { a, b, nx, nz }, { style }, [topA, topB], rise) {
+  const outer = 0.07,
+    inner = -0.26,
+    up = 0.06,
+    corner = (p, out, y) => [p.x + nx * out, y, p.y + nz * out]
+  quad(roof.position, [
+    corner(a, outer, topA + up),
+    corner(b, outer, topB + up),
+    corner(b, inner, topB + up),
+    corner(a, inner, topA + up),
+  ])
+  fill(roof.normal, [0, 1, 0])
+  quad(roof.position, [
+    corner(a, outer, topA - 0.16),
+    corner(b, outer, topB - 0.16),
+    corner(b, outer, topB + up),
+    corner(a, outer, topA + up),
+  ])
+  fill(roof.normal, [nx, 0, nz])
+  if (rise) {
+    quad(roof.position, [
+      corner(b, inner, topB - rise),
+      corner(a, inner, topA - rise),
+      corner(a, inner, topA + up),
+      corner(b, inner, topB + up),
+    ])
+    fill(roof.normal, [-nx, 0, -nz])
+  }
+  const n = rise ? 18 : 12
+  fill(
+    roof.color,
+    style.trim.map(v => v * 0.3),
+    n,
+  )
+  fill(roof.aRoof, [KIND.plain, 0], n)
+  fill(roof.aYear, [building.year], n)
+  fill(roof.aTop, [building.height + 6], n)
+  fill(roof.uv, [0, 0], n)
+}
+// The soft dark strip where a wall meets the ground.
+function drawShade({ shade, land }, building, { a, b, nx, nz }) {
+  const corner = (p, out) => {
+    const [x, z] = [p.x + nx * out, p.y + nz * out]
+    return [x, land.at(x, z) + 0.04, z]
+  }
+  quad(shade.position, [corner(a, 0), corner(b, 0), corner(b, 2.4), corner(a, 2.4)])
+  quad(shade.alpha, [[1], [1], [0], [0]])
+  fill(shade.aYear, [building.year])
+}
+function drawRoofTop(roof, building, part, { cover, uv, kind }) {
+  const [outer, ...holes] = part.rings,
+    all = part.rings.flat(),
+    l = Math.hypot(part.a, 1, part.b),
+    normal = [-part.a / l, 1 / l, -part.b / l]
+  for (const three of THREE.ShapeUtils.triangulateShape(outer, holes)) {
+    const [u, q, r] = three.map(i => all[i]),
+      backwards = (q.x - u.x) * (r.y - u.y) - (q.y - u.y) * (r.x - u.x) < 0
+    for (const v of backwards ? [u, q, r] : [u, r, q]) {
+      roof.position.push(v.x, part.at(v.x, v.y), v.y)
+      roof.normal.push(...normal)
+      roof.uv.push(...uv(v.x, v.y))
+      roof.color.push(...cover)
+      roof.aRoof.push(...kind)
+      roof.aYear.push(building.year)
+      roof.aTop.push(building.height + 6)
+    }
+  }
+}
 
-  /* ---- real door positions, set into the nearest wall ---- */
-  await breathe()
+/* ---------- Doors and clocks ---------- */
+// Real door positions, set into the nearest wall. Gives the ones to draw: a building you can go into draws its own.
+function placeDoors(buildings, world, land) {
   const byId = new Map(buildings.map(b => [b.id, b]))
   for (const [x, z, main, id] of world.doors) {
     const b = byId.get(id)
     if (!b) continue
-    let best = null,
-      // The glass of a hand-built one can stand well back under the floors above.
-      far = b.hand ? 8 : 6
-    for (const w of b.walls) {
-      const c = closest(w, x, z)
-      if (c.d < far && w.len > 1.6) {
-        far = c.d
-        best = { x: c.x, z: c.z, w, t: c.t }
-      }
-    }
-    if (!best) continue
-    const half = Math.min(1.2, best.w.len / 2) / best.w.len,
-      t = Math.min(1 - half, Math.max(half, best.t))
-    b.doors.push({
-      x: best.w.a.x + (best.w.b.x - best.w.a.x) * t,
-      z: best.w.a.y + (best.w.b.y - best.w.a.y) * t,
-      nx: best.w.nx,
-      nz: best.w.nz,
-      main: Boolean(main),
-      wall: best.w,
-    })
+    // The glass of a hand-built one can stand well back under the floors above.
+    const spot = doorSpot(b.walls, x, z, b.hand ? 8 : 6)
+    if (spot) b.doors.push({ ...spot, main: Boolean(main) })
   }
   for (const b of buildings) if (b.indoors) Object.assign(b, { doors: b.indoors.doors(), sign: b.indoors.nameplate() })
-  const list = buildings.flatMap(b =>
+  return buildings.flatMap(b =>
     (b.indoors ? [] : b.doors).map(d => {
       d.y = land.at(d.x + d.nx * 0.8, d.z + d.nz * 0.8)
       return { ...d, year: b.year, top: b.height, under: Boolean(b.hand) }
     }),
   )
+}
+function drawDoors(herds, doors, uniforms) {
   const part = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, y, z)
   const frame = mergeGeometries([
     part(2.3, 0.12, 0.16, 0, 2.5, 0.06),
@@ -681,70 +560,211 @@ export async function buildCampus({
     })
     herd.changed(items.length)
   }
-  const metal = () => sinking(new THREE.MeshStandardMaterial({ color: 0x24282b, roughness: 0.4, metalness: 0.6 }))
-  const glass = sinking(new THREE.MeshStandardMaterial({ color: 0x1a2226, roughness: 0.06, metalness: 0.75 }))
+  const look = options => sinking(new THREE.MeshStandardMaterial(options), uniforms),
+    metal = () => look({ color: 0x24282b, roughness: 0.4, metalness: 0.6 }),
+    glass = look({ color: 0x1a2226, roughness: 0.06, metalness: 0.75 })
   doorways(
     [
       { geometry: frame, material: metal(), cast: false },
       { geometry: new THREE.PlaneGeometry(2.2, 2.5).translate(0, 1.25, 0.045), material: glass, cast: false },
     ],
-    list,
+    doors,
   )
   doorways(
-    [{ geometry: canopy, material: metal(), depth: depth() }],
-    list.filter(d => d.main && d.top > 4.5 && !d.under),
+    [{ geometry: canopy, material: metal(), depth: sinkingDepth(uniforms) }],
+    doors.filter(d => d.main && d.top > 4.5 && !d.under),
   )
+}
+// One face of the clock tower, showing the time it was when you came in.
+function clockFace(radius, now) {
+  const face = new THREE.Group(),
+    dial = new THREE.CircleGeometry(radius, 48),
+    dark = geometry => new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color: 0x111517 }))
+  face.add(new THREE.Mesh(dial, new THREE.MeshStandardMaterial({ color: 0xf1efe6, roughness: 0.5 })))
+  for (let i = 0; i < 12; i++) {
+    const tick = dark(new THREE.PlaneGeometry(0.08, 0.28).translate(0, radius * 0.84, 0.02))
+    tick.rotation.z = (i * Math.PI) / 6
+    face.add(tick)
+  }
+  const hand = (long, wide, turn) => {
+    const mesh = dark(new THREE.PlaneGeometry(wide, long).translate(0, long * 0.42, 0.03))
+    mesh.rotation.z = -turn
+    face.add(mesh)
+  }
+  hand(radius * 0.55, 0.14, ((now.getHours() % 12) + now.getMinutes() / 60) * (Math.PI / 6))
+  hand(radius * 0.82, 0.09, now.getMinutes() * (Math.PI / 30))
+  return face
+}
+function clockTower(building) {
+  const xs = building.walls.flatMap(w => [w.a.x, w.b.x]),
+    zs = building.walls.flatMap(w => [w.a.y, w.b.y]),
+    group = new THREE.Group(),
+    now = new Date()
+  for (const w of [...building.walls].sort((p, q) => q.len - p.len).slice(0, 4)) {
+    const face = clockFace(Math.min(1.45, w.len * 0.36), now)
+    face.position.set(
+      (w.a.x + w.b.x) / 2 + w.nx * 0.06,
+      building.floor + building.height - 4,
+      (w.a.y + w.b.y) / 2 + w.nz * 0.06,
+    )
+    face.rotation.y = Math.atan2(w.nx, w.nz)
+    group.add(face)
+  }
+  const middle = list => (Math.min(...list) + Math.max(...list)) / 2
+  group.userData = { year: building.year, cx: middle(xs), cz: middle(zs) }
+  return group
+}
 
-  /* ---- the clock on the clock tower ---- */
-  for (const b of buildings.filter(b => /Clock Tower/.test(b.name))) {
-    const xs = b.walls.flatMap(w => [w.a.x, w.b.x]),
-      zs = b.walls.flatMap(w => [w.a.y, w.b.y])
-    const group = new THREE.Group(),
-      now = new Date(),
-      cx = (Math.min(...xs) + Math.max(...xs)) / 2,
-      cz = (Math.min(...zs) + Math.max(...zs)) / 2
-    for (const w of [...b.walls].sort((p, q) => q.len - p.len).slice(0, 4)) {
-      const face = new THREE.Group(),
-        r = Math.min(1.45, w.len * 0.36)
-      face.add(
-        new THREE.Mesh(
-          new THREE.CircleGeometry(r, 48),
-          new THREE.MeshStandardMaterial({ color: 0xf1efe6, roughness: 0.5 }),
-        ),
+/* ---------- Materials for things that sink into the ground before they were built ---------- */
+// lit: takes the light that far things get.
+function sinking(material, uniforms, lit = false) {
+  material.onBeforeCompile = shader => {
+    if (lit) farLight(shader, uniforms, 'vAt', 'normalize(vUpward)')
+    shader.uniforms.uYear = uniforms.uYear
+    shader.vertexShader = shader.vertexShader
+      .replace(
+        '#include <common>',
+        '#include <common>\nattribute float aYear; attribute float aTop; uniform float uYear; varying float vY; varying vec3 vAt; varying vec3 vUpward;',
       )
-      const hand = (len, wide, turn) => {
-        const h = new THREE.Mesh(
-          new THREE.PlaneGeometry(wide, len).translate(0, len * 0.42, 0.03),
-          new THREE.MeshStandardMaterial({ color: 0x111517 }),
-        )
-        h.rotation.z = -turn
-        face.add(h)
-      }
-      for (let i = 0; i < 12; i++) {
-        const tick = new THREE.Mesh(
-          new THREE.PlaneGeometry(0.08, 0.28).translate(0, r * 0.84, 0.02),
-          new THREE.MeshStandardMaterial({ color: 0x111517 }),
-        )
-        tick.rotation.z = (i * Math.PI) / 6
-        face.add(tick)
-      }
-      hand(r * 0.55, 0.14, ((now.getHours() % 12) + now.getMinutes() / 60) * (Math.PI / 6))
-      hand(r * 0.82, 0.09, now.getMinutes() * (Math.PI / 30))
-      face.position.set((w.a.x + w.b.x) / 2 + w.nx * 0.06, b.floor + b.height - 4, (w.a.y + w.b.y) / 2 + w.nz * 0.06)
-      face.rotation.y = Math.atan2(w.nx, w.nz)
-      group.add(face)
+      .replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>\n${SINK_V}\nvY = transformed.y; vAt = transformed; vUpward = vec3(0., 1., 0.);\n${lit ? 'vUpward = normal;' : ''}`,
+      )
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying float vY; varying vec3 vAt; varying vec3 vUpward;')
+      .replace('#include <clipping_planes_fragment>', 'if (vY < -.02) discard;\n')
+  }
+  return material
+}
+const sinkingDepth = uniforms =>
+  sinking(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }), uniforms)
+const shadeMaterial = uniforms =>
+  new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    polygonOffset: true,
+    polygonOffsetFactor: -4,
+    polygonOffsetUnits: -8,
+    uniforms: { uYear: uniforms.uYear },
+    vertexShader:
+      'attribute float alpha; attribute float aYear; uniform float uYear; varying float a; void main(){ a = alpha * clamp(uYear - aYear + 1., 0., 1.); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+    fragmentShader: 'varying float a; void main(){ gl_FragColor = vec4(.02, .025, .03, a * a * .42); }',
+  })
+// Turns lists of numbers into a shape. sizes: how many numbers each corner has in each list.
+async function geometryOf(numbers, sizes) {
+  const g = new THREE.BufferGeometry()
+  for (const k in numbers) {
+    if (tired()) await breathe()
+    g.setAttribute(k, new THREE.BufferAttribute(numbers[k].all, sizes[k]))
+    // Code that stays around would keep it.
+    numbers[k] = null
+  }
+  return g
+}
+
+/* ---------- The whole campus ---------- */
+export async function buildCampus({
+  scene,
+  renderer,
+  photos,
+  herds,
+  buildings,
+  world,
+  land,
+  uniforms,
+  anisotropy,
+  progress,
+}) {
+  const loader = new THREE.TextureLoader()
+  const tex = (name, srgb) => {
+    const t = loader.load(`/textures/${name}.webp`)
+    t.wrapS = t.wrapT = THREE.RepeatWrapping
+    t.anisotropy = anisotropy
+    if (srgb) t.colorSpace = THREE.SRGBColorSpace
+    return t
+  }
+  const wall = lists('position normal aM aWall aWin aLook aTint aGlass aAccent aYear aTop'),
+    roof = lists('position normal uv color aRoof aYear aTop'),
+    shade = lists('position alpha aYear'),
+    clear = lists('position normal aYear aTop')
+  for (const [i, building] of buildings.entries()) {
+    if (tired()) {
+      progress((i / buildings.length) * 0.7)
+      await breathe()
     }
-    group.userData = { year: b.year, cx, cz }
-    scene.add(group)
-    b.extras = group
+    drawBuilding({ wall, roof, shade, clear, land }, building)
+  }
+  const wallLook = [
+    await geometryOf(wall, {
+      position: 3,
+      normal: 3,
+      aM: 2,
+      aWall: 4,
+      aWin: 4,
+      aLook: 4,
+      aTint: 3,
+      aGlass: 4,
+      aAccent: 4,
+      aYear: 1,
+      aTop: 1,
+    }),
+    await facadeMaterial(renderer, await photos, uniforms, anisotropy),
+  ]
+  progress(0.8)
+  await breathe()
+  const gravel = { map: tex('gravel_diff', true), vertexColors: true, roughness: 0.95 }
+  const roofLook = [
+    await geometryOf(roof, { position: 3, normal: 3, uv: 2, color: 3, aRoof: 2, aYear: 1, aTop: 1 }),
+    roofMaterial(sinking(new THREE.MeshStandardMaterial(gravel), uniforms, true)),
+  ]
+  const shadow = sinkingDepth(uniforms),
+    solid = []
+  for (const [g, material] of [wallLook, roofLook]) {
+    await breathe()
+    for (const part of chunks(g, 120)) {
+      const mesh = new THREE.Mesh(part, material)
+      mesh.castShadow = mesh.receiveShadow = true
+      mesh.customDepthMaterial = shadow
+      scene.add(still(mesh))
+      solid.push(mesh)
+    }
+  }
+
+  // Glass you can see through, on the hand-built ones only.
+  if (clear.position.length) {
+    const glass = new THREE.MeshStandardMaterial({
+      color: 0x9fc0c4,
+      roughness: 0.05,
+      metalness: 0.25,
+      transparent: true,
+      opacity: 0.2,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    })
+    const panes = sendOnce(await geometryOf(clear, { position: 3, normal: 3, aYear: 1, aTop: 1 }))
+    scene.add(still(new THREE.Mesh(panes, sinking(glass, uniforms))))
+  }
+
+  const strips = sendOnce(await geometryOf(shade, { position: 3, alpha: 1, aYear: 1 })),
+    shadeMesh = new THREE.Mesh(strips, shadeMaterial(uniforms))
+  shadeMesh.renderOrder = -4
+  shadeMesh.frustumCulled = false
+  scene.add(fixed(shadeMesh))
+
+  await breathe()
+  drawDoors(herds, placeDoors(buildings, world, land), uniforms)
+  for (const b of buildings) {
+    if (!/Clock Tower/.test(b.name)) continue
+    b.extras = clockTower(b)
+    scene.add(b.extras)
   }
   return solid
 }
 
 // Every surveyed surface as triangles, in the order they lie on top of each other.
 export function surfaces(world, campus, buildings, paved = []) {
-  const [lng, lat] = world.origin,
-    [mx, mz] = world.scale
+  const project = projector(world)
   const cut = list => {
     const out = []
     for (const rings of list) {
@@ -758,7 +778,7 @@ export function surfaces(world, campus, buildings, paved = []) {
   const of = (list, ...kinds) => cut(list.filter(x => kinds.includes(x[0])).map(x => x.slice(1)))
   const wood = campus.forest.features
     .flatMap(({ geometry: g }) => (g.type === 'Polygon' ? [g.coordinates] : g.coordinates))
-    .map(poly => poly.map(r => r.flatMap(([x, y]) => [(x - lng) * mx, (lat - y) * mz])))
+    .map(poly => poly.map(r => r.flatMap(corner => project(...corner))))
   return [
     ['bed', cut(wood)],
     ['gravel', cut(buildings.flatMap(b => b.polys.map(poly => poly.map(r => r.flatMap(v => [v.x, v.y])))))],
@@ -785,59 +805,79 @@ export function closest(w, x, z) {
     cz = w.a.y + dz * t
   return { x: cx, z: cz, t, d: Math.hypot(x - cx, z - cz) }
 }
+// Where a surveyed door goes: into the nearest wall long enough to hold one, and clear of its ends. Null if none is in reach.
+export function doorSpot(walls, x, z, reach = 6) {
+  let wall = null,
+    along = 0
+  for (const w of walls) {
+    const { d, t } = closest(w, x, z)
+    if (d >= reach || w.len <= 1.6) continue
+    reach = d
+    wall = w
+    along = t
+  }
+  if (!wall) return null
+  const { a, b, len, nx, nz } = wall,
+    half = Math.min(1.2, len / 2) / len,
+    t = Math.min(1 - half, Math.max(half, along))
+  return { x: a.x + (b.x - a.x) * t, z: a.y + (b.y - a.y) * t, nx, nz, wall }
+}
 // The buildings whose outline could cover this spot, from a grid of 32 m squares. Asking all 900 each time was slow.
 const grids = new WeakMap()
 export function buildingsNear(buildings, x, z) {
   let grid = grids.get(buildings)
   if (!grid) {
     grids.set(buildings, (grid = new Map()))
-    for (const b of buildings)
-      for (let i = Math.floor(b.box[0] / 32); i <= b.box[1] / 32; i++)
-        for (let j = Math.floor(b.box[2] / 32); j <= b.box[3] / 32; j++) {
-          const k = i * 4096 + j
-          if (!grid.has(k)) grid.set(k, [])
-          grid.get(k).push(b)
-        }
+    for (const b of buildings) eachSquare(b.box, 32, (i, j) => addTo(grid, i * 4096 + j, b))
   }
   return grid.get(Math.floor(x / 32) * 4096 + Math.floor(z / 32)) ?? NONE
 }
 const NONE = []
 export function inside(b, x, z) {
-  return (b.base ?? b.polys).some(poly => {
-    let hit = false
-    for (const ring of poly)
-      for (let i = 0, j = ring.length - 1; i < ring.length; j = i++)
-        if (
-          ring[i].y > z !== ring[j].y > z &&
-          x < ((ring[j].x - ring[i].x) * (z - ring[i].y)) / (ring[j].y - ring[i].y) + ring[i].x
-        )
-          hit = !hit
-    return hit
-  })
+  return (b.base ?? b.polys).some(rings => inShape(rings, x, z))
 }
 
 /* ---------- Finding walls near you ---------- */
+// Both move pos, if it is too close.
+function offWall(pos, radius, wall) {
+  const near = closest(wall, pos.x, pos.z)
+  if (near.d >= radius) return
+  const side = (pos.x - near.x) * wall.nx + (pos.z - near.z) * wall.nz
+  if (side <= -0.6) return
+  const k = radius - (side >= 0 ? near.d : -near.d)
+  pos.x += wall.nx * k
+  pos.z += wall.nz * k
+}
+function offTrunk(pos, radius, [x, z, r, top]) {
+  const solid = solidTo(top, pos.y),
+    dx = pos.x - x,
+    dz = pos.z - z,
+    d = Math.hypot(dx, dz) || 0.001,
+    deep = (r + radius * 0.6) * solid - d,
+    // Dropping off the edge of something, you are eased out from it and not thrown.
+    k = solid < 1 ? Math.min(deep, 0.03) : deep
+  if (k <= 0) return
+  pos.x += (dx / d) * k
+  pos.z += (dz / d) * k
+}
 export class Walls {
   constructor(buildings, trees) {
     this.cells = new Map()
     this.size = 12
     this.tops = new Tops()
-    for (const b of buildings)
-      for (const w of b.solid) {
-        const x0 = Math.floor(Math.min(w.a.x, w.b.x) / 12),
-          x1 = Math.floor(Math.max(w.a.x, w.b.x) / 12),
-          z0 = Math.floor(Math.min(w.a.y, w.b.y) / 12),
-          z1 = Math.floor(Math.max(w.a.y, w.b.y) / 12)
-        for (let i = x0; i <= x1; i++)
-          for (let j = z0; j <= z1; j++) {
-            this.cell(i, j).walls.push({ w, b })
-            if (b.indoors) this.cell(i, j).indoors = b
-          }
-      }
+    for (const b of buildings) for (const w of b.solid) this.addWall(w, b)
     for (const { hand } of buildings) for (const [u, v, r] of hand?.posts ?? []) this.block(...hand.place(u, v), r)
     for (const b of buildings) if (b.indoors) furnish(this, b)
     for (const [x, z, h] of trees)
       this.cell(Math.floor(x / 12), Math.floor(z / 12)).trunks.push([x, z, Math.min(0.55, 0.12 + (h || 8) * 0.014)])
+  }
+  addWall(w, b) {
+    const box = [Math.min(w.a.x, w.b.x), Math.max(w.a.x, w.b.x), Math.min(w.a.y, w.b.y), Math.max(w.a.y, w.b.y)]
+    eachSquare(box, 12, (i, j) => {
+      const cell = this.cell(i, j)
+      cell.walls.push({ w, b })
+      if (b.indoors) cell.indoors = b
+    })
   }
   // Posts, benches and hedges stop you too. If it has a top (its height, like land.at gives), you can jump up there.
   block(x, z, r, top) {
@@ -858,32 +898,10 @@ export class Walls {
   // Slide along walls and trunks instead of stopping dead.
   push(pos, radius, year) {
     for (let pass = 0; pass < 3; pass++)
-      for (const c of this.near(pos.x, pos.z, 1)) {
-        if (c.indoors?.year <= year) c.indoors.indoors.push(pos, radius)
-        for (const { w, b } of c.walls) {
-          if (b.year > year || w.block) continue
-          const n = closest(w, pos.x, pos.z)
-          if (n.d >= radius) continue
-          const side = (pos.x - n.x) * w.nx + (pos.z - n.z) * w.nz
-          if (side > -0.6) {
-            const k = radius - (side >= 0 ? n.d : -n.d)
-            pos.x += w.nx * k
-            pos.z += w.nz * k
-          }
-        }
-        for (const [x, z, r, top] of c.trunks) {
-          const solid = solidTo(top, pos.y),
-            dx = pos.x - x,
-            dz = pos.z - z,
-            d = Math.hypot(dx, dz) || 0.001,
-            deep = (r + radius * 0.6) * solid - d,
-            // Dropping off the edge of something, you are eased out from it and not thrown.
-            k = solid < 1 ? Math.min(deep, 0.03) : deep
-          if (k > 0) {
-            pos.x += (dx / d) * k
-            pos.z += (dz / d) * k
-          }
-        }
+      for (const cell of this.near(pos.x, pos.z, 1)) {
+        if (cell.indoors?.year <= year) cell.indoors.indoors.push(pos, radius)
+        for (const { w, b } of cell.walls) if (b.year <= year && !w.block) offWall(pos, radius, w)
+        for (const trunk of cell.trunks) offTrunk(pos, radius, trunk)
       }
   }
   // Is any building standing here? Only looks at buildings with a corner nearby.

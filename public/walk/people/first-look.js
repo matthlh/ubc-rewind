@@ -1,10 +1,10 @@
 // Who you are, on the start screen. It comes long before the campus does, so there is something to do while that loads.
 // Once the campus is there you stand on the E instead, and start-view.js calls leave().
-import * as THREE from 'three'
 import { clearing } from '../screen/start-view-logic.js'
 import { store } from '../engine/store.js'
 import { readWear, wearOf } from './costumes.js'
 import { firstLook } from './look.js'
+import { makeMirror } from './mirror.js'
 import { makePerson } from './person.js'
 
 const $ = id => document.getElementById(id)
@@ -34,17 +34,12 @@ $('look-back').onclick = () => before.length && become(before.pop())
 function show() {
   const canvas = $('first-look'),
     card = $('start'),
-    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true }),
-    room = new THREE.Scene(),
-    camera = new THREE.PerspectiveCamera(20, 1, 0.1, 30),
-    sun = new THREE.DirectionalLight(0xfff1dc, 3)
-  renderer.toneMapping = THREE.ACESFilmicToneMapping
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
-  sun.position.set(-2.4, 4, -4)
+    mirror = makeMirror({ canvas, turn: 0.3 }),
+    { renderer, room, camera } = mirror
   person = makePerson(look)
   const worn = readWear(store.get('rewind-wear', ''))
   person.userData.dress(wearOf(worn.hat, worn.outfit))
-  room.add(sun, new THREE.HemisphereLight(0xffffff, 0xb9b2a6, 2.4), person)
+  room.add(person)
 
   // The part of the screen the card leaves free, the same part the E gets later.
   function fit() {
@@ -67,22 +62,8 @@ function show() {
   watch.observe(card)
   addEventListener('resize', fit)
 
-  let turn = 0.3,
-    held = null,
-    last = 0,
+  let last = 0,
     going = 0
-  canvas.onpointerdown = e => {
-    held = e.clientX
-    canvas.setPointerCapture(e.pointerId)
-  }
-  canvas.onpointermove = e => {
-    if (held === null) return
-    turn += (e.clientX - held) * 0.012
-    held = e.clientX
-  }
-  canvas.onpointerup = canvas.onpointercancel = () => {
-    held = null
-  }
   firstLook.leave = () => {
     going ||= performance.now()
     canvas.classList.remove('on')
@@ -103,7 +84,7 @@ function show() {
     if (now - last < GAP - 2) return
     const dt = Math.min(0.1, (now - last) / 1000)
     last = now
-    person.rotation.y = turn + (calm ? 0 : Math.sin(now / 2600) * 0.35)
+    person.rotation.y = mirror.turn + (calm ? 0 : Math.sin(now / 2600) * 0.35)
     person.userData.walk(0, dt)
     renderer.render(room, camera)
   }

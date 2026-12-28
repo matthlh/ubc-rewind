@@ -4,7 +4,9 @@
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { breathe, tired } from '../engine/breathe.js'
-import { TAU, rand, C, box, tube } from './landmarks-kit.js'
+import { QUAD } from '../engine/maths.js'
+import { coloured, groundPaint } from '../engine/shapes.js'
+import { TAU, rand, COLOURS, box, tube } from './landmarks-kit.js'
 import { MODELS } from './landmarks-models.js'
 import { ART } from './landmarks-art.js'
 import { POLES } from './landmarks-poles.js'
@@ -31,14 +33,7 @@ const LOOK = {
 export async function raiseLandmarks({ scene, land, walls, extras, uniforms, phone }) {
   const heaps = { matte: [], metal: [], glass: [] }
   // Shapes come in world metres.
-  const add = (look, g, colour) => {
-    const p = g.index ? g.toNonIndexed() : g
-    p.deleteAttribute('uv')
-    const c = new Float32Array(p.attributes.position.count * 3)
-    for (let i = 0; i < c.length; i += 3) c.set(colour, i)
-    p.setAttribute('color', new THREE.BufferAttribute(c, 3))
-    heaps[look].push(p)
-  }
+  const add = (look, g, colour) => heaps[look].push(coloured(g, colour))
   const lowest = (x, z, r) =>
     Math.min(land.at(x, z), land.at(x + r, z), land.at(x - r, z), land.at(x, z + r), land.at(x, z - r))
   const site = { scene, land, walls, extras, uniforms, phone, add, lowest }
@@ -110,7 +105,7 @@ function place({ land, walls, add, lowest }, p) {
       [0.04, 7, -5.7, 0],
     ])
       add('glass', box(w, 3.4, d, x, 0.16, z).applyMatrix4(m), [0.5, 0.6, 0.6])
-    add('matte', box(12, 0.28, 7.6, 0, 3.56).applyMatrix4(m), C.concrete)
+    add('matte', box(12, 0.28, 7.6, 0, 3.56).applyMatrix4(m), COLOURS.concrete)
   }
 }
 
@@ -140,8 +135,8 @@ function bridges(site) {
     return flat.map((v, i) => (i % 2 ? z + (v - z) * k : x + (v - x) * k))
   }
   for (const [low, high, flat] of site.extras?.bridges ?? []) {
-    upright(site, flat, low, low + 0.45, 'matte', C.paint)
-    upright(site, flat, high - 0.4, high, 'matte', C.paint)
+    upright(site, flat, low, low + 0.45, 'matte', COLOURS.paint)
+    upright(site, flat, high - 0.4, high, 'matte', COLOURS.paint)
     upright(site, bigger(flat, 0.985), low + 0.45, high - 0.4, 'glass', [0.16, 0.2, 0.22])
   }
 }
@@ -150,7 +145,7 @@ function bridges(site) {
 function roofs(site) {
   const { land, walls, extras, add } = site
   for (const [top, post, solar, flat] of extras?.roofs ?? []) {
-    upright(site, flat, top - 0.22, top, 'matte', solar ? [0.02, 0.03, 0.07] : C.paint)
+    upright(site, flat, top - 0.22, top, 'matte', solar ? [0.02, 0.03, 0.07] : COLOURS.paint)
     const pts = []
     for (let i = 0; i < flat.length; i += 2) pts.push([flat[i], flat[i + 1]])
     const cx = pts.reduce((s, p) => s + p[0], 0) / pts.length,
@@ -170,7 +165,7 @@ function roofs(site) {
         put.add(key)
         const foot = solar ? top - post : land.at(x, z)
         if (top - foot < 0.5) continue
-        add('metal', tube(0.09, 0.09, top - 0.2 - foot, x, foot, z, 8), C.steel)
+        add('metal', tube(0.09, 0.09, top - 0.2 - foot, x, foot, z, 8), COLOURS.steel)
         if (!solar) walls.block(x, z, 0.15)
       }
     })
@@ -180,29 +175,32 @@ function roofs(site) {
 // Floodlights and radio masts.
 function masts({ scene, land, walls, extras, add }) {
   const lamps = []
-  for (const [x, z, h, kind, lift, facing] of extras?.masts ?? []) {
-    const y = land.at(x, z) + lift,
-      m = new THREE.Matrix4().makeRotationY(facing).setPosition(x, y, z),
-      put = (g, c, heap = 'metal') => add(heap, g.applyMatrix4(m), c)
-    if (kind) {
-      put(tube(0.09, 0.26, h, 0, 0, 0, 8), C.steel)
-      for (const k of [0.72, 0.86])
-        if (h > 10)
-          for (let i = 0; i < 3; i++)
-            put(box(0.28, 1.6, 0.16, Math.sin(i * 2.09) * 0.75, h * k, Math.cos(i * 2.09) * 0.75), C.paint)
-    } else {
-      put(tube(0.1, 0.19, h, 0, 0, 0, 8), C.steel)
-      put(box(2.6, 0.1, 0.1, 0, h - 0.3, 0), C.steel)
-      for (const u of [-1.05, -0.35, 0.35, 1.05]) {
-        put(box(0.5, 0.42, 0.3, u, h - 0.25, 0.12), C.dark)
-        lamps.push(
-          new THREE.PlaneGeometry(0.42, 0.34)
-            .rotateX(0.35)
-            .translate(u, h - 0.06, 0.29)
-            .applyMatrix4(m),
-        )
-      }
+  const radioMast = (put, h) => {
+    put(tube(0.09, 0.26, h, 0, 0, 0, 8), COLOURS.steel)
+    if (h <= 10) return
+    for (const k of [0.72, 0.86])
+      for (let i = 0; i < 3; i++)
+        put(box(0.28, 1.6, 0.16, Math.sin(i * 2.09) * 0.75, h * k, Math.cos(i * 2.09) * 0.75), COLOURS.paint)
+  }
+  const floodlight = (put, h, place) => {
+    put(tube(0.1, 0.19, h, 0, 0, 0, 8), COLOURS.steel)
+    put(box(2.6, 0.1, 0.1, 0, h - 0.3, 0), COLOURS.steel)
+    for (const u of [-1.05, -0.35, 0.35, 1.05]) {
+      put(box(0.5, 0.42, 0.3, u, h - 0.25, 0.12), COLOURS.dark)
+      const lamp = new THREE.PlaneGeometry(0.42, 0.34)
+      lamps.push(
+        lamp
+          .rotateX(0.35)
+          .translate(u, h - 0.06, 0.29)
+          .applyMatrix4(place),
+      )
     }
+  }
+  for (const [x, z, h, isRadio, lift, facing] of extras?.masts ?? []) {
+    const place = new THREE.Matrix4().makeRotationY(facing).setPosition(x, land.at(x, z) + lift, z),
+      put = (g, colour) => add('metal', g.applyMatrix4(place), colour)
+    if (isRadio) radioMast(put, h)
+    else floodlight(put, h, place)
     if (!lift) walls.block(x, z, 0.3)
   }
   if (lamps.length)
@@ -223,10 +221,18 @@ function fountains({ scene, walls, extras, uniforms, phone, add, lowest }) {
       jets = pool || r > 4 ? 5 : 1,
       high = Math.min(4, 1.1 + r * 0.33)
     if (r < 4 && !pool) {
-      add('matte', new THREE.RingGeometry(r * 0.86, r, 32).rotateX(-Math.PI / 2).translate(x, y + 0.45, z), C.concrete)
-      add('matte', tube(r, r, 0.5, x, y - 0.05, z, 32), C.concrete)
+      add(
+        'matte',
+        new THREE.RingGeometry(r * 0.86, r, 32).rotateX(-Math.PI / 2).translate(x, y + 0.45, z),
+        COLOURS.concrete,
+      )
+      add('matte', tube(r, r, 0.5, x, y - 0.05, z, 32), COLOURS.concrete)
       add('metal', tube(r * 0.87, r * 0.87, 0.02, x, y + 0.4, z, 32), [0.05, 0.09, 0.1])
-      add('matte', new THREE.CylinderGeometry(r * 0.86, r * 0.86, 0.1, 32, 1, true).translate(x, y + 0.42, z), C.old)
+      add(
+        'matte',
+        new THREE.CylinderGeometry(r * 0.86, r * 0.86, 0.1, 32, 1, true).translate(x, y + 0.42, z),
+        COLOURS.old,
+      )
       walls.block(x, z, r)
     }
     for (let j = 0; j < jets; j++) {
@@ -313,60 +319,33 @@ function shadow(scene, land) {
     rise: 0.12 + rand(i + 30) * 0.3,
     wide: 0.5 + rand(i + 50) * 1.1,
   }))
+  // How dark the shadow is a metres along the trunk and b to its side: 1 on the trunk, less on a limb, 0 off it.
+  const darkAt = (a, b) => {
+    const t = a / L
+    if (Math.abs(b) < 1.55 * (1 - t) + 0.25) return 1
+    const ragged = rand(Math.floor(a / cell) * 71 + Math.floor(b / cell)) * 0.9
+    const onLimb = limbs.some(limb => {
+      const u = b * limb.side
+      if (u < 0 || u > limb.long) return false
+      const off = Math.abs(a - (limb.t * L + u * limb.rise * (u / limb.long - 0.4)))
+      return off < limb.wide * (1.1 - u / limb.long) + ragged
+    })
+    return onLimb ? 0.85 : 0
+  }
+  const corner = (a, b) => {
+    const x = base[0] + ux * a - uz * b,
+      z = base[1] + uz * a + ux * b
+    return [x, land.at(x, z) + 0.035, z]
+  }
   for (let a = 0; a < L; a += cell)
     for (let b = -12.8; b < 12.8; b += cell) {
-      const t = a / L,
-        side = Math.abs(b)
-      let dark = side < 1.55 * (1 - t) + 0.25 ? 1 : 0
-      if (!dark)
-        for (const q of limbs) {
-          const u = b * q.side
-          if (u < 0 || u > q.long) continue
-          const d = Math.abs(a - (q.t * L + u * q.rise * (u / q.long - 0.4)))
-          if (d < q.wide * (1.1 - u / q.long) + rand(Math.floor(a / cell) * 71 + Math.floor(b / cell)) * 0.9) {
-            dark = 0.85
-            break
-          }
-        }
-      if (!dark) continue
-      const v = 0.045 + rand(Math.round(a * 7 + b * 131)) * 0.05,
-        w = (p, q) => {
-          const x = base[0] + ux * p - uz * q,
-            z = base[1] + uz * p + ux * q
-          return [x, land.at(x, z) + 0.035, z]
-        }
-      for (const c of [
-        w(a, b),
-        w(a, b + cell),
-        w(a + cell, b + cell),
-        w(a, b),
-        w(a + cell, b + cell),
-        w(a + cell, b),
-      ]) {
-        position.push(...c)
-        color.push(v, v * 1.02, v * 1.1)
+      if (!darkAt(a, b)) continue
+      const grey = 0.045 + rand(Math.round(a * 7 + b * 131)) * 0.05,
+        corners = [corner(a, b), corner(a, b + cell), corner(a + cell, b + cell), corner(a + cell, b)]
+      for (const i of QUAD) {
+        position.push(...corners[i])
+        color.push(grey, grey * 1.02, grey * 1.1)
       }
     }
-  const g = new THREE.BufferGeometry(),
-    up = new Float32Array(position.length)
-  for (let i = 1; i < up.length; i += 3) up[i] = 1
-  g.setAttribute('position', new THREE.Float32BufferAttribute(position, 3))
-  g.setAttribute('color', new THREE.Float32BufferAttribute(color, 3))
-  g.setAttribute('normal', new THREE.BufferAttribute(up, 3))
-  const m = new THREE.Mesh(
-    g,
-    new THREE.MeshStandardMaterial({
-      vertexColors: true,
-      roughness: 0.85,
-      side: THREE.DoubleSide,
-      transparent: true,
-      opacity: 0.8,
-      depthWrite: false,
-      polygonOffset: true,
-      polygonOffsetFactor: -5,
-      polygonOffsetUnits: -10,
-    }),
-  )
-  Object.assign(m, { receiveShadow: true, renderOrder: -3.5 })
-  scene.add(m)
+  scene.add(groundPaint({ position, color, roughness: 0.85, opacity: 0.8, lift: 5, order: -3.5 }))
 }

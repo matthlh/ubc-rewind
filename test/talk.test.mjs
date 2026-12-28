@@ -1,8 +1,6 @@
 // What students say: that it varies, that it is true, and that some things are never said.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-import { gunzipSync } from 'node:zlib'
 import { readBuildings, Walls } from '../public/walk/buildings/campus.js'
 import { changesOn, localTime, Network, Plan, sayTime } from '../public/walk/crowd/crowd-plan.js'
 import { Crowd, QUEUE, SIT, Solid, TALK, WALK } from '../public/walk/crowd/crowd-walk.js'
@@ -11,21 +9,17 @@ import { BYE, EXCHANGES, HELLO, MORE, OPEN, PLACE, TIPS } from '../public/walk/c
 import { partOfYear } from '../public/walk/crowd/term-dates.js'
 import { chance } from '../public/walk/engine/maths.js'
 import { student } from '../public/walk/crowd/students.js'
+import { read, treeList } from './helpers/campus.mjs'
 
-const at = name => new URL(`../public/campuses/${name}`, import.meta.url),
-  read = name => JSON.parse(readFileSync(at(name)))
-const campus = read('ubcv.json'),
-  street = read('ubcv.street.json'),
-  world = read('ubcv.world.json'),
-  spots = read('ubcv.spots.json'),
-  net = new Network(read('ubcv.paths.json')),
+const campus = read('ubcv'),
+  street = read('ubcv.street'),
+  world = read('ubcv.world'),
+  spots = read('ubcv.spots'),
+  net = new Network(read('ubcv.paths')),
   props = campus.buildings.features.map(f => f.properties),
   plan = new Plan(net, props, street.stops, street.benches)
-const packed = gunzipSync(readFileSync(at('ubcv.trees.gz'))),
-  ints = new Int16Array(packed.buffer.slice(packed.byteOffset, packed.byteOffset + packed.length)),
-  trees = []
-for (let i = 0; i < ints.length; i += 4) trees.push([ints[i] / 10, ints[i + 1] / 10, ints[i + 2] / 10])
-const solid = new Solid(new Walls(readBuildings(campus, world, read('ubcv.scan.json')), trees))
+const trees = treeList()
+const solid = new Solid(new Walls(readBuildings(campus, world, read('ubcv.scan')), trees))
 const places = Array.from({ length: 14 }, (_, i) => ({
   name: spots.places[i].name,
   far: 80 + i * 40,

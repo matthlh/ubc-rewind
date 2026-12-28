@@ -9,10 +9,10 @@ const EYES = { bike: -0.02, board: 0.15 }
 
 export default function make(game) {
   const { THREE, me, body, camera } = game,
-    ud = body.userData,
-    head = ud.head,
+    userData = body.userData,
+    head = userData.head,
     seen = head.material,
-    bones = ud.bones,
+    bones = userData.bones,
     neck = new THREE.Vector3(),
     eye = new THREE.Vector3()
   let mine = '',
@@ -28,7 +28,7 @@ export default function make(game) {
     if (mine === name) return (stop(), true)
     // You can wave and cheer on the move. Dancing and sitting need you to stand still first.
     if (moving && (!LASTS[name] || STILL.has(name))) return false
-    if (name === 'sit') ud.seat = 0
+    if (name === 'sit') userData.seat = 0
     me.act = mine = name
     left = LASTS[name] ?? Infinity
     wasMoving = moving
@@ -49,16 +49,16 @@ export default function make(game) {
     },
     camera(dt) {
       const first = !me.third
-      if (me.act !== was) ud.pose((was = me.act))
+      if (me.act !== was) userData.pose((was = me.act))
       body.visible = true
-      ud.up = SEATED.has(me.act) ? 0 : Math.max(0, me.up - (me.on ?? 0))
-      ud.first = first ? 1 : 0
-      ud.slim = camera.aspect < 0.9 ? 0.15 : 0 // on a phone held upright, bring what you hold into view
-      ud.hands = Math.min(1, Math.max(0, (me.pitch + 0.8) / 0.5))
-      ud.tilt = first ? 0 : me.pitch
-      ud.low = me.low
+      userData.up = SEATED.has(me.act) ? 0 : Math.max(0, me.up - (me.on ?? 0))
+      userData.first = first ? 1 : 0
+      userData.slim = camera.aspect < 0.9 ? 0.15 : 0 // on a phone held upright, bring what you hold into view
+      userData.hands = Math.min(1, Math.max(0, (me.pitch + 0.8) / 0.5))
+      userData.tilt = first ? 0 : me.pitch
+      userData.low = me.low
       ride += ((SEATED.has(me.act) || me.act === 'pair' ? 1 : 0) - ride) * (1 - Math.exp(-dt * 8))
-      if (!first || ud.limp) return
+      if (!first || userData.limp) return
       // Standing, your body sits just behind your eyes, so looking down shows your front. Seated, riding or in an emote for two, your eyes go where your head goes.
       const sin = Math.sin(me.yaw),
         cos = Math.cos(me.yaw),

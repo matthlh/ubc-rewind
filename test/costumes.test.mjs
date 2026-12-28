@@ -8,6 +8,7 @@ import { LANDMARKS } from '../public/walk/art/landmarks-data.js'
 import { BONES, style } from '../public/walk/people/limbs-shape.js'
 import { makePerson } from '../public/walk/people/people.js'
 import { clear } from '../public/walk/play/spots.js'
+import { projector } from '../public/walk/engine/maths.js'
 import { buildings, land, read } from './helpers/campus.mjs'
 import { serve, until, wait } from './helpers/server.mjs'
 
@@ -140,10 +141,7 @@ test('costumes stand on open ground, away from homes, sacred places and Indigeno
     all = buildings({ extras: read('ubcv.extras') }),
     walls = new Walls(all, ground.trees)
   const alone = [
-    ...spots.leaveAloneAt.map(([lng, lat]) => [
-      (lng - world.origin[0]) * world.scale[0],
-      (world.origin[1] - lat) * world.scale[1],
-    ]),
+    ...spots.leaveAloneAt.map(at => projector(world)(...at)),
     ...LANDMARKS.filter(l => l.nation).map(l => [l.x, l.z]),
   ]
   const quiet = all.filter(b => spots.leaveAlone.includes(b.id))

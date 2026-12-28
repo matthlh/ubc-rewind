@@ -42,6 +42,14 @@ function finish(g, [colour, rough, metal, paint]) {
   if (!g.index) g.setIndex([...Array(n).keys()])
   return g
 }
+// A shape from its corners, [x, y, z, x, y, z, ...], and which three of them make each triangle.
+function surface(corners, index, look) {
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.Float32BufferAttribute(corners, 3))
+  g.setIndex(index)
+  g.computeVertexNormals()
+  return finish(g, look)
+}
 const join = list => mergeGeometries(list)
 const rod = (a, b, r, f, sides = 8, r2 = r) => {
   const A = v3(...a),
@@ -97,12 +105,7 @@ function skin(rings, f, caps = true) {
       [rings.length - 1, 0],
     ])
       for (let j = 1; j + 1 < n; j++) index.push(i * n, i * n + j + (turn ? 0 : 1), i * n + j + (turn ? 1 : 0))
-  const g = new THREE.BufferGeometry()
-  g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3))
-  g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array((p.length / 3) * 2), 2))
-  g.setIndex(index)
-  g.computeVertexNormals()
-  return finish(g, f)
+  return surface(p, index, f)
 }
 // A mudguard: a thin curved strip that follows the wheel from one angle to another. Angle 0 is up, going forward.
 function guard(r, wide, from, to, y, z, f, steps) {
@@ -644,12 +647,7 @@ function boardParts(fine) {
           q = [a, a + 5, a + 1, a + 1, a + 5, a + 6]
         index.push(...(flip ? [q[0], q[2], q[1], q[3], q[5], q[4]] : q))
       }
-    const g = new THREE.BufferGeometry()
-    g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3))
-    g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array((p.length / 3) * 2), 2))
-    g.setIndex(index)
-    g.computeVertexNormals()
-    return finish(g, f)
+    return surface(p, index, f)
   }
   const rim = side => {
     const p = [],
@@ -663,12 +661,7 @@ function boardParts(fine) {
         index.push(...(side < 0 ? q : [q[0], q[2], q[1], q[3], q[5], q[4]]))
       }
     })
-    const g = new THREE.BufferGeometry()
-    g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3))
-    g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array((p.length / 3) * 2), 2))
-    g.setIndex(index)
-    g.computeVertexNormals()
-    return finish(g, PAINT)
+    return surface(p, index, PAINT)
   }
   const deck = [sheet(0, GRIT, false), sheet(0.012, PAINT, true), rim(-1), rim(1)]
   if (fine)

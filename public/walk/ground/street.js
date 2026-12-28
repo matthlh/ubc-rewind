@@ -9,73 +9,41 @@ import { still } from '../engine/herd.js'
 import { chunks } from './land.js'
 import { mask } from '../engine/mask.js'
 import { rimAt } from '../art/plaza-logic.js'
-import { pairs, seeded as rand } from '../engine/maths.js'
-import { painted } from '../engine/shapes.js'
-
-// Is this spot on one of these shapes, [kind, outer ring, ...holes]? Their edges are kept in strips 16 m tall, so only
-// the few level with the spot are looked at.
-const STRIP = 16
-function finder(shapes) {
-  const strips = new Map()
-  for (const [, ...rings] of shapes) {
-    const mine = new Map()
-    for (const r of rings)
-      for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) {
-        const [x0, z0, x1, z1] = [r[i], r[i + 1], r[j], r[j + 1]]
-        if (z0 === z1) continue
-        for (let k = Math.floor(Math.min(z0, z1) / STRIP); k <= Math.floor(Math.max(z0, z1) / STRIP); k++) {
-          if (!mine.has(k)) mine.set(k, [])
-          mine.get(k).push(x0, z0, x1, z1)
-        }
-      }
-    for (const [k, edges] of mine) {
-      if (!strips.has(k)) strips.set(k, [])
-      strips.get(k).push(edges)
-    }
-  }
-  // Count the edges to the right of the spot: an odd number means inside.
-  const crosses = (e, x, z) => {
-    let hit = false
-    for (let i = 0; i < e.length; i += 4)
-      if (e[i + 1] > z !== e[i + 3] > z && x < ((e[i + 2] - e[i]) * (z - e[i + 1])) / (e[i + 3] - e[i + 1]) + e[i])
-        hit = !hit
-    return hit
-  }
-  return (x, z) => strips.get(Math.floor(z / STRIP))?.some(e => crosses(e, x, z)) ?? false
-}
+import { shapeFinder } from '../engine/lines.js'
+import { addTo, onWay, pairs, piecesOf, QUAD, seeded as rand } from '../engine/maths.js'
+import { groundPaint, painted } from '../engine/shapes.js'
 
 // Paving stones: strips along the paths that have them, for the ground painter.
 export function pavers(world, street) {
-  const out = [],
-    road = finder(world.hard.filter(h => h[0] === 'road'))
-  for (const [width, ...flat] of street?.pavers ?? []) {
-    const l = pairs(flat)
-    if (!width) {
-      const ring = l.map(p => new THREE.Vector2(...p))
-      if (ring.length > 3) {
-        ring.pop()
-        for (const f of THREE.ShapeUtils.triangulateShape(ring, [])) for (const i of f) out.push([ring[i].x, ring[i].y])
-      }
-      continue
-    }
-    for (let i = 1; i < l.length; i++) {
-      const [a, b] = [l[i - 1], l[i]],
-        len = Math.hypot(b[0] - a[0], b[1] - a[1])
-      if (len < 0.1 || road((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)) continue
-      const h = width / 2,
-        dx = ((b[0] - a[0]) / len) * h,
-        dz = ((b[1] - a[1]) / len) * h
-      const q = [
-        [a[0] - dx - dz, a[1] - dz + dx],
-        [b[0] + dx - dz, b[1] + dz + dx],
-        [b[0] + dx + dz, b[1] + dz - dx],
-        [a[0] - dx + dz, a[1] - dz - dx],
-      ]
-      out.push(q[0], q[1], q[2], q[0], q[2], q[3])
-    }
+  const road = roadFinder(world)
+  return (street?.pavers ?? []).flatMap(([width, ...flat]) =>
+    width ? pavedPath(pairs(flat), width / 2, road) : pavedSquare(pairs(flat)),
+  )
+}
+// Both give corners, three for each triangle.
+function pavedSquare(outline) {
+  if (outline.length <= 3) return []
+  const ring = outline.slice(0, -1).map(p => new THREE.Vector2(...p)) // The last corner is the first one again.
+  return THREE.ShapeUtils.triangulateShape(ring, []).flatMap(three => three.map(i => [ring[i].x, ring[i].y]))
+}
+function pavedPath(line, half, road) {
+  const out = []
+  for (const { a, b, length, dx, dz } of piecesOf(line)) {
+    if (length < 0.1 || road(...middle(a, b))) continue
+    const x = dx * half,
+      z = dz * half
+    const corners = [
+      [a[0] - x - z, a[1] - z + x],
+      [b[0] + x - z, b[1] + z + x],
+      [b[0] + x + z, b[1] + z - x],
+      [a[0] - x + z, a[1] - z - x],
+    ]
+    for (const i of QUAD) out.push(corners[i])
   }
   return out
 }
+const middle = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
+const roadFinder = world => shapeFinder(world.hard.filter(([kind]) => kind === 'road'))
 
 /* ---------- Shapes ---------- */
 const box = (w, h, d, x, y, z, colour) => painted(new THREE.BoxGeometry(w, h, d).translate(x, y, z), colour)
@@ -153,12 +121,12 @@ const shape = name => mergeGeometries(SHAPES[name]())
 
 function flag() {
   const c = Object.assign(document.createElement('canvas'), { width: 256, height: 128 }),
-    g = c.getContext('2d')
-  g.fillStyle = '#fff'
-  g.fillRect(0, 0, 256, 128)
-  g.fillStyle = '#c8102e'
-  g.fillRect(0, 0, 64, 128)
-  g.fillRect(192, 0, 64, 128)
+    ctx = c.getContext('2d')
+  ctx.fillStyle = '#fff'
+  ctx.fillRect(0, 0, 256, 128)
+  ctx.fillStyle = '#c8102e'
+  ctx.fillRect(0, 0, 64, 128)
+  ctx.fillRect(192, 0, 64, 128)
   const half = [
     [0, -50],
     [9, -32],
@@ -174,10 +142,10 @@ function flag() {
     [3, 26],
     [3, 50],
   ]
-  g.translate(128, 64)
-  g.beginPath()
-  for (const [x, y] of [...half, ...half.map(([x, y]) => [-x, y]).reverse()]) g.lineTo(x, y)
-  g.fill()
+  ctx.translate(128, 64)
+  ctx.beginPath()
+  for (const [x, y] of [...half, ...half.map(([x, y]) => [-x, y]).reverse()]) ctx.lineTo(x, y)
+  ctx.fill()
   const map = new THREE.CanvasTexture(c)
   map.colorSpace = THREE.SRGBColorSpace
   return map
@@ -221,11 +189,11 @@ export async function dressStreets({ scene, herds, world, street, land, building
     return herd
   }
   const clear = list => (list ?? []).filter(p => p && !built(p[0], p[1]))
-  const s = street ?? {}
+  const furniture = street ?? {}
   if (street) {
-    const lamps = clear(s.lamps),
+    const lamps = clear(furniture.lamps),
       // One is mapped in the middle of the fountain.
-      benches = clear(s.benches).filter(([x, z]) => !rimAt(x, z))
+      benches = clear(furniture.benches).filter(([x, z]) => !rimAt(x, z))
     put(shape('lamp'), solid, lamps, { far: shape('lampFar') })
     put(
       shape('globe'),
@@ -246,7 +214,7 @@ export async function dressStreets({ scene, herds, world, street, land, building
     put(
       shape('rack'),
       plain(0.35, 0.8),
-      clear(s.racks).flatMap(([x, z, r, n]) =>
+      clear(furniture.racks).flatMap(([x, z, r, n]) =>
         [...Array(n)].map((_, i) => {
           const d = (i - (n - 1) / 2) * 0.75
           return [x + Math.cos(r) * d, z - Math.sin(r) * d, r]
@@ -254,8 +222,8 @@ export async function dressStreets({ scene, herds, world, street, land, building
       ),
       { far: shape('rackFar'), gone: 350 },
     )
-    put(shape('bin'), solid, clear(s.bins))
-    const stops = clear(s.stops)
+    put(shape('bin'), solid, clear(furniture.bins))
+    const stops = clear(furniture.stops)
     put(shape('stop'), solid, stops)
     const roofs = stops.filter(p => p[3]).map(([x, z, r]) => [x + Math.cos(r) * 2.6, z - Math.sin(r) * 2.6, r])
     put(shape('shelter'), solid, roofs)
@@ -272,7 +240,7 @@ export async function dressStreets({ scene, herds, world, street, land, building
       roofs,
       { cast: false },
     )
-    const poles = clear(s.flags)
+    const poles = clear(furniture.flags)
     put(shape('pole'), plain(0.4, 0.5), poles)
     if (poles.length) {
       const cloth = new THREE.MeshStandardMaterial({ map: flag(), side: THREE.DoubleSide, roughness: 0.8 })
@@ -293,7 +261,7 @@ export async function dressStreets({ scene, herds, world, street, land, building
     }
     for (const [x, z] of lamps) walls.block(x, z, 0.14)
     for (const [x, z] of poles) walls.block(x, z, 0.16)
-    for (const [x, z] of clear(s.bins)) {
+    for (const [x, z] of clear(furniture.bins)) {
       walls.block(x, z, 0.3, land.at(x, z) + BIN)
       walls.tops.add({ x, z, turn: 0, wide: 0.3, long: 0.3, high: BIN })
     }
@@ -302,16 +270,27 @@ export async function dressStreets({ scene, herds, world, street, land, building
       walls.tops.add({ x, z, turn: r, wide: 0.95, long: 0.3, high: BENCH })
     }
     await breathe()
-    scene.add(...solids(s, land, built, walls))
+    scene.add(...solids(furniture, land, built, walls))
     await breathe()
-    scene.add(...paint(s, world, land))
+    scene.add(...paint(furniture, world, land))
     await breathe()
   }
   if (land.beach) dressBeach({ scene, herds, land, walls })
   await breathe()
   signs({ scene, buildings, land, world, built, put, walls, solid, phone })
   await breathe()
-  return planting({ herds, world, land, buildings, leaf, uniforms, phone, hedges: s.hedges ?? [], built, walls })
+  return planting({
+    herds,
+    world,
+    land,
+    buildings,
+    leaf,
+    uniforms,
+    phone,
+    hedges: furniture.hedges ?? [],
+    built,
+    walls,
+  })
 }
 
 // Scanned treetops sit over the trails below them. Keep every surveyed tree, and move the rest off the stairs.
@@ -319,183 +298,140 @@ export function offStairs(trees, surveyed, street) {
   const cells = new Map(),
     key = (x, z) => `${Math.floor(x / 4)},${Math.floor(z / 4)}`
   for (const [wide, , , ...flat] of street?.steps ?? []) {
-    const l = pairs(flat)
-    for (let i = 1; i < l.length; i++) {
-      const [a, b] = [l[i - 1], l[i]],
-        n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1])) || 1
-      for (let k = 0; k <= n; k++) {
-        const x = a[0] + ((b[0] - a[0]) * k) / n,
-          z = a[1] + ((b[1] - a[1]) * k) / n,
-          c = key(x, z)
-        if (!cells.has(c)) cells.set(c, [])
-        cells.get(c).push([x, z, wide / 2 + 1])
+    for (const { a, b, length } of piecesOf(pairs(flat))) {
+      const metres = Math.ceil(length)
+      for (let k = 0; k <= metres; k++) {
+        const [x, z] = onWay(a, b, k, metres)
+        addTo(cells, key(x, z), [x, z, wide / 2 + 1])
       }
     }
   }
-  const on = (x, z) => {
-    for (const i of [-4, 0, 4])
-      for (const j of [-4, 0, 4])
-        for (const [px, pz, r] of cells.get(key(x + i, z + j)) ?? []) if (Math.hypot(px - x, pz - z) < r) return true
-  }
-  return trees.filter(([x, z], i) => i < surveyed || !on(x, z))
+  const near = [-4, 0, 4].flatMap(i => [-4, 0, 4].map(j => [i, j]))
+  const onStairs = (x, z) =>
+    near.some(([i, j]) => cells.get(key(x + i, z + j))?.some(([sx, sz, reach]) => Math.hypot(sx - x, sz - z) < reach))
+  return trees.filter(([x, z], i) => i < surveyed || !onStairs(x, z))
 }
 
 // Roads UBC's own map leaves out were still scanned as treetops. The surveyed trees are real, so those stay.
 export function offRoads(trees, surveyed, roads) {
   if (!roads.length) return trees
-  const on = finder(roads)
+  const on = shapeFinder(roads)
   return trees.filter(([x, z], i) => i < surveyed || !on(x, z))
 }
 
 /* ---------- Stairs, low walls and fences ---------- */
 // Long flights bend with the hill instead of cutting straight through it.
-const bend = l =>
-  l.flatMap((b, i) => {
+const bend = line =>
+  line.flatMap((b, i) => {
     if (!i) return [b]
-    const a = l[i - 1],
+    const a = line[i - 1],
       n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 5))
-    return Array.from({ length: n }, (_, k) => [
-      a[0] + ((b[0] - a[0]) * (k + 1)) / n,
-      a[1] + ((b[1] - a[1]) * (k + 1)) / n,
-    ])
+    return Array.from({ length: n }, (_, k) => onWay(a, b, k + 1, n))
   })
-function solids(s, land, built, walls) {
+// A block with a flat top, turned to run along (dx, dz).
+function block(to, x, z, dx, dz, long, wide, low, high, shade) {
+  const p = (a, b, y) => [
+    x + (dx * a * long) / 2 - (dz * b * wide) / 2,
+    y,
+    z + (dz * a * long) / 2 + (dx * b * wide) / 2,
+  ]
+  const face = (normal, ...corners) => {
+    for (const i of QUAD) {
+      to.position.push(...corners[i])
+      to.normal.push(...normal)
+      to.color.push(shade, shade, shade)
+    }
+  }
+  face([0, 1, 0], p(-1, -1, high), p(-1, 1, high), p(1, 1, high), p(1, -1, high))
+  face([dx, 0, dz], p(1, -1, low), p(1, -1, high), p(1, 1, high), p(1, 1, low))
+  face([-dx, 0, -dz], p(-1, 1, low), p(-1, 1, high), p(-1, -1, high), p(-1, -1, low))
+  face([-dz, 0, dx], p(1, 1, low), p(1, 1, high), p(-1, 1, high), p(-1, 1, low))
+  face([dz, 0, -dx], p(-1, -1, low), p(-1, -1, high), p(1, -1, high), p(1, -1, low))
+}
+// One straight flight. count: how many steps the map says it has, or 0.
+function flight(stone, land, { a, b, length, dx, dz }, wide, count) {
+  const from = land.at(...a),
+    to = land.at(...b),
+    // As many steps as the map counts, or enough that each is a comfortable height.
+    steps = Math.max(1, Math.min(Math.round(length / 0.27), count || Math.round(Math.abs(to - from) / 0.16)))
+  for (let k = 0; k < steps; k++) {
+    const [x, z] = onWay(a, b, (k + 0.5) / steps),
+      ground = land.at(x, z),
+      slope = from + (to - from) * ((k + (to > from ? 1 : 0)) / steps),
+      // Lift the step over ground that is higher on one side, within reason.
+      side = Math.max(...[-1, 1].map(o => land.at(x - (dz * o * wide) / 2, z + (dx * o * wide) / 2))) + 0.02,
+      level = Math.max(slope, Math.min(side, slope + 0.35)),
+      shade = 0.9 + rand(x + z) * 0.1
+    block(stone, x, z, dx, dz, length / steps + 0.01, wide, Math.min(ground, level) - 0.5, Math.max(level, ground + 0.015), shade) // prettier-ignore
+  }
+}
+// A handrail down one side of a flight. side: -1 or 1.
+function handrail(metal, land, { a, b, length, dx, dz }, wide, side) {
+  const ox = -dz * side * (wide / 2 - 0.08),
+    oz = dx * side * (wide / 2 - 0.08),
+    posts = Math.max(2, Math.ceil(length / 1.8) + 1)
+  for (let k = 0; k < posts; k++) {
+    const t = k / (posts - 1),
+      x = a[0] + (b[0] - a[0]) * t + ox,
+      z = a[1] + (b[1] - a[1]) * t + oz,
+      y = land.at(x, z)
+    block(metal, x, z, dx, dz, 0.045, 0.045, y - 0.1, y + 0.95, 0.3)
+  }
+  for (let k = 1; k < posts; k++) beam(metal, a, b, ox, oz, (k - 1) / (posts - 1), k / (posts - 1), 0.95, land)
+}
+function stairs(stone, metal, land, built, [wide, count, rail, ...flat]) {
+  const counted = count > 1 && flat.length === 4,
+    line = counted && count < 40 ? pairs(flat) : bend(pairs(flat))
+  for (const piece of piecesOf(line)) {
+    const spot = middle(piece.a, piece.b)
+    if (piece.length < 0.6 || Math.abs(land.at(...piece.b) - land.at(...piece.a)) < 0.15 || built(...spot)) continue
+    // beach.js builds the ones down the cliff.
+    if (land.deck(...spot)) continue
+    flight(stone, land, piece, wide, counted && line.length === 2 ? count : 0)
+    if (rail) for (const side of [-1, 1]) handrail(metal, land, piece, wide, side)
+  }
+}
+function lowWall(stone, land, walls, { a, b, length, dx, dz }, high) {
+  const [x, z] = middle(a, b),
+    [ya, yb] = [land.at(...a), land.at(...b)],
+    top = Math.max(ya, yb) + high
+  block(stone, x, z, dx, dz, length + 0.02, 0.3, Math.min(ya, yb) - 0.5, top, 0.86)
+  // Low walls are for standing on.
+  if (high > 1) return
+  const turn = Math.atan2(a[1] - b[1], b[0] - a[0])
+  walls.tops.add({ x, z, turn, wide: length / 2 + 0.15, long: 0.25, high: top - land.at(x, z) })
+  return top
+}
+function fence(metal, land, { a, b, dx, dz }, high) {
+  const y = land.at(...a)
+  block(metal, a[0], a[1], dx, dz, 0.05, 0.05, y - 0.1, y + high, 0.18)
+  for (const h of [0.12, high * 0.5, high]) beam(metal, a, b, 0, 0, 0, 1, h, land, 0.18)
+}
+function solids(street, land, built, walls) {
   const stone = { position: [], normal: [], color: [] },
     metal = { position: [], normal: [], color: [] }
-  // A block with a flat top, turned to run along (dx, dz).
-  const block = (to, x, z, dx, dz, long, wide, low, high, c) => {
-    const p = (a, b, y) => [
-      x + (dx * a * long) / 2 - (dz * b * wide) / 2,
-      y,
-      z + (dz * a * long) / 2 + (dx * b * wide) / 2,
-    ]
-    const face = (n, ...v) => {
-      for (const i of [0, 1, 2, 0, 2, 3]) {
-        to.position.push(...v[i])
-        to.normal.push(...n)
-        to.color.push(c, c, c)
+  for (const steps of street.steps) stairs(stone, metal, land, built, steps)
+  // raise: draws one straight piece, and says how high its top is if you can stand on it.
+  const along = (list, wide, raise) => {
+    for (const [high, ...flat] of list)
+      for (const piece of piecesOf(pairs(flat))) {
+        const { a, b, length } = piece
+        if (length < 0.05 || built(...middle(a, b))) continue
+        const top = raise(piece, Math.min(high, 3))
+        for (let k = 0; k <= length; k += 0.5) walls.block(...onWay(a, b, k, length), wide, top)
       }
-    }
-    face([0, 1, 0], p(-1, -1, high), p(-1, 1, high), p(1, 1, high), p(1, -1, high))
-    face([dx, 0, dz], p(1, -1, low), p(1, -1, high), p(1, 1, high), p(1, 1, low))
-    face([-dx, 0, -dz], p(-1, 1, low), p(-1, 1, high), p(-1, -1, high), p(-1, -1, low))
-    face([-dz, 0, dx], p(1, 1, low), p(1, 1, high), p(-1, 1, high), p(-1, 1, low))
-    face([dz, 0, -dx], p(-1, -1, low), p(-1, -1, high), p(1, -1, high), p(1, -1, low))
   }
-  for (const [wide, count, rail, ...flat] of s.steps) {
-    const l = count > 1 && flat.length === 4 && count < 40 ? pairs(flat) : bend(pairs(flat))
-    for (let i = 1; i < l.length; i++) {
-      const [a, b] = [l[i - 1], l[i]],
-        len = Math.hypot(b[0] - a[0], b[1] - a[1])
-      if (len < 0.6) continue
-      const dx = (b[0] - a[0]) / len,
-        dz = (b[1] - a[1]) / len,
-        ya = land.at(...a),
-        yb = land.at(...b),
-        climb = Math.abs(yb - ya)
-      if (climb < 0.15 || built((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)) continue
-      // beach.js builds the ones down the cliff.
-      if (land.deck((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)) continue
-      // As many steps as the map counts, or enough that each is a comfortable height.
-      const n = Math.max(
-        1,
-        Math.min(Math.round(len / 0.27), l.length === 2 && count > 1 ? count : Math.round(climb / 0.16)),
-      )
-      for (let k = 0; k < n; k++) {
-        const t = (k + 0.5) / n,
-          x = a[0] + (b[0] - a[0]) * t,
-          z = a[1] + (b[1] - a[1]) * t,
-          slope = ya + (yb - ya) * ((k + (yb > ya ? 1 : 0)) / n)
-        // Lift the step over ground that is higher on one side, within reason.
-        const side = Math.max(...[-1, 1].map(o => land.at(x - (dz * o * wide) / 2, z + (dx * o * wide) / 2))) + 0.02,
-          level = Math.max(slope, Math.min(side, slope + 0.35))
-        block(
-          stone,
-          x,
-          z,
-          dx,
-          dz,
-          len / n + 0.01,
-          wide,
-          Math.min(land.at(x, z), level) - 0.5,
-          Math.max(level, land.at(x, z) + 0.015),
-          0.9 + rand(x + z) * 0.1,
-        )
-      }
-      if (rail)
-        for (const side of [-1, 1]) {
-          const ox = -dz * side * (wide / 2 - 0.08),
-            oz = dx * side * (wide / 2 - 0.08),
-            posts = Math.max(2, Math.ceil(len / 1.8) + 1)
-          for (let k = 0; k < posts; k++) {
-            const t = k / (posts - 1),
-              x = a[0] + (b[0] - a[0]) * t + ox,
-              z = a[1] + (b[1] - a[1]) * t + oz,
-              y = land.at(x, z)
-            block(metal, x, z, dx, dz, 0.045, 0.045, y - 0.1, y + 0.95, 0.3)
-          }
-          for (let k = 0; k < posts - 1; k++)
-            beam(metal, a, b, ox, oz, k / (posts - 1), (k + 1) / (posts - 1), 0.95, land)
-        }
-    }
-  }
-  const along = (list, wide, dig, visit) => {
-    for (const [high, ...flat] of list) {
-      const l = pairs(flat)
-      for (let i = 1; i < l.length; i++) {
-        const [a, b] = [l[i - 1], l[i]],
-          len = Math.hypot(b[0] - a[0], b[1] - a[1])
-        if (len < 0.05 || built((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)) continue
-        const top = visit(a, b, len, Math.min(high, 3))
-        for (let k = 0; k <= len; k += 0.5)
-          walls.block(a[0] + ((b[0] - a[0]) * k) / len, a[1] + ((b[1] - a[1]) * k) / len, wide, top)
-      }
-    }
-  }
-  along(s.walls, 0.15, 0.5, (a, b, len, high) => {
-    const x = (a[0] + b[0]) / 2,
-      z = (a[1] + b[1]) / 2,
-      y = Math.max(land.at(...a), land.at(...b))
-    block(
-      stone,
-      x,
-      z,
-      (b[0] - a[0]) / len,
-      (b[1] - a[1]) / len,
-      len + 0.02,
-      0.3,
-      Math.min(land.at(...a), land.at(...b)) - 0.5,
-      y + high,
-      0.86,
-    )
-    // Low walls are for standing on.
-    if (high > 1) return
-    const turn = Math.atan2(a[1] - b[1], b[0] - a[0])
-    walls.tops.add({ x, z, turn, wide: len / 2 + 0.15, long: 0.25, high: y + high - land.at(x, z) })
-    return y + high
-  })
-  along(s.fences, 0.05, 0, (a, b, len, high) => {
-    const y = land.at(...a)
-    block(metal, a[0], a[1], (b[0] - a[0]) / len, (b[1] - a[1]) / len, 0.05, 0.05, y - 0.1, y + high, 0.18)
-    for (const h of [0.12, high * 0.5, high]) beam(metal, a, b, 0, 0, 0, 1, h, land, 0.18)
-  })
-  const mesh = (o, material) => {
-    const g = new THREE.BufferGeometry()
+  along(street.walls, 0.15, (piece, high) => lowWall(stone, land, walls, piece, high))
+  along(street.fences, 0.05, (piece, high) => fence(metal, land, piece, high))
+  const mesh = (o, look) => {
+    const g = new THREE.BufferGeometry(),
+      material = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, ...look })
     for (const k in o) g.setAttribute(k, new THREE.Float32BufferAttribute(o[k], 3))
     return chunks(g, 120).map(part =>
       still(Object.assign(new THREE.Mesh(part, material), { castShadow: true, receiveShadow: true })),
     )
   }
-  return [
-    ...mesh(
-      stone,
-      new THREE.MeshStandardMaterial({ vertexColors: true, color: 0x7c7972, roughness: 0.9, side: THREE.DoubleSide }),
-    ),
-    ...mesh(
-      metal,
-      new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.5, side: THREE.DoubleSide }),
-    ),
-  ]
+  return [...mesh(stone, { color: 0x7c7972, roughness: 0.9 }), ...mesh(metal, { roughness: 0.45, metalness: 0.5 })]
 }
 function beam(to, a, b, ox, oz, t0, t1, high, land, c = 0.3) {
   const e = t => {
@@ -525,106 +461,62 @@ function beam(to, a, b, ox, oz, t0, t1, high, land, c = 0.3) {
 }
 
 /* ---------- Paint on the road ---------- */
-function paint(s, world, land) {
-  const road = finder(world.hard.filter(h => h[0] === 'road')),
+const WHITE = [0.62, 0.62, 0.6],
+  YELLOW = [0.6, 0.42, 0.07]
+function paint(street, world, land) {
+  const road = roadFinder(world),
     position = [],
     color = []
-  const strip = (ax, az, bx, bz, half, c) => {
-    const len = Math.hypot(bx - ax, bz - az),
-      n = Math.max(1, Math.ceil(len / 2)),
-      nx = (-(bz - az) / len) * half,
-      nz = ((bx - ax) / len) * half
+  const strip = (a, b, half, colour) => {
+    const length = Math.hypot(b[0] - a[0], b[1] - a[1]),
+      n = Math.max(1, Math.ceil(length / 2)),
+      nx = (-(b[1] - a[1]) / length) * half,
+      nz = ((b[0] - a[0]) / length) * half,
+      corner = ([x, z], side) => [x + nx * side, land.at(x + nx * side, z + nz * side) + 0.035, z + nz * side]
     for (let i = 0; i < n; i++) {
-      const p = t => [ax + (bx - ax) * t, az + (bz - az) * t],
-        a = p(i / n),
-        b = p((i + 1) / n),
-        v = (q, k) => {
-          const x = q[0] + nx * k,
-            z = q[1] + nz * k
-          return [x, land.at(x, z) + 0.035, z]
-        }
-      for (const w of [v(a, -1), v(a, 1), v(b, 1), v(a, -1), v(b, 1), v(b, -1)]) {
-        position.push(...w)
-        color.push(...c)
+      const from = onWay(a, b, i / n),
+        to = onWay(a, b, (i + 1) / n),
+        corners = [corner(from, -1), corner(from, 1), corner(to, 1), corner(to, -1)]
+      for (const c of QUAD) {
+        position.push(...corners[c])
+        color.push(...colour)
       }
     }
   }
-  const WHITE = [0.62, 0.62, 0.6],
-    YELLOW = [0.6, 0.42, 0.07]
-  for (const flat of s.zebra) {
-    const l = pairs(flat)
-    for (let i = 1; i < l.length; i++) {
-      const [a, b] = [l[i - 1], l[i]],
-        len = Math.hypot(b[0] - a[0], b[1] - a[1]),
-        dx = (b[0] - a[0]) / len,
-        dz = (b[1] - a[1]) / len
-      for (let k = 0.4; k < len - 0.2; k += 1) {
-        const x = a[0] + dx * k,
-          z = a[1] + dz * k
-        if (road(x, z)) strip(x + dz * 1.35, z - dx * 1.35, x - dz * 1.35, z + dx * 1.35, 0.25, WHITE)
+  // Calls visit for each spot on the road, every step metres along these lines, with the way the line goes.
+  const alongRoad = (lines, start, short, step, visit) => {
+    for (const { a, length, dx, dz } of lines.flatMap(flat => piecesOf(pairs(flat))))
+      for (let k = start; k < length - short; k += step) {
+        const [x, z] = [a[0] + dx * k, a[1] + dz * k]
+        if (road(x, z)) visit(x, z, dx, dz)
       }
-    }
   }
-  for (const flat of s.lines) {
-    const l = pairs(flat)
-    for (let i = 1; i < l.length; i++) {
-      const [a, b] = [l[i - 1], l[i]],
-        len = Math.hypot(b[0] - a[0], b[1] - a[1]),
-        dx = (b[0] - a[0]) / len,
-        dz = (b[1] - a[1]) / len
-      for (let k = 0; k < len; k += 0.5) {
-        const x = a[0] + dx * k,
-          z = a[1] + dz * k
-        if (road(x, z))
-          for (const o of [-1.4, 1.4])
-            strip(x - dz * o, z + dx * o, x + dx * 0.5 - dz * o, z + dz * 0.5 + dx * o, 0.1, WHITE)
-      }
-    }
-  }
-  const crossings = [...s.zebra, ...s.lines].map(f => [f[0], f[1]])
-  for (const flat of s.centre) {
-    const l = pairs(flat)
-    let run = 0
-    for (let i = 1; i < l.length; i++) {
-      const [a, b] = [l[i - 1], l[i]],
-        len = Math.hypot(b[0] - a[0], b[1] - a[1])
-      for (let k = 0; k < len; k += 2, run++) {
-        const p = [a[0] + ((b[0] - a[0]) * k) / len, a[1] + ((b[1] - a[1]) * k) / len],
-          e = Math.min(len, k + 2),
-          q = [a[0] + ((b[0] - a[0]) * e) / len, a[1] + ((b[1] - a[1]) * e) / len]
-        if (run % 3 === 2 || !road(p[0], p[1]) || crossings.some(c => Math.hypot(c[0] - p[0], c[1] - p[1]) < 9))
-          continue
-        if (e - k > 0.1) strip(p[0], p[1], q[0], q[1], 0.06, YELLOW)
-      }
-    }
-  }
-  const g = new THREE.BufferGeometry(),
-    up = new Float32Array(position.length)
-  for (let i = 1; i < up.length; i += 3) up[i] = 1
-  g.setAttribute('position', new THREE.Float32BufferAttribute(position, 3))
-  g.setAttribute('color', new THREE.Float32BufferAttribute(color, 3))
-  g.setAttribute('normal', new THREE.BufferAttribute(up, 3))
-  const mesh = new THREE.Mesh(
-    g,
-    new THREE.MeshStandardMaterial({
-      vertexColors: true,
-      roughness: 0.8,
-      side: THREE.DoubleSide,
-      transparent: true,
-      opacity: 0.82,
-      depthWrite: false,
-      polygonOffset: true,
-      polygonOffsetFactor: -6,
-      polygonOffsetUnits: -12,
-    }),
+  alongRoad(street.zebra, 0.4, 0.2, 1, (x, z, dx, dz) =>
+    strip([x + dz * 1.35, z - dx * 1.35], [x - dz * 1.35, z + dx * 1.35], 0.25, WHITE),
   )
-  Object.assign(mesh, { receiveShadow: true, renderOrder: -3 })
-  return [mesh]
+  alongRoad(street.lines, 0, 0, 0.5, (x, z, dx, dz) => {
+    for (const o of [-1.4, 1.4])
+      strip([x - dz * o, z + dx * o], [x + dx * 0.5 - dz * o, z + dz * 0.5 + dx * o], 0.1, WHITE)
+  })
+  const crossings = [...street.zebra, ...street.lines].map(([x, z]) => [x, z]),
+    byCrossing = ([x, z]) => crossings.some(c => Math.hypot(c[0] - x, c[1] - z) < 9)
+  for (const flat of street.centre) {
+    let dash = 0
+    for (const { a, b, length } of piecesOf(pairs(flat)))
+      for (let k = 0; k < length; k += 2, dash++) {
+        const end = Math.min(length, k + 2),
+          from = onWay(a, b, k, length)
+        // Two dashes of paint, then a gap.
+        if (dash % 3 === 2 || end - k <= 0.1 || !road(...from) || byCrossing(from)) continue
+        strip(from, onWay(a, b, end, length), 0.06, YELLOW)
+      }
+  }
+  return [groundPaint({ position, color, roughness: 0.8, opacity: 0.82, lift: 6, order: -3 })]
 }
 
 /* ---------- Blue building signs, like the ones by every main door ---------- */
 function signs({ scene, buildings, land, world, built, put, walls, solid, phone }) {
-  const road = finder(world.hard.filter(h => h[0] === 'road')),
+  const road = roadFinder(world),
     spots = []
   for (const b of buildings) {
     if (b.home || b.area < 300 || /Trailer|Shed|Substation|Annex Offices/.test(b.name)) continue
@@ -653,11 +545,11 @@ function signs({ scene, buildings, land, world, built, put, walls, solid, phone 
     w = phone ? 170 : 340,
     h = phone ? 110 : 220,
     c = Object.assign(document.createElement('canvas'), { width: cols * w, height: rows * h }),
-    g = c.getContext('2d')
-  g.fillStyle = '#0c2344'
-  g.fillRect(0, 0, c.width, c.height)
-  g.fillStyle = '#fff'
-  g.textBaseline = 'top'
+    ctx = c.getContext('2d')
+  ctx.fillStyle = '#0c2344'
+  ctx.fillRect(0, 0, c.width, c.height)
+  ctx.fillStyle = '#fff'
+  ctx.textBaseline = 'top'
   spots.forEach(([, , , name], i) => {
     const x = (i % cols) * w + w * 0.08,
       y = Math.floor(i / cols) * h + h * 0.12
@@ -665,15 +557,15 @@ function signs({ scene, buildings, land, world, built, put, walls, solid, phone 
       lines
     const words = name.replace(/\s*\(.*?\)/g, '').split(' ')
     do {
-      g.font = `600 ${size}px Hanken`
+      ctx.font = `600 ${size}px Hanken`
       lines = ['']
       for (const word of words) {
         const t = `${lines.at(-1)} ${word}`.trim()
-        if (g.measureText(t).width > w * 0.85 && lines.at(-1)) lines.push(word)
+        if (ctx.measureText(t).width > w * 0.85 && lines.at(-1)) lines.push(word)
         else lines[lines.length - 1] = t
       }
-    } while ((lines.length > 4 || lines.some(l => g.measureText(l).width > w * 0.85)) && (size *= 0.88) > 6)
-    lines.forEach((l, k) => g.fillText(l, x, y + k * size * 1.2))
+    } while ((lines.length > 4 || lines.some(l => ctx.measureText(l).width > w * 0.85)) && (size *= 0.88) > 6)
+    lines.forEach((l, k) => ctx.fillText(l, x, y + k * size * 1.2))
   })
   const map = new THREE.CanvasTexture(c)
   Object.assign(map, { colorSpace: THREE.SRGBColorSpace, anisotropy: 8 })
@@ -758,8 +650,7 @@ function planting({ herds, world, land, buildings, leaf, uniforms, phone, hedges
     )) {
       if (built(x, z)) continue
       const k = `${Math.floor(x / 40)},${Math.floor(z / 40)}`
-      if (!rows.has(k)) rows.set(k, [])
-      rows.get(k).push(plant(x, z, 1.25, Math.min(2.4, high), [0.42, 0.6, 0.36], rand(x * 3 + z)))
+      addTo(rows, k, plant(x, z, 1.25, Math.min(2.4, high), [0.42, 0.6, 0.36], rand(x * 3 + z)))
       walls.block(x, z, 0.4)
     }
   const reach = phone ? 32 : 78,

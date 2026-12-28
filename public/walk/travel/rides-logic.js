@@ -119,63 +119,15 @@ export function ride(s, input, k, dt) {
   for (let i = 0; i < n; i++) tick(s, input, k, h)
   return s
 }
-function tick(s, { gas = 0, brake = 0, turn = 0, sprint = false, rough = false, slope = 0, air = false }, k, h) {
-  const was = s.v
+function tick(s, input, k, h) {
+  const { gas = 0, brake = 0, air = false } = input,
+    was = s.v
   s.effort += (gas - s.effort) * (1 - Math.exp(-h * k.ramp))
   // A push that has begun is finished, even if you let go of the key.
   if (k.kicks && s.stroke && (brake || air)) s.stroke = 0
   if (!air) {
-    // Half a thumb's push asks for a slower ride, not only a slower start.
-    const limit = (sprint ? k.top : k.easy) * (rough ? k.rough : 1) * (0.4 + 0.6 * gas),
-      pull = -G * Math.max(-0.3, Math.min(0.3, slope))
-    const drag = k.roll + k.drag * s.v * s.v + (rough ? 0.9 : 0)
-    if (brake && s.v <= 0 && (s.rest || s.v < 0)) {
-      s.v = Math.max(-0.9, s.v - 1.6 * h)
-      s.foot = true
-    } // walk it backwards
-    else if (s.v < 0) s.v = Math.min(0, s.v + 4 * h)
-    else {
-      if (gas) s.foot = false
-      let a = 0
-      if (brake) {
-        a = pull - drag - k.brake * brake
-        s.skid = k.skids && (s.skid ? s.v > 1.2 : brake > 0.8 && s.v > 7.5)
-      } else {
-        s.skid = false
-        let kick = 1
-        if (k.kicks && (gas || s.stroke)) {
-          // A longboard goes in shoves, one foot at a time: quick ones to get going, slow ones to stay there.
-          const needs = Math.max(0, Math.min(1, (limit - s.v) / 2))
-          if (s.stroke || s.v < limit - 0.02) s.stroke += h * (0.5 + 0.4 * needs + (sprint ? 0.2 : 0))
-          if (s.stroke >= 1) s.stroke = 0
-          kick = shove(s.stroke)
-        }
-        if (gas) {
-          a = Math.max(
-            0,
-            Math.min(
-              drag - pull + (limit - s.v) * 2.5,
-              s.effort * kick * Math.min(k.push, (sprint ? k.power : k.easyPower) / Math.max(0.5, s.v)),
-            ),
-          )
-          s.drive = Math.max(s.drive, a)
-        }
-        a += pull - drag
-        // Too steep to ride: you walk it up, and never stand there spinning.
-        if (gas) a = Math.max(a, Math.min(k.push, (k.crawl * (0.4 + 0.6 * gas) - s.v) * 2.5) * s.effort)
-      }
-      // Standing still, friction or a foot holds you until the hill is steeper than that.
-      if (!(s.foot && !s.v) && (s.v > 0 || a > 0)) s.v = Math.max(0, Math.min(k.fast, s.v + a * h))
-      if (!s.v && !gas && (was > 0 || brake)) s.foot = true
-    }
-    if (!s.v) {
-      s.skid = false
-      if (!brake) s.rest = true
-    } else if (s.v > 0) s.rest = false
-    // Faster means wider turns. Nearly stopped, you shuffle it round with your feet.
-    const speed = Math.abs(s.v),
-      most = Math.max(Math.min(speed / k.tight, k.grip / Math.max(speed, 0.1)), 1.15 * (1 - speed))
-    s.rate += (turn * most * (s.skid ? 1.25 : 1) - s.rate) * (1 - Math.exp((-h * k.quick) / (1 + speed * 0.06)))
+    roll(s, input, k, h)
+    steer(s, input, k, h)
   }
   s.yaw += s.rate * h
   const mean = (was + s.v) / 2
@@ -183,6 +135,59 @@ function tick(s, { gas = 0, brake = 0, turn = 0, sprint = false, rough = false, 
   s.dz -= Math.cos(s.yaw) * mean * h
   s.went += mean * h
   s.lean += (Math.atan((s.v * s.rate) / G) - s.lean) * (1 - Math.exp(-h * 14))
+}
+// Wheels on the ground: how fast it goes now.
+function roll(s, input, k, h) {
+  const { brake = 0 } = input
+  if (brake && s.v <= 0 && (s.rest || s.v < 0)) {
+    // Walk it backwards.
+    s.v = Math.max(-0.9, s.v - 1.6 * h)
+    s.foot = true
+  } else if (s.v < 0) s.v = Math.min(0, s.v + 4 * h)
+  else rollForward(s, input, k, h)
+  if (!s.v) {
+    s.skid = false
+    if (!brake) s.rest = true
+  } else if (s.v > 0) s.rest = false
+}
+function rollForward(s, input, k, h) {
+  const { gas = 0, brake = 0, rough = false, slope = 0 } = input,
+    was = s.v,
+    pull = -G * Math.max(-0.3, Math.min(0.3, slope)),
+    drag = k.roll + k.drag * s.v * s.v + (rough ? 0.9 : 0)
+  if (gas) s.foot = false
+  if (brake) s.skid = k.skids && (s.skid ? s.v > 1.2 : brake > 0.8 && s.v > 7.5)
+  else s.skid = false
+  const a = brake ? pull - drag - k.brake * brake : pedal(s, input, k, h, pull, drag)
+  // Standing still, friction or a foot holds you until the hill is steeper than that.
+  if (!(s.foot && !s.v) && (s.v > 0 || a > 0)) s.v = Math.max(0, Math.min(k.fast, s.v + a * h))
+  if (!s.v && !gas && (was > 0 || brake)) s.foot = true
+}
+// How much you speed up when you are not braking. pull: from the hill. drag: from the air and the ground.
+function pedal(s, { gas = 0, sprint = false, rough = false }, k, h, pull, drag) {
+  // Half a thumb's push asks for a slower ride, not only a slower start.
+  const limit = (sprint ? k.top : k.easy) * (rough ? k.rough : 1) * (0.4 + 0.6 * gas),
+    kick = k.kicks && (gas || s.stroke) ? nextKick(s, limit, sprint, h) : 1
+  if (!gas) return pull - drag
+  const strength = s.effort * kick * Math.min(k.push, (sprint ? k.power : k.easyPower) / Math.max(0.5, s.v)),
+    push = Math.max(0, Math.min(drag - pull + (limit - s.v) * 2.5, strength))
+  s.drive = Math.max(s.drive, push)
+  // Too steep to ride: you walk it up, and never stand there spinning.
+  const walk = Math.min(k.push, (k.crawl * (0.4 + 0.6 * gas) - s.v) * 2.5) * s.effort
+  return Math.max(push + (pull - drag), walk)
+}
+// A longboard goes in shoves, one foot at a time: quick ones to get going, slow ones to stay there.
+function nextKick(s, limit, sprint, h) {
+  const needs = Math.max(0, Math.min(1, (limit - s.v) / 2))
+  if (s.stroke || s.v < limit - 0.02) s.stroke += h * (0.5 + 0.4 * needs + (sprint ? 0.2 : 0))
+  if (s.stroke >= 1) s.stroke = 0
+  return shove(s.stroke)
+}
+// Faster means wider turns. Nearly stopped, you shuffle it round with your feet.
+function steer(s, { turn = 0 }, k, h) {
+  const speed = Math.abs(s.v),
+    most = Math.max(Math.min(speed / k.tight, k.grip / Math.max(speed, 0.1)), 1.15 * (1 - speed))
+  s.rate += (turn * most * (s.skid ? 1.25 : 1) - s.rate) * (1 - Math.exp((-h * k.quick) / (1 + speed * 0.06)))
 }
 
 // You meant to move by (dx, dz) and moved by (gx, gz) instead. Which way were you pushed, and how hard did you hit?
@@ -217,36 +222,6 @@ export function scrape(s, dx, dz, gx, gz) {
   }
 }
 
-// Is a spot on one of these shapes? world.soft and world.hard are lists of [kind, outer ring, ...holes], rings flat.
-export function finder(shapes) {
-  const list = shapes.map(([, ...rings]) => {
-    const r = rings[0]
-    let a = 1e9,
-      b = -1e9,
-      c = 1e9,
-      d = -1e9
-    for (let i = 0; i < r.length; i += 2) {
-      a = Math.min(a, r[i])
-      b = Math.max(b, r[i])
-      c = Math.min(c, r[i + 1])
-      d = Math.max(d, r[i + 1])
-    }
-    return { a, b, c, d, rings }
-  })
-  const within = (rings, x, z) => {
-    let hit = false
-    for (const r of rings)
-      for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2)
-        if (r[i + 1] > z !== r[j + 1] > z && x < ((r[j] - r[i]) * (z - r[i + 1])) / (r[j + 1] - r[i + 1]) + r[i])
-          hit = !hit
-    return hit
-  }
-  return (x, z) => {
-    for (const s of list) if (x > s.a && x < s.b && z > s.c && z < s.d && within(s.rings, x, z)) return true
-    return false
-  }
-}
-
 /* ---------- Where parked ones stand ---------- */
 // Whole-number hashing, so every browser agrees on every bike.
 const hash = (x, z, salt = 0) => {
@@ -265,6 +240,25 @@ export const PAINTS = [
 ]
 export const DECKS = [0xc98f4e, 0xa9643a, 0xd9b27a, 0x7c4a2c]
 
+// The wall this spot is closest to, less than 6 m away, and how far along it that is.
+function nearestWall(walls, x, z) {
+  let wall = null,
+    least = 6,
+    t = 0
+  for (const v of walls) {
+    if (v.len <= 1.6) continue
+    const k = Math.max(
+        0,
+        Math.min(1, ((x - v.a.x) * (v.b.x - v.a.x) + (z - v.a.y) * (v.b.y - v.a.y)) / (v.len * v.len)),
+      ),
+      d = Math.hypot(x - v.a.x - (v.b.x - v.a.x) * k, z - v.a.y - (v.b.y - v.a.y) * k)
+    if (d >= least) continue
+    least = d
+    wall = v
+    t = k * v.len
+  }
+  return wall && { wall, t }
+}
 // open(x, z) says if a spot is free of buildings, trees and posts. road(x, z) says if it is where cars drive.
 // Doors are world.doors: [x, z, main, building id]. Each entry out is { id, kind, x, z, r, paint, basket, wall, lean }.
 // x, z is halfway between its wheels. r is the way it faces, like yaw. lean is how far it tips to its left. wall means it leans upright against a wall that way.
@@ -348,27 +342,12 @@ export function layRides({
     row(x - cx * 1.4 + bx * 0.9, z - cz * 1.4 + bz * 0.9, -cx, -cz, r, 1 + Math.floor(hash(x, z, 4) * 3), 20)
   })
   const byId = new Map(buildings.map(b => [b.id, b]))
-  for (const [x, z, main, id] of doors) {
-    const b = byId.get(id)
-    if (!main || !b || b.area < 250) continue
-    let w = null,
-      far = 6,
-      t = 0
-    for (const v of b.walls) {
-      if (v.len <= 1.6) continue
-      const k = Math.max(
-          0,
-          Math.min(1, ((x - v.a.x) * (v.b.x - v.a.x) + (z - v.a.y) * (v.b.y - v.a.y)) / (v.len * v.len)),
-        ),
-        d = Math.hypot(x - v.a.x - (v.b.x - v.a.x) * k, z - v.a.y - (v.b.y - v.a.y) * k)
-      if (d < far) {
-        far = d
-        w = v
-        t = k * v.len
-      }
-    }
-    if (!w) continue
-    const tx = (w.b.x - w.a.x) / w.len,
+  const besideDoor = ([x, z, , id]) => {
+    const b = byId.get(id),
+      near = nearestWall(b.walls, x, z)
+    if (!near) return
+    const { wall: w, t } = near,
+      tx = (w.b.x - w.a.x) / w.len,
       tz = (w.b.y - w.a.y) / w.len,
       lived = b.home || b.use === 'Housing' || /Residence|House|Commons/.test(b.name),
       side = hash(x, z, 5) < 0.5 ? -1 : 1
@@ -376,17 +355,19 @@ export function layRides({
       face = Math.atan2(w.nx, w.nz)
     if (hash(x, z, 6) < (lived ? 0.3 : 0.24))
       row(...at(t + side * 5.1, 1.7), tx * side, tz * side, face, 1 + Math.floor(hash(x, z, 7) * 3.4), 40)
-    if (hash(x, z, 8) < (lived ? 0.3 : 0.16)) {
-      const k = 1 + Math.floor(hash(x, z, 9) * 1.6)
-      for (let i = 0; i < k; i++) {
-        const along = t - side * (1.75 + i * 0.42)
-        if (along > 0.3 && along < w.len - 0.3)
-          put('board', ...at(along, 0.36), face, {
-            wall: true,
-            paint: DECKS[Math.floor(hash(x, z, 60 + i) * DECKS.length)],
-          })
-      }
+    if (hash(x, z, 8) >= (lived ? 0.3 : 0.16)) return
+    // Boards lean on the wall.
+    const boards = 1 + Math.floor(hash(x, z, 9) * 1.6)
+    for (let i = 0; i < boards; i++) {
+      const along = t - side * (1.75 + i * 0.42)
+      if (along <= 0.3 || along >= w.len - 0.3) continue
+      const paint = DECKS[Math.floor(hash(x, z, 60 + i) * DECKS.length)]
+      put('board', ...at(along, 0.36), face, { wall: true, paint })
     }
+  }
+  for (const door of doors) {
+    const [, , main, id] = door
+    if (main && byId.get(id)?.area >= 250) besideDoor(door)
   }
   return out
 }

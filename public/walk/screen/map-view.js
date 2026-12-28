@@ -14,7 +14,7 @@ export function campusMap(game, { pick, over, people = true, marks = true, above
     places = placesOf(game).filter(p => marks || !p.mark),
     named = places.filter(p => !p.home).sort((a, b) => b.size - a.size),
     canvas = el('canvas', { tabIndex: 0 }),
-    g = canvas.getContext('2d', { alpha: false }),
+    ctx = canvas.getContext('2d', { alpha: false }),
     ratio = Math.min(devicePixelRatio || 1, 2)
   canvas.setAttribute('role', 'application')
   canvas.setAttribute('aria-label', 'Map of campus. Drag or use the arrow keys to move, plus and minus to zoom')
@@ -69,22 +69,22 @@ export function campusMap(game, { pick, over, people = true, marks = true, above
   function paint() {
     const v = view(ratio)
     tiles.forget()
-    tiles.draw(g, v)
-    over?.(g, v, map)
+    tiles.draw(ctx, v)
+    over?.(ctx, v, map)
     if (selected?.b) {
-      g.save()
-      g.translate(v.cx, v.cy)
-      g.scale(v.scale, v.scale)
-      g.translate(-v.x, -v.z)
-      g.beginPath()
-      for (const poly of selected.b.polys) trace(g, flat(poly))
-      g.lineWidth = 3.5 / at.scale
-      g.strokeStyle = INK.ink
-      g.stroke()
-      g.restore()
+      ctx.save()
+      ctx.translate(v.cx, v.cy)
+      ctx.scale(v.scale, v.scale)
+      ctx.translate(-v.x, -v.z)
+      ctx.beginPath()
+      for (const poly of selected.b.polys) trace(ctx, flat(poly))
+      ctx.lineWidth = 3.5 / at.scale
+      ctx.strokeStyle = INK.ink
+      ctx.stroke()
+      ctx.restore()
     }
-    g.save()
-    g.scale(ratio, ratio)
+    ctx.save()
+    ctx.scale(ratio, ratio)
     const flatView = view(),
       room = spacer(),
       onScreen = (x, y) => x > -40 && y > -20 && x < w + 40 && y < h + 20,
@@ -94,7 +94,7 @@ export function campusMap(game, { pick, over, people = true, marks = true, above
     room(...mine, 24, 24)
     if (selected) {
       const [x, y] = put(selected.x, selected.z),
-        m = measure(g, selected.name, 14)
+        m = measure(ctx, selected.name, 14)
       room(x, y, m.w, m.h)
     }
     for (const p of named) {
@@ -102,26 +102,26 @@ export function campusMap(game, { pick, over, people = true, marks = true, above
       const [x, y] = put(p.x, p.z)
       if (!onScreen(x, y)) continue
       const px = p.mark ? 11 : 12.5,
-        m = measure(g, p.name, px),
+        m = measure(ctx, p.name, px),
         low = p.mark ? y + 9 + m.h / 2 : y
       // Names of small buildings wait until you zoom in, or the middle of campus is all names.
       if (!p.mark && m.w > Math.max(46, (p.b.box[1] - p.b.box[0]) * at.scale * 2.6)) continue
       if (!room(x, low, m.w, m.h)) continue
-      if (p.mark) drawDot(g, x, y)
-      writeName(g, m, x, low, px, p.mark ? '#53636b' : INK.ink)
+      if (p.mark) drawDot(ctx, x, y)
+      writeName(ctx, m, x, low, px, p.mark ? '#53636b' : INK.ink)
     }
     if (selected) {
       const [x, y] = put(selected.x, selected.z)
-      if (selected.mark || selected.pin) drawDot(g, x, y, 5)
-      writeName(g, measure(g, selected.name, 14), x, y, 14)
+      if (selected.mark || selected.pin) drawDot(ctx, x, y, 5)
+      writeName(ctx, measure(ctx, selected.name, 14), x, y, 14)
     }
     if (people) {
-      for (const o of others.people.values()) if (o.to) drawPerson(g, ...put(o.to.x, o.to.z))
+      for (const o of others.people.values()) if (o.to) drawPerson(ctx, ...put(o.to.x, o.to.z))
       const bus = busAt(game)
-      if (bus) drawBus(g, ...put(bus.x, bus.z))
+      if (bus) drawBus(ctx, ...put(bus.x, bus.z))
     }
-    drawYou(g, ...mine, me.yaw)
-    g.restore()
+    drawYou(ctx, ...mine, me.yaw)
+    ctx.restore()
   }
   let last = 0
   function frame(now) {

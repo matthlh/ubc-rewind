@@ -22,6 +22,37 @@ export const pairs = flat => {
   for (let i = 0; i + 1 < flat.length; i += 2) out.push([flat[i], flat[i + 1]])
   return out
 }
+// Adds to the list kept under this key, starting one if there is none.
+export const addTo = (map, key, ...values) => {
+  const list = map.get(key)
+  if (list) list.push(...values)
+  else map.set(key, values)
+}
+// Every square of a grid that a box touches, size metres each, as see(column, row).
+export const eachSquare = ([x0, x1, z0, z1], size, see) => {
+  const [lastColumn, lastRow] = [Math.floor(x1 / size), Math.floor(z1 / size)]
+  for (let column = Math.floor(x0 / size); column <= lastColumn; column++)
+    for (let row = Math.floor(z0 / size); row <= lastRow; row++) see(column, row)
+}
+// Each straight piece of a line of [x, z] points: its two ends, how long it is, and which way it goes as (dx, dz), 1 long.
+// Pieces of no length are left out.
+export const piecesOf = line => {
+  const out = []
+  for (let i = 1; i < line.length; i++) {
+    const [a, b] = [line[i - 1], line[i]],
+      length = Math.hypot(b[0] - a[0], b[1] - a[1])
+    if (length) out.push({ a, b, length, dx: (b[0] - a[0]) / length, dz: (b[1] - a[1]) / length })
+  }
+  return out
+}
+// The two triangles that fill a shape with four corners.
+export const QUAD = [0, 1, 2, 0, 2, 3]
+// The spot part of the way from a to b: k parts out of n, or from 0 at a to 1 at b if there is no n.
+export const onWay = (a, b, k, n = 1) => [a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n]
+// Turns longitude and latitude into [x, z] on the map. world: campuses/<id>.world.json.
+export const projector =
+  ({ origin, scale }) =>
+  (lng, lat) => [(lng - origin[0]) * scale[0], (origin[1] - lat) * scale[1]]
 
 /* ---------- Chance you can repeat ---------- */
 export const mix = (a, b = 0, c = 0) => {

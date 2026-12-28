@@ -136,7 +136,7 @@ export function meeting(a, b, kind) {
 // A hand is where the middle of the palm is, which way the fingers point and which way the palm faces, all as
 // [forward, right, up] from the point between the two people, at the height of their shoulders. curl closes the fingers and k
 // is how much of the arm's own swing it replaces.
-const H = (at, fingers, palm, curl = 0.15, pole = [0.1, 0.9, -0.7]) => ({ at, fingers, palm, curl, pole, k: 1 }),
+const hand = (at, fingers, palm, curl = 0.15, pole = [0.1, 0.9, -0.7]) => ({ at, fingers, palm, curl, pole, k: 1 }),
   line = (a, b, k) => a.map((v, i) => lerp(v, b[i], k)),
   blend = (a, b, k) => ({
     at: line(a.at, b.at, k),
@@ -157,11 +157,11 @@ export function hands({ kind, stage, t }, mine, theirs) {
     own = (f, r, h) => [f - gap / 2, r - left, h],
     out = { right: null, left: null, twist: 0, lean: 0, nod: 0, sign: null },
     act = stage === 'act',
-    rest = { ...H(own(0.08, 0.27, -0.6), [0.2, 0, -1], [0, -1, 0], 0.3), k: 0 }
+    rest = { ...hand(own(0.08, 0.27, -0.6), [0.2, 0, -1], [0, -1, 0], 0.3), k: 0 }
   if (kind === FIVE) {
     const sway = act ? 0 : Math.sin(t * 5) * 0.012,
-      up = H(own(0.2, 0.26, 0.3 + sway), [-0.12, 0, 1], [1, 0, 0.1], 0.08),
-      meet = H([0, 0, 0.2], [0, -0.16, 1], [1, 0, 0], -0.2)
+      up = hand(own(0.2, 0.26, 0.3 + sway), [-0.12, 0, 1], [1, 0, 0.1], 0.08),
+      meet = hand([0, 0, 0.2], [0, -0.16, 1], [1, 0, 0], -0.2)
     if (!act) {
       const k = stage === 'near' ? smooth(0, 0.35, t) : 1
       out.right = blend(rest, up, k)
@@ -171,7 +171,7 @@ export function hands({ kind, stage, t }, mine, theirs) {
     if (mine) {
       // Goes for it like anyone would, then whips it back over the shoulder.
       const go = smooth(0.02, 0.24, t) * 0.62,
-        back = H(own(-0.02, 0.24, 0.42), [-0.75, 0.05, 0.75], [0.7, 0, 0.7], 0.25),
+        back = hand(own(-0.02, 0.24, 0.42), [-0.75, 0.05, 0.75], [0.7, 0, 0.7], 0.25),
         away = smooth(0.17, 0.36, t)
       out.right = blend(blend(blend(up, meet, go), back, away), rest, smooth(0.95, 1.3, t))
       out.twist = lerp(-0.12, -0.32, away) * (1 - smooth(0.95, 1.3, t))
@@ -180,7 +180,7 @@ export function hands({ kind, stage, t }, mine, theirs) {
     }
     // Hits a hand, stops there for a beat and drops. With nothing there it goes on through and down.
     const hit = clamp((t - 0.05) / (MOMENT[FIVE] - 0.05)) ** 2,
-      wide = H(own(0.5, 0.0, -0.32), [0.85, -0.2, -0.45], [0.35, -0.3, -0.9], 0.15)
+      wide = hand(own(0.5, 0.0, -0.32), [0.85, -0.2, -0.45], [0.35, -0.3, -0.9], 0.15)
     out.right = blend(up, meet, hit)
     if (theirs) {
       const past = smooth(0.29, 0.52, t)
@@ -192,9 +192,9 @@ export function hands({ kind, stage, t }, mine, theirs) {
     return out
   }
   if (kind === DAP) {
-    const low = H(own(0.27, 0.27, -0.38), [0.8, 0, 0.45], [0, -1, 0], 0.15),
+    const low = hand(own(0.27, 0.27, -0.38), [0.8, 0, 0.45], [0, -1, 0], 0.15),
       // A little past each other, so the fingers close round the edge of the other hand and not through it.
-      clasp = { ...H([0.024, 0, -0.218 + 0.05 * pull], [0.72, 0, 0.69], [0, -1, 0], 0.1), thumb: 0 }
+      clasp = { ...hand([0.024, 0, -0.218 + 0.05 * pull], [0.72, 0, 0.69], [0, -1, 0], 0.1), thumb: 0 }
     if (!act) {
       out.right = blend(rest, low, stage === 'near' ? smooth(0, 0.4, t) : 1)
       return out
@@ -205,7 +205,7 @@ export function hands({ kind, stage, t }, mine, theirs) {
     clasp.at[2] += Math.sin(clamp((t - 0.36) / 0.2) * TAU) * 0.02
     const wind = blend(
       low,
-      H(own(0.12, 0.34, -0.34), [0.7, -0.1, 0.6], [0, -1, 0], 0.1),
+      hand(own(0.12, 0.34, -0.34), [0.7, -0.1, 0.6], [0, -1, 0], 0.1),
       Math.sin(clamp(t / 0.3) * Math.PI) * 0.5,
     )
     out.right = blend(wind, clasp, smooth(0.08, MOMENT[DAP], t))
@@ -221,12 +221,12 @@ export function hands({ kind, stage, t }, mine, theirs) {
     lift = act && t < MOMENT[RPS] ? Math.sin((beat % 1) * Math.PI) * 0.17 : 0,
     down = act ? smooth(LASTS[RPS] - 0.5, LASTS[RPS] - 0.1, t) : 0,
     ready = stage === 'near' ? smooth(0, 0.4, t) : 1,
-    fist = H(own(0.33, 0.1, -0.27 + lift), [1, -0.25, 0.1], [-0.1, -1, 0], FIST),
-    plate = H(own(0.31, 0.06, -0.375), [0.55, 0.75, 0], [0, 0, 1], 0.1, [0, -0.9, -0.7])
+    fist = hand(own(0.33, 0.1, -0.27 + lift), [1, -0.25, 0.1], [-0.1, -1, 0], FIST),
+    plate = hand(own(0.31, 0.06, -0.375), [0.55, 0.75, 0], [0, 0, 1], 0.1, [0, -0.9, -0.7])
   const open = [
-    H([-0.15, 0.03, -0.2], [1, -0.1, 0.05], [0, -1, 0], FIST),
-    H([-0.15, 0.03, -0.2], [1, -0.05, 0.05], [0, -0.12, -1], 0.03),
-    H([-0.2, 0.03, -0.2], [1, -0.05, 0.05], [0, -0.75, -0.66], FIST),
+    hand([-0.15, 0.03, -0.2], [1, -0.1, 0.05], [0, -1, 0], FIST),
+    hand([-0.15, 0.03, -0.2], [1, -0.05, 0.05], [0, -0.12, -1], 0.03),
+    hand([-0.2, 0.03, -0.2], [1, -0.05, 0.05], [0, -0.75, -0.66], FIST),
   ][mine ?? 0]
   out.right = blend(blend(blend(rest, fist, ready), open, shown), rest, down)
   out.left = blend({ ...plate, k: 0 }, plate, ready * (1 - shown))

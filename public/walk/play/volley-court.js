@@ -1,6 +1,6 @@
 // What the volleyball court looks like: the ground and its lines, the net, the ball, and the ring where the ball will come down.
 import * as THREE from 'three'
-import { COURT, MAT, matCorners, NET, R, toWorld } from './volley-logic.js'
+import { COURT, MAT, matCorners, NET, RADIUS, toWorld } from './volley-logic.js'
 import { clamp } from '../engine/maths.js'
 import { box, build, tube } from '../engine/shapes.js'
 import { BENCHES } from './volley-team.js'
@@ -76,25 +76,26 @@ function surface(land, beach) {
       }
       return list
     }
-  for (const [u0, u1] of cuts(COURT.long, MAT.long))
-    for (const [w0, w1] of cuts(COURT.wide, MAT.wide)) {
-      const k = at.length / 3,
-        inside = Math.abs(u0 + u1) < COURT.long * 2 && Math.abs(w0 + w1) < COURT.wide * 2
-      for (const [u, w] of [
-        [u0, w0],
-        [u0, w1],
-        [u1, w0],
-        [u1, w1],
-      ]) {
-        const [x, z] = toWorld(u, w)
-        at.push(x - COURT.x, land.at(x, z) + 0.03, z - COURT.z)
-        c.set(beach ? 0xd8c294 : inside ? 0xc9743c : 0x2f5f86)
-        // Sand is never one flat colour.
-        if (beach) c.multiplyScalar(0.94 + 0.09 * Math.sin(u * 5.1 + w * 2.3) * Math.sin(w * 4.7 - u * 1.9))
-        colors.push(c.r, c.g, c.b)
-      }
-      index.push(k, k + 1, k + 2, k + 1, k + 3, k + 2)
+  const square = ([u0, u1], [w0, w1]) => {
+    const k = at.length / 3,
+      inside = Math.abs(u0 + u1) < COURT.long * 2 && Math.abs(w0 + w1) < COURT.wide * 2
+    for (const [u, w] of [
+      [u0, w0],
+      [u0, w1],
+      [u1, w0],
+      [u1, w1],
+    ]) {
+      const [x, z] = toWorld(u, w)
+      at.push(x - COURT.x, land.at(x, z) + 0.03, z - COURT.z)
+      c.set(beach ? 0xd8c294 : inside ? 0xc9743c : 0x2f5f86)
+      // Sand is never one flat colour.
+      if (beach) c.multiplyScalar(0.94 + 0.09 * Math.sin(u * 5.1 + w * 2.3) * Math.sin(w * 4.7 - u * 1.9))
+      colors.push(c.r, c.g, c.b)
     }
+    index.push(k, k + 1, k + 2, k + 1, k + 3, k + 2)
+  }
+  const across = cuts(COURT.wide, MAT.wide)
+  for (const along of cuts(COURT.long, MAT.long)) for (const part of across) square(along, part)
   // Its sides go down into the ground, so there is no gap to look through.
   c.set(beach ? 0xb39f74 : 0x24496a)
   matCorners().forEach((a, i, all) => {
@@ -232,7 +233,7 @@ function ball() {
       c.putImageData(img, 0, 0)
     }),
     mesh = new THREE.Mesh(
-      new THREE.SphereGeometry(R, 24, 16),
+      new THREE.SphereGeometry(RADIUS, 24, 16),
       new THREE.MeshStandardMaterial({ map: skin, roughness: 0.6 }),
     )
   mesh.castShadow = true

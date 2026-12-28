@@ -7,7 +7,7 @@ import { breathe } from '../engine/breathe.js'
 import { MATTE } from './grass.js'
 import { still } from '../engine/herd.js'
 import { blank, ORDER } from './land.js'
-import { seeded as rand } from '../engine/maths.js'
+import { addTo, projector, seeded as rand } from '../engine/maths.js'
 
 // Nearly 2 MB, and only needed once the ground and buildings are up. So it comes by itself, and nothing else waits for it.
 let library = null
@@ -283,8 +283,7 @@ function squares(all, size) {
   const cells = new Map()
   for (const t of all) {
     const k = `${Math.floor(t.x / size)},${Math.floor(t.z / size)}`
-    if (!cells.has(k)) cells.set(k, [])
-    cells.get(k).push(t)
+    addTo(cells, k, t)
   }
   return cells
 }
@@ -445,8 +444,7 @@ function plantClose({ herds, all, kinds, detail }) {
 function forest(campus, world, from, phone) {
   const shapes = campus.forest.features
   if (!shapes.length) return []
-  const [lng, lat] = world.origin,
-    [mx, mz] = world.scale,
+  const project = projector(world),
     half = 1900,
     cell = 4
   const canvas = Object.assign(document.createElement('canvas'), {
@@ -458,9 +456,10 @@ function forest(campus, world, from, phone) {
     for (const poly of g.type === 'Polygon' ? [g.coordinates] : g.coordinates) {
       ctx.beginPath()
       for (const ring of poly) {
-        ring.forEach(([x, y], i) =>
-          ctx[i ? 'lineTo' : 'moveTo'](((x - lng) * mx + half) / cell, ((lat - y) * mz + half) / cell),
-        )
+        ring.forEach((corner, i) => {
+          const [x, z] = project(...corner)
+          ctx[i ? 'lineTo' : 'moveTo']((x + half) / cell, (z + half) / cell)
+        })
         ctx.closePath()
       }
       ctx.fill('evenodd')

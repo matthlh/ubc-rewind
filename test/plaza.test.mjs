@@ -4,21 +4,11 @@ import { HOME } from '../public/walk/play/carry-logic.js'
 import { LANDMARKS } from '../public/walk/art/landmarks-data.js'
 import { known, line } from '../public/walk/art/letters.js'
 import * as P from '../public/walk/art/plaza-logic.js'
+import { inFlatRing } from '../public/walk/engine/lines.js'
 import { land, read } from './helpers/campus.mjs'
 
 const world = read('ubcv.world'),
   ground = land()
-const inside = (ring, x, z) => {
-  let hit = false
-  for (let i = 0, j = ring.length - 2; i < ring.length; j = i, i += 2)
-    if (
-      ring[i + 1] > z !== ring[j + 1] > z &&
-      x < ((ring[j] - ring[i]) * (z - ring[i + 1])) / (ring[j + 1] - ring[i + 1]) + ring[i]
-    )
-      hit = !hit
-  return hit
-}
-
 test('the plan turns there and back', () => {
   for (const [x, z] of [
     [0, 0],
@@ -32,7 +22,7 @@ test('the plan turns there and back', () => {
 })
 
 test('the fountain’s water fills the pool UBC surveyed, and nothing in it pokes out', () => {
-  const ring = world.pools.find(([, r]) => inside(r, P.MIDDLE.x, P.MIDDLE.z))[1]
+  const ring = world.pools.find(([, r]) => inFlatRing(r, P.MIDDLE.x, P.MIDDLE.z))[1]
   for (let i = 0; i < ring.length; i += 2)
     assert.ok(Math.abs(Math.hypot(...P.plan(ring[i], ring[i + 1])) - P.POOL) < 0.35)
   for (const j of P.JETS) {
@@ -70,7 +60,7 @@ test('each pool of the terraces is lower than the one before, over the ground, a
           const [x, z] = P.out(r, d)
           assert.ok(y > ground.at(x, z), 'the ground does not show through')
           assert.ok(
-            basins.some(b => inside(b, x, z)),
+            basins.some(b => inFlatRing(b, x, z)),
             'inside the basin',
           )
         }
@@ -82,11 +72,11 @@ test('the Musqueam post stands among the grasses, not in the water', () => {
     [, down] = P.plan(post.x, post.z)
   assert.ok(down - 0.55 > P.TERRACE.bank && down < P.TERRACE.south)
   assert.ok(!P.inPool(post.x, post.z))
-  for (const [kind, ring] of world.pools) if (kind === 'water') assert.ok(!inside(ring, post.x, post.z))
+  for (const [kind, ring] of world.pools) if (kind === 'water') assert.ok(!inFlatRing(ring, post.x, post.z))
 })
 
 test('the E stands on the base UBC surveyed, corner to corner', () => {
-  const pad = world.hard.find(([kind, r]) => kind === 'concrete' && r.length === 8 && inside(r, HOME.x, HOME.z))
+  const pad = world.hard.find(([kind, r]) => kind === 'concrete' && r.length === 8 && inFlatRing(r, HOME.x, HOME.z))
   assert.ok(pad, 'its middle is on the base')
   for (const k of [0, 1, 2]) {
     // toys.js draws the first corner towards -z before it is turned.

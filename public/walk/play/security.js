@@ -86,12 +86,12 @@ function VEST() {
       }
     }
   })
-  const g = new THREE.BufferGeometry()
-  g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3))
-  g.setAttribute('color', new THREE.Float32BufferAttribute(ink, 3))
-  g.setIndex(tris)
-  g.computeVertexNormals()
-  return g
+  const guard = new THREE.BufferGeometry()
+  guard.setAttribute('position', new THREE.Float32BufferAttribute(at, 3))
+  guard.setAttribute('color', new THREE.Float32BufferAttribute(ink, 3))
+  guard.setIndex(tris)
+  guard.computeVertexNormals()
+  return guard
 }
 
 // Where a guard is on their rounds at a time in seconds: { x, z, yaw }.
@@ -136,105 +136,105 @@ export default function make(game) {
     stuck = 0,
     from = null
 
-  function dress(g) {
-    const b = (g.body = makePerson(LOOKS[g.i])),
+  function dress(guard) {
+    const b = (guard.body = makePerson(LOOKS[guard.i])),
       sign = label('!', { size: 34 })
     const vest = new THREE.Mesh(VEST(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7 }))
     ;(b.userData.bones.chest ?? b).add(vest)
     b.add(label('Security', { size: 20 }))
     sign.position.y += 0.4
     sign.visible = false
-    g.sign = sign
+    guard.sign = sign
     b.add(sign)
     scene.add(b)
-    g.entry = {
+    guard.entry = {
       body: b,
       name: 'Security',
       get pos() {
         return b.position
       },
       shove(vx, vz, power) {
-        if (g.limp || !game.ragdoll) return
-        if (power < 0.45) return walk(g, vx * 0.4, vz * 0.4)
-        g.limp = true
-        if (g === taken) letGo()
+        if (guard.limp || !game.ragdoll) return
+        if (power < 0.45) return walk(guard, vx * 0.4, vz * 0.4)
+        guard.limp = true
+        if (guard === taken) letGo()
         game.ragdoll(b, { vx, vy: 0.5 + power * 1.3, vz }, (x, z) => {
-          g.limp = false
-          g.x = x
-          g.z = z
-          if (g.by === 'me') g.t = 0
+          guard.limp = false
+          guard.x = x
+          guard.z = z
+          if (guard.by === 'me') guard.t = 0
         })
       },
     }
-    game.crowd.add(g.entry)
+    game.crowd.add(guard.entry)
   }
   const step = { x: 0, z: 0 }
-  function walk(g, dx, dz) {
-    step.x = g.x
-    step.z = g.z
+  function walk(guard, dx, dz) {
+    step.x = guard.x
+    step.z = guard.z
     walls.step(step, dx, dz, 0.35, buildings, state.year)
-    g.x = step.x
-    g.z = step.z
+    guard.x = step.x
+    guard.z = step.z
   }
   // Towards somewhere, at up to v m/s. Returns how far is left.
-  function towards(g, x, z, v, dt) {
-    const dx = x - g.x,
-      dz = z - g.z,
+  function towards(guard, x, z, v, dt) {
+    const dx = x - guard.x,
+      dz = z - guard.z,
       d = Math.hypot(dx, dz)
     if (d > 0.05) {
       const go = Math.min(d, v * dt)
-      walk(g, (dx / d) * go, (dz / d) * go)
-      g.yaw += wrap(Math.atan2(-dx, -dz) - g.yaw) * (1 - Math.exp(-dt * 9))
+      walk(guard, (dx / d) * go, (dz / d) * go)
+      guard.yaw += wrap(Math.atan2(-dx, -dz) - guard.yaw) * (1 - Math.exp(-dt * 9))
     }
     return d
   }
-  const mode = (g, m) => {
-    g.mode = m
-    g.t = 0
-    if (g.sign) g.sign.visible = m === 'notice' || m === 'chase'
+  const mode = (guard, m) => {
+    guard.mode = m
+    guard.t = 0
+    if (guard.sign) guard.sign.visible = m === 'notice' || m === 'chase'
   }
-  const say = g => {
+  const say = guard => {
     told = clock
     game.tell('chase', [
-      g.i,
-      g.by === 'me' ? (g.mode === 'escort' ? 2 : 1) : 0,
-      ...[g.x, g.z].map(v => Math.round(v * 100) / 100),
+      guard.i,
+      guard.by === 'me' ? (guard.mode === 'escort' ? 2 : 1) : 0,
+      ...[guard.x, guard.z].map(v => Math.round(v * 100) / 100),
     ])
   }
-  function done(g) {
-    if (g.by === 'me') {
-      g.by = 0
-      say(g)
+  function done(guard) {
+    if (guard.by === 'me') {
+      guard.by = 0
+      say(guard)
     }
-    g.by = 0
-    mode(g, 'back')
+    guard.by = 0
+    mode(guard, 'back')
   }
 
   // Somebody drew something, here. marker.js calls this for what you draw.
   game.drew = (x, z) => {
-    if (taken || guards.some(g => g.by === 'me')) return
-    for (const g of guards) {
-      if (g.by || g.limp || !g.body?.visible || (g.mode !== 'rounds' && g.mode !== 'back')) continue
-      const dx = me.pos.x - g.x,
-        dz = me.pos.z - g.z,
+    if (taken || guards.some(guard => guard.by === 'me')) return
+    for (const guard of guards) {
+      if (guard.by || guard.limp || !guard.body?.visible || (guard.mode !== 'rounds' && guard.mode !== 'back')) continue
+      const dx = me.pos.x - guard.x,
+        dz = me.pos.z - guard.z,
         d = Math.hypot(dx, dz) || 0.01
-      if (d > SIGHT || (d > 6 && (-Math.sin(g.yaw) * dx - Math.cos(g.yaw) * dz) / d < 0)) continue
-      if (walls.look(g.x, g.z, dx / d, dz / d, d, state.year)) continue
+      if (d > SIGHT || (d > 6 && (-Math.sin(guard.yaw) * dx - Math.cos(guard.yaw) * dz) / d < 0)) continue
+      if (walls.look(guard.x, guard.z, dx / d, dz / d, d, state.year)) continue
       from = { x, z }
-      g.by = 'me'
-      mode(g, 'notice')
-      say(g)
+      guard.by = 'me'
+      mode(guard, 'notice')
+      say(guard)
       note(1900, 2300, 0.16, { type: 'square', loud: 0.03 })
       note(2100, 2350, 0.3, { type: 'square', loud: 0.03, wait: 0.2 })
       game.toast('Security saw that. Run!')
       return
     }
   }
-  function grab(g) {
-    taken = g
+  function grab(guard) {
+    taken = guard
     stuck = 0
-    mode(g, 'escort')
-    say(g)
+    mode(guard, 'escort')
+    say(guard)
     game.hands?.home()
     game.toast('Caught. Security takes the marker and walks you away.')
     // Whichever way is open for longest, and leads away from the drawing.
@@ -251,55 +251,62 @@ export default function make(game) {
     }
   }
   function letGo() {
-    const g = taken
+    const guard = taken
     taken = null
-    if (g) done(g)
+    if (guard) done(guard)
   }
 
-  function act(g, dt) {
-    g.t += dt
-    const on = onRounds(g.points, Date.now() / 1000 + g.i * 97),
-      was = [g.x, g.z]
-    if (g.limp) return
-    if (g.by && g.by !== 'me') {
+  function act(guard, dt) {
+    guard.t += dt
+    const on = onRounds(guard.points, Date.now() / 1000 + guard.i * 97),
+      was = [guard.x, guard.z]
+    if (guard.limp) return
+    if (guard.by && guard.by !== 'me') {
       // Somebody else is being chased, and tells us where.
-      if (clock - g.heard > 2.5) return done(g)
-      if (g.goal) towards(g, ...g.goal, 12, dt)
-    } else if (g.mode === 'rounds') Object.assign(g, on)
-    else if (g.mode === 'notice') {
-      g.yaw += wrap(Math.atan2(g.x - me.pos.x, g.z - me.pos.z) - g.yaw) * (1 - Math.exp(-dt * 8))
-      if (g.t > 0.9) mode(g, 'chase')
-    } else if (g.mode === 'chase') {
-      const d = towards(g, me.pos.x, me.pos.z, RUN, dt)
+      if (clock - guard.heard > 2.5) return done(guard)
+      if (guard.goal) towards(guard, ...guard.goal, 12, dt)
+    } else if (guard.mode === 'rounds') Object.assign(guard, on)
+    else if (guard.mode === 'notice') {
+      guard.yaw += wrap(Math.atan2(guard.x - me.pos.x, guard.z - me.pos.z) - guard.yaw) * (1 - Math.exp(-dt * 8))
+      if (guard.t > 0.9) mode(guard, 'chase')
+    } else if (guard.mode === 'chase') {
+      const d = towards(guard, me.pos.x, me.pos.z, RUN, dt)
       if (
         d < 1.2 &&
-        Math.abs(land.at(g.x, g.z) - me.pos.y) < 1.2 &&
+        Math.abs(land.at(guard.x, guard.z) - me.pos.y) < 1.2 &&
         !body.userData.limp &&
         !game.ride?.kind &&
         me.act !== 'lift'
       )
-        grab(g)
-      else if (g.t > GIVE_UP || d > 45) {
+        grab(guard)
+      else if (guard.t > GIVE_UP || d > 45) {
         game.toast('Security gave up.')
-        done(g)
+        done(guard)
       }
-    } else if (g.mode === 'escort') {
+    } else if (guard.mode === 'escort') {
       // At your shoulder, turned the way you are going.
       const x = me.pos.x + Math.cos(heading) * 0.62,
         z = me.pos.z - Math.sin(heading) * 0.62
-      towards(g, x, z, 6, dt)
-      g.yaw = heading
-    } else if (towards(g, on.x, on.z, Math.hypot(g.x - me.pos.x, g.z - me.pos.z) > 45 ? 12 : 2.8, dt) < 0.6 || g.t > 60)
-      mode(g, 'rounds')
-    g.speed = lerp(g.speed, Math.min(12, Math.hypot(g.x - was[0], g.z - was[1]) / Math.max(dt, 0.001)), 0.2)
-    if (g.by === 'me' && clock - told > 0.25) say(g)
+      towards(guard, x, z, 6, dt)
+      guard.yaw = heading
+    } else if (
+      towards(guard, on.x, on.z, Math.hypot(guard.x - me.pos.x, guard.z - me.pos.z) > 45 ? 12 : 2.8, dt) < 0.6 ||
+      guard.t > 60
+    )
+      mode(guard, 'rounds')
+    guard.speed = lerp(
+      guard.speed,
+      Math.min(12, Math.hypot(guard.x - was[0], guard.z - was[1]) / Math.max(dt, 0.001)),
+      0.2,
+    )
+    if (guard.by === 'me' && clock - told > 0.25) say(guard)
   }
 
   return {
     move(dt) {
       if (!taken) return
-      const g = taken
-      if (body.userData.limp || g.t > WALK_OFF || stuck > 1.2) {
+      const guard = taken
+      if (body.userData.limp || guard.t > WALK_OFF || stuck > 1.2) {
         letGo()
         return
       }
@@ -308,35 +315,35 @@ export default function make(game) {
       me.vz += (-Math.cos(heading) * 3 - me.vz) * k
       me.yaw += wrap(heading - me.yaw) * (1 - Math.exp(-dt * 3))
       game.glide(dt)
-      stuck = me.speed < 1 && g.t > 0.6 ? stuck + dt : 0
+      stuck = me.speed < 1 && guard.t > 0.6 ? stuck + dt : 0
       return true
     },
     update(dt) {
       clock += dt
-      for (const g of guards) {
-        act(g, dt)
-        const d2 = (g.x - me.pos.x) ** 2 + (g.z - me.pos.z) ** 2,
+      for (const guard of guards) {
+        act(guard, dt)
+        const d2 = (guard.x - me.pos.x) ** 2 + (guard.z - me.pos.z) ** 2,
           seen = d2 < SHOW * SHOW
-        if (seen && !g.body) dress(g)
-        if (!g.body) continue
-        g.body.visible = seen
-        if (!seen || g.limp) continue
-        g.body.position.set(g.x, land.at(g.x, g.z), g.z)
-        g.body.rotation.set(0, g.yaw, 0)
-        stroll(g.body, g.speed, dt, d2)
+        if (seen && !guard.body) dress(guard)
+        if (!guard.body) continue
+        guard.body.visible = seen
+        if (!seen || guard.limp) continue
+        guard.body.position.set(guard.x, land.at(guard.x, guard.z), guard.z)
+        guard.body.rotation.set(0, guard.yaw, 0)
+        stroll(guard.body, guard.speed, dt, d2)
       }
     },
     hear(id, { k, n: [i, m, x, z] }) {
-      const g = k === 'chase' && guards[i]
-      if (!g || g.by === 'me') return
+      const guard = k === 'chase' && guards[i]
+      if (!guard || guard.by === 'me') return
       if (!m) {
-        if (g.by === id) done(g)
+        if (guard.by === id) done(guard)
         return
       }
-      g.by = id
-      g.heard = clock
-      g.goal = [x, z]
-      if (g.mode !== (m === 2 ? 'escort' : 'chase')) mode(g, m === 2 ? 'escort' : 'chase')
+      guard.by = id
+      guard.heard = clock
+      guard.goal = [x, z]
+      if (guard.mode !== (m === 2 ? 'escort' : 'chase')) mode(guard, m === 2 ? 'escort' : 'chase')
     },
     guards,
   }

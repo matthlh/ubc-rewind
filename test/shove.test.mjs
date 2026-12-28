@@ -1,7 +1,5 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-import { gunzipSync } from 'node:zlib'
 import * as THREE from 'three'
 import { inside, readBuildings, Walls } from '../public/walk/buildings/campus.js'
 import { Land } from '../public/walk/ground/land.js'
@@ -18,6 +16,7 @@ import make, {
   takeShove,
   wear,
 } from '../public/walk/people/shove.js'
+import { read, unpack } from './helpers/campus.mjs'
 
 const flat = { at: () => 10 },
   hill = { at: (x, z) => 100 - x * 0.45 + Math.sin(z) * 0.2 }
@@ -202,11 +201,6 @@ test('nobody can be kept on the ground, and the switch stops everything', () => 
 })
 
 /* ---------- The whole thing, on the real campus ---------- */
-const read = name => JSON.parse(readFileSync(new URL(`../public/campuses/${name}.json`, import.meta.url)))
-const unpack = name => {
-  const b = gunzipSync(readFileSync(new URL(`../public/campuses/ubcv.${name}.gz`, import.meta.url)))
-  return new Int16Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length))
-}
 const land = new Land(unpack('ground'), unpack('far'), unpack('trees')),
   buildings = readBuildings(read('ubcv'), read('ubcv.world'), read('ubcv.scan')),
   walls = new Walls(buildings, land.trees)

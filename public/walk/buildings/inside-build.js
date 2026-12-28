@@ -1,6 +1,7 @@
 // Draws the buildings you can walk into from their tables in inside-data.js. The outside goes in with the rest of campus.
 // The inside is one mesh with its light worked out once, here, from the lamps and the windows. Only sums and lists of
 // triangles: inside.js turns them into meshes.
+import { QUAD } from '../engine/maths.js'
 import { cutOut, hit } from './inside-logic.js'
 
 const HEAD = 2.2 // top of a doorway
@@ -52,7 +53,7 @@ const MADE = {
 // Adds a building's outside to the campus roof mesh, so it is drawn and shaded along with everything else.
 export function dressOutside(roof, b, land) {
   const inn = b.indoors,
-    t = inn.table,
+    table = inn.table,
     top = b.height + 6
   const face = ({ n, c }, made) => {
     const [colour, kind, run] = MADE[made],
@@ -69,7 +70,7 @@ export function dressOutside(roof, b, land) {
         if (run === 'none') return [0.225, 0]
         return [along, Math.abs(n[1]) > 0.5 ? z : y]
       })
-    for (const i of [0, 1, 2, 0, 2, 3]) {
+    for (const i of QUAD) {
       roof.position.push(...points[i])
       roof.normal.push(nx, n[1], nz)
       roof.uv.push(...uv[i])
@@ -80,7 +81,7 @@ export function dressOutside(roof, b, land) {
     }
   }
   const box = (made, x0, x1, z0, z1, y0, y1) => boxFaces(x0, x1, y0, y1, z0, z1).forEach(f => face(f, made))
-  for (const [made, way, at, from, to, y0, y1] of t.skin) {
+  for (const [made, way, at, from, to, y0, y1] of table.skin) {
     face(upright(way, at, from, to, y0, y1), made)
     if (made !== 'pane') continue
     // A frame round the window, and bars across a long one.
@@ -91,9 +92,9 @@ export function dressOutside(roof, b, land) {
     strip(from, to, y0 - 0.04, y0 + 0.03)
     strip(from, to, y1 - 0.03, y1 + 0.04)
   }
-  for (const [made, ...size] of t.blocks) box(made, ...size)
+  for (const [made, ...size] of table.blocks) box(made, ...size)
   // The bars of the big windows.
-  for (const g of t.glass) {
+  for (const g of table.glass) {
     const east = g.face === 'e',
       put = (a0, a1, y0, y1, deep) =>
         east
@@ -111,7 +112,7 @@ export function dressOutside(roof, b, land) {
         ]
       : [[g.from, g.to]])
       put(a, b, -1, 0.07, 0.14)
-    for (const y of t.bars)
+    for (const y of table.bars)
       for (const [a, b] of g.door && y < g.head - 0.1
         ? [
             [g.from, g.door[0]],
@@ -265,7 +266,7 @@ const KINDS = {
 
 // Every triangle of the inside, in the plan's own metres. words lists what to paint on the sheet and where.
 export function buildInside(inn, breathe) {
-  const t = inn.table,
+  const table = inn.table,
     out = { position: [], normal: [], uv: [], color: [], lit: [] },
     glass = { position: [], normal: [] },
     words = [],
@@ -282,7 +283,7 @@ export function buildInside(inn, breathe) {
   }
   const lamps = inn.rooms.flatMap(r => r.lights.map(([x, z, w, l]) => ({ x, z, y: r.high - 0.45, power: 21 * w * l })))
   const panes = []
-  for (const g of t.glass)
+  for (const g of table.glass)
     for (let a = g.from + 0.6; a < g.to; a += 1.2)
       for (const y of [0.7, 2]) panes.push(g.face === 'e' ? [g.at - 0.1, y, a, 1, 0] : [a, y, g.at - 0.1, 0, 1])
   // The light that lands on a spot facing one way. 1 is about as bright as white paper in a bright room.
@@ -330,7 +331,7 @@ export function buildInside(inn, breathe) {
 
   /* ----- Pieces ----- */
   const push = (points, n, colour, uv, lit) => {
-    for (const i of [0, 1, 2, 0, 2, 3]) {
+    for (const i of QUAD) {
       out.position.push(...points[i])
       out.normal.push(...n)
       out.uv.push(...(uv ? uv[i] : blank))
@@ -444,7 +445,7 @@ export function buildInside(inn, breathe) {
   }
   const DEG = { n: 0, w: 90, s: 180, e: 270 }
   const pane = (f, spot = p => p, way = n => n) => {
-    for (const i of [0, 1, 2, 0, 2, 3]) {
+    for (const i of QUAD) {
       glass.position.push(...spot(f.c[i]))
       glass.normal.push(...way(f.n))
     }
@@ -453,7 +454,7 @@ export function buildInside(inn, breathe) {
   /* ----- The rooms ----- */
   const highAt = (x, z) =>
       inn.gaps.some(g => x > g[0] && x < g[1] && z > g[2] && z < g[3]) ? HEAD : (inn.room(x, z)?.high ?? 0),
-    stairs = t.stairs,
+    stairs = table.stairs,
     // Everywhere a wall might meet something: along x, and along z.
     all = [...inn.rooms.flatMap(r => r.parts), ...inn.gaps, ...inn.solids.map(s => s.r)],
     edges = { 0: all.flatMap(r => [r[0], r[1]]), 2: all.flatMap(r => [r[2], r[3]]) },
@@ -462,219 +463,231 @@ export function buildInside(inn, breathe) {
   const rooms = function* () {
     for (const r of inn.rooms)
       for (const part of r.parts) {
-        const [x0, x1, z0, z1] = part
-        sheet(boxFaces(x0, x1, -1, 0, z0, z1)[4], WHITE, { floor: true, size: 0.45 })
-        for (const [a, b, c, d] of hole ? cutOut(part, [hole]) : [part])
-          sheet(boxFaces(a, b, r.high, 9, c, d)[5], PAINT[r.tiles ? 'tiles' : 'deck'], {
-            size: r.tiles ? 0.6 : 0.5,
-            tone: r.tiles ? undefined : i => (i % 2 ? 0.86 : 1),
-          })
-        // The strips between ceiling tiles.
-        if (r.tiles) {
-          const g = thing(0, 0, 0, around((x0 + x1) / 2, r.high - 0.3, (z0 + z1) / 2))
-          for (let x = x0 + 0.6; x < x1 - 0.1; x += 0.6)
-            g.face(boxFaces(x - 0.006, x + 0.006, r.high - 0.004, 9, z0, z1)[5], PAINT.grey)
-          for (let z = z0 + 0.6; z < z1 - 0.1; z += 0.6)
-            g.face(boxFaces(x0, x1, r.high - 0.004, 9, z - 0.006, z + 0.006)[5], PAINT.grey)
-        }
+        floorAndCeiling(r, part)
         yield
       }
     for (const [x0, x1, z0, z1] of inn.gaps) sheet(boxFaces(x0, x1, -1, 0, z0, z1)[4], WHITE, { floor: true })
-    // Walls, each stretch up to the ceiling of the room it faces.
     for (const { r, look } of inn.solids) {
       if (!['white', 'green', 'grey'].includes(look)) continue
-      const [x0, x1, z0, z1] = r
-      for (const f of boxFaces(x0, x1, 0, 1, z0, z1).slice(0, 4)) {
-        const flat = f.n[0] ? 2 : 0, // which way it runs: along z or along x
-          at = f.n[0] ? (f.n[0] > 0 ? x1 : x0) : f.n[2] > 0 ? z1 : z0,
-          way = f.n[0] > 0 ? 'e' : f.n[0] < 0 ? 'w' : f.n[2] > 0 ? 's' : 'n',
-          [from, to] = flat ? [z0, z1] : [x0, x1],
-          stops = [...new Set([from, ...edges[flat].filter(v => v > from && v < to), to])].sort((p, q) => p - q)
-        // Join stretches with the same ceiling, so there are no more seams than there have to be.
-        const runs = []
-        for (let k = 0; k + 1 < stops.length; k++) {
-          const [a, b] = [stops[k], stops[k + 1]]
-          if (b - a < 0.005) continue
-          const m = (a + b) / 2,
-            [x, z] = flat ? [at + f.n[0] * 0.03, m] : [m, at + f.n[2] * 0.03]
-          if (dark.some(q => within(q, x, z))) continue
-          const over = hole && within(hole, x, z)
-          const top = over ? 3.6 : highAt(x, z)
-          if (!top) continue
-          const last = runs.at(-1)
-          if (last && last[1] === a && last[2] === top) last[1] = b
-          else runs.push([a, b, top])
-        }
-        for (const [a, b, top] of runs) {
-          sheet(upright(way, at, a, b, 0, top), PAINT[look], { size: 0.55 })
-          sheet(upright(way, at + (f.n[0] + f.n[2]) * 0.008, a, b, 0, 0.09), PAINT.skirt, { size: 0.55 })
-        }
-      }
+      for (const face of boxFaces(r[0], r[1], 0, 1, r[2], r[3]).slice(0, 4)) wallFace(r, face, look)
       yield
     }
-    // The wall over each doorway, and its frame.
-    for (const d of t.doors) {
-      const [x0, x1, z0, z1] = d.gap,
-        along = x1 - x0 > z1 - z0
-      if (!t.glass.some(g => g.door && x1 === g.at))
-        for (const f of boxFaces(x0, x1, HEAD, 3.3, z0, z1))
-          if (f.n[1] < 0) sheet(f, PAINT.white, { size: 0.55 })
-          else if (!f.n[1] && (along ? f.n[2] : f.n[0])) {
-            const top = highAt((x0 + x1) / 2 + f.n[0] * (x1 - x0), (z0 + z1) / 2 + f.n[2] * (z1 - z0))
-            if (top > HEAD)
-              sheet({ n: f.n, c: f.c.map(([x, y, z]) => [x, Math.min(y, top), z]) }, PAINT.white, { size: 0.55 })
-          }
+    for (const d of table.doors) {
+      overDoorway(d)
       if (!d.hinge) continue
-      const g = thing(0, 0, 0, around((x0 + x1) / 2, 1.2, (z0 + z1) / 2)),
-        c = d.out ? 'steel' : 'navy',
-        e = 0.03,
-        tall = d.out ? 2.3 : HEAD
-      if (along) {
-        for (const x of [x0, x1]) g.box(c, x - 0.05, x + 0.05, 0, tall, z0 - e, z1 + e)
-        g.box(c, x0 - 0.05, x1 + 0.05, tall - 0.05, tall + 0.05, z0 - e, z1 + e)
-      } else {
-        for (const z of [z0, z1]) g.box(c, x0 - e, x1 + e, 0, tall, z - 0.05, z + 0.05)
-        g.box(c, x0 - e, x1 + e, tall - 0.05, tall + 0.05, z0 - 0.05, z1 + 0.05)
-      }
-      // The door itself, standing open: a frame with glass in it.
-      const [hx, hz] = d.hinge,
-        dx = d.leaf[0] - hx,
-        dz = d.leaf[1] - hz,
-        long = Math.hypot(dx, dz),
-        l = thing(
-          hx,
-          hz,
-          (Math.atan2(-dz, dx) * 180) / Math.PI,
-          d.out ? OUTDOORS : around(hx + dx / 2, 1.2, hz + dz / 2),
-        ),
-        h = tall - 0.05
-      l.box(c, 0, 0.11, 0.01, h, -0.022, 0.022)
-      l.box(c, long - 0.11, long, 0.01, h, -0.022, 0.022)
-      l.box(c, 0.11, long - 0.11, 0.01, 0.26, -0.022, 0.022)
-      l.box(c, 0.11, long - 0.11, h - 0.12, h, -0.022, 0.022)
-      for (const s of [-1, 1]) l.box('steel', long - 0.2, long - 0.17, 0.85, 1.25, s * 0.06 - 0.012, s * 0.06 + 0.012)
-      pane(upright('s', 0, 0.11, long - 0.11, 0.26, h - 0.12), l.spot, l.way)
-      if (d.label) {
-        const [px, pz, f] = d.plate,
-          p = thing(px, pz, DEG[f])
-        p.box('navy', -0.17, 0.17, 1.46, 1.66, -0.014, 0)
-        p.word(d.label, 0, 1.56, -0.016, 0.33)
-      }
+      openDoor(d)
       yield
     }
-    for (const [x, z, f, wide, kind] of t.shut) {
-      const g = thing(x, z, DEG[f]),
-        h = wide / 2,
-        c = kind === 'lift' ? 'steel' : 'navy'
-      for (const s of [-1, 1])
-        g.box(kind === 'lift' ? 'grey' : 'dark', s * (h + 0.04) - 0.04, s * (h + 0.04) + 0.04, 0, 2.18, -0.05, 0)
-      g.box(kind === 'lift' ? 'grey' : 'dark', -h - 0.08, h + 0.08, 2.1, 2.18, -0.05, 0)
-      if (kind === 'lift') {
-        g.box(c, -h, -0.005, 0.01, 2.1, -0.02, 0)
-        g.box(c, 0.005, h, 0.01, 2.1, -0.02, 0)
-        g.box('steel', h + 0.2, h + 0.3, 0.95, 1.2, -0.012, 0)
-        for (const y of [1.03, 1.12]) g.box('lamp', h + 0.235, h + 0.265, y - 0.015, y + 0.015, -0.018, -0.012, 0.5)
-      } else {
-        g.box(c, -h, h, 0.01, 2.1, -0.025, 0)
-        g.box('steel', h - 0.16, h - 0.06, 1, 1.03, -0.07, -0.025)
-      }
-    }
+    for (const door of table.shut) shutDoor(...door)
     yield
-    // Lamps
-    for (const r of inn.rooms)
-      for (const [x, z, w, l] of r.lights) {
-        const over = (t.rafts ?? []).some(([a, b]) => a === x && b === z),
-          y = over ? 2.82 : r.high,
-          g = thing(x, z, 0, DIM)
-        if (r.tiles || over) g.box('lamp', -w / 2, w / 2, y - 0.012, y, -l / 2, l / 2, 1.5)
-        else {
-          // Hung on wires from the open ceiling.
-          g.box('white', -w / 2, w / 2, y - 0.34, y - 0.28, -l / 2, l / 2)
-          g.box('lamp', -w / 2 + 0.02, w / 2 - 0.02, y - 0.35, y - 0.34, -l / 2 + 0.02, l / 2 - 0.02, 1.5)
-          for (const s of [-1, 1]) g.box('dark', -0.004, 0.004, y - 0.28, y, s * l * 0.4 - 0.004, s * l * 0.4 + 0.004)
-        }
-      }
-    for (const [x, z, w, l] of t.rafts ?? []) {
-      sheet(boxFaces(x - w / 2, x + w / 2, 2.82, 3, z - l / 2, z + l / 2)[5], PAINT.tiles, {
-        size: 0.6,
-        tone: (i, j) => 0.97 + 0.03 * ((i + j) % 2),
-      })
-      const g = thing(x, z, 0, around(x, 2.7, z))
-      g.box('tiles', -w / 2, w / 2, 2.822, 2.86, -l / 2, l / 2)
-      for (const a of [-1, 1]) for (const b of [-1, 1]) g.box('dark', a * w * 0.4 - 0.004, a * w * 0.4 + 0.004, 2.86, 3.3, b * l * 0.4 - 0.004, b * l * 0.4 + 0.004) // prettier-ignore
-    }
-    for (const [x0, x1, z0, z1] of t.beams ?? []) {
+    for (const r of inn.rooms) for (const lamp of r.lights) ceilingLamp(r, ...lamp)
+    for (const raft of table.rafts ?? []) hangingCeiling(...raft)
+    for (const [x0, x1, z0, z1] of table.beams ?? [])
       for (const f of boxFaces(x0, x1, 2.92, 3.3, z0, z1)) if (f.n[1] <= 0) sheet(f, PAINT.timber, { size: 0.7 })
-    }
     yield
-    // Posts, the boards between them and the rope at the stairs.
-    for (const { r, look } of inn.solids) {
-      const [x0, x1, z0, z1] = r,
-        [cx, cz, w, l] = [(x0 + x1) / 2, (z0 + z1) / 2, x1 - x0, z1 - z0]
-      if (look === 'post') {
-        const g = thing(cx, cz, 0, around(cx, 1.6, cz)),
-          top = Math.min(3.3, inn.room(cx, cz)?.high ?? 3.3)
-        for (const s of [-1, 1]) {
-          g.box('timber', s * (w / 2 - 0.065) - 0.065, s * (w / 2 - 0.065) + 0.065, 0.12, top, -l / 2, l / 2)
-          g.box('black', s * (w / 2 - 0.065) - 0.07, s * (w / 2 - 0.065) + 0.07, 0, 0.14, -l / 2 - 0.005, l / 2 + 0.005)
-        }
-      } else if (look === 'boards') {
-        const g = thing(cx, cz, 0, around(cx, 1.4, cz)),
-          h = w / 2
-        for (const s of [-1, 1]) {
-          g.box('steel', s * (h - 0.03) - 0.02, s * (h - 0.03) + 0.02, 0, 2.05, -0.02, 0.02)
-          g.box('steel', s * (h - 0.03) - 0.03, s * (h - 0.03) + 0.03, 0, 0.04, -0.2, 0.2)
-        }
-        g.box('steel', -h, h, 0.72, 2.06, -0.03, 0.03)
-        g.box('tiles', -h + 0.04, h - 0.04, 0.76, 2.02, 0.03, 0.033)
-        g.box('cork', -h + 0.04, h - 0.04, 0.76, 2.02, -0.033, -0.03)
-      } else if (look === 'rope') {
-        const g = thing(cx, cz, 0, around(cx, 0.8, cz))
-        for (const z of [-l / 2 + 0.16, l / 2 - 0.16]) {
-          g.box('black', -0.035, 0.035, 0.02, 0.98, z - 0.035, z + 0.035)
-          g.box('black', -0.12, 0.12, 0, 0.03, z - 0.12, z + 0.12)
-        }
-        g.box('blue', -0.004, 0.004, 0.86, 0.91, -l / 2 + 0.16, l / 2 - 0.16)
-      }
-    }
+    for (const { r, look } of inn.solids) STANDING[look]?.(...r)
     if (stairs) flight()
     yield
-    for (const [kind, x, z, deg, long] of t.furniture) {
+    for (const [kind, x, z, deg, long] of table.furniture) {
       const g = thing(x, z, deg)
       KINDS[kind](g.box, long, g.disc, g.word, more => thing(x, z, deg + more, g.cube).box)
       if (Math.random() < 0.15) yield
     }
-    for (const [text, x, z, f, y, wide] of t.signs ?? []) {
-      const g = thing(x, z, DEG[f], OUTDOORS)
-      g.box('black', -wide / 2 - 0.03, wide / 2 + 0.03, y - wide * 0.1 - 0.03, y + wide * 0.1 + 0.03, -0.02, 0)
-      g.word(text, 0, y, -0.022, wide)
-    }
-    if (t.lamp) {
-      const [x, z, y] = t.lamp,
-        g = thing(x, z, 0, OUTDOORS)
-      ball(g, 0.13, y)
-      g.box('dark', -0.2, 0, y - 0.02, y + 0.02, -0.02, 0.02)
-    }
-    for (const [colour, x0, x1, z0, z1, y0, y1] of t.upstairs ?? []) {
-      const g = thing(0, 0, 0, colour === 'slab' && y1 === 3.6 ? UPPER : UPPER)
-      boxFaces(x0, x1, y0, y1, z0, z1).forEach(f => {
-        // The ceiling below has its own drawing.
-        if (!(f.n[1] < 0 && y0 === 3.3)) g.face(f, PAINT[colour])
+    for (const sign of table.signs ?? []) hangingSign(...sign)
+    if (table.lamp) outsideLamp(...table.lamp)
+    for (const block of table.upstairs ?? []) upstairs(...block)
+    for (const window of table.glass) bigWindow(window)
+  }
+  function floorAndCeiling(r, part) {
+    const [x0, x1, z0, z1] = part
+    sheet(boxFaces(x0, x1, -1, 0, z0, z1)[4], WHITE, { floor: true, size: 0.45 })
+    for (const [a, b, c, d] of hole ? cutOut(part, [hole]) : [part])
+      sheet(boxFaces(a, b, r.high, 9, c, d)[5], PAINT[r.tiles ? 'tiles' : 'deck'], {
+        size: r.tiles ? 0.6 : 0.5,
+        tone: r.tiles ? undefined : i => (i % 2 ? 0.86 : 1),
       })
+    if (!r.tiles) return
+    // The strips between ceiling tiles.
+    const g = thing(0, 0, 0, around((x0 + x1) / 2, r.high - 0.3, (z0 + z1) / 2))
+    for (let x = x0 + 0.6; x < x1 - 0.1; x += 0.6)
+      g.face(boxFaces(x - 0.006, x + 0.006, r.high - 0.004, 9, z0, z1)[5], PAINT.grey)
+    for (let z = z0 + 0.6; z < z1 - 0.1; z += 0.6)
+      g.face(boxFaces(x0, x1, r.high - 0.004, 9, z - 0.006, z + 0.006)[5], PAINT.grey)
+  }
+  // One side of a wall, each stretch up to the ceiling of the room it faces.
+  function wallFace([x0, x1, z0, z1], { n }, look) {
+    const alongZ = Boolean(n[0]),
+      at = alongZ ? (n[0] > 0 ? x1 : x0) : n[2] > 0 ? z1 : z0,
+      way = alongZ ? (n[0] > 0 ? 'e' : 'w') : n[2] > 0 ? 's' : 'n',
+      [from, to] = alongZ ? [z0, z1] : [x0, x1],
+      meets = edges[alongZ ? 2 : 0].filter(v => v > from && v < to),
+      stops = [...new Set([from, ...meets, to])].sort((p, q) => p - q)
+    // How high the wall goes there. 0 where nobody can see it.
+    const topAt = middle => {
+      const [x, z] = alongZ ? [at + n[0] * 0.03, middle] : [middle, at + n[2] * 0.03]
+      if (dark.some(q => within(q, x, z))) return 0
+      return hole && within(hole, x, z) ? 3.6 : highAt(x, z)
     }
-    // The big windows
-    for (const g of t.glass) {
-      const at = g.at - 0.05,
-        d = g.door,
-        sheets = d
-          ? [
-              [g.from, d[0], 0, g.high],
-              [d[1], g.to, 0, g.high],
-              [d[0], d[1], g.head, g.high],
-            ]
-          : [[g.from, g.to, 0, g.high]]
-      for (const s of sheets) pane(upright(g.face, at, ...s))
+    // Join stretches with the same ceiling, so there are no more seams than there have to be.
+    const runs = []
+    for (let k = 0; k + 1 < stops.length; k++) {
+      const [a, b] = [stops[k], stops[k + 1]]
+      if (b - a < 0.005) continue
+      const top = topAt((a + b) / 2)
+      if (!top) continue
+      const last = runs.at(-1)
+      if (last && last[1] === a && last[2] === top) last[1] = b
+      else runs.push([a, b, top])
     }
+    for (const [a, b, top] of runs) {
+      sheet(upright(way, at, a, b, 0, top), PAINT[look], { size: 0.55 })
+      sheet(upright(way, at + (n[0] + n[2]) * 0.008, a, b, 0, 0.09), PAINT.skirt, { size: 0.55 })
+    }
+  }
+  const alongX = ([x0, x1, z0, z1]) => x1 - x0 > z1 - z0
+  // The wall over a doorway.
+  function overDoorway({ gap }) {
+    const [x0, x1, z0, z1] = gap
+    if (table.glass.some(g => g.door && x1 === g.at)) return
+    for (const f of boxFaces(x0, x1, HEAD, 3.3, z0, z1)) {
+      const under = f.n[1] < 0,
+        side = !f.n[1] && (alongX(gap) ? f.n[2] : f.n[0])
+      if (under) sheet(f, PAINT.white, { size: 0.55 })
+      if (!side) continue
+      const top = highAt((x0 + x1) / 2 + f.n[0] * (x1 - x0), (z0 + z1) / 2 + f.n[2] * (z1 - z0))
+      if (top > HEAD) sheet({ n: f.n, c: f.c.map(([x, y, z]) => [x, Math.min(y, top), z]) }, PAINT.white, { size: 0.55 }) // prettier-ignore
+    }
+  }
+  // A door and its frame. It stands open: a frame with glass in it.
+  function openDoor(d) {
+    const [x0, x1, z0, z1] = d.gap,
+      g = thing(0, 0, 0, around((x0 + x1) / 2, 1.2, (z0 + z1) / 2)),
+      c = d.out ? 'steel' : 'navy',
+      e = 0.03,
+      tall = d.out ? 2.3 : HEAD
+    if (alongX(d.gap)) {
+      for (const x of [x0, x1]) g.box(c, x - 0.05, x + 0.05, 0, tall, z0 - e, z1 + e)
+      g.box(c, x0 - 0.05, x1 + 0.05, tall - 0.05, tall + 0.05, z0 - e, z1 + e)
+    } else {
+      for (const z of [z0, z1]) g.box(c, x0 - e, x1 + e, 0, tall, z - 0.05, z + 0.05)
+      g.box(c, x0 - e, x1 + e, tall - 0.05, tall + 0.05, z0 - 0.05, z1 + 0.05)
+    }
+    const [hx, hz] = d.hinge,
+      dx = d.leaf[0] - hx,
+      dz = d.leaf[1] - hz,
+      long = Math.hypot(dx, dz),
+      deg = (Math.atan2(-dz, dx) * 180) / Math.PI,
+      leaf = thing(hx, hz, deg, d.out ? OUTDOORS : around(hx + dx / 2, 1.2, hz + dz / 2)),
+      h = tall - 0.05
+    leaf.box(c, 0, 0.11, 0.01, h, -0.022, 0.022)
+    leaf.box(c, long - 0.11, long, 0.01, h, -0.022, 0.022)
+    leaf.box(c, 0.11, long - 0.11, 0.01, 0.26, -0.022, 0.022)
+    leaf.box(c, 0.11, long - 0.11, h - 0.12, h, -0.022, 0.022)
+    for (const s of [-1, 1]) leaf.box('steel', long - 0.2, long - 0.17, 0.85, 1.25, s * 0.06 - 0.012, s * 0.06 + 0.012)
+    pane(upright('s', 0, 0.11, long - 0.11, 0.26, h - 0.12), leaf.spot, leaf.way)
+    if (!d.label) return
+    const [px, pz, f] = d.plate,
+      plate = thing(px, pz, DEG[f])
+    plate.box('navy', -0.17, 0.17, 1.46, 1.66, -0.014, 0)
+    plate.word(d.label, 0, 1.56, -0.016, 0.33)
+  }
+  // A door or a lift that never opens.
+  function shutDoor(x, z, f, wide, kind) {
+    const g = thing(x, z, DEG[f]),
+      h = wide / 2,
+      lift = kind === 'lift',
+      frame = lift ? 'grey' : 'dark'
+    for (const s of [-1, 1]) g.box(frame, s * (h + 0.04) - 0.04, s * (h + 0.04) + 0.04, 0, 2.18, -0.05, 0)
+    g.box(frame, -h - 0.08, h + 0.08, 2.1, 2.18, -0.05, 0)
+    if (lift) {
+      g.box('steel', -h, -0.005, 0.01, 2.1, -0.02, 0)
+      g.box('steel', 0.005, h, 0.01, 2.1, -0.02, 0)
+      g.box('steel', h + 0.2, h + 0.3, 0.95, 1.2, -0.012, 0)
+      for (const y of [1.03, 1.12]) g.box('lamp', h + 0.235, h + 0.265, y - 0.015, y + 0.015, -0.018, -0.012, 0.5)
+    } else {
+      g.box('navy', -h, h, 0.01, 2.1, -0.025, 0)
+      g.box('steel', h - 0.16, h - 0.06, 1, 1.03, -0.07, -0.025)
+    }
+  }
+  function ceilingLamp(r, x, z, w, l) {
+    const over = (table.rafts ?? []).some(([a, b]) => a === x && b === z),
+      y = over ? 2.82 : r.high,
+      g = thing(x, z, 0, DIM)
+    if (r.tiles || over) return g.box('lamp', -w / 2, w / 2, y - 0.012, y, -l / 2, l / 2, 1.5)
+    // Hung on wires from the open ceiling.
+    g.box('white', -w / 2, w / 2, y - 0.34, y - 0.28, -l / 2, l / 2)
+    g.box('lamp', -w / 2 + 0.02, w / 2 - 0.02, y - 0.35, y - 0.34, -l / 2 + 0.02, l / 2 - 0.02, 1.5)
+    for (const s of [-1, 1]) g.box('dark', -0.004, 0.004, y - 0.28, y, s * l * 0.4 - 0.004, s * l * 0.4 + 0.004)
+  }
+  // A square of tiles hung under the open ceiling.
+  function hangingCeiling(x, z, w, l) {
+    sheet(boxFaces(x - w / 2, x + w / 2, 2.82, 3, z - l / 2, z + l / 2)[5], PAINT.tiles, {
+      size: 0.6,
+      tone: (i, j) => 0.97 + 0.03 * ((i + j) % 2),
+    })
+    const g = thing(x, z, 0, around(x, 2.7, z))
+    g.box('tiles', -w / 2, w / 2, 2.822, 2.86, -l / 2, l / 2)
+    for (const a of [-1, 1]) for (const b of [-1, 1]) g.box('dark', a * w * 0.4 - 0.004, a * w * 0.4 + 0.004, 2.86, 3.3, b * l * 0.4 - 0.004, b * l * 0.4 + 0.004) // prettier-ignore
+  }
+  // Posts, the boards between them and the rope at the stairs. Each stands on the floor plan's [x0, x1, z0, z1].
+  const STANDING = {
+    post(x0, x1, z0, z1) {
+      const [cx, cz, w, l] = [(x0 + x1) / 2, (z0 + z1) / 2, x1 - x0, z1 - z0],
+        g = thing(cx, cz, 0, around(cx, 1.6, cz)),
+        top = Math.min(3.3, inn.room(cx, cz)?.high ?? 3.3)
+      for (const s of [-1, 1]) {
+        g.box('timber', s * (w / 2 - 0.065) - 0.065, s * (w / 2 - 0.065) + 0.065, 0.12, top, -l / 2, l / 2)
+        g.box('black', s * (w / 2 - 0.065) - 0.07, s * (w / 2 - 0.065) + 0.07, 0, 0.14, -l / 2 - 0.005, l / 2 + 0.005)
+      }
+    },
+    boards(x0, x1, z0, z1) {
+      const [cx, cz, h] = [(x0 + x1) / 2, (z0 + z1) / 2, (x1 - x0) / 2],
+        g = thing(cx, cz, 0, around(cx, 1.4, cz))
+      for (const s of [-1, 1]) {
+        g.box('steel', s * (h - 0.03) - 0.02, s * (h - 0.03) + 0.02, 0, 2.05, -0.02, 0.02)
+        g.box('steel', s * (h - 0.03) - 0.03, s * (h - 0.03) + 0.03, 0, 0.04, -0.2, 0.2)
+      }
+      g.box('steel', -h, h, 0.72, 2.06, -0.03, 0.03)
+      g.box('tiles', -h + 0.04, h - 0.04, 0.76, 2.02, 0.03, 0.033)
+      g.box('cork', -h + 0.04, h - 0.04, 0.76, 2.02, -0.033, -0.03)
+    },
+    rope(x0, x1, z0, z1) {
+      const [cx, cz, l] = [(x0 + x1) / 2, (z0 + z1) / 2, z1 - z0],
+        g = thing(cx, cz, 0, around(cx, 0.8, cz))
+      for (const z of [-l / 2 + 0.16, l / 2 - 0.16]) {
+        g.box('black', -0.035, 0.035, 0.02, 0.98, z - 0.035, z + 0.035)
+        g.box('black', -0.12, 0.12, 0, 0.03, z - 0.12, z + 0.12)
+      }
+      g.box('blue', -0.004, 0.004, 0.86, 0.91, -l / 2 + 0.16, l / 2 - 0.16)
+    },
+  }
+  function hangingSign(text, x, z, f, y, wide) {
+    const g = thing(x, z, DEG[f], OUTDOORS)
+    g.box('black', -wide / 2 - 0.03, wide / 2 + 0.03, y - wide * 0.1 - 0.03, y + wide * 0.1 + 0.03, -0.02, 0)
+    g.word(text, 0, y, -0.022, wide)
+  }
+  function outsideLamp(x, z, y) {
+    const g = thing(x, z, 0, OUTDOORS)
+    ball(g, 0.13, y)
+    g.box('dark', -0.2, 0, y - 0.02, y + 0.02, -0.02, 0.02)
+  }
+  function upstairs(colour, x0, x1, z0, z1, y0, y1) {
+    const g = thing(0, 0, 0, UPPER)
+    for (const f of boxFaces(x0, x1, y0, y1, z0, z1)) {
+      const isCeilingBelow = f.n[1] < 0 && y0 === 3.3 // that has its own drawing
+      if (!isCeilingBelow) g.face(f, PAINT[colour])
+    }
+  }
+  // One of the big windows, with a hole for the door if it has one.
+  function bigWindow({ at, from, to, high, door, head, face }) {
+    const sheets = door
+      ? [
+          [from, door[0], 0, high],
+          [door[1], to, 0, high],
+          [door[0], door[1], head, high],
+        ]
+      : [[from, to, 0, high]]
+    for (const s of sheets) pane(upright(face, at - 0.05, ...s))
   }
   // Light where the sums above do not reach: outside the door, upstairs, and on the lamps themselves.
   const OUTDOORS = FACES.map(([n]) => [0.95, 1, 1.08].map(v => v * (0.55 + 0.2 * n[1]))),

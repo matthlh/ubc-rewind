@@ -13,7 +13,10 @@ const LATE = 20000 // ms to connect before giving up
 const GATHER = 3000 // ms to look for ways to be reached
 const PING = 50000 // ms between signs of life to the introduction service
 
-const setup = m => ({ iceServers: servers(m.servers), iceTransportPolicy: m.hidden ? 'relay' : 'all' })
+const setup = message => ({
+  iceServers: servers(message.servers),
+  iceTransportPolicy: message.hidden ? 'relay' : 'all',
+})
 const read = e => {
   try {
     return JSON.parse(e.data)
@@ -77,16 +80,17 @@ export function host({ url, campus, key, secret, paths }) {
     if (over) return
     const ws = (meet = new WebSocket(`${url}/${line.code}`))
     ws.onmessage = e => {
-      const m = read(e)
-      if (m.t === 'ice') {
-        config = setup(m)
-        voice = { servers: config.iceServers, hidden: m.hidden === true }
+      const message = read(e)
+      if (message.t === 'ice') {
+        config = setup(message)
+        voice = { servers: config.iceServers, hidden: message.hidden === true }
         ws.send(JSON.stringify({ t: 'host', key }))
-      } else if (m.t === 'ok') {
+      } else if (message.t === 'ok') {
         wait = 1000
         if (!rooms) begin()
-      } else if (m.t === 'join') admit(m).catch(() => ws.send(JSON.stringify({ t: 'no', to: m.from, why: 'away' })))
-      else if (m.t === 'no') fail(m.why === 'taken' ? 'taken' : 'offline')
+      } else if (message.t === 'join')
+        admit(message).catch(() => ws.send(JSON.stringify({ t: 'no', to: message.from, why: 'away' })))
+      else if (message.t === 'no') fail(message.why === 'taken' ? 'taken' : 'offline')
     }
     // Everyone already here stays connected. Only new friends need the service.
     ws.onclose = () => {
@@ -205,8 +209,8 @@ export function join({ url, code, secret }) {
   line.close = () => end()
   line.send = text => channel?.readyState === 'open' && channel.send(text)
 
-  async function offer(m) {
-    pc = new RTCPeerConnection(setup(m))
+  async function offer(message) {
+    pc = new RTCPeerConnection(setup(message))
     pc.onconnectionstatechange = () => pc.connectionState === 'failed' && end(line.readyState ? 'lost' : 'blocked')
     channel = pc.createDataChannel('game')
     channel.onopen = () => {
@@ -232,12 +236,12 @@ export function join({ url, code, secret }) {
       line.pass = pass
       meet = new WebSocket(`${url}/${code}`)
       meet.onmessage = e => {
-        const m = read(e)
-        if (m.t === 'ice') offer(m).catch(() => end('blocked'))
-        else if (m.t === 'answer') {
+        const message = read(e)
+        if (message.t === 'ice') offer(message).catch(() => end('blocked'))
+        else if (message.t === 'answer') {
           answered = true
-          pc.setRemoteDescription({ type: 'answer', sdp: m.s }).catch(() => end('blocked'))
-        } else if (m.t === 'no') end(['full', 'busy'].includes(m.why) ? m.why : 'away')
+          pc.setRemoteDescription({ type: 'answer', sdp: message.s }).catch(() => end('blocked'))
+        } else if (message.t === 'no') end(['full', 'busy'].includes(message.why) ? message.why : 'away')
       }
       meet.onclose = () => line.readyState || answered || end('offline')
     })

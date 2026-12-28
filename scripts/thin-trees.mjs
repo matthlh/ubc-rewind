@@ -2,15 +2,11 @@
 //   node scripts/thin-trees.mjs
 // From above, one wide oak looks like several trees, so the scans put small ones all round it. UBC's own survey has every
 // tree along the malls and streets, so a scanned tree standing under the crown of a surveyed one is part of that one.
-import { readFile, writeFile } from 'node:fs/promises'
-import { gunzipSync, gzipSync } from 'node:zlib'
+import { addTo } from '../public/walk/engine/maths.js'
+import { filterTrees, readCampus, readTrees } from './shared.mjs'
 
-const folder = new URL('../public/campuses/', import.meta.url),
-  json = async name => JSON.parse(await readFile(new URL(name, folder), 'utf8'))
-const surveyed = (await json('ubcv.world.json')).trees.length,
-  file = new URL('ubcv.trees.gz', folder),
-  b = gunzipSync(await readFile(file)),
-  trees = new Int16Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)),
+const surveyed = (await readCampus('ubcv.world')).trees.length,
+  trees = await readTrees(),
   at = i => [trees[i * 4] / 10, trees[i * 4 + 1] / 10, trees[i * 4 + 2] / 10, trees[i * 4 + 3]]
 
 // Main Mall is two rows of red oaks 30 m apart, one every 15 m or so, with nothing between them: a line through the
@@ -29,9 +25,7 @@ const SIZE = 12,
 for (let i = 0; i < surveyed; i++) {
   const [x, z, h, kind] = at(i)
   if (h < 5) continue
-  const k = `${Math.floor(x / SIZE)},${Math.floor(z / SIZE)}`
-  if (!cells.has(k)) cells.set(k, [])
-  cells.get(k).push([x, z, crown(h, kind)])
+  addTo(cells, `${Math.floor(x / SIZE)},${Math.floor(z / SIZE)}`, [x, z, crown(h, kind)])
 }
 const under = (x, z) => {
   const i = Math.floor(x / SIZE),
@@ -42,15 +36,11 @@ const under = (x, z) => {
   return false
 }
 
-const keep = []
 let mall = 0
-for (let i = 0; i < trees.length / 4; i++) {
-  const [x, z] = at(i)
-  // UBC's own come first and match the ones in ubcv.world.json by place in the list, so those stay.
-  if (i >= surveyed && onMall(x, z)) mall++
-  else if (i < surveyed || !under(x, z)) keep.push(...trees.subarray(i * 4, i * 4 + 4))
-}
-if (keep.length < trees.length) await writeFile(file, gzipSync(Buffer.from(Int16Array.from(keep).buffer), { level: 9 }))
-console.log(
-  `${(trees.length - keep.length) / 4} trees taken out, ${mall} of them along Main Mall. ${keep.length / 4} left.`,
-)
+const { gone, left } = await filterTrees((x, z, i) => {
+  if (i < surveyed) return true
+  if (!onMall(x, z)) return !under(x, z)
+  mall++
+  return false
+})
+console.log(`${gone} trees taken out, ${mall} of them along Main Mall. ${left} left.`)
