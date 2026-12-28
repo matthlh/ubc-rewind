@@ -1114,14 +1114,15 @@ export default function make(game) {
       }
       if (S.phase === 'held') carried()
       else flyOn(dt)
-      if (here() && S.phase !== 'idle' && boss()) {
+      // Whoever has to serve has wandered off, or their tab is asleep. Anyone else at the court can put the ball down.
+      const stuck = S.phase === 'held' && !S.who && S.by !== myId() && clock - S.since > 40
+      if (here() && stuck) lay()
+      else if (here() && S.phase !== 'idle' && boss()) {
         // Tossed up and not hit: they get it back.
         if (S.phase === 'live' && S.down && S.rally.kind === 'lift') change({ phase: 'held', by: S.by, kind: '' })
         else if (S.phase === 'live' && S.down && clock - S.down.at > 0.35) point(S.down.to, S.down.why)
         else if (S.phase === 'dead' && clock - S.since > (V.won(S.score) ? 4 : 1.9)) nextServe()
         else if (S.phase === 'held' && !S.who && S.by !== myId() && !humans.some(h => h.n === S.by)) lay()
-        // They have wandered off with it in their hands, and others are waiting.
-        else if (S.phase === 'held' && !S.who && humans.length > 1 && !press && clock - S.since > 40) lay()
         else botPlays()
       }
       // Everyone has gone.
