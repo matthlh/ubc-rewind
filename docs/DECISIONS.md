@@ -6,11 +6,12 @@ Ideas that are not decisions yet are in [BACKLOG.md](BACKLOG.md).
 
 ## Still open
 
-- **What the main goal of the game is.** Until this is settled, don't build as if it were. One option is an open campus that players fill with real photos.
+- **How a photo becomes a better building.** Nobody has tried it yet, so we don't know how long one takes. Try one building before promising players anything.
 - **How photo quests work.** They are first in the backlog, but not designed. Agree on a design before building.
 
 ## What the game is
 
+- **The main goal is that players' photos make the campus more real** (2026-12-27). People send photos of real places, and we use them to make those buildings look right. Most walls and windows are guesses today, and the first playtesters said the buildings look bad. It also gives people something to add and a reason to come back. Playing around with friends is still what makes it fun, so this adds to the social place below and doesn't replace it.
 - **A social place first, with games on top** (2026-12-26). Judge a feature by whether it gives people a reason to show up together and come back.
 - **Keep it quiet** (2026-12-26). There is already a lot to take in, and new players get lost when everything shows at once. Extras go in the `Esc` menu or the phone, not on the screen. No side features nobody asked for.
 - **Report a bug is always on screen** (2026-12-27). It is the one exception to keeping it quiet: a button at the top, a key and the `Esc` menu, so nobody has to look for it.
