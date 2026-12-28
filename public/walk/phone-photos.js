@@ -122,10 +122,10 @@ export const photosApp = game => ({
         el('p', {
           className: 'photos-lead',
           textContent:
-            'Tap a building to see what people left there, or to add to it. Orange ones have something already.',
+            'Tap a building to see its photos and notes or add your own. Buildings with photos or notes appear in orange.',
         }),
         el('div', { className: 'photos-meter' }, bar),
-        el('p', { className: 'hint', textContent: `${done} of ${total} places filled` }),
+        el('p', { className: 'hint', textContent: `${done} of ${total} buildings with photos or notes` }),
         recent.length > 0 && title('Just added'),
         recent.length > 0 &&
           el(
@@ -133,7 +133,7 @@ export const photosApp = game => ({
             { className: 'photos-list' },
             ...recent.map(m => row(m.year, m.placeName, () => visit(byId(m.placeId)))),
           ),
-        blank.length > 0 && title('Oldest places still blank'),
+        blank.length > 0 && title('Oldest buildings without photos or notes'),
         blank.length > 0 &&
           el('ul', { className: 'photos-list' }, ...blank.map(p => row(p.b.year, p.name, () => visit(p)))),
       )
@@ -151,7 +151,8 @@ export const photosApp = game => ({
             el('button', { type: 'button', className: 'photos-go', textContent: 'Go there', onclick: () => walk(p) }),
           ),
         ]
-      if (p.home) return fill(...top, el('p', { textContent: 'People live here, so this building stays blank.' }))
+      if (p.home)
+        return fill(...top, el('p', { textContent: 'People live here, so you can’t add anything to this building.' }))
       const pair = thenAndNow(mine),
         sections = KINDS.flatMap(([name, kind, none, act]) => {
           const items = mine.filter(m => m.kind === kind).sort((a, b) => b.year - a.year)
@@ -270,7 +271,7 @@ export const photosApp = game => ({
       } catch {
         if (!gone)
           fill(
-            el('p', { textContent: 'The photos did not load.' }),
+            el('p', { textContent: 'Couldn’t load the photos.' }),
             el('button', { type: 'button', textContent: 'Try again', onclick: load }),
           )
       }

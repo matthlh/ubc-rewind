@@ -29,10 +29,10 @@ export function spoken(name) {
     : `the ${short}`
 }
 const TIPS = [
-  'There is a board of games to play beside the E.',
-  'You can take any scooter or bike you find on a rack.',
-  'You can jump up on the benches, and on the parked cars.',
-  'You can ride the 99 through campus, or race it to the loop.',
+  'There’s a Games board beside the E.',
+  'You can pick up a scooter or bike from any rack you find one at.',
+  'You can jump onto the benches and parked cars.',
+  'You can take the 99 through campus or race it back to the loop.',
 ]
 // What someone tells you, one line each time you press E. Everything in it is true of the campus you are in, and nobody
 // makes jokes: real things students said belong on the boards.
@@ -43,8 +43,8 @@ const TIPS = [
 //   seed    a number that stays theirs
 export function chatter({ name, doing, going, place, change, seed = 0 }) {
   const about = {
-    sit: 'I’m just sitting down for a bit.',
-    talk: 'We’re just catching up.',
+    sit: 'I’m sitting here for a bit.',
+    talk: 'We’re catching up.',
     queue: 'I’m waiting for the bus.',
     walk: going ? `I’m on my way to ${spoken(going)}.` : 'I’m on my way to the bus.',
   }[doing]

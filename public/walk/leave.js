@@ -56,7 +56,8 @@ export function leaveForm(game, { place, kind: first = 'outside', ask = '', done
       'div',
       { className: 'leave' },
       el('p', {
-        textContent: 'People live here, so nothing can be left on this building. Face another way and try again.',
+        textContent:
+          'You can’t leave anything on a residential building. Turn toward another building or a spot outdoors and try again.',
       }),
     )
   let file = null,
@@ -64,7 +65,7 @@ export function leaveForm(game, { place, kind: first = 'outside', ask = '', done
     to = place ?? spot.place
   const input = el('input', { type: 'file', accept: TYPES }),
     preview = el('div', { className: 'leave-preview', hidden: true }),
-    words = el('span', { textContent: place ? 'Add a photo or clip' : 'Add a photo or clip of this spot, or skip it' }),
+    words = el('span', { textContent: place ? 'Add a photo or clip' : 'Add a photo or clip of this spot (optional)' }),
     drop = el('label', { className: 'drop' }, input, words, preview),
     hint = el('p', {
       className: 'hint',
@@ -143,7 +144,7 @@ export function leaveForm(game, { place, kind: first = 'outside', ask = '', done
     const photo = f.type.startsWith('image/')
     hint.textContent = photo
       ? 'Your photo’s location is removed before it leaves this device.'
-      : 'Clips are sent as they are, and can carry the place they were filmed.'
+      : 'Clips may include the location where you filmed them. We send them as they are.'
     if (!photo) return
     // The year and place are read here, to save typing. Neither is sent.
     const { photoClues } = await import('../upload.js'),
@@ -214,7 +215,7 @@ export function leaveForm(game, { place, kind: first = 'outside', ask = '', done
     named,
     field('What happened here?', text),
     el('div', { className: 'pair' }, field('Year', year), field('Your name', author)),
-    el('label', { className: 'check' }, ok, ' I can share this, and the people in it would be fine with that'),
+    el('label', { className: 'check' }, ok, ' I have permission to share this from anyone shown in it'),
     error,
     submit,
   )

@@ -25,7 +25,9 @@ export default function guide(game) {
     },
     {
       text: () =>
-        phone ? 'Throw it with the Throw button.' : 'Throw it. Hold the mouse button for longer to throw harder.',
+        phone
+          ? 'Throw it with the Throw button.'
+          : 'Click to throw it. Hold the mouse button longer for a harder throw.',
       skip: () => !holding(),
       done: () => !holding(),
     },
@@ -38,7 +40,7 @@ export default function guide(game) {
     },
     {
       text: () =>
-        `That’s all you need. Go where you like. ${phone ? 'Tap Menu for settings.' : 'Esc has every key, and you can change them.'}`,
+        `You’re ready to explore campus. ${phone ? 'Tap Menu for settings.' : 'Press Esc to see or change your controls.'}`,
       last: true,
     },
   ]

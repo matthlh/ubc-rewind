@@ -270,7 +270,7 @@ export default async function make(game) {
       cap(p.name),
       list.length
         ? el('ul', { className: 'spots-posts' }, ...list.map(q => pinned(s, q)))
-        : el('p', { textContent: 'Nothing is pinned here yet. Know a good r/UBC post about this place?' }),
+        : el('p', { textContent: 'No posts here yet. Have an r/UBC post about this place? Pin it here.' }),
       el(
         'form',
         { className: 'spots-pin', onsubmit: add },
@@ -335,7 +335,7 @@ export default async function make(game) {
               navigator.clipboard
                 .writeText(mine.map(([id, urls]) => `${id}\n${urls.join('\n')}`).join('\n\n'))
                 .then(() => game.toast('Copied'))
-                .catch(() => game.toast('Your browser didn’t allow copying')),
+                .catch(() => game.toast('Couldn’t copy to the clipboard.')),
           }),
         ),
     )

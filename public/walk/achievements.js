@@ -151,7 +151,7 @@ export default function make(game) {
       )
     }
     into.replaceChildren(
-      el('p', { textContent: `${got} of ${list.length} done` }),
+      el('p', { textContent: `${got} of ${list.length} completed` }),
       el('progress', { max: list.length, value: got, ariaLabel: 'Achievements done' }),
       el('ul', { className: 'earned-list' }, ...list.map(row)),
     )

@@ -4,13 +4,13 @@
 
 ![Riding a bike down Main Mall as students walk past](docs/main-mall.jpg)
 
-You are a student loose on the real UBC campus, at its real size. Get around, get in the way, and pin up what happened.
+Explore UBC as a student on a campus built to real scale. Meet other players, find things to do and leave your own photos and notes along the way.
 
 ## What it is
 
-UBC Rewind is a 3D copy of UBC’s Vancouver campus that you can walk around in a web browser. It works on computers, phones and tablets. It is unofficial, and anyone can help build it.
+UBC Rewind lets you explore a 3D version of UBC’s Vancouver campus in your browser. It works on computers, phones and tablets. The game is unofficial, and anyone can help build it.
 
-Buildings, ground, paths and trees come from open maps and laser scans. Walls and windows are mostly educated guesses. [What is real and what is guessed](docs/BUILDING.md#what-is-real-and-what-is-guessed) has the details.
+We use open maps and laser scans to shape the ground, buildings, paths and trees. Most walls and windows are estimates. [What is real and what is guessed](docs/BUILDING.md#what-is-real-and-what-is-guessed) has the details.
 
 | Feature | What you get |
 | --- | --- |
@@ -29,8 +29,8 @@ Buildings, ground, paths and trees come from open maps and laser scans. Walls an
 ## Start
 
 1. Open the game and press **Start walking**. Tick the box under it for a short tour.
-2. Click the screen to look around with your mouse. Press `Esc` for the menu, with every key and the settings.
-3. Look for **orange markers**. Walk up and press `E`.
+2. Click the game to look around with your mouse. Press `Esc` to open the menu, where you can see the controls and change settings.
+3. When you see an **orange marker**, walk up to it and press `E`.
 
 ## Controls
 
@@ -86,22 +86,22 @@ Press `I`, or the **Phone** button on a touch screen.
 | Games | Everything you can play |
 | Settings | Graphics, look speed, and whether people can push you |
 
-The round map in the corner turns with you and shows the 99. Click it to open the big one.
+The round map in the corner turns as you look around and shows where the 99 is. Click it to open the full map.
 
 ## Things to pick up
 
-Balls, discs, backpacks, notebooks, coffee cups, cones and markers lie around campus. `E` picks one up. After a while it is back where it was.
+Look around campus for balls, discs, backpacks, notebooks, coffee cups, cones and markers. Press `E` to pick one up. After a while, it returns to where you found it.
 
 - **Throw.** Balls bounce, roll downhill and knock people over.
-- **Catch.** Press `E` or click as something flies to you. A little early is fine, much too early is not. Jump for the high ones. Then throw it straight back.
-- **Draw.** A marker works on walls and on the ground. It runs dry, then slowly fills up again. Drawings fade after 4 minutes. Nobody can draw within 25 m of Indigenous works.
+- **Catch.** Press `E` or click as something flies to you. Press a little before it reaches you. If you press too early, you’ll miss it. Jump for the high ones. Then throw it straight back.
+- **Draw.** Draw on walls or the ground with a marker. It runs dry as you use it and slowly refills. Drawings fade after 4 minutes. Nobody can draw within 25 m of Indigenous works.
 - **Security.** Draw where a guard can see you and they take the marker and walk you away. You can outrun them.
 
 ## The E
 
 You start on top of the engineers’ cairn. `Space` climbs back up.
 
-- **Carry it.** `E` lifts. With others around it takes 2 to 4 people. On your own, students come to help. Put it down on the grass, off the paths. It goes home after 5 minutes.
+- **Carry it.** `E` lifts. It takes 2 to 4 players to carry it. If you’re alone, students come over to help. Put it down on the grass, away from the paths. It returns to the cairn after 5 minutes.
 - **Paint it.** Hold `E` and pick a faculty. The engineers paint it back.
 - **Come by at night.**
 
@@ -123,12 +123,12 @@ The **99** runs its real route to the bus loop. When it stops, walk up to the fr
 ## Things to do
 
 - **Race the 99.** Find an orange RACE THE 99 sign at the bus loop. You get a scooter and about a kilometre. Beat the bus back to the loop. Press `G` to quit. You can also start it from a **Games** board, like the one near where you arrive, or from your phone.
-- **Survive a class change.** Students flood the paths when classes let out, like 2:50. Then it clears.
-- **Knock people over.** They get up. They are not happy.
+- **Survive a class change.** The paths fill up when classes let out, around 2:50 for example. They’ll clear as the students head to their next class.
+- **Knock people over.** They’ll get back up, though they won’t be happy about it.
 - **Talk to students.** They say where they are going, and point you to a spot you have not found.
 - **Ride on a car roof.** Jump on while it waits, then hold on.
 - **Find every spot.** There are 79 around campus.
-- **Pin a Reddit post.** Each board takes real r/UBC posts about that place. Copy a post’s address and paste it in.
+- **Pin a Reddit post.** Each board shows r/UBC posts about that spot. To pin one, copy the post’s address and paste it into the board.
 - **Paint the Engineers’ Cairn.** The engineers will paint it back.
 - **Look at the art.** Press `E` beside a sculpture or pole to read who made it and where the facts come from.
 - **Dress up.** There are [10 hats and 7 outfits](docs/costumes.png). Some stand around campus and some come with achievements. Press `Esc`, then **Wardrobe**, to see what is left and where to look.
@@ -140,13 +140,13 @@ The **99** runs its real route to the bus loop. When it stops, walk up to the fr
 
 ## Play with friends
 
-Press `Esc`, then **Invite friends** and **Host a lobby**. Then **Invite friends** again to copy the link. Send it to up to 9 friends.
+Press `Esc` and select **Invite friends**, then **Host a lobby**. Select **Invite friends** again to copy your link. You can share it with up to 9 friends.
 
-- **It runs in your browser**, so keep the game open. When you close it, the lobby closes.
+- **It runs in your browser**, so keep the game open. Closing the game also closes the lobby.
 - **You're the host.** You can lock the lobby, and mute or kick someone.
 - **Friends connect straight to you**, so you could each find the other's network address (IP). Only invite people you trust.
 - **Couldn't connect?** Some school and work Wi-Fi blocks it. Try home Wi-Fi or phone data.
-- **Voice:** you hear people near you from the start. Press `Y` to turn your microphone on, and again to turn it off. The closer you are, the louder.
+- **Voice:** you hear people near you from the start. Press `Y` to turn your microphone on, and again to turn it off. The closer someone is, the louder you hear them.
 - **Someone being awful?** Press `Esc`, then **People**, then **Mute**. **Block** and **Report** are under **More**.
 
 Notes and photos are saved in your own browser, so only you see them.
@@ -167,15 +167,15 @@ Press `` ` `` (above Tab) for the cheat menu.
 | `B` | Fly. `Space` goes up, `C` goes down |
 | `K` | Clone yourself |
 
-The menu also has super speed, super jump, slow motion, no falling over, instant crowds and teleporting.
+The menu also lets you run faster, jump higher, slow down time, stay on your feet, bring in a crowd or teleport.
 
 To start with cheats on, add them to the address: `?dev&fly&speed=5&clones=20`
 
 ## Stuck?
 
-- **Slow, or is your computer getting hot?** Press `Esc`, then **Settings**, and set **Graphics** to **Low**. Closing other tabs helps too. On **Auto**, the game picks for you and turns itself down if it can’t keep up.
+- **Slow, or is your computer getting hot?** Press `Esc`, then **Settings**, and set **Graphics** to **Low**. Closing other tabs helps too. With **Auto** on, the game picks a graphics level and lowers it if your device can’t keep up.
 - **Mouse won’t look around?** Click the picture.
-- **Fell in the sea or got wedged?** Press `M`, tap a building and press **Go there**.
+- **Fell in the sea or got stuck?** Press `M`, tap a building and press **Go there**.
 
 ## Not in the game yet
 
