@@ -4,18 +4,17 @@
 // Outlines come from OpenStreetMap (ODbL: credit is required), saved as $SCANS/osm/osm.json. See scripts/extras.overpassql.
 // Heights and roof slopes are fitted to the same 1 m laser scan as the ground. Where a tree hides the roof, they are a guess.
 import { readFile, writeFile } from 'node:fs/promises'
-import { homedir } from 'node:os'
-import { gunzipSync, gzipSync } from 'node:zlib'
 import { EDGE } from '../public/walk/ground/edge-logic.js'
 import { inRing, toRing } from '../public/walk/engine/lines.js'
+import { projector } from '../public/walk/engine/maths.js'
+import { campusFile, filterTrees, readCampus, readJSON, SCANS } from './shared.mjs'
 
-const SCANS = process.env.SCANS ?? `${homedir()}/Library/Caches/ubc-rewind`,
-  folder = new URL('../public/campuses/', import.meta.url),
-  json = async name => JSON.parse(await readFile(new URL(name, folder), 'utf8'))
-const {
-  origin: [lng, lat],
-  scale: [mx, mz],
-} = await json('ubcv.world.json')
+const world = await readCampus('ubcv.world'),
+  project = projector(world),
+  {
+    origin: [lng, lat],
+    scale: [mx, mz],
+  } = world
 
 /* ---------- The scans: 1 m squares from -1500, -1300 ---------- */
 const W = 4097
@@ -163,12 +162,12 @@ function roofOf(ring, floor, storeys, big) {
 }
 
 /* ---------- Every building nobody has yet ---------- */
-const extras = await json('ubcv.extras.json'),
-  campus = await json('ubcv.json')
+const extras = await readCampus('ubcv.extras'),
+  campus = await readCampus('ubcv')
 const old = extras.buildings.filter(f => f.properties.near).map(f => f.properties.id)
 extras.buildings = extras.buildings.filter(f => !f.properties.near)
 for (const id of old) delete extras.scan[id]
-const local = ([x, y]) => [(x - lng) * mx, (lat - y) * mz],
+const local = corner => project(...corner),
   rings = f =>
     (f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates).map(p => p[0].map(local)),
   ours = [...campus.buildings.features, ...extras.buildings].flatMap(rings).map(r => ({
@@ -210,10 +209,10 @@ const NAMES = {
   flat = r => r.flat().map(cm),
   homes = []
 let hidden = 0
-for (const e of JSON.parse(await readFile(`${SCANS}/osm/osm.json`, 'utf8')).elements) {
+for (const e of (await readJSON(`${SCANS}/osm/osm.json`)).elements) {
   const t = e.tags ?? {}
   if (!t.building || t.building === 'roof' || t.building === 'construction' || (e.geometry?.length ?? 0) < 4) continue
-  let ring = e.geometry.slice(0, -1).map(p => local([p.lon, p.lat]))
+  let ring = e.geometry.slice(0, -1).map(p => project(p.lon, p.lat))
   const [x, z] = middle(ring)
   if (!inRing(EDGE, x, z) && toRing(EDGE, x, z) > 90) continue
   // The ground is only mapped this far.
@@ -289,29 +288,16 @@ for (const e of JSON.parse(await readFile(`${SCANS}/osm/osm.json`, 'utf8')).elem
   })
 }
 extras.buildings.push(...homes)
-await writeFile(new URL('ubcv.extras.json', folder), JSON.stringify(extras))
+await writeFile(campusFile('ubcv.extras.json'), JSON.stringify(extras))
 
 /* ---------- A roof the tree finder took for a treetop ---------- */
-const file = new URL('ubcv.trees.gz', folder),
-  b = gunzipSync(await readFile(file)),
-  trees = new Int16Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)),
-  keep = [],
-  // UBC's own trees come first and match the ones in ubcv.world.json by place in the list, so those stay.
-  first = (await json('ubcv.world.json')).trees.length,
-  outlines = homes.map(f => f.geometry.coordinates[0][0].map(local))
-for (let i = 0; i < trees.length; i += 4) {
-  const x = trees[i] / 10,
-    z = trees[i + 1] / 10
-  if (
-    i / 4 < first ||
-    !outlines.some(
-      r => Math.abs(r[0][0] - x) < 90 && Math.abs(r[0][1] - z) < 90 && (inRing(r, x, z) || toRing(r, x, z) < 0.6),
-    )
+const outlines = homes.map(f => f.geometry.coordinates[0][0].map(local))
+const onRoof = (x, z) =>
+  outlines.some(
+    ring =>
+      Math.abs(ring[0][0] - x) < 90 &&
+      Math.abs(ring[0][1] - z) < 90 &&
+      (inRing(ring, x, z) || toRing(ring, x, z) < 0.6),
   )
-    keep.push(...trees.subarray(i, i + 4))
-}
-if (keep.length < trees.length)
-  await writeFile(file, gzipSync(new Uint8Array(new Int16Array(keep).buffer), { level: 9 }))
-console.log(
-  `${homes.length} buildings, ${hidden} with the roof hidden by trees. ${(trees.length - keep.length) / 4} trees were roofs.`,
-)
+const { gone } = await filterTrees((x, z, i) => i < world.trees.length || !onRoof(x, z))
+console.log(`${homes.length} buildings, ${hidden} with the roof hidden by trees. ${gone} trees were roofs.`)

@@ -1,30 +1,25 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { LANDMARKS } from '../public/walk/art/landmarks-data.js'
-import { readFileSync } from 'node:fs'
-import { gunzipSync } from 'node:zlib'
-import { closest, inside, readBuildings, Walls } from '../public/walk/buildings/campus.js'
+import { closest, doorSpot, inside, readBuildings, Walls } from '../public/walk/buildings/campus.js'
 import { Land } from '../public/walk/ground/land.js'
 import { clear, compass, doorOf, embedOf, postOf, searchFor, standAt } from '../public/walk/play/spots.js'
 import { TOYS } from '../public/walk/play/toys.js'
+import { projector } from '../public/walk/engine/maths.js'
+import { read, unpack } from './helpers/campus.mjs'
 
-const read = name => JSON.parse(readFileSync(new URL(`../public/campuses/${name}.json`, import.meta.url)))
 const data = read('ubcv.spots'),
   world = read('ubcv.world'),
   buildings = readBuildings(read('ubcv'), world, read('ubcv.scan')),
   byId = new Map(buildings.map(b => [b.id, b]))
-const unpack = name => {
-  const b = gunzipSync(readFileSync(new URL(`../public/campuses/ubcv.${name}.gz`, import.meta.url)))
-  return new Int16Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length))
-}
 const land = new Land(unpack('ground'), unpack('far'), unpack('trees')),
   walls = new Walls(buildings, land.trees),
-  project = (lng, lat) => [(lng - world.origin[0]) * world.scale[0], (world.origin[1] - lat) * world.scale[1]]
+  project = projector(world)
 // The game sets doors into the nearest wall while it builds the campus. Same here, without the drawing.
 for (const [x, z, main, id] of world.doors) {
   const b = byId.get(id),
-    w = b && b.walls.map(w => ({ w, ...closest(w, x, z) })).sort((p, q) => p.d - q.d)[0]
-  if (w && w.d < 6) b.doors.push({ x: w.x, z: w.z, nx: w.w.nx, nz: w.w.nz, main: Boolean(main), wall: w.w })
+    spot = b && doorSpot(b.walls, x, z)
+  if (spot) b.doors.push({ ...spot, main: Boolean(main) })
 }
 const SENSITIVE =
   /Longhouse|Residential School|Museum of Anthropology|First Nations|Saltwater|leləm̓|həm̓ləsəm̓|q̓ələχən|Hospice|Counselling|Child Care|RCMP|Chapel/

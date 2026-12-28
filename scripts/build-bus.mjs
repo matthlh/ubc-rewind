@@ -1,22 +1,14 @@
 // The 99 B-Line's real route through campus, from OpenStreetMap (ODbL: credit is required).
 //   node scripts/build-bus.mjs            asks OpenStreetMap
 //   node scripts/build-bus.mjs saved.json uses an answer saved earlier
-import { readFile, writeFile } from 'node:fs/promises'
+import { writeFile } from 'node:fs/promises'
+import { projector } from '../public/walk/engine/maths.js'
+import { askMap, campusFile, readCampus } from './shared.mjs'
 
-const root = new URL('..', import.meta.url)
-const { origin, scale } = JSON.parse(await readFile(new URL('public/campuses/ubcv.world.json', root), 'utf8'))
 const query = '[out:json][timeout:50];relation["route"="bus"]["ref"="99"](49.24,-123.27,49.28,-123.10);out geom;'
-const ask = async () => {
-  const r = await fetch('https://overpass-api.de/api/interpreter', {
-    method: 'POST',
-    body: new URLSearchParams({ data: query }),
-    headers: { 'user-agent': 'campus-map-build/1.0' },
-  })
-  if (!r.ok) throw new Error(`OpenStreetMap said ${r.status}. Wait a minute and try again.`)
-  return r.json()
-}
-const { elements } = process.argv[2] ? JSON.parse(await readFile(process.argv[2], 'utf8')) : await ask()
-const put = p => [(p.lon - origin[0]) * scale[0], (origin[1] - p.lat) * scale[1]]
+const { elements } = await askMap(query, process.argv[2]),
+  project = projector(await readCampus('ubcv.world')),
+  put = p => project(p.lon, p.lat)
 // The drawn ground is exact this far out. The bus appears and leaves here, among the trees.
 const EDGE = 1470
 
@@ -47,7 +39,7 @@ const out = {
   in: leg('UBC'),
   out: leg('Commercial-Broadway Station'),
 }
-await writeFile(new URL('public/campuses/ubcv.bus.json', root), `${JSON.stringify(out)}\n`)
+await writeFile(campusFile('ubcv.bus.json'), `${JSON.stringify(out)}\n`)
 for (const k of ['in', 'out']) {
   const l = out[k].line
   const gaps = l.slice(1).map((p, i) => Math.hypot(p[0] - l[i][0], p[1] - l[i][1]))

@@ -28,7 +28,7 @@ const wheel = (x, z) =>
 
 // One half of the bus. It faces -z, from z = 0 at its front to z = long at its back. Doors are on its right, as in Canada.
 function half(long, { nose, doors, axles }) {
-  const H = WIDE / 2,
+  const halfWide = WIDE / 2,
     solid = [],
     glass = []
   solid.push(
@@ -36,40 +36,42 @@ function half(long, { nose, doors, axles }) {
     box(WIDE, 0.3, long, 0, ROOF - 0.15, long / 2, BODY),
     box(WIDE - 0.5, 0.22, long * 0.6, 0, ROOF + 0.1, long / 2, 0xd4d9dc),
   )
+  // Wall below the windows, and pillars between them.
+  const wall = (side, from, to) => {
+    const mid = (from + to) / 2,
+      len = to - from
+    solid.push(
+      box(0.07, 0.62, len, side * halfWide, 1.06, mid, BODY),
+      box(0.075, 0.52, len, side * halfWide, 0.5, mid, BLUE),
+      box(0.07, 0.42, len, side * halfWide, 2.62, mid, BODY),
+    )
+    glass.push(box(0.03, 1.06, len, side * halfWide, 1.89, mid, 0xffffff))
+    for (let z = from; z <= to + 0.01; z += len / Math.max(1, Math.round(len / 1.55)))
+      solid.push(box(0.085, 1.1, 0.09, side * halfWide, 1.89, z, DARK))
+  }
+  const door = (side, from, to) => {
+    glass.push(box(0.03, 2, to - from, side * halfWide, 1.4, (from + to) / 2, 0xffffff))
+    solid.push(
+      box(0.09, 2.1, 0.06, side * halfWide, 1.4, (from + to) / 2, DARK),
+      box(0.07, 0.42, to - from, side * halfWide, 2.62, (from + to) / 2, BODY),
+    )
+  }
   for (const side of [-1, 1]) {
-    // Wall below the windows and pillars between them, left open at the doors.
-    const gaps = side > 0 ? doors : []
     let from = 0
-    for (const [a, b] of [...gaps, [long, long]]) {
-      if (a - from > 0.05) {
-        const mid = (from + a) / 2,
-          len = a - from
-        solid.push(
-          box(0.07, 0.62, len, side * H, 1.06, mid, BODY),
-          box(0.075, 0.52, len, side * H, 0.5, mid, BLUE),
-          box(0.07, 0.42, len, side * H, 2.62, mid, BODY),
-        )
-        glass.push(box(0.03, 1.06, len, side * H, 1.89, mid, 0xffffff))
-        for (let z = from; z <= a + 0.01; z += len / Math.max(1, Math.round(len / 1.55)))
-          solid.push(box(0.085, 1.1, 0.09, side * H, 1.89, z, DARK))
-      }
-      if (b > a) {
-        glass.push(box(0.03, 2, b - a, side * H, 1.4, (a + b) / 2, 0xffffff))
-        solid.push(
-          box(0.09, 2.1, 0.06, side * H, 1.4, (a + b) / 2, DARK),
-          box(0.07, 0.42, b - a, side * H, 2.62, (a + b) / 2, BODY),
-        )
-      }
+    for (const [a, b] of side > 0 ? doors : []) {
+      if (a - from > 0.05) wall(side, from, a)
+      door(side, a, b)
       from = b
     }
-    for (const z of axles) solid.push(wheel(side * (H - 0.17), z))
+    if (long - from > 0.05) wall(side, from, long)
+    for (const z of axles) solid.push(wheel(side * (halfWide - 0.17), z))
   }
   const end = nose ? 0 : long
   solid.push(
     box(WIDE, 0.86, 0.09, 0, 0.72, end, nose ? BODY : BLUE),
     box(WIDE, 0.46, 0.09, 0, 2.62, end, DARK),
-    box(0.1, 1.3, 0.1, -H + 0.04, 1.8, end, DARK),
-    box(0.1, 1.3, 0.1, H - 0.04, 1.8, end, DARK),
+    box(0.1, 1.3, 0.1, -halfWide + 0.04, 1.8, end, DARK),
+    box(0.1, 1.3, 0.1, halfWide - 0.04, 1.8, end, DARK),
   )
   glass.push(box(WIDE - 0.1, 1.26, 0.03, 0, 1.78, end, 0xffffff))
   for (const x of [-0.95, 0.95])
@@ -98,16 +100,16 @@ function sign(w, h, draw) {
   }
   return mesh
 }
-const lights = (g, W, H, text) => {
-  g.fillStyle = '#0b0d0e'
-  g.fillRect(0, 0, W, H)
-  g.fillStyle = '#ffb52e'
-  g.textAlign = 'center'
-  g.textBaseline = 'middle'
+const lights = (ctx, W, H, text) => {
+  ctx.fillStyle = '#0b0d0e'
+  ctx.fillRect(0, 0, W, H)
+  ctx.fillStyle = '#ffb52e'
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
   let size = H * 0.74
-  do g.font = `700 ${size}px Hanken`
-  while (g.measureText(text).width > W * 0.94 && (size -= 2) > 10)
-  g.fillText(text, W / 2, H * 0.54)
+  do ctx.font = `700 ${size}px Hanken`
+  while (ctx.measureText(text).width > W * 0.94 && (size -= 2) > 10)
+  ctx.fillText(text, W / 2, H * 0.54)
 }
 function buildBus() {
   const look = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.1 }),
@@ -217,9 +219,9 @@ export default async function make(game) {
       s = Math.sin(part.rotation.y),
       x = inside.x * c - inside.z * s,
       z = inside.x * s + inside.z * c,
-      H = WIDE / 2 + 0.4
-    if (Math.abs(x) >= H || z <= -0.4 || z >= long + 0.4) return
-    const to = z < 0.8 && Math.abs(x) < 0.9 ? [x, -0.45] : [Math.sign(x || 1) * H, z]
+      halfWide = WIDE / 2 + 0.4
+    if (Math.abs(x) >= halfWide || z <= -0.4 || z >= long + 0.4) return
+    const to = z < 0.8 && Math.abs(x) < 0.9 ? [x, -0.45] : [Math.sign(x || 1) * halfWide, z]
     me.pos.x = part.position.x + to[0] * c + to[1] * s
     me.pos.z = part.position.z - to[0] * s + to[1] * c
   }

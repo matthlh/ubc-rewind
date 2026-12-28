@@ -11,7 +11,7 @@ const NEAR = 45, // metres from the middle of a building where its windows start
 
 export default async function make(game) {
   const { THREE, me, body, camera, state, others, scene, buildings, phone } = game,
-    ud = body.userData,
+    userData = body.userData,
     open = buildings.filter(b => b.indoors),
     shown = []
   for (const b of open) shown.push(await furnished(b))
@@ -35,7 +35,7 @@ export default async function make(game) {
     const s = here()?.indoors.seat(me.pos.x, me.pos.z, 1.1, taken)
     if (!s || me.act) return
     sat = { x: s.x, z: s.z, from: [me.pos.x, me.pos.z] }
-    ud.seat = s.high
+    userData.seat = s.high
     me.act = 'sit'
     me.pos.x = s.x
     me.pos.z = s.z
@@ -56,7 +56,7 @@ export default async function make(game) {
   return {
     offer() {
       if (sat) return Object.assign(offered, { text: 'Stand up', d: 0, act: stand })
-      if (me.act || me.up || game.ride?.kind || ud.limp) return null
+      if (me.act || me.up || game.ride?.kind || userData.limp) return null
       const s = here()?.indoors.seat(me.pos.x, me.pos.z, 1.1, taken)
       return s && Object.assign(offered, { text: 'Sit down', d: s.d, act: sit })
     },
@@ -66,14 +66,14 @@ export default async function make(game) {
       walking = wants
       if (!sat) return
       // Something else moved you or posed you: the map, a shove, an emote.
-      if (ud.limp || me.act !== 'sit' || Math.hypot(me.pos.x - sat.x, me.pos.z - sat.z) > 0.05) return void rise()
+      if (userData.limp || me.act !== 'sit' || Math.hypot(me.pos.x - sat.x, me.pos.z - sat.z) > 0.05) return void rise()
       if (fresh) return void stand()
       me.vx = me.vz = me.speed = 0
       return true
     },
     camera() {
       for (const s of shown) s.look()
-      if (me.third && !ud.limp) keepIn()
+      if (me.third && !userData.limp) keepIn()
     },
     update() {
       for (const p of others.people.values())
@@ -208,68 +208,68 @@ const LIGHT = 0.85
 function sheet(inn, words, scale) {
   const { wide, high, metre, z: top, white } = SHEET,
     c = Object.assign(document.createElement('canvas'), { width: wide * scale, height: high * scale }),
-    g = c.getContext('2d')
-  g.scale(scale, scale)
-  g.fillStyle = '#fff'
-  g.fillRect(0, 0, wide, high)
+    ctx = c.getContext('2d')
+  ctx.scale(scale, scale)
+  ctx.fillStyle = '#fff'
+  ctx.fillRect(0, 0, wide, high)
   // Polished concrete: a grey with big soft patches in it, a little grit, and the lines it was cut along.
   let n = 7
   const some = () => seeded(++n),
     [x0, x1] = [0, words[0]?.x ?? white[0]]
-  g.save()
-  g.beginPath()
-  g.rect(x0, 0, x1 - x0 - 8, high)
-  g.clip()
-  g.fillStyle = '#a3a29d'
-  g.fillRect(0, 0, x1, high)
+  ctx.save()
+  ctx.beginPath()
+  ctx.rect(x0, 0, x1 - x0 - 8, high)
+  ctx.clip()
+  ctx.fillStyle = '#a3a29d'
+  ctx.fillRect(0, 0, x1, high)
   for (let i = 0; i < 260; i++) {
     const x = some() * x1,
       y = some() * high,
       r = 30 + some() * 130,
-      blob = g.createRadialGradient(x, y, 0, x, y, r),
+      blob = ctx.createRadialGradient(x, y, 0, x, y, r),
       light = some() > 0.5
     blob.addColorStop(0, light ? 'rgba(196,194,186,.16)' : 'rgba(96,96,94,.13)')
     blob.addColorStop(1, light ? 'rgba(196,194,186,0)' : 'rgba(96,96,94,0)')
-    g.fillStyle = blob
-    g.fillRect(x - r, y - r, r * 2, r * 2)
+    ctx.fillStyle = blob
+    ctx.fillRect(x - r, y - r, r * 2, r * 2)
   }
   for (let i = 0; i < 9000; i++) {
-    g.fillStyle = some() > 0.5 ? 'rgba(255,255,255,.07)' : 'rgba(0,0,0,.08)'
-    g.fillRect(some() * x1, some() * high, 1.6, 1.6)
+    ctx.fillStyle = some() > 0.5 ? 'rgba(255,255,255,.07)' : 'rgba(0,0,0,.08)'
+    ctx.fillRect(some() * x1, some() * high, 1.6, 1.6)
   }
-  g.fillStyle = 'rgba(60,60,58,.5)'
-  for (const x of [5.9, 9.9, 13.9, 17.9, 21.9]) g.fillRect(x * metre, 0, 1.2, high)
-  for (const z of [4, 8.95]) g.fillRect(0, (z - top) * metre, x1, 1.2)
+  ctx.fillStyle = 'rgba(60,60,58,.5)'
+  for (const x of [5.9, 9.9, 13.9, 17.9, 21.9]) ctx.fillRect(x * metre, 0, 1.2, high)
+  for (const z of [4, 8.95]) ctx.fillRect(0, (z - top) * metre, x1, 1.2)
   // Soft shadows under the furniture.
   for (const f of inn.furniture) {
     const p = PIECES[f.kind]
     if (!p) continue
     const w = (f.size ? f.size / 2 : p.wide) * 1.25,
       d = p.deep * 1.35
-    g.save()
-    g.translate(f.px * metre, (f.pz - top) * metre)
-    g.rotate((-f.deg * Math.PI) / 180)
-    g.scale(w * metre, d * metre)
-    const blob = g.createRadialGradient(0, 0, 0, 0, 0, 1)
+    ctx.save()
+    ctx.translate(f.px * metre, (f.pz - top) * metre)
+    ctx.rotate((-f.deg * Math.PI) / 180)
+    ctx.scale(w * metre, d * metre)
+    const blob = ctx.createRadialGradient(0, 0, 0, 0, 0, 1)
     blob.addColorStop(0, `rgba(20,20,22,${p.seat ? 0.42 : 0.4})`)
     blob.addColorStop(0.55, 'rgba(20,20,22,.26)')
     blob.addColorStop(1, 'rgba(20,20,22,0)')
-    g.fillStyle = blob
-    g.fillRect(-1, -1, 2, 2)
-    g.restore()
+    ctx.fillStyle = blob
+    ctx.fillRect(-1, -1, 2, 2)
+    ctx.restore()
   }
-  g.restore()
+  ctx.restore()
   for (const w of words) {
     const exit = w.text === 'EXIT'
-    g.fillStyle = exit ? '#1b1c1e' : /^\d+$/.test(w.text) ? '#22304a' : '#141516'
-    g.fillRect(w.x, w.y - 3, w.wide, w.high + 6)
-    g.fillStyle = exit ? '#ff4a36' : '#fff'
-    g.textAlign = 'center'
-    g.textBaseline = 'middle'
+    ctx.fillStyle = exit ? '#1b1c1e' : /^\d+$/.test(w.text) ? '#22304a' : '#141516'
+    ctx.fillRect(w.x, w.y - 3, w.wide, w.high + 6)
+    ctx.fillStyle = exit ? '#ff4a36' : '#fff'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
     let size = w.high * 0.78
-    do g.font = `600 ${size}px Hanken`
-    while (g.measureText(w.text).width > w.wide * 0.88 && (size *= 0.95) > 6)
-    g.fillText(w.text, w.x + w.wide / 2, w.y + w.high * 0.54)
+    do ctx.font = `600 ${size}px Hanken`
+    while (ctx.measureText(w.text).width > w.wide * 0.88 && (size *= 0.95) > 6)
+    ctx.fillText(w.text, w.x + w.wide / 2, w.y + w.high * 0.54)
   }
   return c
 }

@@ -184,14 +184,14 @@ export default async function make(game) {
     else if (/^[hb]-/.test(old)) history.replaceState(null, '', `#${id}`)
   }
 
-  others.ears.push(m => {
-    if (m.pass && !direct) store.set('rewind-pass', m.pass)
-    if (m.t === 'room') {
+  others.ears.push(message => {
+    if (message.pass && !direct) store.set('rewind-pass', message.pass)
+    if (message.t === 'room') {
       const fresh = want.make
-      want = { room: m.room }
+      want = { room: message.room }
       lost = 0
-      if (others.ws.hosting) keep({ code: m.room, key: others.ws.key })
-      const { t: _, name, pass: __, moved, ...rest } = m
+      if (others.ws.hosting) keep({ code: message.room, key: others.ws.key })
+      const { t: _, name, pass: __, moved, ...rest } = message
       Object.assign(lobby, { mutes: [], blocks: [], gone: [], ...rest, mine: name })
       // Nothing carries over from the last lobby. The server says next what is different in this one.
       for (const mod of game.mods) mod.fresh?.()
@@ -201,17 +201,19 @@ export default async function make(game) {
         toast(
           `${direct ? 'Your lobby is open. Keep this tab open too.' : 'This is your private lobby.'} ${$('menu').open || $('phone').open ? 'Copy the invite link to bring friends in.' : game.phone ? 'Open Friends on your phone to invite people.' : `Press ${game.keyName('Escape')}, then Friends to invite people.`}`,
         )
-    } else if (m.t === 'rules') {
+    } else if (message.t === 'rules') {
       const was = lobby.host
-      Object.assign(lobby, { host: m.host, locked: m.locked, hushed: m.hushed })
-      if (m.host !== was && m.host === lobby.id && was) toast('You’re the host now.')
-    } else if (m.t === 'shut') Object.assign(lobby, { mutes: m.mutes, blocks: m.blocks })
-    else if (m.t === 'no') return closed(m)
-    else if (m.t === 'unsaid')
-      return toast(m.why === 'hushed' ? 'The host has muted you.' : 'Not sent. Wait a moment before you say more.')
-    else if (m.t === 'told')
-      return toast(m.ok ? 'Report saved. Thank you.' : (TOLD[m.no] ?? 'That report was not saved.'))
-    else if (!['who', 'bye', 'voice', 'talk'].includes(m.t)) return
+      Object.assign(lobby, { host: message.host, locked: message.locked, hushed: message.hushed })
+      if (message.host !== was && message.host === lobby.id && was) toast('You’re the host now.')
+    } else if (message.t === 'shut') Object.assign(lobby, { mutes: message.mutes, blocks: message.blocks })
+    else if (message.t === 'no') return closed(message)
+    else if (message.t === 'unsaid')
+      return toast(
+        message.why === 'hushed' ? 'The host has muted you.' : 'Not sent. Wait a moment before you say more.',
+      )
+    else if (message.t === 'told')
+      return toast(message.ok ? 'Report saved. Thank you.' : (TOLD[message.no] ?? 'That report was not saved.'))
+    else if (!['who', 'bye', 'voice', 'talk'].includes(message.t)) return
     if (lobby.hosting && others.people.size) game.award?.('hosted-lobby')
     change()
   })

@@ -4,6 +4,10 @@ import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { MATTE } from '../ground/grass.js'
 import { still } from '../engine/herd.js'
+import { inFlatRing } from '../engine/lines.js'
+import { QUAD } from '../engine/maths.js'
+import { passPlace } from '../engine/shader.js'
+import { coloured } from '../engine/shapes.js'
 import { box, rand, TAU } from './landmarks-kit.js'
 import { worn } from './landmarks.js'
 import { letter, line } from './letters.js'
@@ -17,23 +21,14 @@ export default function make(game) {
   const { scene, land, walls, uniforms, phone, herds } = game
   const heaps = { stone: [], steel: [], timber: [] }
   // g is on the plan: x is right, z is down.
-  const add = (look, g, colour) => {
-    const p = g.index ? g.toNonIndexed() : g
-    p.deleteAttribute('uv')
-    const c = new Float32Array(p.attributes.position.count * 3)
-    for (let i = 0; i < c.length; i += 3) c.set(colour, i)
-    p.setAttribute('color', new THREE.BufferAttribute(c, 3))
-    p.rotateY(P.TURN).translate(P.MIDDLE.x, 0, P.MIDDLE.z)
-    heaps[look].push(p)
-  }
+  const add = (look, g, colour) =>
+    heaps[look].push(coloured(g, colour).rotateY(P.TURN).translate(P.MIDDLE.x, 0, P.MIDDLE.z))
   // Dark water. shallow is how much of the floor shows, and foam an optional picture of where it is white.
   const water = ({ foam = null, calm = 1 } = {}) => {
     const m = new THREE.MeshStandardMaterial({ color: 0x0d1517, roughness: 0.12, metalness: 0, envMapIntensity: 0.42 })
     m.onBeforeCompile = s => {
       Object.assign(s.uniforms, { uTime: uniforms.uTime, tFoam: { value: foam } })
-      s.vertexShader = s.vertexShader
-        .replace('#include <common>', '#include <common>\nvarying vec3 vP;')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvP = (modelMatrix * vec4(position, 1.)).xyz;')
+      passPlace(s)
       s.fragmentShader = s.fragmentShader
         .replace(
           '#include <common>',
@@ -199,22 +194,22 @@ export default function make(game) {
     // Foam where the jets land, painted once.
     const size = 512,
       canvas = Object.assign(document.createElement('canvas'), { width: size, height: size }),
-      g = canvas.getContext('2d')
-    g.fillStyle = '#000'
-    g.fillRect(0, 0, size, size)
-    g.globalCompositeOperation = 'lighter'
+      ctx = canvas.getContext('2d')
+    ctx.fillStyle = '#000'
+    ctx.fillRect(0, 0, size, size)
+    ctx.globalCompositeOperation = 'lighter'
     const k = size / (P.POOL * 2),
       jets = P.JETS.map(j => ({ ...j, at: P.out(j.right, j.down) }))
     for (const j of jets) {
       const px = (j.at[0] - P.MIDDLE.x) * k + size / 2,
         pz = (j.at[1] - P.MIDDLE.z) * k + size / 2,
         r = (0.55 + j.high * 0.25) * k,
-        glow = g.createRadialGradient(px, pz, 0, px, pz, r)
+        glow = ctx.createRadialGradient(px, pz, 0, px, pz, r)
       glow.addColorStop(0, '#fff')
       glow.addColorStop(0.35, '#999')
       glow.addColorStop(1, '#000')
-      g.fillStyle = glow
-      g.fillRect(px - r, pz - r, r * 2, r * 2)
+      ctx.fillStyle = glow
+      ctx.fillRect(px - r, pz - r, r * 2, r * 2)
     }
     const flat = new THREE.Shape().absarc(0, 0, P.POOL + 0.02, 0, full)
     // ShapeGeometry is drawn standing up, so down on the plan is -y here.
@@ -322,9 +317,9 @@ export default function make(game) {
   }
 
   function terraces() {
-    const T = P.TERRACE,
+    const TERRACE = P.TERRACE,
       pale = [0.4, 0.39, 0.365],
-      wide = T.bank - T.pools,
+      wide = TERRACE.bank - TERRACE.pools,
       level = P.levels((x, z) => land.at(x, z)),
       surfaces = []
     // A block on the plan between two heights.
@@ -338,22 +333,30 @@ export default function make(game) {
         surfaces.push(
           new THREE.PlaneGeometry(to - from, wide)
             .rotateX(-Math.PI / 2)
-            .translate(mid, y, (T.pools + T.bank) / 2)
+            .translate(mid, y, (TERRACE.pools + TERRACE.bank) / 2)
             .rotateY(P.TURN)
             .translate(P.MIDDLE.x, 0, P.MIDDLE.z),
         )
         // The low wall that holds each pool back. The top one of a run closes it off uphill as well.
         const next = run[n + 1] ? level[i] : y - 0.5
-        block(to - 0.16, to + 0.16, T.pools, T.bank + 0.5, next - 0.4, y + 0.07, [0.27, 0.265, 0.25])
-        if (!n) block(from - 0.16, from + 0.16, T.pools, T.bank + 0.5, y - 0.4, y + 0.07, pale)
-        block(from, to, T.bank - 0.05, T.bank + 0.4, y - 0.6, y + 0.06, [0.06, 0.05, 0.035])
+        block(to - 0.16, to + 0.16, TERRACE.pools, TERRACE.bank + 0.5, next - 0.4, y + 0.07, [0.27, 0.265, 0.25])
+        if (!n) block(from - 0.16, from + 0.16, TERRACE.pools, TERRACE.bank + 0.5, y - 0.4, y + 0.07, pale)
+        block(from, to, TERRACE.bank - 0.05, TERRACE.bank + 0.4, y - 0.6, y + 0.06, [0.06, 0.05, 0.035])
         // Seats along the promenade, with a gap at every step.
-        const [x, z] = P.out(mid, T.north - 0.5),
+        const [x, z] = P.out(mid, TERRACE.north - 0.5),
           top = Math.max(land.at(x, z) + 0.45, y + 0.2),
-          seat = (T.north + T.pools) / 2,
+          seat = (TERRACE.north + TERRACE.pools) / 2,
           [sx, sz] = P.out(mid, seat)
-        block(from + 0.2, to - 0.2, T.north, T.pools + 0.05, y - 0.6, top, pale)
-        block(from - 0.2, from + 0.2, T.north + 0.25, T.pools + 0.05, y - 0.6, top - 0.2, [0.3, 0.295, 0.28])
+        block(from + 0.2, to - 0.2, TERRACE.north, TERRACE.pools + 0.05, y - 0.6, top, pale)
+        block(
+          from - 0.2,
+          from + 0.2,
+          TERRACE.north + 0.25,
+          TERRACE.pools + 0.05,
+          y - 0.6,
+          top - 0.2,
+          [0.3, 0.295, 0.28],
+        )
         for (let k = -2; k <= 2; k++) {
           const [px, pz] = P.out(mid + k * 1.2, seat)
           walls.block(px, pz, 0.42, top)
@@ -363,7 +366,7 @@ export default function make(game) {
           ...{ x: sx, z: sz, turn: P.TURN },
           ...{
             wide: (to - from) / 2 - 0.2,
-            long: (T.pools - T.north) / 2,
+            long: (TERRACE.pools - TERRACE.north) / 2,
             high: (a, b) => {
               const [tx, tz] = [sx + a * Math.cos(P.TURN) + b * Math.sin(P.TURN), sz - a * Math.sin(P.TURN) + b * Math.cos(P.TURN)] // prettier-ignore
               return top - (land.at(tx, tz) ?? under)
@@ -371,39 +374,51 @@ export default function make(game) {
           },
         })
         // A low kerb along the south side.
-        const [kx, kz] = P.out(mid, T.south)
-        block(from + 0.05, to - 0.05, T.south - 0.35, T.south, land.at(kx, kz) - 0.6, land.at(kx, kz) + 0.22, pale)
+        const [kx, kz] = P.out(mid, TERRACE.south)
+        block(
+          from + 0.05,
+          to - 0.05,
+          TERRACE.south - 0.35,
+          TERRACE.south,
+          land.at(kx, kz) - 0.6,
+          land.at(kx, kz) + 0.22,
+          pale,
+        )
       })
     lay(mergeGeometries(surfaces), water({ calm: 0.22 })).name = 'terraces'
     grasses()
   }
 
+  // Along the seats and the kerb there is only concrete. In the pools, reeds keep to patches at the edges.
+  function canGrow(x, z, wet) {
+    const [along, down] = P.plan(x, z),
+      bySteps = P.STEPS.some(s => along > s.from - 9 && along < s.to + 9)
+    if (!bySteps || down <= -8 || down >= 8) return true
+    if (down < P.TERRACE.pools + 0.15 || down > P.TERRACE.south - 0.5) return false
+    if (wet && (down > -2.6 || Math.sin(along * 0.9) < -0.1)) return false
+    return Math.hypot(x - 100, z - 13.5) >= 1
+  }
+  // Where the clumps stand in one basin: on a loose grid, gap metres apart.
+  function clumpsIn(ring, gap) {
+    const out = [],
+      xs = ring.filter((_, i) => !(i % 2)),
+      zs = ring.filter((_, i) => i % 2)
+    for (let gridX = Math.min(...xs); gridX < Math.max(...xs); gridX += gap)
+      for (let gridZ = Math.min(...zs); gridZ < Math.max(...zs); gridZ += gap) {
+        const r = rand(gridX * 3.17 + gridZ * 7.31),
+          x = gridX + r * gap,
+          z = gridZ + rand(r * 91) * gap
+        if (!inFlatRing(ring, x, z)) continue
+        const wet = P.inPool(x, z)
+        if (canGrow(x, z, wet)) out.push({ x, z, r, wet })
+      }
+    return out
+  }
   // Tall grasses in every planted basin, and reeds standing in the pools.
   function grasses() {
     const basins = (game.world.pools ?? []).filter(p => p[0] === 'planted').map(p => p[1]),
       gap = phone ? 1.05 : 0.6,
-      list = []
-    for (const ring of basins) {
-      const xs = ring.filter((_, i) => !(i % 2)),
-        zs = ring.filter((_, i) => i % 2)
-      for (let x = Math.min(...xs); x < Math.max(...xs); x += gap)
-        for (let z = Math.min(...zs); z < Math.max(...zs); z += gap) {
-          const r = rand(x * 3.17 + z * 7.31),
-            px = x + r * gap,
-            pz = z + rand(r * 91) * gap
-          if (!within(ring, px, pz)) continue
-          const [, down] = P.plan(px, pz),
-            wet = P.inPool(px, pz),
-            step = P.STEPS.some(s => { const u = P.plan(px, pz)[0]; return u > s.from - 9 && u < s.to + 9 }) // prettier-ignore
-          // Along the seats and the kerb there is only concrete. In the pools, reeds keep to patches at the edges.
-          if (step && down > -8 && down < 8) {
-            if (down < P.TERRACE.pools + 0.15 || down > P.TERRACE.south - 0.5) continue
-            if (wet && (down > -2.6 || Math.sin(P.plan(px, pz)[0] * 0.9) < -0.1)) continue
-            if (Math.hypot(px - 100, pz - 13.5) < 1) continue
-          }
-          list.push({ x: px, z: pz, r, wet })
-        }
-    }
+      list = basins.flatMap(ring => clumpsIn(ring, gap))
     const clump = blades => {
       const at = [],
         tint = []
@@ -421,16 +436,10 @@ export default function make(game) {
           ],
           rows = [0, 0.4, 0.75, 1]
         for (let i = 1; i < 4; i++) {
-          const [u, v] = [rows[i - 1], rows[i]]
-          for (const [t, side] of [
-            [u, -1],
-            [u, 1],
-            [v, 1],
-            [u, -1],
-            [v, 1],
-            [v, -1],
-          ]) {
-            // prettier-ignore
+          const [low, high] = [rows[i - 1], rows[i]],
+            corners = [[low, -1], [low, 1], [high, 1], [high, -1]] // prettier-ignore
+          for (const c of QUAD) {
+            const [t, side] = corners[c]
             at.push(...p(t, side))
             // Darker at the foot, with pale seed heads at the top.
             const l = 0.35 + t * 0.75 + (t === 1 ? 0.35 : 0)
@@ -496,11 +505,4 @@ export default function make(game) {
     })
     herd.changed(list.length)
   }
-}
-
-function within(ring, x, z) {
-  let hit = false
-  for (let i = 0, j = ring.length - 2; i < ring.length; j = i, i += 2)
-    if (ring[i + 1] > z !== ring[j + 1] > z && x < ((ring[j] - ring[i]) * (z - ring[i + 1])) / (ring[j + 1] - ring[i + 1]) + ring[i]) hit = !hit // prettier-ignore
-  return hit
 }

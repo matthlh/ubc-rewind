@@ -5,22 +5,17 @@
 // Trails and toilets: OpenStreetMap (ODbL: credit is required). Logs and boulders: anything 0.35 to 1.6 m high standing
 // alone on the sand in the same 2016 laser scan as the ground. The tide has moved them since, but it is what was there that day.
 import { readFile, writeFile } from 'node:fs/promises'
-import { homedir } from 'node:os'
-import { gunzipSync, gzipSync } from 'node:zlib'
 import { onMap } from '../public/walk/ground/edge-logic.js'
 import { onto } from '../public/walk/engine/lines.js'
+import { pairs, projector } from '../public/walk/engine/maths.js'
+import { campusFile, filterTrees, readCampus, readJSON, SCANS } from './shared.mjs'
 
 if (!process.argv[2]) throw new Error('Save the answer to the query at the top of this file first, then name the file.')
-const SCANS = process.env.SCANS ?? `${homedir()}/Library/Caches/ubc-rewind`,
-  folder = new URL('../public/campuses/', import.meta.url)
-const {
-  origin: [lng, lat],
-  scale: [mx, mz],
-  trees: surveyed,
-} = JSON.parse(await readFile(new URL('ubcv.world.json', folder), 'utf8'))
-const elements = JSON.parse(await readFile(process.argv[2], 'utf8')).elements,
+const world = await readCampus('ubcv.world'),
+  project = projector(world),
+  { elements } = await readJSON(process.argv[2]),
   cm = v => Math.round(v * 100) / 100,
-  at = p => [cm((p.lon - lng) * mx), cm((lat - p.lat) * mz)]
+  at = p => project(p.lon, p.lat).map(cm)
 const way = id => {
   const w = elements.find(e => e.type === 'way' && e.id === Math.abs(id))
   if (!w) throw new Error(`OpenStreetMap no longer has way ${id}`)
@@ -133,29 +128,12 @@ const beach = {
   logs,
   rocks,
 }
-await writeFile(new URL('ubcv.beach.json', folder), JSON.stringify(beach))
+await writeFile(campusFile('ubcv.beach.json'), JSON.stringify(beach))
 
 // Scanned treetops over the paths, which would stand in your way. Stairs are cleared by offStairs in street.js.
-const file = new URL('ubcv.trees.gz', folder),
-  b = gunzipSync(await readFile(file)),
-  trees = new Int16Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)),
-  keep = []
-for (let i = 0; i < trees.length; i += 4) {
-  const [x, z] = [trees[i] / 10, trees[i + 1] / 10]
-  if (
-    i / 4 < surveyed.length ||
-    !trails.some(t =>
-      t.parts.some(([kind, ...f]) => {
-        for (let k = 0; kind === 'path' && k + 3 < f.length; k += 2)
-          if (onto(f[k], f[k + 1], f[k + 2], f[k + 3], x, z).d < 2.2) return true
-        return false
-      }),
-    )
-  )
-    keep.push(...trees.subarray(i, i + 4))
-}
-if (keep.length < trees.length)
-  await writeFile(file, gzipSync(new Uint8Array(new Int16Array(keep).buffer), { level: 9 }))
+const paths = trails.flatMap(t => t.parts.filter(([kind]) => kind === 'path').map(([, ...flat]) => pairs(flat)))
+const overPath = (x, z) => paths.some(path => path.some((b, i) => i && onto(...path[i - 1], ...b, x, z).d < 2.2))
+const { gone } = await filterTrees((x, z, i) => i < world.trees.length || !overPath(x, z))
 console.log(
-  `${logs.length} logs, ${rocks.length} boulders, ${beach.toilets.length} toilets, ${beach.boards.length} boards. ${(trees.length - keep.length) / 4} trees off the paths.`,
+  `${logs.length} logs, ${rocks.length} boulders, ${beach.toilets.length} toilets, ${beach.boards.length} boards. ${gone} trees off the paths.`,
 )

@@ -206,16 +206,16 @@ const ROOFLINE = {
 }
 const over = (x, z) => FLOOR + Math.max(0.214 * x - 0.009 * z - 2.68, 0.151 * x + 0.066 * z - 68.2)
 
-export function build(k) {
-  tower(k)
-  frontHouse(k)
+export function build(kit) {
+  tower(kit)
+  frontHouse(kit)
 }
 
-function tower(k) {
+function tower(kit) {
   const top = FLOOR + PARAPET,
     storey = 3.11,
     foot = FLOOR - 0.05
-  const below = (a, b) => k.wall(a, b, Math.min(k.ground(...a), k.ground(...b)) - 0.6, foot, plinth)
+  const below = (a, b) => kit.wall(a, b, Math.min(kit.ground(...a), kit.ground(...b)) - 0.6, foot, plinth)
   for (const [a, b, drawn, strips] of FACES) {
     const run = Math.hypot(b[0] - a[0], b[1] - a[1]),
       n = [-(b[1] - a[1]) / run, (b[0] - a[0]) / run],
@@ -228,14 +228,14 @@ function tower(k) {
       ...{ y0: foot + (first - 1) * storey, y1: foot + last * storey, look: wide ? lounge : strip },
     }))
     below(a, b)
-    k.facade(a, b, foot, top, brick, holes)
+    kit.facade(a, b, foot, top, brick, holes)
     // Dark metal down each side of a strip and along its foot, a little proud of the brick.
     for (const h of holes)
       for (const s of [h.s0, h.s1]) {
         const [p, q] = [out(s - 0.05, 0.07), out(s + 0.05, 0.07)]
-        k.strip(p, q, h.y0, h.y1, DARK)
-        k.strip(out(s - 0.05, 0), p, h.y0, h.y1, DARK)
-        k.strip(q, out(s + 0.05, 0), h.y0, h.y1, DARK)
+        kit.strip(p, q, h.y0, h.y1, DARK)
+        kit.strip(out(s - 0.05, 0), p, h.y0, h.y1, DARK)
+        kit.strip(q, out(s + 0.05, 0), h.y0, h.y1, DARK)
       }
   }
   for (const [a, b] of [
@@ -243,20 +243,20 @@ function tower(k) {
     [T[7], T[6]],
   ]) {
     below(a, b)
-    k.wall(a, b, foot, top, brick)
+    kit.wall(a, b, foot, top, brick)
   }
-  k.lid(T, top - 0.45, ROOF, { kind: KIND.membrane })
-  k.cap(T, top, DARK)
+  kit.lid(T, top - 0.45, ROOF, { kind: KIND.membrane })
+  kit.cap(T, top, DARK)
   // The plant room stands on the middle of the tower, behind dark ribbed metal that rises a little to the east.
   const at = (s, t) => between(between(T[2], T[3], s), between(T[8], T[7], s), t),
     room = [at(0.05, 0.2), at(0.93, 0.2), at(0.93, 0.8), at(0.05, 0.8)],
     tall = p => top + 1.6 + ((p[0] - room[0][0]) / (room[2][0] - room[0][0])) * 0.9
-  for (const [a, b] of sides(room)) ribbed(k, a, b, top - 0.5, [tall(a), tall(b)])
-  k.lid(room, (x, z) => tall([x, z]) - 0.05, ROOF, { kind: KIND.membrane })
+  for (const [a, b] of sides(room)) ribbed(kit, a, b, top - 0.5, [tall(a), tall(b)])
+  kit.lid(room, (x, z) => tall([x, z]) - 0.05, ROOF, { kind: KIND.membrane })
 }
 
 // Dark metal with upright seams.
-function ribbed(k, a, b, y0, y1) {
+function ribbed(kit, a, b, y0, y1) {
   const l = Math.hypot(b[0] - a[0], b[1] - a[1]),
     [p, q] = Array.isArray(y1) ? y1 : [y1, y1]
   const at = [
@@ -265,37 +265,37 @@ function ribbed(k, a, b, y0, y1) {
     [l, q],
     [0, p],
   ]
-  k.strip(a, b, y0, [p, q], RIBS, { kind: KIND.metal, at })
+  kit.strip(a, b, y0, [p, q], RIBS, { kind: KIND.metal, at })
 }
 
-function frontHouse(k) {
+function frontHouse(kit) {
   const floor = FLOOR + 0.55,
     under = (x, z) => over(x, z) - 0.42
   for (const ring of [ROOFLINE.north, ROOFLINE.south]) {
-    k.lid(ring, over, [0.06, 0.063, 0.066], { kind: KIND.metal })
-    k.lid(ring, under, WHITE, { down: true })
+    kit.lid(ring, over, [0.06, 0.063, 0.066], { kind: KIND.metal })
+    kit.lid(ring, under, WHITE, { down: true })
   }
   // The thin dark edge, on every side but the one against the tower.
   const rim = [...ROOFLINE.south.slice(0, 3), ROOFLINE.north[1], ...ROOFLINE.south.slice(3)]
   for (const [a, b] of sides(rim)) {
     if ([a, b].every(p => p === rim[0] || p === rim.at(-1))) continue
-    k.strip(a, b, [under(...a), under(...b)], [over(...a), over(...b)], DARK)
+    kit.strip(a, b, [under(...a), under(...b)], [over(...a), over(...b)], DARK)
   }
 
-  const foot = (a, b) => Math.min(k.ground(...a), k.ground(...b)) - 0.5,
+  const foot = (a, b) => Math.min(kit.ground(...a), kit.ground(...b)) - 0.5,
     head = (a, b) => [under(...a) + 0.02, under(...b) + 0.02]
   const glass = (a, b) => {
     const l = Math.hypot(b[0] - a[0], b[1] - a[1]),
       n = Math.max(1, Math.round(l / 1.5))
-    k.wall(a, b, foot(a, b), floor, plinth)
-    k.clear(a, b, floor, head(a, b))
+    kit.wall(a, b, foot(a, b), floor, plinth)
+    kit.clear(a, b, floor, head(a, b))
     for (let i = 0; i <= n; i++) {
       const p = between(a, b, i / n)
-      k.bar([...p, floor - 0.1], [...p, under(...p) + 0.05], 0.07, 0.14, DARK)
+      kit.bar([...p, floor - 0.1], [...p, under(...p) + 0.05], 0.07, 0.14, DARK)
     }
-    for (const y of [floor + 0.05, floor + 2.55]) k.bar([...a, y], [...b, y], 0.12, 0.07, DARK)
+    for (const y of [floor + 0.05, floor + 2.55]) kit.bar([...a, y], [...b, y], 0.12, 0.07, DARK)
   }
-  const solid = (a, b, style) => k.wall(a, b, foot(a, b), head(a, b), style)
+  const solid = (a, b, style) => kit.wall(a, b, foot(a, b), head(a, b), style)
   // sides() is not needed here: these run round the building the way they are listed, so each is seen from its right.
   for (const [a, b] of [
     [W0, W1],
@@ -316,14 +316,14 @@ function frontHouse(k) {
   const road = [0, 0.2, 0.3, 0.62, 0.72, 1]
   for (let i = 0; i + 1 < road.length; i++) {
     const [a, b] = [between(S2, S1, road[i]), between(S2, S1, road[i + 1])]
-    if (i % 2) ribbed(k, a, b, foot(a, b), head(a, b))
+    if (i % 2) ribbed(kit, a, b, foot(a, b), head(a, b))
     else solid(a, b, brick)
   }
   solid(S3, S2, brick)
   solid(S4, S3, brick)
 
   // Inside, seen through the glass: a pale floor and orange walls round the middle.
-  k.lid([W0, W1, W2, W3, G1, D1, D2, S3, S4], floor, [0.34, 0.31, 0.27])
+  kit.lid([W0, W1, W2, W3, G1, D1, D2, S3, S4], floor, [0.34, 0.31, 0.27])
   for (const [a, b] of sides([
     [67.2, 963.6],
     [75.6, 939.6],
@@ -331,5 +331,5 @@ function frontHouse(k) {
     [78.2, 952.6],
     [73.6, 963.6],
   ]))
-    k.strip(a, b, floor, head(a, b), ORANGE)
+    kit.strip(a, b, floor, head(a, b), ORANGE)
 }

@@ -26,7 +26,7 @@ export default async function make(game) {
     spot = game.mods.flatMap(m => m.spots ?? []).find(s => s.p.toy === 'cairn')
   if (!spot) return {}
   const { group, toy } = spot
-  const e = {
+  const cairn = {
     ...HOME,
     high: 0,
     up: false, // is it being carried
@@ -34,7 +34,7 @@ export default async function make(game) {
     ok: { ...HOME }, // the last place it was allowed to stand
     goal: null, // where whoever leads says it is
   }
-  game.cairn = e
+  game.cairn = cairn
   let ways = null
   fetch(`/campuses/${game.id}.paths.json`)
     .then(r => (r.ok ? r.json() : null))
@@ -44,10 +44,10 @@ export default async function make(game) {
     .catch(() => {})
 
   /* ---------- Standing on it, walking into it ---------- */
-  const base = () => land.at(e.x, e.z) + e.high
-  const lump = { x: e.x, z: e.z, low: 0.98, high: 0.5, base: base(), top: TALL }
+  const base = () => land.at(cairn.x, cairn.z) + cairn.high
+  const lump = { x: cairn.x, z: cairn.z, low: 0.98, high: 0.5, base: base(), top: TALL }
   ;(game.lumps ??= []).push(lump)
-  ;(game.perches ??= []).push((x, z) => (onTop(e, x, z) ? base() + TALL : -Infinity))
+  ;(game.perches ??= []).push((x, z) => (onTop(cairn, x, z) ? base() + TALL : -Infinity))
   // Other people look at their feet too, so nobody on top seems to be falling.
   others.under = (x, z, y) => {
     const ground = land.at(x, z)
@@ -85,15 +85,15 @@ export default async function make(game) {
   const stone = posts(POSTS)
   function settle() {
     const y = base()
-    group.position.set(e.x, y, e.z)
-    group.rotation.y = e.turn
-    Object.assign(spot.mark, { x: e.x, z: e.z, turn: e.turn })
+    group.position.set(cairn.x, y, cairn.z)
+    group.rotation.y = cairn.turn
+    Object.assign(spot.mark, { x: cairn.x, z: cairn.z, turn: cairn.turn })
     spot.y = y
-    spot.sprite.position.set(e.x, y + spot.top + 0.28, e.z)
-    Object.assign(lump, { x: e.x, z: e.z, base: y })
+    spot.sprite.position.set(cairn.x, y + spot.top + 0.28, cairn.z)
+    Object.assign(lump, { x: cairn.x, z: cairn.z, base: y })
     // On top of it you are over the posts, and they close in as you drop past the edge.
     const over = me.pos.y - y
-    plant(stone, e.x, e.z, e.turn, climbing ? 0 : clamp((TALL - 0.1 - over) / 0.6))
+    plant(stone, cairn.x, cairn.z, cairn.turn, climbing ? 0 : clamp((TALL - 0.1 - over) / 0.6))
   }
 
   /* ---------- Finding room when you arrive ---------- */
@@ -109,7 +109,7 @@ export default async function make(game) {
     me.up = me.on = s.top ? base() + TALL - land.at(s.x, s.z) : 0
     me.vx = me.vz = me.vy = 0
     me.pos.y = land.at(s.x, s.z) + me.up
-    if (!s.top) me.yaw = Math.atan2(s.x - e.x, s.z - e.z)
+    if (!s.top) me.yaw = Math.atan2(s.x - cairn.x, s.z - cairn.z)
   }
   let spotted = null
   const stood = { x: HOME.x, z: HOME.z } // where you were last put, or carried to
@@ -120,7 +120,7 @@ export default async function make(game) {
     if ((look -= dt) > 0) return
     const taken = here()
     if (!spotted || taken.some(t => Math.hypot(t.x - me.pos.x, t.z - me.pos.z) < 0.4))
-      stand((spotted = start(e, taken, open)))
+      stand((spotted = start(cairn, taken, open)))
     // Two people arriving together pick the same place, so look again, at a moment of your own.
     look = 0.25 + Math.random() * 0.5
     if (++looks > 9) fresh = false
@@ -128,13 +128,20 @@ export default async function make(game) {
 
   /* ---------- Climbing ---------- */
   let climbing = null
-  const far = () => Math.hypot(me.pos.x - e.x, me.pos.z - e.z),
-    onIt = () => me.on > 1 && onTop(e, me.pos.x, me.pos.z)
+  const far = () => Math.hypot(me.pos.x - cairn.x, me.pos.z - cairn.z),
+    onIt = () => me.on > 1 && onTop(cairn, me.pos.x, me.pos.z)
   const canClimb = () =>
-    !climbing && !lifting() && !onIt() && !body.userData.limp && !game.ride?.kind && far() < 2.3 && me.up < 1.2 && !e.up
+    !climbing &&
+    !lifting() &&
+    !onIt() &&
+    !body.userData.limp &&
+    !game.ride?.kind &&
+    far() < 2.3 &&
+    me.up < 1.2 &&
+    !cairn.up
   function climb() {
     if (!canClimb()) return false
-    const s = start(e, here(), () => false)
+    const s = start(cairn, here(), () => false)
     climbing = { t: 0, x: me.pos.x, y: me.pos.y, z: me.pos.z, to: s }
     me.vx = me.vz = me.vy = 0
     whoosh(0.25, 500, 0.04)
@@ -192,7 +199,7 @@ export default async function make(game) {
     else game.toast(phone ? 'Walk to carry it' : `Walk to carry it. ${game.keyName('KeyE')} puts it down.`)
   }
   const gap = i => {
-    const p = place(e, i)
+    const p = place(cairn, i)
     return Math.hypot(p.x - me.pos.x, p.z - me.pos.z)
   }
   // Where it goes when you let go here: this spot, the nearest one that blocks nobody, or the last good one.
@@ -200,11 +207,11 @@ export default async function make(game) {
     const fits = (x, z) => stands(x, z, ways) && clear(x, z, 1.25, { buildings, walls: bare })
     for (const r of [0, 0.7, 1.4, 2.1])
       for (let i = 0; i < (r ? 12 : 1); i++) {
-        const x = e.x + Math.sin(i * 0.5236) * r,
-          z = e.z + Math.cos(i * 0.5236) * r
+        const x = cairn.x + Math.sin(i * 0.5236) * r,
+          z = cairn.z + Math.cos(i * 0.5236) * r
         if (fits(x, z)) return { x, z, near: true }
       }
-    return { ...e.ok, near: false }
+    return { ...cairn.ok, near: false }
   }
   // The walls without the E's own posts in them.
   const bare = {
@@ -216,11 +223,11 @@ export default async function make(game) {
   function letGo() {
     if (!lifting()) return
     const last = hands.size - 1 < wanted() || alone()
-    if (e.up && last) {
+    if (cairn.up && last) {
       const s = rest()
       if (s.near) {
         ground(s.x, s.z)
-        game.tell('e', [e.x, e.z, e.turn, 0])
+        game.tell('e', [cairn.x, cairn.z, cairn.turn, 0])
       } else {
         warn('It would block a path here, so it goes back to the last clear spot.')
         ground(s.x, s.z)
@@ -234,13 +241,13 @@ export default async function make(game) {
   }
   function ground(x, z, age = 0) {
     const r2 = v => Math.round(v * 100) / 100
-    Object.assign(e, { x: r2(x), z: r2(z), up: false, goal: null, until: clock + STAY - age })
-    if (Math.hypot(x - HOME.x, z - HOME.z) < 0.5) e.until = 0
-    Object.assign(e.ok, { x: e.x, z: e.z })
+    Object.assign(cairn, { x: r2(x), z: r2(z), up: false, goal: null, until: clock + STAY - age })
+    if (Math.hypot(x - HOME.x, z - HOME.z) < 0.5) cairn.until = 0
+    Object.assign(cairn.ok, { x: cairn.x, z: cairn.z })
     clunk()
   }
   function goHome() {
-    Object.assign(e, HOME, { up: false, high: 0, until: 0, goal: null, ok: { ...HOME } })
+    Object.assign(cairn, HOME, { up: false, high: 0, until: 0, goal: null, ok: { ...HOME } })
     if (Math.hypot(me.pos.x - HOME.x, me.pos.z - HOME.z) < 1.4 && me.up < 1) me.pos.z += 2
   }
   // Moves it by a wish, if that is somewhere it may go. Everyone holding it comes along.
@@ -259,18 +266,18 @@ export default async function make(game) {
     x = (x / n) * PACE * dt
     z = (z / n) * PACE * dt
     if (Math.hypot(x, z) < 1e-5) return
-    const p = { x: e.x, z: e.z }
+    const p = { x: cairn.x, z: cairn.z }
     for (const q of stone) q.trunk[2] = -9
     walls.step(p, x, z, 1.75, buildings, state.year)
     if (!passes(p.x, p.z)) return warn('Not this way. The space around Indigenous works and houses is left as it is.')
-    const rise = land.at(p.x, p.z) - land.at(e.x, e.z),
-      went = Math.hypot(p.x - e.x, p.z - e.z)
+    const rise = land.at(p.x, p.z) - land.at(cairn.x, cairn.z),
+      went = Math.hypot(p.x - cairn.x, p.z - cairn.z)
     if (land.at(p.x, p.z) < 1 || Math.abs(rise) > went * 0.7 + 0.02) return
     shift(p.x, p.z)
   }
   function shift(x, z) {
-    const dx = x - e.x,
-      dz = z - e.z
+    const dx = x - cairn.x,
+      dz = z - cairn.z
     // Whoever is standing on it rides along.
     if (onIt()) {
       me.pos.x += dx
@@ -278,8 +285,8 @@ export default async function make(game) {
       stood.x += dx
       stood.z += dz
     }
-    e.x = x
-    e.z = z
+    cairn.x = x
+    cairn.z = z
     if (lifting() && (moved += Math.hypot(dx, dz)) > 10) game.award?.('carried-e')
   }
 
@@ -297,7 +304,7 @@ export default async function make(game) {
       // Spread round it: across from you first.
       h.slot = free[[2, 0, 4][k]]
       if (!h.body.visible || !h.gone) {
-        const p = place(e, h.slot),
+        const p = place(cairn, h.slot),
           a = p.yaw
         h.x = p.x + Math.sin(a) * 6
         h.z = p.z + Math.cos(a) * 6
@@ -317,33 +324,36 @@ export default async function make(game) {
         h.body.userData.pose('wave')
       }
   }
+  // Walks to their side of it and takes hold, then stays with it.
+  function comeOver(h, dt) {
+    const p = place(cairn, h.slot),
+      dx = p.x - h.x,
+      dz = p.z - h.z,
+      d = Math.hypot(dx, dz)
+    if (h.ready || d < 0.12) {
+      h.x = p.x
+      h.z = p.z
+      h.body.rotation.y = p.yaw
+      if (!h.ready) h.body.userData.pose('lift')
+      h.ready = true
+      return
+    }
+    const go = Math.min(d, 3.4 * dt)
+    h.x += (dx / d) * go
+    h.z += (dz / d) * go
+    h.body.rotation.y = Math.atan2(-dx, -dz)
+  }
   function help(dt) {
     for (const h of team) {
       const b = h.body
       if (!b.visible) continue
       const was = [h.x, h.z]
-      if (h.busy) {
-        const p = place(e, h.slot),
-          dx = p.x - h.x,
-          dz = p.z - h.z,
-          d = Math.hypot(dx, dz)
-        if (h.ready || d < 0.12) {
-          h.x = p.x
-          h.z = p.z
-          b.rotation.y = p.yaw
-          if (!h.ready) b.userData.pose('lift')
-          h.ready = true
-        } else {
-          const go = Math.min(d, 3.4 * dt)
-          h.x += (dx / d) * go
-          h.z += (dz / d) * go
-          b.rotation.y = Math.atan2(-dx, -dz)
-        }
-      } else if ((h.gone -= dt) <= 0) b.visible = false
+      if (h.busy) comeOver(h, dt)
+      else if ((h.gone -= dt) <= 0) b.visible = false
       else if (h.gone < 3.4) {
         // Off they go again.
         if (h.gone + dt >= 3.4) b.userData.pose('')
-        const a = place(e, h.slot).yaw
+        const a = place(cairn, h.slot).yaw
         h.x += Math.sin(a) * dt * 1.6
         h.z += Math.cos(a) * dt * 1.6
         b.rotation.y = a + Math.PI
@@ -512,7 +522,7 @@ export default async function make(game) {
     shown = false
   function parked(dt) {
     away = Math.hypot(me.pos.x - CAR.x, me.pos.z - CAR.z)
-    const show = away < 200 && night() && Math.hypot(e.x - CAR.x, e.z - CAR.z) > 4
+    const show = away < 200 && night() && Math.hypot(cairn.x - CAR.x, cairn.z - CAR.z) > 4
     if (show && !car) park()
     if (!car) return
     if (shown !== show) {
@@ -554,7 +564,7 @@ export default async function make(game) {
         old = wishes.get('me')
       wishes.set('me', w)
       if (!leads() && (!old || Math.hypot(w[0] - old[0], w[1] - old[1]) > 0.15)) game.tell('heave', w)
-      const p = place(e, hands.get('me')),
+      const p = place(cairn, hands.get('me')),
         was = [me.pos.x, me.pos.z],
         k = 1 - Math.exp(-dt * 12)
       me.pos.x += (p.x - me.pos.x) * k
@@ -566,13 +576,13 @@ export default async function make(game) {
     },
     camera() {
       if (!lifting()) return
-      body.rotation.y = place(e, hands.get('me')).yaw
+      body.rotation.y = place(cairn, hands.get('me')).yaw
       // Far enough back to see over it.
       const sin = Math.sin(me.yaw),
         cos = Math.cos(me.yaw),
-        hit = walls.look(e.x, e.z, sin, cos, 7, state.year),
+        hit = walls.look(cairn.x, cairn.z, sin, cos, 7, state.year),
         back = Math.min(6.2, hit ? hit.t - 0.3 : 9)
-      eye.set(e.x + sin * back, 0, e.z + cos * back)
+      eye.set(cairn.x + sin * back, 0, cairn.z + cos * back)
       camera.position.set(eye.x, Math.max(land.at(eye.x, eye.z) + 0.4, base() + 3.3 - me.pitch * 3), eye.z)
       camera.rotation.x = me.pitch * 0.6 - 0.24
     },
@@ -590,29 +600,29 @@ export default async function make(game) {
       }
       arrive(dt)
       if (!left && state.started && !fresh && me.up < 1) left = true
-      if (e.until && clock > e.until) goHome()
-      const up = hands.size && (leads() ? enough() : e.up)
+      if (cairn.until && clock > cairn.until) goHome()
+      const up = hands.size && (leads() ? enough() : cairn.up)
       if (leads() && up) {
-        if (!e.up) {
-          e.up = true
-          e.until = 0
-          game.tell('e', [e.x, e.z, e.turn, 1])
+        if (!cairn.up) {
+          cairn.up = true
+          cairn.until = 0
+          game.tell('e', [cairn.x, cairn.z, cairn.turn, 1])
           told = clock
           clunk()
         }
-        if (e.high > LIFT * 0.8) haul(dt)
+        if (cairn.high > LIFT * 0.8) haul(dt)
         if (clock - told > 0.16) {
           told = clock
-          game.tell('e', [Math.round(e.x * 100) / 100, Math.round(e.z * 100) / 100, e.turn, 1])
+          game.tell('e', [Math.round(cairn.x * 100) / 100, Math.round(cairn.z * 100) / 100, cairn.turn, 1])
         }
-        if (stands(e.x, e.z, ways)) Object.assign(e.ok, { x: e.x, z: e.z })
-      } else if (e.goal) {
+        if (stands(cairn.x, cairn.z, ways)) Object.assign(cairn.ok, { x: cairn.x, z: cairn.z })
+      } else if (cairn.goal) {
         const k = 1 - Math.exp(-dt * 10)
-        shift(e.x + (e.goal.x - e.x) * k, e.z + (e.goal.z - e.z) * k)
-        if (!e.up && Math.hypot(e.x - e.goal.x, e.z - e.goal.z) < 0.01) e.goal = null
+        shift(cairn.x + (cairn.goal.x - cairn.x) * k, cairn.z + (cairn.goal.z - cairn.z) * k)
+        if (!cairn.up && Math.hypot(cairn.x - cairn.goal.x, cairn.z - cairn.goal.z) < 0.01) cairn.goal = null
       }
-      const high = e.up ? LIFT + Math.sin(clock * 5.2) * 0.018 : 0
-      e.high += (high - e.high) * (1 - Math.exp(-dt * (e.up ? 4 : 11)))
+      const high = cairn.up ? LIFT + Math.sin(clock * 5.2) * 0.018 : 0
+      cairn.high += (high - cairn.high) * (1 - Math.exp(-dt * (cairn.up ? 4 : 11)))
       settle()
       help(dt)
       if (game.phone) {
@@ -625,7 +635,7 @@ export default async function make(game) {
       for (const [id, i] of hands) {
         const b = others.people.get(id)?.body
         if (!b) continue // you, or someone you blocked
-        const p = place(e, i),
+        const p = place(cairn, i),
           k = 1 - Math.exp(-dt * 12)
         b.position.x += (p.x - b.position.x) * k
         b.position.z += (p.z - b.position.z) * k
@@ -653,16 +663,16 @@ export default async function make(game) {
       else if (k === 'e') {
         const [x, z, turn, up, age = 0] = n
         if (leads() && up && id) return
-        e.turn = turn
-        if (!id || Math.hypot(x - e.x, z - e.z) > 12) shift(x, z)
-        e.goal = { x, z }
-        if (e.up && !up) clunk()
-        e.up = Boolean(up)
-        e.until = up || Math.hypot(x - HOME.x, z - HOME.z) < 0.5 ? 0 : clock + STAY - age
-        if (!up) Object.assign(e.ok, { x, z })
+        cairn.turn = turn
+        if (!id || Math.hypot(x - cairn.x, z - cairn.z) > 12) shift(x, z)
+        cairn.goal = { x, z }
+        if (cairn.up && !up) clunk()
+        cairn.up = Boolean(up)
+        cairn.until = up || Math.hypot(x - HOME.x, z - HOME.z) < 0.5 ? 0 : clock + STAY - age
+        if (!up) Object.assign(cairn.ok, { x, z })
       } else if (k === 'paint') paint(n[0], n[1] ?? 0)
       else if (k === 'honk' && away < 60) honk()
     },
-    e,
+    e: cairn,
   }
 }

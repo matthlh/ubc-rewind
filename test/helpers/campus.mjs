@@ -12,6 +12,13 @@ export function unpack(name) {
   const b = gunzipSync(file(`ubcv.${name}.gz`))
   return new Int16Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length))
 }
+// Every tree as [x, z, height] in metres.
+export function treeList() {
+  const numbers = unpack('trees'),
+    trees = []
+  for (let i = 0; i < numbers.length; i += 4) trees.push([numbers[i] / 10, numbers[i + 1] / 10, numbers[i + 2] / 10])
+  return trees
+}
 export const land = () => new Land(unpack('ground'), unpack('far'), unpack('trees'), read('ubcv.beach'))
 
 // UBC's buildings alone, or as the walk shows them: without the buried car parks, and with the ones UBC leaves out.

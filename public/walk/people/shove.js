@@ -29,7 +29,7 @@ const HEAD = 0,
   FTL = 11,
   FTR = 12,
   BACK = 13,
-  N = 14
+  PARTS = 14
 const LIMBS = [
   ['armL', 'foreL', SHL, ELL, HAL, 1],
   ['armR', 'foreR', SHR, ELR, HAR, 1],
@@ -43,13 +43,13 @@ const SHAPES = new WeakMap(),
 
 export function measure(body) {
   if (SHAPES.has(body)) return SHAPES.get(body)
-  const b = body.userData.bones
-  if (!b?.all || LIMBS.some(([p, j]) => !b[p] || !b[j])) return null
-  const joints = new Set(Object.values(b).filter(o => o?.isObject3D)),
+  const bones = body.userData.bones
+  if (!bones?.all || LIMBS.some(([p, j]) => !bones[p] || !bones[j])) return null
+  const joints = new Set(Object.values(bones).filter(o => o?.isObject3D)),
     rest = []
   const place = bone => {
     const v = bone.position.clone()
-    for (let n = bone.parent; n && n !== b.all; n = n.parent) {
+    for (let n = bone.parent; n && n !== bones.all; n = n.parent) {
       v.multiply(n.scale)
       if (!joints.has(n)) v.applyQuaternion(n.quaternion)
       v.add(n.position)
@@ -57,8 +57,8 @@ export function measure(body) {
     return v
   }
   for (const [p, j, a, m, e] of LIMBS) {
-    rest[a] = place(b[p])
-    rest[m] = place(b[j])
+    rest[a] = place(bones[p])
+    rest[m] = place(bones[j])
     rest[e] = rest[m].clone()
     rest[e].y -= rest[a].distanceTo(rest[m])
   }
@@ -146,12 +146,12 @@ export class Rag {
       shape,
       place,
       scale,
-      p: new Float64Array(N * 3),
-      prev: new Float64Array(N * 3),
-      last: new Float64Array(N * 3),
-      show: new Float64Array(N * 3),
-      fall: new Float64Array(N),
-      ground: new Float64Array(N),
+      p: new Float64Array(PARTS * 3),
+      prev: new Float64Array(PARTS * 3),
+      last: new Float64Array(PARTS * 3),
+      show: new Float64Array(PARTS * 3),
+      fall: new Float64Array(PARTS),
+      ground: new Float64Array(PARTS),
       n: [0, 1, 0],
       time: 0,
       steps: 0,
@@ -173,18 +173,18 @@ export class Rag {
     this.last.set(this.p)
     this.show.set(this.p)
     this.fall.fill(0)
-    for (let i = 0; i < N; i++) this.ground[i] = place.at(this.p[i * 3], this.p[i * 3 + 2])
+    for (let i = 0; i < PARTS; i++) this.ground[i] = place.at(this.p[i * 3], this.p[i * 3 + 2])
   }
   // Pushed at the chest, so the top goes first and the feet get left behind.
   throw(vx, vy, vz, wobble = 0) {
     const { p, prev } = this
     let low = Infinity,
       high = -Infinity
-    for (let i = 0; i < N; i++) {
+    for (let i = 0; i < PARTS; i++) {
       low = Math.min(low, p[i * 3 + 1])
       high = Math.max(high, p[i * 3 + 1])
     }
-    for (let i = 0; i < N; i++) {
+    for (let i = 0; i < PARTS; i++) {
       const k = 0.3 + (1.05 * (p[i * 3 + 1] - low)) / (high - low || 1),
         hand = i === HAL || i === HAR ? 1 : 0,
         side = i % 2 ? -1 : 1,
@@ -256,17 +256,36 @@ export class Rag {
     this.time += clamp(num(dt), 0, 0.25)
     while ((this.steps + 1) * STEP <= this.time + 1e-7 && !this.calm) this.step()
     const k = this.calm ? 1 : clamp(this.time / STEP - this.steps, 0, 1)
-    for (let i = 0; i < N * 3; i++) this.show[i] = this.last[i] + (this.p[i] - this.last[i]) * k
+    for (let i = 0; i < PARTS * 3; i++) this.show[i] = this.last[i] + (this.p[i] - this.last[i]) * k
   }
   step() {
-    const { p, prev, last, fall, ground, place, n } = this,
+    const { p, prev, last } = this,
       age = this.steps * STEP
     if (this.steps % 12 === 0) this.look()
     this.steps++
     if (this.panic > 0) this.flail()
     last.set(p)
+    this.fly()
+    for (let i = 0; i < LOOPS; i++) this.solve(i < LOOPS - 2)
+    const moved = this.land(age)
+    if (this.touching > 3) this.unfold()
+    if (this.touching > 2) this.tire(age, moved)
+    let fast = 0
+    for (let i = 0; i < PARTS * 3; i++) fast = Math.max(fast, Math.abs(p[i] - last[i]))
+    this.fast = fast / STEP
+    const isStill = fast < (0.16 + Math.max(0, age - 2.2) * 0.2) * STEP && this.touching > 1
+    this.still = isStill ? this.still + 1 : 0
+    if (this.still > 24 || (age > 6 && this.touching > 2) || age > 12) {
+      this.calm = true
+      last.set(p)
+      prev.set(p)
+    }
+  }
+  // Every part carries on the way it was going, and falls.
+  fly() {
+    const { p, prev, fall, ground, place } = this
     fall.fill(0)
-    for (let i = 0; i < N; i++) {
+    for (let i = 0; i < PARTS; i++) {
       const a = i * 3
       for (let k = 0; k < 3; k++) {
         const v = clamp((p[a + k] - prev[a + k]) * 0.9992, -0.2, 0.2) - (k === 1 ? GRAVITY * STEP * STEP : 0)
@@ -282,14 +301,15 @@ export class Rag {
       } else ground[i] = h
       this.indoors(i, true)
     }
-    for (let i = 0; i < LOOPS; i++) this.solve(i < LOOPS - 2)
-    let touching = 0,
-      mx = 0,
-      my = 0,
-      mz = 0
-    // Grip comes back the longer you slide, so nobody slides forever.
-    const grip = 0.6 + Math.max(0, age - 2) * 0.5
-    for (let i = 0; i < N; i++) {
+  }
+  // Keeps every part above the ground, and slows the ones that touch it. Gives how far they all moved, added up.
+  land(age) {
+    const { p, prev, fall, ground, place } = this,
+      moved = [0, 0, 0],
+      // Grip comes back the longer you slide, so nobody slides forever.
+      grip = 0.6 + Math.max(0, age - 2) * 0.5
+    this.touching = 0
+    for (let i = 0; i < PARTS; i++) {
       const a = i * 3,
         r = this.shape.radius[i] * this.scale,
         h = place.at(p[a], p[a + 2])
@@ -299,69 +319,61 @@ export class Rag {
       }
       ground[i] = h
       if (fall[i] > 0) {
-        touching++
-        let vx = p[a] - prev[a],
-          vy = p[a + 1] - prev[a + 1],
-          vz = p[a + 2] - prev[a + 2]
-        const vn = vx * n[0] + vy * n[1] + vz * n[2]
-        vx -= vn * n[0]
-        vy -= vn * n[1]
-        vz -= vn * n[2]
-        const hit = fall[i] / STEP,
-          cut = Math.min(1, (grip * fall[i]) / (Math.hypot(vx, vy, vz) || 1))
-        prev[a] += vx * cut
-        prev[a + 1] += vy * cut
-        prev[a + 2] += vz * cut
-        // A small bounce, for comedy.
-        if (hit > 1.6) {
-          const b = Math.min(hit, 6) * 0.16 * STEP
-          prev[a] -= n[0] * b
-          prev[a + 1] -= n[1] * b
-          prev[a + 2] -= n[2] * b
-          if (i < 5 || i === BACK) this.thud = Math.max(this.thud, hit)
-        }
+        this.touching++
+        this.rub(i, grip)
       }
-      mx += p[a] - prev[a]
-      my += p[a + 1] - prev[a + 1]
-      mz += p[a + 2] - prev[a + 2]
+      for (let k = 0; k < 3; k++) moved[k] += p[a + k] - prev[a + k]
     }
-    this.touching = touching
-    if (touching > 3)
-      for (const [i, j, want] of this.shape.open) {
-        const a = i * 3,
-          b = j * 3,
-          d = Math.hypot(p[b] - p[a], p[b + 1] - p[a + 1], p[b + 2] - p[a + 2]) || 1,
-          k = Math.min(0.005, (want * this.scale - d) * 0.06) / d
-        if (k > 0)
-          for (let c = 0; c < 3; c++) {
-            const v = (p[b + c] - p[a + c]) * k
-            p[a + c] -= v
-            p[b + c] += v
-            prev[a + c] -= v * 0.8
-            prev[b + c] += v * 0.8
-          }
-      }
-    if (touching > 2) {
-      const k = 0.012 + clamp((age - 1) / 2, 0, 1) * 0.16
-      mx /= N
-      my /= N
-      mz /= N
-      // Later on the whole body tires too, or a leg can twitch for ages.
-      const tired = touching > 4 ? clamp((age - 1.6) / 2, 0, 1) * 0.12 : 0
-      for (let i = 0; i < N * 3; i += 3) {
-        prev[i] += (p[i] - prev[i] - mx) * k + mx * tired
-        prev[i + 1] += (p[i + 1] - prev[i + 1] - my) * k + my * tired
-        prev[i + 2] += (p[i + 2] - prev[i + 2] - mz) * k + mz * tired
+    return moved
+  }
+  // One part scrapes along the ground, and bounces if it hit hard.
+  rub(i, grip) {
+    const { p, prev, fall, n } = this,
+      a = i * 3
+    let vx = p[a] - prev[a],
+      vy = p[a + 1] - prev[a + 1],
+      vz = p[a + 2] - prev[a + 2]
+    const vn = vx * n[0] + vy * n[1] + vz * n[2]
+    vx -= vn * n[0]
+    vy -= vn * n[1]
+    vz -= vn * n[2]
+    const hit = fall[i] / STEP,
+      cut = Math.min(1, (grip * fall[i]) / (Math.hypot(vx, vy, vz) || 1))
+    prev[a] += vx * cut
+    prev[a + 1] += vy * cut
+    prev[a + 2] += vz * cut
+    if (hit <= 1.6) return
+    // A small bounce, for comedy.
+    const b = Math.min(hit, 6) * 0.16 * STEP
+    for (let k = 0; k < 3; k++) prev[a + k] -= n[k] * b
+    if (i < 5 || i === BACK) this.thud = Math.max(this.thud, hit)
+  }
+  // Lying down, a body opens out instead of staying in a ball.
+  unfold() {
+    const { p, prev } = this
+    for (const [i, j, want] of this.shape.open) {
+      const a = i * 3,
+        b = j * 3,
+        d = Math.hypot(p[b] - p[a], p[b + 1] - p[a + 1], p[b + 2] - p[a + 2]) || 1,
+        k = Math.min(0.005, (want * this.scale - d) * 0.06) / d
+      if (k <= 0) continue
+      for (let c = 0; c < 3; c++) {
+        const v = (p[b + c] - p[a + c]) * k
+        p[a + c] -= v
+        p[b + c] += v
+        prev[a + c] -= v * 0.8
+        prev[b + c] += v * 0.8
       }
     }
-    let fast = 0
-    for (let i = 0; i < N * 3; i++) fast = Math.max(fast, Math.abs(p[i] - last[i]))
-    this.fast = fast / STEP
-    this.still = fast < (0.16 + Math.max(0, age - 2.2) * 0.2) * STEP && touching > 1 ? this.still + 1 : 0
-    if (this.still > 24 || (age > 6 && touching > 2) || age > 12) {
-      this.calm = true
-      last.set(p)
-      prev.set(p)
+  }
+  // Limbs stop moving on their own. Later on the whole body tires too, or a leg can twitch for ages.
+  tire(age, moved) {
+    const { p, prev } = this,
+      k = 0.012 + clamp((age - 1) / 2, 0, 1) * 0.16,
+      tired = this.touching > 4 ? clamp((age - 1.6) / 2, 0, 1) * 0.12 : 0
+    for (let i = 0; i < PARTS * 3; i++) {
+      const mean = moved[i % 3] / PARTS
+      prev[i] += (p[i] - prev[i] - mean) * k + mean * tired
     }
   }
   // The walls inside a building are thin, so where a part came from matters too.
@@ -403,7 +415,7 @@ export class Rag {
       p[b + 2] -= z * k * wb
     }
     if (joints) this.joints()
-    for (let i = 0; i < N; i++) {
+    for (let i = 0; i < PARTS; i++) {
       const a = i * 3,
         r = shape.radius[i] * scale,
         deep = r - (p[a + 1] - place.at(p[a], p[a + 2])) * n[1]
@@ -513,11 +525,11 @@ export class Rag {
     const { p, scale, shape } = this,
       f = this.facing()
     for (let i = 0; i < 4; i++) {
-      const L = LIMBS[i],
-        a = L[2] * 3,
-        m = L[3] * 3,
-        e = L[4] * 3,
-        arm = L[5] > 0,
+      const limb = LIMBS[i],
+        a = limb[2] * 3,
+        m = limb[3] * 3,
+        e = limb[4] * 3,
+        arm = limb[5] > 0,
         long = (arm ? shape.upper : shape.thigh) * scale,
         out = i % 2 ? 1 : -1
       let ux = p[m] - p[a],
@@ -528,10 +540,10 @@ export class Rag {
         back = -(arm ? 0.8 : 0.3) * long - ahead,
         over = wide - (arm ? 1 : 0.72) * long,
         across = -(arm ? 0.45 : 0.3) * long - wide
-      const hip = arm ? L[2] + 2 : L[2] - 2
-      if (back > 0) this.bend(hip, L[2], L[3], f[6], f[7], f[8], back)
-      if (over > 0) this.bend(hip, L[2], L[3], -f[0] * out, -f[1] * out, -f[2] * out, over)
-      if (across > 0) this.bend(hip, L[2], L[3], f[0] * out, f[1] * out, f[2] * out, across)
+      const hip = arm ? limb[2] + 2 : limb[2] - 2
+      if (back > 0) this.bend(hip, limb[2], limb[3], f[6], f[7], f[8], back)
+      if (over > 0) this.bend(hip, limb[2], limb[3], -f[0] * out, -f[1] * out, -f[2] * out, over)
+      if (across > 0) this.bend(hip, limb[2], limb[3], f[0] * out, f[1] * out, f[2] * out, across)
       ux = p[m] - p[a]
       uy = p[m + 1] - p[a + 1]
       uz = p[m + 2] - p[a + 2]
@@ -545,13 +557,13 @@ export class Rag {
       const lx = p[e] - p[m],
         ly = p[e + 1] - p[m + 1],
         lz = p[e + 2] - p[m + 2],
-        wrong = -(lx * fx + ly * fy + lz * fz) * L[5],
+        wrong = -(lx * fx + ly * fy + lz * fz) * limb[5],
         side = lx * h[0] + ly * h[1] + lz * h[2],
         loose = long * (arm ? 0.6 : 0.25)
-      if (wrong > 0) this.bend(L[2], L[3], L[4], fx * L[5], fy * L[5], fz * L[5], wrong)
+      if (wrong > 0) this.bend(limb[2], limb[3], limb[4], fx * limb[5], fy * limb[5], fz * limb[5], wrong)
       if (Math.abs(side) > loose) {
         const k = Math.sign(side) * (loose - Math.abs(side))
-        this.bend(L[2], L[3], L[4], h[0], h[1], h[2], k)
+        this.bend(limb[2], limb[3], limb[4], h[0], h[1], h[2], k)
       }
     }
   }
@@ -606,8 +618,8 @@ const HX = new THREE.Vector3(),
   C = new THREE.Vector3()
 
 export function startPoints(body, shape) {
-  const b = body.userData.bones,
-    out = new Float64Array(N * 3),
+  const bones = body.userData.bones,
+    out = new Float64Array(PARTS * 3),
     put = (i, v) => {
       out[i * 3] = v.x
       out[i * 3 + 1] = v.y
@@ -615,15 +627,15 @@ export function startPoints(body, shape) {
     }
   body.updateWorldMatrix(true, true)
   for (const [p, j, a, m, e] of LIMBS) {
-    put(a, b[p].getWorldPosition(V))
-    put(m, b[j].getWorldPosition(V))
-    put(e, b[j].localToWorld(V.set(0, shape.rest[e].y - shape.rest[m].y, 0)))
+    put(a, bones[p].getWorldPosition(V))
+    put(m, bones[j].getWorldPosition(V))
+    put(e, bones[j].localToWorld(V.set(0, shape.rest[e].y - shape.rest[m].y, 0)))
   }
-  for (const i of [HEAD, BACK]) put(i, b.all.localToWorld(V.copy(shape.rest[i])))
+  for (const i of [HEAD, BACK]) put(i, bones.all.localToWorld(V.copy(shape.rest[i])))
   return out
 }
 export function wear(body, rag, at) {
-  const b = body.userData.bones,
+  const bones = body.userData.bones,
     { show: p, shape, scale } = rag,
     f = rag.facing(p)
   const hx = (p[9] + p[12]) / 2,
@@ -633,33 +645,33 @@ export function wear(body, rag, at) {
   body.position.set(hx, Math.max(at(hx, hz), hy - shape.rest[HIPL].y * scale), hz)
   body.rotation.x = body.rotation.z = 0
   body.updateWorldMatrix(true, false)
-  if (b.all.parent !== body) b.all.parent.updateWorldMatrix(true, false)
+  if (bones.all.parent !== body) bones.all.parent.updateWorldMatrix(true, false)
   QT.setFromRotationMatrix(M.makeBasis(X.set(f[0], f[1], f[2]), Y.set(f[3], f[4], f[5]), Z.set(-f[6], -f[7], -f[8])))
   C.copy(shape.centre).multiplyScalar(scale).applyQuaternion(QT)
   V.set((p[3] + p[6] + p[9] + p[12]) / 4, (p[4] + p[7] + p[10] + p[13]) / 4, (p[5] + p[8] + p[11] + p[14]) / 4).sub(C)
-  b.all.position.copy(b.all.parent.worldToLocal(V))
-  b.all.parent.getWorldQuaternion(QP).invert()
-  b.all.quaternion.copy(QP).multiply(QT)
+  bones.all.position.copy(bones.all.parent.worldToLocal(V))
+  bones.all.parent.getWorldQuaternion(QP).invert()
+  bones.all.quaternion.copy(QP).multiply(QT)
   QT.invert()
   for (let i = 0; i < 4; i++) {
-    const L = LIMBS[i],
-      a = L[2] * 3,
-      m = L[3] * 3,
-      e = L[4] * 3
+    const limb = LIMBS[i],
+      a = limb[2] * 3,
+      m = limb[3] * 3,
+      e = limb[4] * 3
     U.set(p[m] - p[a], p[m + 1] - p[a + 1], p[m + 2] - p[a + 2]).normalize()
     W.set(p[e] - p[m], p[e + 1] - p[m + 1], p[e + 2] - p[m + 2]).normalize()
-    const h = hinge(f, U.x, U.y, U.z, L[5] > 0)
-    HX.crossVectors(U, W).multiplyScalar(L[5])
+    const h = hinge(f, U.x, U.y, U.z, limb[5] > 0)
+    HX.crossVectors(U, W).multiplyScalar(limb[5])
     HX.x += h[0] * 0.25
     HX.y += h[1] * 0.25
     HX.z += h[2] * 0.25
     HX.normalize()
     axes(QU, HX, U)
-    b[L[0]].quaternion.copy(QT).multiply(QU)
+    bones[limb[0]].quaternion.copy(QT).multiply(QU)
     axes(QL, HX, W)
-    b[L[1]].quaternion.copy(QU.invert()).multiply(QL)
+    bones[limb[1]].quaternion.copy(QU.invert()).multiply(QL)
   }
-  const head = b.head ?? b.neck
+  const head = bones.head ?? bones.neck
   if (head) {
     V.set(p[0] - (p[3] + p[6]) / 2, p[1] - (p[4] + p[7]) / 2, p[2] - (p[5] + p[8]) / 2)
       .normalize()
@@ -873,14 +885,14 @@ export default function make(game) {
       const out = { walls: [], trunks: [], indoors: null }
       for (const c of walls.near(x, z, r)) {
         if (c.indoors?.year <= state.year) out.indoors = c.indoors.indoors
-        for (const { w, b } of c.walls)
-          if (b.year <= state.year && !b.indoors) {
-            const dx = w.b.x - w.a.x,
-              dz = w.b.y - w.a.y,
-              t = clamp(((x - w.a.x) * dx + (z - w.a.y) * dz) / (w.len * w.len), 0, 1)
-            if (Math.hypot(x - w.a.x - dx * t, z - w.a.y - dz * t) < r)
-              out.walls.push({ a: w.a, b: w.b, nx: w.nx, nz: w.nz, len: w.len })
-          }
+        for (const { w, b } of c.walls) {
+          if (b.year > state.year || b.indoors) continue
+          const dx = w.b.x - w.a.x,
+            dz = w.b.y - w.a.y,
+            t = clamp(((x - w.a.x) * dx + (z - w.a.y) * dz) / (w.len * w.len), 0, 1)
+          if (Math.hypot(x - w.a.x - dx * t, z - w.a.y - dz * t) < r)
+            out.walls.push({ a: w.a, b: w.b, nx: w.nx, nz: w.nz, len: w.len })
+        }
         for (const t of c.trunks) if (Math.hypot(t[0] - x, t[1] - z) < r + t[2]) out.trunks.push(t)
       }
       return out
@@ -907,9 +919,9 @@ export default function make(game) {
     body.rotation.x = body.rotation.z = 0
     // Too many at once: whoever has been down longest gets up now.
     if (active.size >= most)
-      for (const r of active.values())
-        if (r.stage !== 'rise' && r.body !== mine) {
-          rise(r)
+      for (const fallen of active.values())
+        if (fallen.stage !== 'rise' && fallen.body !== mine) {
+          rise(fallen)
           break
         }
     if (active.size >= most + 8) {
@@ -951,52 +963,52 @@ export default function make(game) {
     if (!more.quiet) sound.oof(body.position, body.id)
     return r
   }
-  function rise(r, quick = false) {
-    const { body, rag } = r,
-      b = body.userData.bones,
+  function rise(fallen, quick = false) {
+    const { body, rag } = fallen,
+      bones = body.userData.bones,
       f = rag.facing(rag.show)
-    r.stage = 'rise'
-    r.t = 0
-    r.quick = quick
+    fallen.stage = 'rise'
+    fallen.t = 0
+    fallen.quick = quick
     // Sit up towards your feet if you are on your back, push up over your head if you are on your front.
-    r.yaw = Math.atan2(-(f[6] - f[3] * f[7]), -(f[8] - f[5] * f[7]))
+    fallen.yaw = Math.atan2(-(f[6] - f[3] * f[7]), -(f[8] - f[5] * f[7]))
     wear(body, rag, at)
     body.updateWorldMatrix(true, true)
-    const q = b.all.getWorldQuaternion(new THREE.Quaternion()),
-      p = b.all.getWorldPosition(new THREE.Vector3()),
+    const q = bones.all.getWorldQuaternion(new THREE.Quaternion()),
+      p = bones.all.getWorldPosition(new THREE.Vector3()),
       spot = { x: body.position.x, z: body.position.z }
     if (!legal(spot)) {
       walls.eject(spot, buildings, state.year)
       if (!legal(spot)) {
-        spot.x = r.x
-        spot.z = r.z
+        spot.x = fallen.x
+        spot.z = fallen.z
       }
     }
-    r.spot = r.mine ? { x: me.pos.x, z: me.pos.z } : spot
-    r.keys = DRIVEN.map(n => b[n].quaternion.clone())
-    r.keys[0] = q
-    r.lie = p
-    if (r.mine) me.act = ['down', 'push', 'sit'].includes(r.act) ? '' : r.act
+    fallen.spot = fallen.mine ? { x: me.pos.x, z: me.pos.z } : spot
+    fallen.keys = DRIVEN.map(n => bones[n].quaternion.clone())
+    fallen.keys[0] = q
+    fallen.lie = p
+    if (fallen.mine) me.act = ['down', 'push', 'sit'].includes(fallen.act) ? '' : fallen.act
   }
-  function finish(r) {
-    const { body } = r,
-      b = body.userData.bones
+  function finish(fallen) {
+    const { body } = fallen,
+      bones = body.userData.bones
     active.delete(body)
     body.userData.limp = false
-    for (const n of DRIVEN) b[n].rotation.set(0, 0, 0)
-    const head = b.head ?? b.neck
+    for (const n of DRIVEN) bones[n].rotation.set(0, 0, 0)
+    const head = bones.head ?? bones.neck
     head?.rotation.set(0, 0, 0)
-    b.all.position.copy(r.home)
+    bones.all.position.copy(fallen.home)
     body.rotation.x = body.rotation.z = 0
-    const s = r.spot ?? { x: r.x, z: r.z }
+    const s = fallen.spot ?? { x: fallen.x, z: fallen.z }
     body.position.set(s.x, at(s.x, s.z), s.z)
-    if (r.mine) {
+    if (fallen.mine) {
       guard.up(clock)
       if (me.act === 'down') me.act = ''
       me.vx = me.vz = me.vy = me.up = 0
       peak = -Infinity
     }
-    for (const up of r.ups)
+    for (const up of fallen.ups)
       try {
         up(s.x, s.z)
       } catch (e) {
@@ -1004,68 +1016,68 @@ export default function make(game) {
       }
   }
   const squat = new THREE.Quaternion()
-  function stand(r, dt) {
-    const { body, rag } = r,
-      b = body.userData.bones,
-      to = r.to?.(),
-      long = r.quick ? 0.4 : RISE
-    r.t += dt
+  function stand(fallen, dt) {
+    const { body, rag } = fallen,
+      bones = body.userData.bones,
+      to = fallen.to?.(),
+      long = fallen.quick ? 0.4 : RISE
+    fallen.t += dt
     if (to) {
-      r.spot.x = to.x
-      r.spot.z = to.z
+      fallen.spot.x = to.x
+      fallen.spot.z = to.z
     }
-    if (r.mine) {
-      r.spot.x = me.pos.x
-      r.spot.z = me.pos.z
+    if (fallen.mine) {
+      fallen.spot.x = me.pos.x
+      fallen.spot.z = me.pos.z
     }
-    const t = Math.min(1, r.t / long),
-      a = r.quick ? 0 : ease(t / 0.55),
-      c = r.quick ? ease(t) : ease((t - 0.36) / 0.64),
-      face = r.mine ? me.yaw : (to?.r ?? r.yaw)
-    const yaw = r.yaw + wrap(face - r.yaw) * c,
-      sx = r.spot.x,
-      sz = r.spot.z
+    const t = Math.min(1, fallen.t / long),
+      a = fallen.quick ? 0 : ease(t / 0.55),
+      c = fallen.quick ? ease(t) : ease((t - 0.36) / 0.64),
+      face = fallen.mine ? me.yaw : (to?.r ?? fallen.yaw)
+    const yaw = fallen.yaw + wrap(face - fallen.yaw) * c,
+      sx = fallen.spot.x,
+      sz = fallen.spot.z
     body.position.set(sx, at(sx, sz), sz)
     body.rotation.set(0, yaw, 0)
     body.updateWorldMatrix(true, false)
-    if (b.all.parent !== body) b.all.parent.updateWorldMatrix(true, false)
-    b.all.parent.getWorldQuaternion(QP)
+    if (bones.all.parent !== body) bones.all.parent.updateWorldMatrix(true, false)
+    bones.all.parent.getWorldQuaternion(QP)
     for (let i = 0; i < DRIVEN.length; i++) {
-      const bone = b[DRIVEN[i]]
+      const bone = bones[DRIVEN[i]]
       // The torso turns in the world, so changing which way you face does not swing it about.
       if (!i) {
         squat.copy(QP).multiply(SQUAT[0])
-        Q.copy(r.keys[0]).slerp(squat, a).slerp(QP, c)
+        Q.copy(fallen.keys[0]).slerp(squat, a).slerp(QP, c)
         bone.quaternion.copy(QU.copy(QP).invert()).multiply(Q)
-      } else bone.quaternion.copy(r.keys[i]).slerp(SQUAT[SQUATS[i]], a).slerp(UNIT, c)
+      } else bone.quaternion.copy(fallen.keys[i]).slerp(SQUAT[SQUATS[i]], a).slerp(UNIT, c)
     }
-    const head = b.head ?? b.neck
+    const head = bones.head ?? bones.neck
     head?.quaternion.slerp(UNIT, 1 - Math.exp(-dt * 8))
     // Hips glide from where they lay to over the feet, and everything rests on whatever is lowest.
-    const lay = C.copy(rag.shape.centre).multiplyScalar(rag.scale).applyQuaternion(r.keys[0]).add(r.lie),
+    const lay = C.copy(rag.shape.centre).multiplyScalar(rag.scale).applyQuaternion(fallen.keys[0]).add(fallen.lie),
       k = Math.max(a, c)
-    b.all.updateWorldMatrix(true, false)
-    b.all.getWorldQuaternion(Q)
+    bones.all.updateWorldMatrix(true, false)
+    bones.all.getWorldQuaternion(Q)
     const goal = V.set(sx + Math.sin(yaw) * 0.12 * a * (1 - c), 0, sz + Math.cos(yaw) * 0.12 * a * (1 - c)).lerp(
       C.set(lay.x, 0, lay.z),
       1 - k,
     )
     const off = W.copy(rag.shape.centre).multiplyScalar(rag.scale).applyQuaternion(Q)
     U.set(goal.x - off.x, body.position.y, goal.z - off.z)
-    b.all.position.copy(b.all.parent.worldToLocal(U))
+    bones.all.position.copy(bones.all.parent.worldToLocal(U))
     body.updateWorldMatrix(false, true)
     let low = Infinity
     for (const { i, limb: L } of TIPS) {
-      if (!L) b.all.localToWorld(V.copy(rag.shape.rest[i]))
-      else if (L[2] === i) b[L[0]].getWorldPosition(V)
-      else if (L[3] === i) b[L[1]].getWorldPosition(V)
-      else b[L[1]].localToWorld(V.set(0, rag.shape.rest[i].y - rag.shape.rest[L[3]].y, 0))
+      if (!L) bones.all.localToWorld(V.copy(rag.shape.rest[i]))
+      else if (L[2] === i) bones[L[0]].getWorldPosition(V)
+      else if (L[3] === i) bones[L[1]].getWorldPosition(V)
+      else bones[L[1]].localToWorld(V.set(0, rag.shape.rest[i].y - rag.shape.rest[L[3]].y, 0))
       low = Math.min(low, V.y - rag.shape.radius[i] * rag.scale - at(V.x, V.z))
     }
-    b.all.position.y +=
-      (-low / (b.all.parent.getWorldScale(V).y || 1)) * (1 - ease((t - 0.8) / 0.2)) +
-      (r.home.y - b.all.position.y) * ease((t - 0.8) / 0.2)
-    if (r.t >= long) finish(r)
+    bones.all.position.y +=
+      (-low / (bones.all.parent.getWorldScale(V).y || 1)) * (1 - ease((t - 0.8) / 0.2)) +
+      (fallen.home.y - bones.all.position.y) * ease((t - 0.8) / 0.2)
+    if (fallen.t >= long) finish(fallen)
   }
   game.ragdoll = ragdoll
   game.takeShove = (body, ...rest) => takeShove(game, body, ...rest)
@@ -1114,10 +1126,10 @@ export default function make(game) {
     const r = active.get(o.body)
     if (r) mirror(o, r)
   }
-  function mirror(o, r) {
-    r.other = o
-    r.to = () => o.to
-    r.hold = () => (o.act === 'down' ? r.age < 14 : r.age < 0.9 && !r.heard)
+  function mirror(o, fallen) {
+    fallen.other = o
+    fallen.to = () => o.to
+    fallen.hold = () => (o.act === 'down' ? fallen.age < 14 : fallen.age < 0.9 && !fallen.heard)
   }
   function push() {
     if (!state.started || game.busy() || mine.userData.limp || clock < ready) return
@@ -1202,6 +1214,101 @@ export default function make(game) {
   game.button('Push', push)
   game.button('Flop', flop)
 
+  /* ---------- Every frame ---------- */
+  // Remembers how high up you were, and drops you if you came down too far.
+  function watchHeight() {
+    if (game.cheat?.fly || game.cheat?.god) {
+      peak = -Infinity
+      return
+    }
+    if (me.up > (me.on || 0) + 0.02) {
+      peak = Math.max(peak, me.pos.y)
+      return
+    }
+    const h = peak - me.pos.y
+    if (h > 4) {
+      peak = -Infinity
+      fall({ vx: me.vx, vy: -Math.min(9, Math.sqrt(24 * h) * 0.5), vz: me.vz })
+    }
+    // Up on something, a fall starts from here.
+    peak = me.up > 0 ? me.pos.y : -Infinity
+  }
+  // Someone was nudged but stays on their feet.
+  function stumble(body, s, dt) {
+    s.t += dt
+    const q = Math.min(1, s.t / 0.55)
+    if (!body.parent || q >= 1) {
+      body.rotation.x = body.rotation.z = 0
+      stumbles.delete(body)
+      if (body.parent) s.up?.(body.position.x, body.position.z)
+      return
+    }
+    lean(body, s, q)
+    if (s.mine || isOther(body)) return
+    const spot = { x: body.position.x, z: body.position.z },
+      k = Math.exp(-dt * 4)
+    s.vx *= k
+    s.vz *= k
+    walls.step(spot, s.vx * dt, s.vz * dt, 0.3, buildings, state.year)
+    if (!land.flat && at(spot.x, spot.z) < 1) return
+    body.position.set(spot.x, at(spot.x, spot.z), spot.z)
+    s.moved?.(spot.x, spot.z)
+  }
+  // Tip towards the push, arms out, and take a couple of quick steps to catch up. q: how far through, 0 to 1.
+  function lean(body, s, q) {
+    const tip = Math.sin(q * Math.PI) * 0.3,
+      sin = Math.sin(body.rotation.y),
+      cos = Math.cos(body.rotation.y),
+      l = Math.hypot(s.vx, s.vz) || 1
+    body.rotation.order = 'YXZ'
+    s.dx ??= s.vx / l
+    s.dz ??= s.vz / l
+    const forward = -s.dx * sin - s.dz * cos
+    body.rotation.x = -tip * forward
+    body.rotation.z = -tip * (s.dx * cos - s.dz * sin)
+    const bones = body.userData.bones
+    if (!bones?.armL) return
+    const stride = Math.sin(q * 6.28) * 0.75 * (Math.abs(forward) > 0.3 ? Math.sign(forward) : 1)
+    bones.armL.rotation.z = -tip * 4
+    bones.armR.rotation.z = tip * 4
+    bones.thighL.rotation.x = stride
+    bones.thighR.rotation.x = -stride
+    bones.shinL.rotation.x = bones.shinR.rotation.x = -Math.abs(stride) * 0.7
+  }
+  // Someone can be down without us having seen why.
+  function noticeDown(o) {
+    const isNew = o.act === 'down' && !o.down
+    if (isNew && o.body.visible && !o.body.userData.limp && o.to) {
+      const v = { vx: -Math.sin(o.to.r) * 1.5, vy: 0.5, vz: -Math.cos(o.to.r) * 1.5 },
+        r = ragdoll(o.body, v, null, { quiet: true })
+      if (r) mirror(o, r)
+    }
+    o.down = o.act === 'down'
+    if (o.body.userData.limp) o.speed = 0
+  }
+  // One fallen body: falling, lying there, then getting up.
+  function carryOn(fallen, dt) {
+    if (!fallen.body.parent) return active.delete(fallen.body)
+    // Taking off gets you up at once. dev.js is moving you now, and would drag the fallen body along.
+    if (fallen.mine && game.cheat?.fly) {
+      fallen.spot = { x: me.pos.x, z: me.pos.z }
+      return finish(fallen)
+    }
+    fallen.age = (fallen.age ?? 0) + dt
+    if (fallen.stage === 'rise') return stand(fallen, dt)
+    fallen.rag.run(dt)
+    wear(fallen.body, fallen.rag, at)
+    if (fallen.rag.thud) {
+      if (fallen.thuds++ < 3) sound.thud(fallen.body.position, fallen.rag.thud)
+      fallen.rag.thud = 0
+    }
+    if (fallen.heard && fallen.age < 0.6) return rise(fallen, true)
+    // Near enough lying still counts, so nobody waits for the last toe to settle.
+    if (fallen.rag.calm || (fallen.age > 1 && fallen.rag.fast < 0.7)) fallen.t += dt
+    if (fallen.hold?.()) return
+    if (fallen.t >= LIE || (fallen.other && fallen.other.act !== 'down')) rise(fallen)
+  }
+
   return {
     key(code) {
       if (code === 'KeyF') {
@@ -1246,18 +1353,18 @@ export default function make(game) {
       others.send({ t: 'do', k: 'steady', n: [guard.off ? 15 : Math.max(1, guard.until - clock)], to: id })
     },
     move(dt, input) {
-      const r = active.get(mine)
-      if (r) {
+      const fallen = active.get(mine)
+      if (fallen) {
         // Something moved you, like opening a link to another spot. Nothing to fall from any more.
-        if (Math.hypot(me.pos.x - r.last.x, me.pos.z - r.last.z) > 3) {
-          r.spot = { x: me.pos.x, z: me.pos.z }
-          finish(r)
-          r.gone = true
+        if (Math.hypot(me.pos.x - fallen.last.x, me.pos.z - fallen.last.z) > 3) {
+          fallen.spot = { x: me.pos.x, z: me.pos.z }
+          finish(fallen)
+          fallen.gone = true
           return false
         }
         me.vx = me.vz = me.vy = me.speed = 0
-        if (r.stage !== 'rise') {
-          const p = r.rag.show,
+        if (fallen.stage !== 'rise') {
+          const p = fallen.rag.show,
             spot = { x: (p[9] + p[12]) / 2, z: (p[11] + p[14]) / 2 }
           if (legal(spot)) {
             me.pos.x = spot.x
@@ -1266,7 +1373,7 @@ export default function make(game) {
           me.up = Math.max(0, (p[10] + p[13]) / 2 - at(me.pos.x, me.pos.z) - 0.3)
         } else me.up = 0
         me.pos.y = at(me.pos.x, me.pos.z) + me.up
-        r.last.copy(me.pos)
+        fallen.last.copy(me.pos)
         return true
       }
       const s = stumbles.get(mine)
@@ -1282,10 +1389,10 @@ export default function make(game) {
       return true
     },
     camera(dt) {
-      const r = active.get(mine)
+      const fallen = active.get(mine)
       if (nudge > 0) {
         nudge = Math.max(0, nudge - dt * 5)
-        if (!calm && !r)
+        if (!calm && !fallen)
           camera.position.addScaledVector(
             aim.set(-Math.sin(me.yaw), -0.25, -Math.cos(me.yaw)),
             Math.sin(nudge * Math.PI) * 0.07,
@@ -1293,34 +1400,34 @@ export default function make(game) {
       }
       const s = stumbles.get(mine)
       if (s && !calm) camera.rotation.z += Math.sin(s.t * 13) * 0.035 * (1 - s.t / 0.55)
-      if (!r) return
+      if (!fallen) return
       // Watch yourself from behind, then slide back to the view you had.
-      const p = r.rag.show,
-        rising = r.stage === 'rise',
+      const p = fallen.rag.show,
+        rising = fallen.stage === 'rise',
         hx = rising ? me.pos.x : (p[9] + p[12]) / 2,
         hz = rising ? me.pos.z : (p[11] + p[14]) / 2,
-        hy = rising ? at(hx, hz) + 0.3 + 0.7 * ease(r.t / RISE) : Math.max(at(hx, hz) + 0.25, (p[10] + p[13]) / 2)
-      if (!r.cam) r.cam = new THREE.Vector3(hx, hy, hz)
+        hy = rising ? at(hx, hz) + 0.3 + 0.7 * ease(fallen.t / RISE) : Math.max(at(hx, hz) + 0.25, (p[10] + p[13]) / 2)
+      if (!fallen.cam) fallen.cam = new THREE.Vector3(hx, hy, hz)
       else {
         const k = 1 - Math.exp(-dt * 7),
           high = 1 - Math.exp(-dt * (calm ? 2.5 : 5))
-        r.cam.x += (hx - r.cam.x) * k
-        r.cam.z += (hz - r.cam.z) * k
-        r.cam.y += (hy - r.cam.y) * high
+        fallen.cam.x += (hx - fallen.cam.x) * k
+        fallen.cam.z += (hz - fallen.cam.z) * k
+        fallen.cam.y += (hy - fallen.cam.y) * high
       }
-      r.seen = (r.seen ?? 0) + dt
+      fallen.seen = (fallen.seen ?? 0) + dt
       const w = calm
-        ? rising && r.t > RISE - 0.1
+        ? rising && fallen.t > RISE - 0.1
           ? 0
           : 1
-        : Math.min(ease(r.seen / 0.4), rising ? 1 - ease((r.t - RISE * 0.55) / (RISE * 0.45)) : 1)
+        : Math.min(ease(fallen.seen / 0.4), rising ? 1 - ease((fallen.t - RISE * 0.55) / (RISE * 0.45)) : 1)
       turn.set(clamp(me.pitch - 0.32, -1.25, 0.05), me.yaw, 0)
       tilt.setFromEuler(turn)
       const d = from.set(0, 0, 1).applyQuaternion(tilt),
         flat = Math.hypot(d.x, d.z) || 1,
-        hit = walls.look(r.cam.x, r.cam.z, d.x / flat, d.z / flat, 4.2, state.year),
+        hit = walls.look(fallen.cam.x, fallen.cam.z, d.x / flat, d.z / flat, 4.2, state.year),
         back = Math.min(3.9, hit ? Math.max(0.6, (hit.t - 0.3) / flat) : 9)
-      eye.copy(r.cam).addScaledVector(d, back)
+      eye.copy(fallen.cam).addScaledVector(d, back)
       eye.y += 0.35
       eye.y = Math.max(Math.min(eye.y, (game.lid?.(eye.x, eye.z) ?? Infinity) - 0.25), at(eye.x, eye.z) + 0.35)
       camera.position.lerp(eye, w)
@@ -1342,104 +1449,12 @@ export default function make(game) {
       if (Math.hypot(me.pos.x - was.x, me.pos.z - was.z) > 3) peak = -Infinity
       was.copy(me.pos)
       if (!mine.userData.limp) {
-        if (game.cheat?.fly || game.cheat?.god) peak = -Infinity
-        else if (me.up > (me.on || 0) + 0.02) peak = Math.max(peak, me.pos.y)
-        else {
-          if (peak - me.pos.y > 4) {
-            const h = peak - me.pos.y
-            peak = -Infinity
-            fall({ vx: me.vx, vy: -Math.min(9, Math.sqrt(24 * h) * 0.5), vz: me.vz })
-          }
-          // Up on something, a fall starts from here.
-          peak = me.up > 0 ? me.pos.y : -Infinity
-        }
+        watchHeight()
         if (state.started) bump()
       }
-      for (const [body, s] of stumbles) {
-        s.t += dt
-        const q = Math.min(1, s.t / 0.55),
-          lean = Math.sin(q * Math.PI) * 0.3,
-          sin = Math.sin(body.rotation.y),
-          cos = Math.cos(body.rotation.y),
-          l = Math.hypot(s.vx, s.vz) || 1
-        if (!body.parent || q >= 1) {
-          body.rotation.x = body.rotation.z = 0
-          stumbles.delete(body)
-          if (body.parent) s.up?.(body.position.x, body.position.z)
-          continue
-        }
-        // Tip towards the push, arms out, and take a couple of quick steps to catch up.
-        body.rotation.order = 'YXZ'
-        s.dx ??= s.vx / l
-        s.dz ??= s.vz / l
-        body.rotation.x = -lean * (-s.dx * sin - s.dz * cos)
-        body.rotation.z = -lean * (s.dx * cos - s.dz * sin)
-        const b = body.userData.bones
-        if (b?.armL) {
-          const stride =
-            Math.sin(q * 6.28) *
-            0.75 *
-            (Math.abs(s.dx * sin + s.dz * cos) > 0.3 ? Math.sign(-s.dx * sin - s.dz * cos) : 1)
-          b.armL.rotation.z = -lean * 4
-          b.armR.rotation.z = lean * 4
-          b.thighL.rotation.x = stride
-          b.thighR.rotation.x = -stride
-          b.shinL.rotation.x = b.shinR.rotation.x = -Math.abs(stride) * 0.7
-        }
-        if (s.mine || isOther(body)) continue
-        const spot = { x: body.position.x, z: body.position.z },
-          k = Math.exp(-dt * 4)
-        s.vx *= k
-        s.vz *= k
-        walls.step(spot, s.vx * dt, s.vz * dt, 0.3, buildings, state.year)
-        if (land.flat || at(spot.x, spot.z) >= 1) {
-          body.position.set(spot.x, at(spot.x, spot.z), spot.z)
-          s.moved?.(spot.x, spot.z)
-        }
-      }
-      // Someone can be down without us having seen why.
-      for (const o of others.people.values()) {
-        if (o.act === 'down') {
-          if (!o.down && o.body.visible && !o.body.userData.limp && o.to) {
-            const r = ragdoll(o.body, { vx: -Math.sin(o.to.r) * 1.5, vy: 0.5, vz: -Math.cos(o.to.r) * 1.5 }, null, {
-              quiet: true,
-            })
-            if (r) mirror(o, r)
-          }
-          o.down = true
-        } else o.down = false
-        if (o.body.userData.limp) o.speed = 0
-      }
-      for (const r of active.values()) {
-        if (!r.body.parent) {
-          active.delete(r.body)
-          continue
-        }
-        // Taking off gets you up at once. dev.js is moving you now, and would drag the fallen body along.
-        if (r.mine && game.cheat?.fly) {
-          r.spot = { x: me.pos.x, z: me.pos.z }
-          finish(r)
-          continue
-        }
-        r.age = (r.age ?? 0) + dt
-        if (r.stage === 'rise') {
-          stand(r, dt)
-          continue
-        }
-        r.rag.run(dt)
-        wear(r.body, r.rag, at)
-        if (r.rag.thud) {
-          if (r.thuds++ < 3) sound.thud(r.body.position, r.rag.thud)
-          r.rag.thud = 0
-        }
-        if (r.heard && r.age < 0.6) {
-          rise(r, true)
-          continue
-        }
-        // Near enough lying still counts, so nobody waits for the last toe to settle.
-        if (r.rag.calm || (r.age > 1 && r.rag.fast < 0.7)) r.t += dt
-        if (r.other ? !r.hold() && (r.t >= LIE || r.other.act !== 'down') : r.t >= LIE && !r.hold?.()) rise(r)
-      }
+      for (const [body, s] of stumbles) stumble(body, s, dt)
+      for (const o of others.people.values()) noticeDown(o)
+      for (const fallen of active.values()) carryOn(fallen, dt)
     },
   }
 }

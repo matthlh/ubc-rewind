@@ -38,7 +38,7 @@ export default function minimap(game) {
       { type: 'button', className: 'minimap', ariaLabel: 'Open the map', onclick: () => game.openApp('map') },
       canvas,
     ),
-    g = canvas.getContext('2d', { alpha: false }),
+    ctx = canvas.getContext('2d', { alpha: false }),
     ratio = Math.min(devicePixelRatio || 1, 2)
   $('hud').append(node)
   let size = 0,
@@ -85,7 +85,7 @@ export default function minimap(game) {
     cy: size * 0.6 * k,
   })
   // The squares around the start are drawn while the campus is still loading, not in your first steps.
-  tiles.draw(g, lens(196, ratio))
+  tiles.draw(ctx, lens(196, ratio))
   while (tiles.work());
   function paint() {
     const r = size / 2,
@@ -94,63 +94,63 @@ export default function minimap(game) {
       cy = v.cy,
       px = phone ? 9.5 : 11
     tiles.forget()
-    tiles.draw(g, lens(size, ratio))
-    g.save()
-    g.scale(ratio, ratio)
+    tiles.draw(ctx, lens(size, ratio))
+    ctx.save()
+    ctx.scale(ratio, ratio)
     const room = spacer()
     room(r, cy, 20, 22)
     let left = NAMES
     for (const p of names) {
       if (!left) break
       const [x, y] = toScreen(v, p.x, p.z),
-        m = measure(g, p.name, px, 13),
+        m = measure(ctx, p.name, px, 13),
         at = fit(x, y, m.w, m.h, r, r, inner - 4)
       if (at === null || !room(at, y, m.w, m.h)) continue
-      writeName(g, m, at, y, px)
+      writeName(ctx, m, at, y, px)
       left--
     }
     for (const o of others.people.values()) {
       if (!o.to) continue
       const [x, y] = toScreen(v, o.to.x, o.to.z)
-      if (Math.hypot(x - r, y - r) < inner - 2) drawPerson(g, x, y, 3.5)
+      if (Math.hypot(x - r, y - r) < inner - 2) drawPerson(ctx, x, y, 3.5)
     }
     const bus = busAt(game)
     if (bus && Math.hypot(bus.x - me.pos.x, bus.z - me.pos.z) < FAR)
-      drawBus(g, ...toRim(...toScreen(v, bus.x, bus.z), r, r, inner - 11), phone ? 6 : 7)
-    drawYou(g, r, cy, 0, phone ? 6.5 : 7.5)
+      drawBus(ctx, ...toRim(...toScreen(v, bus.x, bus.z), r, r, inner - 11), phone ? 6 : 7)
+    drawYou(ctx, r, cy, 0, phone ? 6.5 : 7.5)
     ring(v.turn, r, inner)
-    g.restore()
+    ctx.restore()
   }
   function ring(turn, r, inner) {
     const wide = r - inner,
       mid = inner + wide / 2
-    g.beginPath()
-    g.rect(0, 0, r * 2, r * 2)
-    g.moveTo(r + inner, r)
-    g.arc(r, r, inner, 0, Math.PI * 2)
-    g.fillStyle = RING
-    g.fill('evenodd')
-    g.lineCap = 'butt'
+    ctx.beginPath()
+    ctx.rect(0, 0, r * 2, r * 2)
+    ctx.moveTo(r + inner, r)
+    ctx.arc(r, r, inner, 0, Math.PI * 2)
+    ctx.fillStyle = RING
+    ctx.fill('evenodd')
+    ctx.lineCap = 'butt'
     for (let i = 1; i < MARKS; i++) {
       const main = i % (MARKS / 4) === 0,
         d = (i * Math.PI * 2) / MARKS,
         long = wide * (main ? 0.29 : 0.14)
       // The two beside the N would touch it.
       if (i === 1 || i === MARKS - 1) continue
-      g.beginPath()
-      g.moveTo(...onRing(d, turn, r, mid - long))
-      g.lineTo(...onRing(d, turn, r, mid + long))
-      g.lineWidth = main ? 2 : 1.25
-      g.strokeStyle = main ? '#fff' : '#9fb0b7'
-      g.stroke()
+      ctx.beginPath()
+      ctx.moveTo(...onRing(d, turn, r, mid - long))
+      ctx.lineTo(...onRing(d, turn, r, mid + long))
+      ctx.lineWidth = main ? 2 : 1.25
+      ctx.strokeStyle = main ? '#fff' : '#9fb0b7'
+      ctx.stroke()
     }
     // Always the right way up. On its side it would read as a Z.
     const [x, y] = onRing(0, turn, r, mid)
-    g.font = `800 ${wide * 0.86}px Hanken, sans-serif`
-    g.textAlign = 'center'
-    g.textBaseline = 'alphabetic'
-    g.fillStyle = '#ff8d3a'
-    g.fillText('N', x, y + wide * 0.31)
+    ctx.font = `800 ${wide * 0.86}px Hanken, sans-serif`
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'alphabetic'
+    ctx.fillStyle = '#ff8d3a'
+    ctx.fillText('N', x, y + wide * 0.31)
   }
   return {
     update(dt, now) {

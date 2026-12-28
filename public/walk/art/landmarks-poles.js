@@ -5,9 +5,9 @@
 // source does not show a detail, that part stays plain wood: nothing is made up to fill a gap. Haida, Kwakwaka'wakw and
 // Musqueam works are carved in different ways, so they do not share figures here. No jokes and no game actions near them.
 import * as THREE from 'three'
-import { C, TAU, between, box, lathe, sweep, tube } from './landmarks-kit.js'
+import { COLOURS, TAU, between, box, lathe, sweep, tube } from './landmarks-kit.js'
 import {
-  P,
+  PAINT,
   arch,
   bill,
   both,
@@ -54,7 +54,7 @@ const CREAM = [0.55, 0.4, 0.24],
   LOW = 0.735,
   HIGH = 0.59
 function reconciliation() {
-  const wood = P.fresh,
+  const wood = PAINT.fresh,
     out = [
       trunk(
         wood,
@@ -75,16 +75,16 @@ function reconciliation() {
     ...wrap(
       [
         [wood, cushion(0.5, 0.42, 0.1, 0, 0.62)],
-        [P.black, arch(0.5, 0.2, 0.05, 0.04, 0, 0.74, 0.08)],
+        [PAINT.black, arch(0.5, 0.2, 0.05, 0.04, 0, 0.74, 0.08)],
         ...both(s => [
           [wood, dome(0.4, 0.3, 0.14, s * 0.48, 0.62)],
-          [P.black, dome(0.1, 0.08, 0.03, s * 0.42, 0.68, 0.13, 5, 3)],
+          [PAINT.black, dome(0.1, 0.08, 0.03, s * 0.42, 0.68, 0.13, 5, 3)],
         ]),
         // Her legs stand on either side of him.
         ...both(s => [
           [wood, dome(0.5, 1.5, 0.2, s * 0.72, 1.45)],
           [wood, dome(0.34, 0.36, 0.26, s * 0.58, 2.05)],
-          ...[-1, 0, 1].map(i => [P.black, dome(0.06, 0.12, 0.05, s * 0.58 + i * 0.09, 1.9, 0.22, 4, 2)]),
+          ...[-1, 0, 1].map(i => [PAINT.black, dome(0.06, 0.12, 0.05, s * 0.58 + i * 0.09, 1.9, 0.22, 4, 2)]),
         ]),
         ...both(s => shift(small(2.62, 0.5, 0.9, { wood }), s * 0.46, 0)),
         ...haidaHead(3.5, 1.72, 1.74, { wood, fine: 1 }),
@@ -100,7 +100,7 @@ function reconciliation() {
           [wood, between([s * 0.2, 1.76, 0.05], [s * 0.31, 1.52, 0.1], 0.07, 0.06, 6)],
           [wood, between([s * 0.31, 1.52, 0.1], [s * 0.31, 1.84, 0.18], 0.06, 0.045, 6)],
         ]),
-        ...plainFace(1.82, 2.3, 0.34, 0.12, wood, { brow: P.black, eye: P.black, lip: P.red }),
+        ...plainFace(1.82, 2.3, 0.34, 0.12, wood, { brow: PAINT.black, eye: PAINT.black, lip: PAINT.red }),
         ...[-2, -1, 0, 1, 2].map(i => [wood, box(0.05, 0.28 - Math.abs(i) * 0.03, 0.05, i * 0.065, 2.27, 0.12)]),
         [wood, new THREE.SphereGeometry(0.085, 7, 5).translate(-0.31, 1.95, 0.2)],
       ],
@@ -111,14 +111,14 @@ function reconciliation() {
     // Bear Mother's ears flare out to carry the school. Raven looks down between them.
     ...both(s => [
       [
-        P.black,
+        PAINT.black,
         cushion(0.66, 1, 0.3, 0, 0, 0, 6, 6, 0.6)
           .rotateY(s * 0.75)
           .translate(s * 0.62, 5.78, 0.3),
       ],
       ...[
         [CREAM, 0.36, 0.62, 0.312],
-        [P.black, 0.27, 0.5, 0.318],
+        [PAINT.black, 0.27, 0.5, 0.318],
         [CREAM, 0.15, 0.3, 0.324],
       ].map(([colour, w, h, z]) => [
         colour,
@@ -127,7 +127,7 @@ function reconciliation() {
           .translate(s * 0.62, 5.76, 0.3),
       ]),
     ]),
-    ...shift(haidaHead(5.2, 0.86, 0.98, { wood, beak: 0.3, drop: 0.42, bill: P.black }), 0, 0, 0.62),
+    ...shift(haidaHead(5.2, 0.86, 0.98, { wood, beak: 0.3, drop: 0.42, bill: PAINT.black }), 0, 0, 0.62),
   )
   // During: a residential school, wider than the pole; the children on its roof; four spirit figures above them.
   out.push(...school(6.2), ...children(7.35), ...spirits(8.45))
@@ -142,7 +142,7 @@ function school(y) {
     out = [
       [brick, box(w, 0.8, w, 0, y)],
       [
-        P.brown,
+        PAINT.brown,
         cut(
           [
             [-1.07, 0],
@@ -157,7 +157,7 @@ function school(y) {
         ),
       ],
       [
-        P.brown,
+        PAINT.brown,
         cut(
           [
             [-1.07, 0],
@@ -199,12 +199,12 @@ function school(y) {
 }
 // The children stand together on the roof. Their faces and clothes are left plain here.
 function children(y) {
-  const coats = [P.white, P.blue, P.red, P.white, P.brown, P.white, P.black, P.red],
+  const coats = [PAINT.white, PAINT.blue, PAINT.red, PAINT.white, PAINT.brown, PAINT.white, PAINT.black, PAINT.red],
     out = []
   coats.forEach((coat, i) => {
     const tall = 0.86 + (i % 3) * 0.08,
       child = [
-        [P.black, box(0.2, tall * 0.4, 0.09, 0, 0)],
+        [PAINT.black, box(0.2, tall * 0.4, 0.09, 0, 0)],
         [
           coat,
           new THREE.CylinderGeometry(0.11, 0.15, tall * 0.44, 6, 1, true)
@@ -219,9 +219,9 @@ function children(y) {
               .translate(s * 0.175, tall * 0.58, 0.02),
           ],
         ]),
-        [P.fresh, new THREE.SphereGeometry(0.1, 6, 4).scale(1, 1.2, 0.95).translate(0, tall * 0.88, 0)],
+        [PAINT.fresh, new THREE.SphereGeometry(0.1, 6, 4).scale(1, 1.2, 0.95).translate(0, tall * 0.88, 0)],
         [
-          P.black,
+          PAINT.black,
           new THREE.SphereGeometry(0.112, 6, 2, 0, TAU, 0, 1.25).scale(1, 1.2, 1).translate(0, tall * 0.89, -0.02),
         ],
       ]
@@ -235,7 +235,7 @@ function spirits(y) {
   const looks = [
       { beak: 0.3, drop: 0.32 },
       { teeth: 1 },
-      { beak: 0.24, drop: 0.2, bill: P.fresh },
+      { beak: 0.24, drop: 0.2, bill: PAINT.fresh },
       { beak: 0.36, drop: 0.34 },
     ],
     out = []
@@ -245,11 +245,11 @@ function spirits(y) {
         wrap(
           [
             ...both(s => [
-              [P.black, dome(0.3, 0.72, 0.09, s * 0.22, y + 0.3, 0, 5, 3)],
+              [PAINT.black, dome(0.3, 0.72, 0.09, s * 0.22, y + 0.3, 0, 5, 3)],
               [CREAM, oval(0.16, 0.42, s * 0.22, y + 0.3, 0.095, 9)],
-              [P.black, oval(0.08, 0.24, s * 0.22, y + 0.3, 0.105, 8)],
+              [PAINT.black, oval(0.08, 0.24, s * 0.22, y + 0.3, 0.105, 8)],
             ]),
-            ...haidaHead(y + 0.62, 0.88, 0.86, { wood: P.fresh, ...o }),
+            ...haidaHead(y + 0.62, 0.88, 0.86, { wood: PAINT.fresh, ...o }),
           ],
           HIGH,
         ),
@@ -265,17 +265,17 @@ function spirits(y) {
 // A flat patch that can bend round the pole.
 const patch = (w, h, x, y, z) => new THREE.PlaneGeometry(w, h, 3, 1).translate(x, y + h / 2, z)
 function family(y) {
-  const wood = P.fresh,
+  const wood = PAINT.fresh,
     robe = [0.075, 0.072, 0.045],
-    paint = { brow: P.black, eye: P.black, lip: P.red },
+    paint = { brow: PAINT.black, eye: PAINT.black, lip: PAINT.red },
     r = HIGH - 0.01
   // The woman in front. Her robe hangs open, with a yellow border and plain panels where the woven pattern goes.
   const front = wrap(
     both(s => [
       [robe, cushion(0.76, 1.5, 0.07, s * 0.47, y + 0.82)],
-      [P.gold, box(0.07, 1.4, 0.04, s * 0.12, y + 0.12, 0.04)],
+      [PAINT.gold, box(0.07, 1.4, 0.04, s * 0.12, y + 0.12, 0.04)],
       [
-        P.gold,
+        PAINT.gold,
         strip(
           [
             [0.16, 0.2, 0.1],
@@ -288,9 +288,9 @@ function family(y) {
         ),
       ],
       [CREAM, patch(0.28, 0.3, s * 0.5, y + 0.44, 0.09)],
-      [P.black, patch(0.15, 0.17, s * 0.5, y + 0.505, 0.105)],
+      [PAINT.black, patch(0.15, 0.17, s * 0.5, y + 0.505, 0.105)],
       [CREAM, patch(0.28, 0.3, s * 0.5, y + 0.94, 0.09)],
-      [P.gold, patch(0.15, 0.17, s * 0.5, y + 1.005, 0.105)],
+      [PAINT.gold, patch(0.15, 0.17, s * 0.5, y + 1.005, 0.105)],
     ]),
     r,
   )
@@ -315,7 +315,7 @@ function family(y) {
     shift(
       [
         [robe, dome(0.66, 1.5, 0.12, 0, y + 0.72, r - 0.02)],
-        [P.gold, box(0.44, 0.07, 0.05, 0, y + 0.36, r + 0.05)],
+        [PAINT.gold, box(0.44, 0.07, 0.05, 0, y + 0.36, r + 0.05)],
         ...plainFace(y + 1.42, y + 2.1, 0.5, r - 0.06, wood, paint),
       ],
       0,
@@ -369,19 +369,19 @@ function boats(y) {
     return [colour, m]
   }
   const paddle = (x, z) => [
-    [P.fresh, box(0.04, 1.1, 0.04, x, y + 0.4, z)],
-    [P.fresh, new THREE.SphereGeometry(0.5, 4, 4).scale(0.14, 0.62, 0.05).translate(x, y + 1.3, z)],
+    [PAINT.fresh, box(0.04, 1.1, 0.04, x, y + 0.4, z)],
+    [PAINT.fresh, new THREE.SphereGeometry(0.5, 4, 4).scale(0.14, 0.62, 0.05).translate(x, y + 1.3, z)],
   ]
   return [
-    ...shift([hull(P.black, 0.42, 0.5)], -0.39, y),
-    ...shift([hull(P.grey, 0.16, 0.34), [P.white, box(0.74, 0.05, 1.2, 0, 0.36)]], 0.39, y),
+    ...shift([hull(PAINT.black, 0.42, 0.5)], -0.39, y),
+    ...shift([hull(PAINT.grey, 0.16, 0.34), [PAINT.white, box(0.74, 0.05, 1.2, 0, 0.36)]], 0.39, y),
     ...[-0.75, 0.75].flatMap(z => [...paddle(-0.62, z), ...paddle(0.62, z)]),
   ]
 }
 function post(y) {
   const out = [
     trunk(
-      P.fresh,
+      PAINT.fresh,
       [
         [0, 0],
         [0.38, 0],
@@ -394,7 +394,7 @@ function post(y) {
   out[0][1].translate(0, y, 0)
   // A copper: a flared shield with a raised T.
   for (let i = 0; i < 4; i++) {
-    const colour = i % 2 ? P.black : P.brown
+    const colour = i % 2 ? PAINT.black : PAINT.brown
     out.push(
       ...shift(
         [
@@ -416,8 +416,8 @@ function post(y) {
             ),
             1,
           ],
-          [P.copper, box(0.42, 0.03, 0.02, 0, 1.4, 0.4), 1],
-          [P.copper, box(0.03, 0.4, 0.02, 0, 1, 0.4), 1],
+          [PAINT.copper, box(0.42, 0.03, 0.02, 0, 1.4, 0.4), 1],
+          [PAINT.copper, box(0.03, 0.4, 0.02, 0, 1, 0.4), 1],
         ],
         0,
         y,
@@ -445,18 +445,18 @@ function eagle(y) {
     [0.36, 0.3],
   ]
   return [
-    [P.black, new THREE.SphereGeometry(0.5, 12, 8).scale(0.84, 1.36, 0.8).translate(0, y + 0.62, 0.02)],
-    [P.white, new THREE.SphereGeometry(0.5, 10, 7).scale(0.5, 0.62, 0.62).translate(0, y + 1.45, 0.12)],
-    bill(y + 1.42, 0.22, 0.22, 0.3, 0.22, P.gold, 0.36),
+    [PAINT.black, new THREE.SphereGeometry(0.5, 12, 8).scale(0.84, 1.36, 0.8).translate(0, y + 0.62, 0.02)],
+    [PAINT.white, new THREE.SphereGeometry(0.5, 10, 7).scale(0.5, 0.62, 0.62).translate(0, y + 1.45, 0.12)],
+    bill(y + 1.42, 0.22, 0.22, 0.3, 0.22, PAINT.gold, 0.36),
     ...both(s => [
       [
-        P.black,
+        PAINT.black,
         dome(0.09, 0.07, 0.02, 0, 0, 0, 6, 2)
           .rotateY(s * 0.75)
           .translate(s * 0.165, y + 1.5, 0.35),
       ],
       [
-        P.black,
+        PAINT.black,
         cut(
           wing.map(([a, b]) => [s * a, b]),
           0.12,
@@ -465,10 +465,10 @@ function eagle(y) {
           -0.12,
         ),
       ],
-      [P.gold, dome(0.2, 0.42, 0.2, s * 0.21, y + 0.02, 0.28)],
+      [PAINT.gold, dome(0.2, 0.42, 0.2, s * 0.21, y + 0.02, 0.28)],
     ]),
     [
-      P.white,
+      PAINT.white,
       cut(
         [
           [-0.26, 0],
@@ -487,8 +487,8 @@ function eagle(y) {
 
 // θəʔit, "truth": a bronze ring in four parts round the foot of the pole, one salmon in each.
 const truth = () => [
-  [C.bronze, new THREE.RingGeometry(0.78, 2.3, 40, 1).rotateX(-Math.PI / 2).translate(0, 0.1, 0), 1],
-  [C.bronze, new THREE.CylinderGeometry(2.3, 2.34, 0.16, 40, 1, true).translate(0, 0.02, 0), 1],
+  [COLOURS.bronze, new THREE.RingGeometry(0.78, 2.3, 40, 1).rotateX(-Math.PI / 2).translate(0, 0.1, 0), 1],
+  [COLOURS.bronze, new THREE.CylinderGeometry(2.3, 2.34, 0.16, 40, 1, true).translate(0, 0.02, 0), 1],
   ...[0, 1, 2, 3].flatMap(i => [
     ...shift(
       shift(
@@ -503,7 +503,7 @@ const truth = () => [
       (i * Math.PI) / 2,
     ),
     [
-      P.black,
+      PAINT.black,
       new THREE.PlaneGeometry(0.03, 1.5)
         .rotateX(-Math.PI / 2)
         .translate(0, 0.106, 1.54)
@@ -516,7 +516,7 @@ const truth = () => [
 const haidaPole = (h, low, high, figures) => () => {
   const r = y => low + ((high - low) * y) / h
   return [
-    trunk(P.grey, [
+    trunk(PAINT.grey, [
       [0, 0],
       [low, 0],
       [r(h * 0.97), h * 0.97],
@@ -535,14 +535,14 @@ const legs = (y, w, h) =>
     y,
     w,
     h,
-    P.grey,
-    P.grey.map(v => v * 1.4),
+    PAINT.grey,
+    PAINT.grey.map(v => v * 1.4),
   )
 const cub = (y, w, h, o) => small(y, w * 0.42, h, o)
 // Watchmen sit side by side and look three ways.
 const threeWatchmen = (y, r, h) =>
   [-0.95, 0, 0.95].flatMap(a =>
-    shift(shift(watchman(0, r * 0.85, a ? h * 0.86 : h, P.grey), 0, y, r * 0.75), 0, 0, 0, a),
+    shift(shift(watchman(0, r * 0.85, a ? h * 0.86 : h, PAINT.grey), 0, y, r * 0.75), 0, 0, 0, a),
   )
 
 // James Hart's pole from Old Massett. Heights come from a straight-on photo and the museum's 11 m.
@@ -566,7 +566,7 @@ function massett() {
     [pale, new THREE.SphereGeometry(0.5, 10, 7).scale(0.6, 1, 0.66).translate(0, 10.15, 0)],
     ...both(s => [
       [
-        P.grey,
+        PAINT.grey,
         dome(0.2, 0.95, 0.1, 0, 0, 0)
           .rotateY(s * 1.4)
           .translate(s * 0.26, 10.05, 0),
@@ -606,7 +606,7 @@ const memorial = () => {
   for (let i = 1; i <= 9; i++) {
     const y = 4.6 + i * 1.06
     rings.push([
-      P.grey.map(v => v * 0.6),
+      PAINT.grey.map(v => v * 0.6),
       tube(0.55 - y * 0.0115 + 0.012, 0.55 - y * 0.0115 + 0.012, 0.05, 0, y, 0, 14),
     ])
   }
@@ -622,9 +622,9 @@ const memorial = () => {
 }
 // A painted board across the top. The paint has worn away to a few marks, so only the red mouth is shown.
 const panel = (w, h, y, red) => [
-  [P.grey, box(w, h, 0.16, 0, y)],
-  [P.grey.map(v => v * 0.6), box(w + 0.08, 0.07, 0.2, 0, y + h - 0.05)],
-  [P.grey.map(v => v * 0.6), box(w + 0.08, 0.07, 0.2, 0, y)],
+  [PAINT.grey, box(w, h, 0.16, 0, y)],
+  [PAINT.grey.map(v => v * 0.6), box(w + 0.08, 0.07, 0.2, 0, y + h - 0.05)],
+  [PAINT.grey.map(v => v * 0.6), box(w + 0.08, 0.07, 0.2, 0, y)],
   [red, dome(w * 0.17, h * 0.17, 0.16, 0, y + h * 0.36, 0.07, 9, 4)],
 ]
 const mortuary = () => [
@@ -635,10 +635,15 @@ const mortuary = () => [
     [4.3, cub, 0.95],
     [5.3, head, 1.05, {}],
   ])(),
-  ...shift([...panel(2.9, 1.25, 6.65, [0.24, 0.04, 0.034]), bill(7.3, 0.3, 0.3, 0.3, 0.2, P.grey, 0.1)], 0, 0, 0.35),
+  ...shift(
+    [...panel(2.9, 1.25, 6.65, [0.24, 0.04, 0.034]), bill(7.3, 0.3, 0.3, 0.3, 0.2, PAINT.grey, 0.1)],
+    0,
+    0,
+    0.35,
+  ),
 ]
 const doubleMortuary = () => [
-  ...both(s => [[P.grey, tube(0.38, 0.44, 3.6, s * 1.12, 0, 0, 12)]]),
+  ...both(s => [[PAINT.grey, tube(0.38, 0.44, 3.6, s * 1.12, 0, 0, 12)]]),
   ...shift(panel(3.5, 1.95, 3.45, [0.24, 0.04, 0.034]), 0, 0, 0.3),
 ]
 
@@ -647,56 +652,56 @@ const doubleMortuary = () => [
 // Ellen Neel's pole is painted all over. Heights are read off a straight-on photo, 4.7 mm to the pixel.
 function victory() {
   const r = 0.27,
-    eye = (y, w, h, x, lid = P.green) =>
+    eye = (y, w, h, x, lid = PAINT.green) =>
       both(s => [
         [lid, lens(w * 2.1, h * 1.7, 0.012, s * x, y)],
-        [P.white, oval(w, h * 0.9, s * x, y, 0.018)],
-        [P.black, oval(w * 0.5, h * 0.55, s * x, y, 0.024, 8)],
+        [PAINT.white, oval(w, h * 0.9, s * x, y, 0.018)],
+        [PAINT.black, oval(w * 0.5, h * 0.55, s * x, y, 0.024, 8)],
       ])
   const flat = [
     // The man, holding the frog head-down against his chest.
     ...both(s => [
-      [P.brown, dome(0.24, 0.62, 0.13, s * 0.25, 0.86)],
-      [P.brown, dome(0.24, 0.56, 0.12, s * 0.25, 1.26)],
-      [P.white, dome(0.26, 0.2, 0.17, s * 0.17, 0.54)],
-      ...[-1, 0, 1].map(i => [P.black, dome(0.035, 0.07, 0.02, s * 0.17 + i * 0.06, 0.48, 0.15, 4, 2)]),
+      [PAINT.brown, dome(0.24, 0.62, 0.13, s * 0.25, 0.86)],
+      [PAINT.brown, dome(0.24, 0.56, 0.12, s * 0.25, 1.26)],
+      [PAINT.white, dome(0.26, 0.2, 0.17, s * 0.17, 0.54)],
+      ...[-1, 0, 1].map(i => [PAINT.black, dome(0.035, 0.07, 0.02, s * 0.17 + i * 0.06, 0.48, 0.15, 4, 2)]),
     ]),
-    [P.teal, dome(0.4, 0.5, 0.16, 0, 1.24)],
-    [P.teal, dome(0.4, 0.4, 0.17, 0, 0.84)],
-    [P.black, box(0.07, 0.46, 0.02, 0, 1, 0.155)],
+    [PAINT.teal, dome(0.4, 0.5, 0.16, 0, 1.24)],
+    [PAINT.teal, dome(0.4, 0.4, 0.17, 0, 0.84)],
+    [PAINT.black, box(0.07, 0.46, 0.02, 0, 1, 0.155)],
     ...both(s => [
-      [P.white, dome(0.16, 0.19, 0.06, s * 0.12, 1.05, 0.12)],
-      [P.white, dome(0.09, 0.15, 0.03, s * 0.09, 0.78, 0.13)],
-      [P.black, dome(0.045, 0.08, 0.02, s * 0.09, 0.78, 0.155, 5, 3)],
+      [PAINT.white, dome(0.16, 0.19, 0.06, s * 0.12, 1.05, 0.12)],
+      [PAINT.white, dome(0.09, 0.15, 0.03, s * 0.09, 0.78, 0.13)],
+      [PAINT.black, dome(0.045, 0.08, 0.02, s * 0.09, 0.78, 0.155, 5, 3)],
     ]),
     // His face.
-    [P.white, cushion(0.62, 0.58, 0.1, 0, 1.77)],
+    [PAINT.white, cushion(0.62, 0.58, 0.1, 0, 1.77)],
     ...drape(
       [
-        [P.green, box(0.5, 0.14, 0.012, 0, 1.8)],
+        [PAINT.green, box(0.5, 0.14, 0.012, 0, 1.8)],
         ...eye(1.87, 0.1, 0.09, 0.13),
-        ...both(s => [[P.black, arch(0.26, 0.09, 0.055, 0.025, s * 0.14, 1.93, 0)]]),
-        [P.white, dome(0.13, 0.17, 0.08, 0, 1.79)],
-        ...both(s => [[P.red, oval(0.045, 0.045, s * 0.032, 1.745, 0.07, 8)]]),
-        [P.red, cushion(0.34, 0.14, 0.05, 0, 1.61, 0, 6, 2)],
-        [P.white, box(0.22, 0.035, 0.02, 0, 1.6, 0.045)],
+        ...both(s => [[PAINT.black, arch(0.26, 0.09, 0.055, 0.025, s * 0.14, 1.93, 0)]]),
+        [PAINT.white, dome(0.13, 0.17, 0.08, 0, 1.79)],
+        ...both(s => [[PAINT.red, oval(0.045, 0.045, s * 0.032, 1.745, 0.07, 8)]]),
+        [PAINT.red, cushion(0.34, 0.14, 0.05, 0, 1.61, 0, 6, 2)],
+        [PAINT.white, box(0.22, 0.035, 0.02, 0, 1.6, 0.045)],
       ],
       swell(0.62, 0.58, 0.1),
       0,
       1.77,
     ),
     // A wide-mouthed face above him.
-    [P.white, cushion(0.62, 0.46, 0.12, 0, 2.28)],
+    [PAINT.white, cushion(0.62, 0.46, 0.12, 0, 2.28)],
     ...drape(
       [
         ...eye(2.33, 0.1, 0.1, 0.17),
         ...both(s => [
-          [P.black, arch(0.3, 0.13, 0.05, 0.025, s * 0.17, 2.38, 0)],
-          [P.black, dome(0.14, 0.12, 0.035, s * 0.08, 2.21)],
-          [P.red, oval(0.09, 0.075, s * 0.08, 2.21, 0.04, 9)],
+          [PAINT.black, arch(0.3, 0.13, 0.05, 0.025, s * 0.17, 2.38, 0)],
+          [PAINT.black, dome(0.14, 0.12, 0.035, s * 0.08, 2.21)],
+          [PAINT.red, oval(0.09, 0.075, s * 0.08, 2.21, 0.04, 9)],
         ]),
-        [P.black, cushion(0.56, 0.1, 0.03, 0, 2.13, 0, 6, 1)],
-        [P.white, cushion(0.5, 0.055, 0.03, 0, 2.13, 0.02, 6, 1)],
+        [PAINT.black, cushion(0.56, 0.1, 0.03, 0, 2.13, 0, 6, 1)],
+        [PAINT.white, cushion(0.5, 0.055, 0.03, 0, 2.13, 0.02, 6, 1)],
       ],
       swell(0.62, 0.46, 0.12),
       0,
@@ -704,47 +709,47 @@ function victory() {
     ),
     // The brown bear holds a black fish with white spots, head up, its fin standing out.
     ...both(s => [
-      [P.brown, dome(0.22, 0.98, 0.13, s * 0.28, 3.12)],
-      [P.white, dome(0.13, 0.14, 0.08, s * 0.29, 2.64)],
-      ...[0, 1, 2].map(i => [P.white, oval(0.075, 0.085, s * 0.14, 2.66 + i * 0.165, 0.125)]),
-      [P.white, oval(0.17, 0.12, s * 0.115, 3.42, 0.128)],
-      [P.black, oval(0.1, 0.06, s * 0.115, 3.42, 0.134)],
-      [P.white, oval(0.05, 0.025, s * 0.115, 3.42, 0.138, 8)],
-      [P.red, oval(0.14, 0.045, s * 0.12, 3.29, 0.128)],
+      [PAINT.brown, dome(0.22, 0.98, 0.13, s * 0.28, 3.12)],
+      [PAINT.white, dome(0.13, 0.14, 0.08, s * 0.29, 2.64)],
+      ...[0, 1, 2].map(i => [PAINT.white, oval(0.075, 0.085, s * 0.14, 2.66 + i * 0.165, 0.125)]),
+      [PAINT.white, oval(0.17, 0.12, s * 0.115, 3.42, 0.128)],
+      [PAINT.black, oval(0.1, 0.06, s * 0.115, 3.42, 0.134)],
+      [PAINT.white, oval(0.05, 0.025, s * 0.115, 3.42, 0.138, 8)],
+      [PAINT.red, oval(0.14, 0.045, s * 0.12, 3.29, 0.128)],
     ]),
-    [P.black, cushion(0.46, 1.1, 0.12, 0, 3.05)],
-    [P.black, box(0.05, 0.26, 0.09, 0, 2.86, 0.11)],
-    [P.white, box(0.02, 0.2, 0.004, -0.045, 2.9, 0.125)],
+    [PAINT.black, cushion(0.46, 1.1, 0.12, 0, 3.05)],
+    [PAINT.black, box(0.05, 0.26, 0.09, 0, 2.86, 0.11)],
+    [PAINT.white, box(0.02, 0.2, 0.004, -0.045, 2.9, 0.125)],
     // The bear's face.
-    [P.white, cushion(0.62, 0.6, 0.13, 0, 3.93)],
+    [PAINT.white, cushion(0.62, 0.6, 0.13, 0, 3.93)],
     ...drape(
       [
-        [P.green, box(0.56, 0.15, 0.01, 0, 3.96)],
+        [PAINT.green, box(0.56, 0.15, 0.01, 0, 3.96)],
         ...eye(4.03, 0.1, 0.09, 0.17),
         ...both(s => [
-          [P.black, arch(0.32, 0.14, 0.06, 0.03, s * 0.16, 4.1, 0)],
-          [P.black, dome(0.16, 0.14, 0.035, s * 0.09, 3.82)],
-          [P.red, oval(0.105, 0.085, s * 0.09, 3.82, 0.04, 9)],
+          [PAINT.black, arch(0.32, 0.14, 0.06, 0.03, s * 0.16, 4.1, 0)],
+          [PAINT.black, dome(0.16, 0.14, 0.035, s * 0.09, 3.82)],
+          [PAINT.red, oval(0.105, 0.085, s * 0.09, 3.82, 0.04, 9)],
         ]),
-        [P.black, cushion(0.56, 0.12, 0.03, 0, 3.7, 0, 6, 1)],
-        [P.white, cushion(0.48, 0.06, 0.03, 0, 3.7, 0.02, 6, 1)],
+        [PAINT.black, cushion(0.56, 0.12, 0.03, 0, 3.7, 0, 6, 1)],
+        [PAINT.white, cushion(0.48, 0.06, 0.03, 0, 3.7, 0.02, 6, 1)],
       ],
       swell(0.62, 0.6, 0.13),
       0,
       3.93,
     ),
     // Thunderbird's chest and feet.
-    [P.white, cushion(0.58, 0.46, 0.09, 0, 4.47)],
+    [PAINT.white, cushion(0.58, 0.46, 0.09, 0, 4.47)],
     ...both(s => [
-      [P.gold, dome(0.15, 0.2, 0.13, s * 0.085, 4.44)],
-      [P.white, dome(0.14, 0.12, 0.13, s * 0.085, 4.31, 0.02)],
-      [P.black, arch(0.24, 0.08, 0.04, 0.03, s * 0.15, 4.58, 0.07)],
+      [PAINT.gold, dome(0.15, 0.2, 0.13, s * 0.085, 4.44)],
+      [PAINT.white, dome(0.14, 0.12, 0.13, s * 0.085, 4.31, 0.02)],
+      [PAINT.black, arch(0.24, 0.08, 0.04, 0.03, s * 0.15, 4.58, 0.07)],
     ]),
-    [P.black, cushion(0.62, 0.1, 0.08, 0, 4.22, 0, 8, 1)],
+    [PAINT.black, cushion(0.62, 0.1, 0.08, 0, 4.22, 0, 8, 1)],
   ]
   const out = [
     trunk(
-      P.black,
+      PAINT.black,
       [
         [0, 0],
         [0.31, 0],
@@ -759,15 +764,15 @@ function victory() {
       14,
     ),
     ...wrap(flat, r),
-    [P.white, tube(0.2, 0.22, 0.14, 0, 4.68, 0, 12)],
-    [P.green, dome(0.4, 0.3, 0.08, 0, 4.9, 0.14)],
-    ...shift(eye(4.92, 0.08, 0.08, 0.11, P.green), 0, 0, 0.21),
+    [PAINT.white, tube(0.2, 0.22, 0.14, 0, 4.68, 0, 12)],
+    [PAINT.green, dome(0.4, 0.3, 0.08, 0, 4.9, 0.14)],
+    ...shift(eye(4.92, 0.08, 0.08, 0.11, PAINT.green), 0, 0, 0.21),
     ...both(s => [
-      [P.black, arch(0.18, 0.07, 0.04, 0.03, s * 0.1, 4.98, 0.18)],
-      [P.red, dome(0.1, 0.05, 0.03, s * 0.12, 4.78, 0.19, 5, 3)],
-      [P.black, box(0.05, 0.14, 0.05, s * 0.12, 5.01, 0.06)],
+      [PAINT.black, arch(0.18, 0.07, 0.04, 0.03, s * 0.1, 4.98, 0.18)],
+      [PAINT.red, dome(0.1, 0.05, 0.03, s * 0.12, 4.78, 0.19, 5, 3)],
+      [PAINT.black, box(0.05, 0.14, 0.05, s * 0.12, 5.01, 0.06)],
     ]),
-    bill(4.86, 0.15, 0.17, 0.26, 0.16, P.gold, 0.17),
+    bill(4.86, 0.15, 0.17, 0.26, 0.16, PAINT.gold, 0.17),
   ]
   // The wings: white, edged in black, with a red band and long feathers.
   for (const s of [-1, 1]) {
@@ -783,9 +788,9 @@ function victory() {
       [0.22, 4.32],
     ].map(([x, y]) => [s * x, y])
     out.push(
-      [P.black, cut(at, 0.05, 0, 0, -0.05)],
+      [PAINT.black, cut(at, 0.05, 0, 0, -0.05)],
       [
-        P.white,
+        PAINT.white,
         cut(
           at.map(([x, y]) => [x * 0.985, 4.6 + (y - 4.6) * 0.86]),
           0.03,
@@ -794,11 +799,11 @@ function victory() {
           -0.012,
         ),
       ],
-      [P.black, dome(0.13, 0.11, 0.02, s * 0.68, 4.68, 0.016)],
-      [P.white, dome(0.07, 0.06, 0.02, s * 0.68, 4.68, 0.026, 5, 3)],
+      [PAINT.black, dome(0.13, 0.11, 0.02, s * 0.68, 4.68, 0.016)],
+      [PAINT.white, dome(0.07, 0.06, 0.02, s * 0.68, 4.68, 0.026, 5, 3)],
       ...[0, 1, 2, 3, 4].flatMap(i => [
-        [P.black, box(0.012, 0.17, 0.006, s * (0.34 + i * 0.13), 4.4 + i * 0.022, 0.018)],
-        [P.red, box(0.09, 0.022, 0.006, s * (0.3 + i * 0.09), 4.58 + i * 0.012, 0.018)],
+        [PAINT.black, box(0.012, 0.17, 0.006, s * (0.34 + i * 0.13), 4.4 + i * 0.022, 0.018)],
+        [PAINT.red, box(0.09, 0.022, 0.006, s * (0.3 + i * 0.09), 4.58 + i * 0.012, 0.018)],
       ]),
     )
   }
@@ -809,10 +814,10 @@ function victory() {
 
 // The double-headed serpent post at the top of the water steps. Heights are read off a photo and UBC's 34 feet.
 function serpentPost() {
-  const wood = P.warm,
+  const wood = PAINT.warm,
     scale = [0.05, 0.062, 0.075],
     out = [
-      trunk(P.black, [
+      trunk(PAINT.black, [
         [0, 0],
         [0.5, 0],
         [0.49, 1.27],
@@ -876,7 +881,7 @@ function serpentPost() {
     out.push([scale, new THREE.TorusGeometry(0.4, 0.245, 7, 18).rotateX(Math.PI / 2 - 0.05).translate(0, y, 0)])
     for (let k = -3; k <= 3; k++)
       out.push([
-        P.grey,
+        PAINT.grey,
         arch(0.13, 0.11, 0.035, 0.03, 0, 0, 0, 4)
           .rotateZ(-Math.PI / 2)
           .translate(0, y, 0.64)
@@ -896,7 +901,7 @@ function serpentPost() {
       [scale, sweep(line, 0.115, 12, 7)],
       [scale, dome(0.24, 0.62, 0.17, s * 0.37, 1.98, 0.3)],
       ...[0, 1, 2, 3, 4].map(i => [
-        P.grey,
+        PAINT.grey,
         arch(0.12, 0.08, 0.03, 0.03, s * (0.08 + i * 0.055), 4.5 - i * 0.42, 0.565 - i * 0.012, 4),
       ]),
     )
@@ -905,11 +910,11 @@ function serpentPost() {
 }
 // A man on a steel base with a glass spindle whorl. Plain, unpainted cedar.
 const lawSchoolPost = () => {
-  const wood = P.grey,
+  const wood = PAINT.grey,
     steel = [0.06, 0.022, 0.03]
   return [
     [steel, box(0.74, 2.16, 0.7), 1],
-    [P.white, disc(0.34, 0.06, 0, 1.07, 0.36, 24)],
+    [PAINT.white, disc(0.34, 0.06, 0, 1.07, 0.36, 24)],
     [[0.08, 0.2, 0.19], disc(0.29, 0.08, 0, 1.07, 0.37, 24), 1],
     ...standing({ foot: 2.16, crotch: 3.32, shoulder: 4.82, chin: 4.84, crown: 5.48, w: 0.68, wood }),
     ...plainFace(4.86, 5.44, 0.44, 0.2, wood),
@@ -921,11 +926,11 @@ const lawSchoolPost = () => {
 }
 // A weathered board on a round foot: a bear looking out of its den, and the man who meets it.
 const bearBoard = () => {
-  const wood = P.grey.map(v => v * 0.72),
-    pale = P.grey.map(v => v * 0.95)
+  const wood = PAINT.grey.map(v => v * 0.72),
+    pale = PAINT.grey.map(v => v * 0.95)
   return [
-    [C.old, box(0.84, 0.4, 0.6)],
-    [P.brown, box(0.72, 0.3, 0.04, 0, 0.05, 0.3), 1],
+    [COLOURS.old, box(0.84, 0.4, 0.6)],
+    [PAINT.brown, box(0.72, 0.3, 0.04, 0, 0.05, 0.3), 1],
     [[0.17, 0.19, 0.14], tube(0.34, 0.36, 0.4, 0, 0.38, 0, 14)],
     [wood, box(0.64, 2.84, 0.17, 0, 0.76)],
     [pale, arch(0.64, 0.24, 0.07, 0.07, 0, 2.94, 0.08)],
@@ -944,15 +949,15 @@ const bearBoard = () => {
 }
 // Susan Point's welcome figure. The base wears a pale owl-like face on red.
 function welcome() {
-  const wood = P.warm.map(v => v * 1.15),
+  const wood = PAINT.warm.map(v => v * 1.15),
     face = [0.48, 0.47, 0.38]
   const drum = wrap(
     [
-      [P.red, cushion(1.3, 1.32, 0.012, 0, 1.12, 0, 10, 6)],
+      [PAINT.red, cushion(1.3, 1.32, 0.012, 0, 1.12, 0, 10, 6)],
       [face, disc(0.42, 0.05, 0, 1.15, 0.03, 20)],
-      [P.black, box(0.05, 0.34, 0.02, 0, 1.16, 0.055)],
+      [PAINT.black, box(0.05, 0.34, 0.02, 0, 1.16, 0.055)],
       [
-        P.black,
+        PAINT.black,
         cut(
           [
             [-0.24, -0.12],
@@ -966,28 +971,28 @@ function welcome() {
           0.055,
         ),
       ],
-      [P.red, arch(0.42, 0.13, 0.045, 0.02, 0, 1.04, 0.055)],
+      [PAINT.red, arch(0.42, 0.13, 0.045, 0.02, 0, 1.04, 0.055)],
       ...both(s => [
-        [P.red, dome(0.13, 0.09, 0.02, s * 0.16, 1.32, 0.055)],
-        [P.black, arch(0.3, 0.12, 0.04, 0.02, s * 0.2, 1.38, 0.055)],
+        [PAINT.red, dome(0.13, 0.09, 0.02, s * 0.16, 1.32, 0.055)],
+        [PAINT.black, arch(0.3, 0.12, 0.04, 0.02, s * 0.2, 1.38, 0.055)],
       ]),
     ],
     0.5,
   )
   return [
-    trunk(P.grey, [
+    trunk(PAINT.grey, [
       [0, 0],
       [0.5, 0],
       [0.5, 0.33],
     ]),
-    trunk(P.brown, [
+    trunk(PAINT.brown, [
       [0.495, 0.33],
       [0.49, 1.93],
       [0, 1.93],
     ]),
     ...drum,
     ...standing({ foot: 1.93, crotch: 4.2, shoulder: 5.5, chin: 5.5, crown: 6.3, w: 0.96, wood, arms: '' }),
-    ...plainFace(5.5, 6.28, 0.6, 0.31, wood, { brow: P.black, eye: P.black, lip: P.red }),
+    ...plainFace(5.5, 6.28, 0.6, 0.31, wood, { brow: PAINT.black, eye: PAINT.black, lip: PAINT.red }),
     [wood, box(0.2, 0.32, 0.1, 0, 4, 0.3)],
     // Both arms hold a fisher against the chest.
     ...both(s => [
@@ -996,18 +1001,18 @@ function welcome() {
       [wood, between([s * 0.48, 4.75, 0.14], [s * 0.05, 4.82 + s * 0.12, 0.48], 0.1, 0.08, 8)],
       [wood, dome(0.2, 0.17, 0.1, s * 0.05, 4.84 + s * 0.13, 0.5)],
     ]),
-    [P.black, between([-0.12, 4.72, 0.42], [0.12, 5.16, 0.42], 0.13, 0.1, 8)],
-    [P.black, between([-0.24, 4.4, 0.4], [-0.12, 4.74, 0.42], 0.05, 0.09, 7)],
-    [P.black, new THREE.SphereGeometry(0.1, 8, 6).scale(1, 1.1, 1.1).translate(0.15, 5.24, 0.44)],
-    [P.black, between([0.15, 5.23, 0.5], [0.17, 5.22, 0.62], 0.06, 0.035, 6)],
-    ...both(s => [[P.black, dome(0.06, 0.08, 0.03, 0.15 + s * 0.07, 5.34, 0.42, 5, 3)]]),
-    [P.black, tube(0.54, 0.52, 0.38, 0, 6.26, 0, 20)],
-    ...both(s => [[P.black, box(0.34, 1.16, 0.42, s * 0.33, 6.64, -0.06)]]),
-    [P.black, box(0.34, 0.5, 0.36, 0, 6.64, -0.06)],
+    [PAINT.black, between([-0.12, 4.72, 0.42], [0.12, 5.16, 0.42], 0.13, 0.1, 8)],
+    [PAINT.black, between([-0.24, 4.4, 0.4], [-0.12, 4.74, 0.42], 0.05, 0.09, 7)],
+    [PAINT.black, new THREE.SphereGeometry(0.1, 8, 6).scale(1, 1.1, 1.1).translate(0.15, 5.24, 0.44)],
+    [PAINT.black, between([0.15, 5.23, 0.5], [0.17, 5.22, 0.62], 0.06, 0.035, 6)],
+    ...both(s => [[PAINT.black, dome(0.06, 0.08, 0.03, 0.15 + s * 0.07, 5.34, 0.42, 5, 3)]]),
+    [PAINT.black, tube(0.54, 0.52, 0.38, 0, 6.26, 0, 20)],
+    ...both(s => [[PAINT.black, box(0.34, 1.16, 0.42, s * 0.33, 6.64, -0.06)]]),
+    [PAINT.black, box(0.34, 0.5, 0.36, 0, 6.64, -0.06)],
     [[0.55, 0.45, 0.36], disc(0.38, 0.08, 0, 7, 0.2, 24)],
-    [P.red, disc(0.26, 0.1, 0, 7, 0.2, 20)],
+    [PAINT.red, disc(0.26, 0.1, 0, 7, 0.2, 20)],
     [[0.55, 0.45, 0.36], disc(0.17, 0.12, 0, 7, 0.2, 18)],
-    [P.copper, dome(0.2, 0.2, 0.08, 0, 7, 0.25), 1],
+    [PAINT.copper, dome(0.2, 0.2, 0.08, 0, 7, 0.25), 1],
   ]
 }
 // The pair on the path: two carved boards holding up roof beams, as posts do inside a longhouse.
@@ -1016,10 +1021,10 @@ function pathPosts() {
     ray = [0.62, 0.52, 0.2]
   const plank = side => [
     [board, box(1, 4.3, 0.4, 0, 0, -0.2)],
-    ...both(s => [[P.black, box(0.012, 4.2, 0.38, s * 0.503, 0.05, -0.2)]]),
+    ...both(s => [[PAINT.black, box(0.012, 4.2, 0.38, s * 0.503, 0.05, -0.2)]]),
     // Water runs along the foot under the sun's rays, one post the mirror of the other.
     [
-      P.black,
+      PAINT.black,
       cut(
         [
           [-0.5, 0.52],
@@ -1057,14 +1062,14 @@ function pathPosts() {
         0.045,
       ),
     ],
-    ...both(s => [[P.black, disc(0.08, 0.06, s * 0.36, 4.12, 0.02, 12)]]),
+    ...both(s => [[PAINT.black, disc(0.08, 0.06, s * 0.36, 4.12, 0.02, 12)]]),
   ]
   // Left: a red being with yellow ridges over the brow, above a two-headed serpent, a copper disc and three pale circles.
   const red = [
-    [P.black, box(0.96, 0.9, 0.04, 0, 2.95)],
+    [PAINT.black, box(0.96, 0.9, 0.04, 0, 2.95)],
     ...both(s => [
       [
-        P.red,
+        PAINT.red,
         cut(
           [
             [0.1, 2],
@@ -1076,7 +1081,7 @@ function pathPosts() {
         ),
       ],
       [
-        P.black,
+        PAINT.black,
         cut(
           [
             [0.12, 2.42],
@@ -1087,14 +1092,19 @@ function pathPosts() {
           0.08,
         ),
       ],
-      [P.red, between([s * 0.1, 2.35, 0.1], [s * 0.1, 1.98, 0.1], 0.09, 0.08, 7)],
-      [P.red, dome(0.15, 0.15, 0.16, s * 0.1, 1.94, 0.04)],
+      [PAINT.red, between([s * 0.1, 2.35, 0.1], [s * 0.1, 1.98, 0.1], 0.09, 0.08, 7)],
+      [PAINT.red, dome(0.15, 0.15, 0.16, s * 0.1, 1.94, 0.04)],
     ]),
-    [P.red, dome(0.42, 1.12, 0.2, 0, 2.72, 0.02, 8, 5)],
-    ...plainFace(3.2, 3.62, 0.3, 0.06, P.red, { skin: P.red, brow: P.black, eye: P.white, lip: P.brown }),
+    [PAINT.red, dome(0.42, 1.12, 0.2, 0, 2.72, 0.02, 8, 5)],
+    ...plainFace(3.2, 3.62, 0.3, 0.06, PAINT.red, {
+      skin: PAINT.red,
+      brow: PAINT.black,
+      eye: PAINT.white,
+      lip: PAINT.brown,
+    }),
     ...[0, 1, 2, 3].map(i => [ray, dome(0.27 - i * 0.05, 0.1, 0.13, 0, 3.62 + i * 0.075, 0.03, 6, 3)]),
     [
-      P.black,
+      PAINT.black,
       sweep(
         [
           [-0.42, 1.5, 0.05],
@@ -1108,8 +1118,8 @@ function pathPosts() {
         7,
       ),
     ],
-    ...both(s => [[P.black, dome(0.17, 0.32, 0.14, s * 0.41, 1.48, 0.02)]]),
-    [P.copper, disc(0.2, 0.08, 0, 1.42, 0.03), 1],
+    ...both(s => [[PAINT.black, dome(0.17, 0.32, 0.14, s * 0.41, 1.48, 0.02)]]),
+    [PAINT.copper, disc(0.2, 0.08, 0, 1.42, 0.03), 1],
     ...[
       [-0.27, 1.16],
       [0, 1.04],
@@ -1118,18 +1128,18 @@ function pathPosts() {
   ]
   // Right: a person holding two bird-like creatures by the neck, under a pale circle with a red figure in it.
   const person = [
-    [P.black, disc(0.48, 0.05, 0, 3.32, 0, 22)],
+    [PAINT.black, disc(0.48, 0.05, 0, 3.32, 0, 22)],
     [[0.36, 0.38, 0.24], disc(0.31, 0.1, 0, 3.4, 0, 20)],
-    [P.red, dome(0.5, 0.26, 0.05, 0, 3.32, 0.05)],
-    [P.red, dome(0.17, 0.17, 0.08, 0, 3.52, 0.05)],
-    ...[-1, 0, 1].map(i => [P.copper, disc(0.065, 0.12, i * 0.17, 3.74 - Math.abs(i) * 0.03, 0.03, 12), 1]),
-    [P.warm, dome(0.74, 0.5, 0.14, 0, 2.62, 0.01)],
-    [P.warm, dome(0.36, 0.9, 0.12, 0, 2.3, 0.02)],
-    ...plainFace(2.86, 3.28, 0.34, 0.06, P.warm),
+    [PAINT.red, dome(0.5, 0.26, 0.05, 0, 3.32, 0.05)],
+    [PAINT.red, dome(0.17, 0.17, 0.08, 0, 3.52, 0.05)],
+    ...[-1, 0, 1].map(i => [PAINT.copper, disc(0.065, 0.12, i * 0.17, 3.74 - Math.abs(i) * 0.03, 0.03, 12), 1]),
+    [PAINT.warm, dome(0.74, 0.5, 0.14, 0, 2.62, 0.01)],
+    [PAINT.warm, dome(0.36, 0.9, 0.12, 0, 2.3, 0.02)],
+    ...plainFace(2.86, 3.28, 0.34, 0.06, PAINT.warm),
     ...both(s => [
-      [P.warm, between([s * 0.38, 2.6, 0.06], [s * 0.42, 2.05, 0.06], 0.08, 0.06, 7)],
+      [PAINT.warm, between([s * 0.38, 2.6, 0.06], [s * 0.42, 2.05, 0.06], 0.08, 0.06, 7)],
       [
-        P.black,
+        PAINT.black,
         sweep(
           [
             [s * 0.06, 2.52, 0.16],
@@ -1144,7 +1154,7 @@ function pathPosts() {
         ),
       ],
       [
-        P.black,
+        PAINT.black,
         cut(
           [
             [0.16, 1.9],
@@ -1173,7 +1183,7 @@ function pathPosts() {
     ...shift([...plank(1), ...red], -1.33, 0),
     ...shift([...plank(-1), ...person], 1.33, 0),
     ...both(s => [
-      [P.brown.map(v => v * 0.8), box(0.34, 0.42, 4.6, s * 1.33, 3.95, 1.9)],
+      [PAINT.brown.map(v => v * 0.8), box(0.34, 0.42, 4.6, s * 1.33, 3.95, 1.9)],
       [board, tube(0.12, 0.13, 3.95, s * 1.33, 0, 4, 9)],
     ]),
   ]
@@ -1183,7 +1193,7 @@ function pathPosts() {
 function thunder() {
   const slate = [0.085, 0.075, 0.09],
     out = [
-      [C.granite.map(v => v * 0.8), box(1.36, 0.3, 0.7)],
+      [COLOURS.granite.map(v => v * 0.8), box(1.36, 0.3, 0.7)],
       [
         slate,
         cut(
@@ -1206,8 +1216,8 @@ function thunder() {
   for (const x of [-0.37, 0, 0.37])
     out.push(
       [[0.3, 0.42, 0.5], dome(0.2, 0.52, 0.06, x, 1, 0.08)],
-      [P.white, dome(0.12, 0.12, 0.03, x, 0.9, 0.12, 5, 3)],
-      [P.black, dome(0.09, 0.07, 0.03, x, 1.14, 0.12, 5, 3)],
+      [PAINT.white, dome(0.12, 0.12, 0.03, x, 0.9, 0.12, 5, 3)],
+      [PAINT.black, dome(0.09, 0.07, 0.03, x, 1.14, 0.12, 5, 3)],
       [
         [0.3, 0.42, 0.5],
         cut(
@@ -1222,9 +1232,9 @@ function thunder() {
           0.08,
         ),
       ],
-      [P.red, dome(0.18, 0.18, 0.09, x, 0.52, 0.08)],
-      [P.black, dome(0.05, 0.05, 0.03, x, 0.52, 0.16, 5, 3)],
-      ...both(s => [[P.gold, arch(0.1, 0.05, 0.02, 0.02, x + s * 0.06, 1.3, 0.08, 4)]]),
+      [PAINT.red, dome(0.18, 0.18, 0.09, x, 0.52, 0.08)],
+      [PAINT.black, dome(0.05, 0.05, 0.03, x, 0.52, 0.16, 5, 3)],
+      ...both(s => [[PAINT.gold, arch(0.1, 0.05, 0.02, 0.02, x + s * 0.06, 1.3, 0.08, 4)]]),
     )
   out.push(
     ...both(s => [
@@ -1248,10 +1258,10 @@ function thunder() {
           -0.09,
         ),
       ],
-      [P.white, dome(0.2, 0.52, 0.03, s * 0.36, 2.24, 0.09)],
+      [PAINT.white, dome(0.2, 0.52, 0.03, s * 0.36, 2.24, 0.09)],
       [[0.03, 0.12, 0.2], dome(0.12, 0.32, 0.04, s * 0.36, 2.24, 0.1)],
     ]),
-    [P.grey.map(v => v * 0.9), arch(0.62, -0.24, 0.12, 0.03, 0, 1.76, 0.09)],
+    [PAINT.grey.map(v => v * 0.9), arch(0.62, -0.24, 0.12, 0.03, 0, 1.76, 0.09)],
   )
   // Eight rays: three slate above, two at the sides, three blue with lightning below.
   const ray = (turn, long, w, colour) => {
@@ -1276,9 +1286,9 @@ function thunder() {
         ),
       ],
     ]
-    if (colour === P.blue)
+    if (colour === PAINT.blue)
       m.push([
-        P.white,
+        PAINT.white,
         cut(
           [
             [-0.05, 0.62],
@@ -1297,29 +1307,29 @@ function thunder() {
       ])
     else
       m.push(
-        [P.white, arch(w * 0.8, 0.16, 0.1, 0.03, 0, long * 0.62, 0.02, 4)],
-        [P.black, arch(w * 0.8, 0.14, 0.08, 0.03, 0, long * 0.72, 0.02, 4)],
+        [PAINT.white, arch(w * 0.8, 0.16, 0.1, 0.03, 0, long * 0.62, 0.02, 4)],
+        [PAINT.black, arch(w * 0.8, 0.14, 0.08, 0.03, 0, long * 0.72, 0.02, 4)],
       )
     for (const [, g] of m) g.rotateZ(turn).translate(0, 3.55, -0.04)
     return m
   }
   for (const t of [-0.86, 0, 0.86]) out.push(...ray(t, t ? 1.6 : 1.45, 0.52, slate))
   for (const t of [-1.6, 1.6]) out.push(...ray(t, 1.52, 0.52, slate))
-  for (const t of [-2.3, Math.PI, 2.3]) out.push(...ray(t, 1.42, 0.56, P.blue))
+  for (const t of [-2.3, Math.PI, 2.3]) out.push(...ray(t, 1.42, 0.56, PAINT.blue))
   out.push(
     [
-      P.brown.map(v => v * 1.6),
+      PAINT.brown.map(v => v * 1.6),
       new THREE.SphereGeometry(0.5, 16, 8, 0, Math.PI).scale(1.28, 1.08, 0.7).translate(0, 3.5, 0),
     ],
     ...both(s => [
-      [P.black, arch(0.6, 0.2, 0.13, 0.1, s * 0.27, 3.6, 0.22)],
-      [P.white, dome(0.34, 0.17, 0.06, s * 0.29, 3.53, 0.26)],
-      [P.brown, dome(0.22, 0.14, 0.05, s * 0.29, 3.53, 0.29)],
-      [P.blue, dome(0.3, 0.3, 0.05, s * 0.34, 3.32, 0.22)],
+      [PAINT.black, arch(0.6, 0.2, 0.13, 0.1, s * 0.27, 3.6, 0.22)],
+      [PAINT.white, dome(0.34, 0.17, 0.06, s * 0.29, 3.53, 0.26)],
+      [PAINT.brown, dome(0.22, 0.14, 0.05, s * 0.29, 3.53, 0.29)],
+      [PAINT.blue, dome(0.3, 0.3, 0.05, s * 0.34, 3.32, 0.22)],
     ]),
-    [P.black, dome(0.15, 0.42, 0.14, 0, 3.5, 0.31)],
-    [P.red.map(v => v * 0.55), dome(0.5, 0.24, 0.1, 0, 3.24, 0.27, 8, 4)],
-    [P.black, dome(0.32, 0.09, 0.03, 0, 3.24, 0.355)],
+    [PAINT.black, dome(0.15, 0.42, 0.14, 0, 3.5, 0.31)],
+    [PAINT.red.map(v => v * 0.55), dome(0.5, 0.24, 0.1, 0, 3.24, 0.27, 8, 4)],
+    [PAINT.black, dome(0.32, 0.09, 0.03, 0, 3.24, 0.355)],
   )
   return out
 }
@@ -1344,31 +1354,31 @@ const takeOff = () => {
         .rotateX(-0.5 - i * 0.25)
         .translate(s * 0.35, 6.5, 2.4 - i * 0.35)
   return [
-    ...[-0.7, 0, 0.7].map(x => [C.steel, sweep(path(x), 0.09, 16, 8), 1]),
-    [P.black, new THREE.SphereGeometry(0.5, 12, 8).scale(1, 0.9, 2.5).rotateX(-0.6).translate(0, 6.6, 2.6), 1],
-    [P.copper, new THREE.SphereGeometry(0.5, 10, 7).scale(0.86, 0.7, 1.2).rotateX(-0.6).translate(0, 6.8, 3.25), 1],
-    [P.black, between([0, 7, 3.4], [0, 7.6, 4.1], 0.24, 0.17, 9), 1],
-    [P.gold, new THREE.SphereGeometry(0.28, 10, 7).translate(0, 7.7, 4.2), 1],
-    [P.gold, box(0.2, 0.07, 0.42, 0, 7.62, 4.55), 1],
-    ...both(s => [0, 1, 2].map(i => [[P.black, P.copper, P.black][i], feather(s, i), 1])),
+    ...[-0.7, 0, 0.7].map(x => [COLOURS.steel, sweep(path(x), 0.09, 16, 8), 1]),
+    [PAINT.black, new THREE.SphereGeometry(0.5, 12, 8).scale(1, 0.9, 2.5).rotateX(-0.6).translate(0, 6.6, 2.6), 1],
+    [PAINT.copper, new THREE.SphereGeometry(0.5, 10, 7).scale(0.86, 0.7, 1.2).rotateX(-0.6).translate(0, 6.8, 3.25), 1],
+    [PAINT.black, between([0, 7, 3.4], [0, 7.6, 4.1], 0.24, 0.17, 9), 1],
+    [PAINT.gold, new THREE.SphereGeometry(0.28, 10, 7).translate(0, 7.7, 4.2), 1],
+    [PAINT.gold, box(0.2, 0.07, 0.42, 0, 7.62, 4.55), 1],
+    ...both(s => [0, 1, 2].map(i => [[PAINT.black, PAINT.copper, PAINT.black][i], feather(s, i), 1])),
   ]
 }
 // ʔəlqsən (Point Grey): one of ten tall bronze panels on concrete pillars. The carving is not shown here.
 const pointGrey = () => [
-  [C.concrete, box(0.7, 3, 0.4)],
-  [C.bronze, box(0.5, 1.22, 0.05, 0, 0.95, 0.22), 1],
+  [COLOURS.concrete, box(0.7, 3, 0.4)],
+  [COLOURS.bronze, box(0.5, 1.22, 0.05, 0, 0.95, 0.22), 1],
   [[0.24, 0.16, 0.08], cushion(0.42, 1.12, 0.05, 0, 1.56, 0.245, 4, 6), 1],
 ]
 
 // Native Hosts: one road sign on two posts. The name of British Columbia is printed backwards, so it reads from behind.
 const nativeHosts = () => [
-  ...both(s => [[C.steel, box(0.05, 2, 0.05, s * 0.3, 0, -0.04), 1]]),
-  [P.white, box(0.91, 0.46, 0.012, 0, 1.5)],
+  ...both(s => [[COLOURS.steel, box(0.05, 2, 0.05, s * 0.3, 0, -0.04), 1]]),
+  [PAINT.white, box(0.91, 0.46, 0.012, 0, 1.5)],
   ...[
     [0.74, 0.07, 1.83],
     [0.62, 0.05, 1.71],
     [0.56, 0.09, 1.55],
-  ].map(([w, h, y]) => [P.red, box(w, h, 0.004, 0, y, 0.008)]),
+  ].map(([w, h, y]) => [PAINT.red, box(w, h, 0.004, 0, y, 0.008)]),
 ]
 
 export const POLES = {

@@ -15,6 +15,17 @@ export const trunk = (h, y) => h * Math.max(0.006, 0.0251 - (y / h) * 0.0322) * 
 
 export const facing = (dx, dz) => Math.atan2(-dx, -dz)
 
+// Which of its methods runs in each mode. In any other mode it has stopped somewhere on the ground.
+const DOING = {
+  dash: 'dashing',
+  up: 'climbing',
+  cling: 'clinging',
+  down: 'comingDown',
+  come: 'comingOver',
+  pet: 'beingPetted',
+  hop: 'hopping',
+}
+
 export class Squirrel {
   // trees: [{ x, z, h }] it can climb. grass(x, z): somewhere it may stop. open(x, z): somewhere it can run over.
   constructor({ trees, grass, open = grass, random = Math.random }) {
@@ -133,81 +144,85 @@ export class Squirrel {
     const theirs = treed || scare ? null : people.find(p => p.petting && far(p, LAWN) < LAWN.far + 4)
     if (theirs && !['come', 'pet'].includes(this.mode)) this.pet(theirs)
     else if (this.by?.petting && !theirs) this.leave()
-    const { mode } = this
-    if (mode === 'dash') {
-      const { tree } = this,
-        r = trunk(tree.h, 0),
-        a = Math.atan2(this.x - tree.x, this.z - tree.z),
-        foot = { x: tree.x + Math.sin(a) * (r + 0.1), z: tree.z + Math.cos(a) * (r + 0.1) }
-      if (this.run(foot, DASH, dt) < 0.3 || this.t > 9) {
-        this.round = a
-        this.go('up')
-      }
-    } else if (mode === 'up') {
-      this.up = Math.min(this.high, this.up + CLIMB * dt)
-      this.speed = CLIMB
-      this.round += dt * 1.1
-      this.hang()
-      if (this.up === this.high) this.go('cling', 7 + this.random() * 3)
-    } else if (mode === 'cling') {
-      if (scare) this.t = 0
-      if (close) {
-        // Round the side of the trunk from you, where it can still keep an eye on you.
-        const them = Math.atan2(close.x - this.tree.x, close.z - this.tree.z),
-          off = wrap(this.round - them),
-          want = (off < 0 ? -1 : 1) * 1.45,
-          gap = wrap(want - off)
-        if (Math.abs(gap) > 0.35) this.dodge = true
-        if (this.dodge) {
-          const s = clamp(gap, -2.4 * dt, 2.4 * dt)
-          this.round += s
-          this.speed = 1.2
-          if (Math.abs(gap) < 0.05) this.dodge = false
-        }
-      }
-      this.hang()
-      if (this.t > this.wait + (close && far(this, close) < 4 ? 8 : 0)) this.go('down')
-    } else if (mode === 'down') {
-      if (scare) this.go('up')
-      this.up = Math.max(0, this.up - 1.3 * dt)
-      this.speed = 1.3
-      this.hang()
-      if (!this.up) {
-        const r = trunk(this.tree.h, 0) + 0.25
-        this.x = this.tree.x + Math.sin(this.round) * r
-        this.z = this.tree.z + Math.cos(this.round) * r
-        this.yaw = facing(Math.sin(this.round), Math.cos(this.round))
-        this.tree = null
-        this.go('stand', 0.8)
-      }
-    } else if (mode === 'come') {
-      if (this.run(this.goal, far(this, this.goal) > 1.6 ? DASH : HOP * 1.3, dt) < 0.06 || this.t > this.wait)
-        this.go('pet', PETTED)
-    } else if (mode === 'pet') {
-      this.turn(facing(this.by.x - this.x, this.by.z - this.z) + 0.75, dt, 7)
-      if (this.t > this.wait) {
-        this.shy = 5
-        this.go('eat', 4)
-      }
-    } else if (mode === 'hop') {
-      if (close && far(this, close) < 2.4 && !this.shy) this.go('sit', 3 + this.random() * 3)
-      else if (this.run(this.goal, far(this, LAWN) > LAWN.far + 2 ? HOP * 1.8 : HOP, dt) < 0.04 || this.t > 14)
-        this.go(...this.rest())
-    } else {
-      // Stopped. It looks at whoever is close, and lets you walk right up.
-      if (close && far(this, close) < 3.4 && mode !== 'eat') {
-        const way = facing(close.x - this.x, close.z - this.z)
-        if (Math.abs(wrap(way - this.yaw)) > 0.5) this.looking = true
-        if (this.looking) this.turn(way, dt, 6)
-        if (Math.abs(wrap(way - this.yaw)) < 0.08) this.looking = false
-        if (mode === 'stand') this.go('sit', 3 + this.random() * 4)
-      }
-      if (this.t > this.wait) {
-        this.goal = this.spot()
-        if (this.goal) this.go('hop')
-        else this.go(...this.rest())
-      }
-    }
+    this[DOING[this.mode] ?? 'stopped'](dt, close, scare)
+  }
+  /* What it does in each mode. close: whoever is closest. scare: someone running at it. */
+  dashing(dt) {
+    const { tree } = this,
+      r = trunk(tree.h, 0),
+      a = Math.atan2(this.x - tree.x, this.z - tree.z),
+      foot = { x: tree.x + Math.sin(a) * (r + 0.1), z: tree.z + Math.cos(a) * (r + 0.1) }
+    if (this.run(foot, DASH, dt) >= 0.3 && this.t <= 9) return
+    this.round = a
+    this.go('up')
+  }
+  climbing(dt) {
+    this.up = Math.min(this.high, this.up + CLIMB * dt)
+    this.speed = CLIMB
+    this.round += dt * 1.1
+    this.hang()
+    if (this.up === this.high) this.go('cling', 7 + this.random() * 3)
+  }
+  clinging(dt, close, scare) {
+    if (scare) this.t = 0
+    if (close) this.hideFrom(close, dt)
+    this.hang()
+    if (this.t > this.wait + (close && far(this, close) < 4 ? 8 : 0)) this.go('down')
+  }
+  // Round the side of the trunk from you, where it can still keep an eye on you.
+  hideFrom(someone, dt) {
+    const them = Math.atan2(someone.x - this.tree.x, someone.z - this.tree.z),
+      off = wrap(this.round - them),
+      want = (off < 0 ? -1 : 1) * 1.45,
+      gap = wrap(want - off)
+    if (Math.abs(gap) > 0.35) this.dodge = true
+    if (!this.dodge) return
+    this.round += clamp(gap, -2.4 * dt, 2.4 * dt)
+    this.speed = 1.2
+    if (Math.abs(gap) < 0.05) this.dodge = false
+  }
+  comingDown(dt, close, scare) {
+    if (scare) this.go('up')
+    this.up = Math.max(0, this.up - 1.3 * dt)
+    this.speed = 1.3
+    this.hang()
+    if (this.up) return
+    const r = trunk(this.tree.h, 0) + 0.25
+    this.x = this.tree.x + Math.sin(this.round) * r
+    this.z = this.tree.z + Math.cos(this.round) * r
+    this.yaw = facing(Math.sin(this.round), Math.cos(this.round))
+    this.tree = null
+    this.go('stand', 0.8)
+  }
+  comingOver(dt) {
+    const pace = far(this, this.goal) > 1.6 ? DASH : HOP * 1.3
+    if (this.run(this.goal, pace, dt) < 0.06 || this.t > this.wait) this.go('pet', PETTED)
+  }
+  beingPetted(dt) {
+    this.turn(facing(this.by.x - this.x, this.by.z - this.z) + 0.75, dt, 7)
+    if (this.t <= this.wait) return
+    this.shy = 5
+    this.go('eat', 4)
+  }
+  hopping(dt, close) {
+    if (close && far(this, close) < 2.4 && !this.shy) return this.go('sit', 3 + this.random() * 3)
+    const pace = far(this, LAWN) > LAWN.far + 2 ? HOP * 1.8 : HOP
+    if (this.run(this.goal, pace, dt) < 0.04 || this.t > 14) this.go(...this.rest())
+  }
+  // It looks at whoever is close, and lets you walk right up.
+  stopped(dt, close) {
+    if (close && far(this, close) < 3.4 && this.mode !== 'eat') this.watch(close, dt)
+    if (this.t <= this.wait) return
+    this.goal = this.spot()
+    if (this.goal) this.go('hop')
+    else this.go(...this.rest())
+  }
+  watch(someone, dt) {
+    const way = facing(someone.x - this.x, someone.z - this.z)
+    if (Math.abs(wrap(way - this.yaw)) > 0.5) this.looking = true
+    if (this.looking) this.turn(way, dt, 6)
+    if (Math.abs(wrap(way - this.yaw)) < 0.08) this.looking = false
+    if (this.mode === 'stand') this.go('sit', 3 + this.random() * 4)
   }
   rest() {
     const r = this.random()

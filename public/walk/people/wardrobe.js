@@ -2,6 +2,7 @@
 // What there is lives in costumes.js. What you have done to get them is kept by achievements.js.
 import { howTo, owns } from '../play/achievements.js'
 import { COSTUMES, HATS, OUTFITS, readWear, wearOf } from './costumes.js'
+import { makeMirror } from './mirror.js'
 import { makePerson } from './people.js'
 import { compass } from '../play/spots.js'
 
@@ -50,35 +51,16 @@ export default function make(game) {
   /* ---------- Seeing yourself ---------- */
   // Its own small renderer, made the first time you open this and kept, drawing only while the page is on screen.
   let mirror = null
-  function makeMirror() {
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true }),
-      room = new THREE.Scene(),
-      camera = new THREE.PerspectiveCamera(20, 1, 0.1, 20),
-      sun = new THREE.DirectionalLight(0xfff1dc, 3),
+  function hangMirror() {
+    const glass = makeMirror({ turn: 0.35 }),
+      { renderer, room, camera } = glass,
       person = makePerson(store.get('rewind-look', 0)),
       model = makePerson('dummy')
-    renderer.toneMapping = THREE.ACESFilmicToneMapping
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
-    sun.position.set(-2.4, 4, -4)
-    room.add(sun, new THREE.HemisphereLight(0xffffff, 0xb9b2a6, 2.4), person, model)
+    room.add(person, model)
     model.visible = false
     const canvas = renderer.domElement
     canvas.className = 'mirror'
     canvas.setAttribute('role', 'img')
-    let turn = 0.35,
-      held = null
-    canvas.onpointerdown = e => {
-      held = e.clientX
-      canvas.setPointerCapture(e.pointerId)
-    }
-    canvas.onpointermove = e => {
-      if (held === null) return
-      turn += (e.clientX - held) * 0.012
-      held = e.clientX
-    }
-    canvas.onpointerup = canvas.onpointercancel = () => {
-      held = null
-    }
     function draw(who, w, h, high, from, fov) {
       const old = renderer.getSize(new THREE.Vector2())
       if (old.x !== w || old.y !== h) renderer.setSize(w, h, false)
@@ -107,8 +89,8 @@ export default function make(game) {
         into.getContext('2d').drawImage(canvas, 0, 0)
       },
       show(dt) {
-        if (held === null && !calm) turn += dt * 0.4
-        person.rotation.y = turn
+        if (!glass.held && !calm) glass.turn += dt * 0.4
+        person.rotation.y = glass.turn
         person.userData.walk(0, dt)
         const { clientWidth: w, clientHeight: h } = canvas
         if (w && h) draw(person, w, h, 0.95, 6.2, 20)
@@ -120,7 +102,7 @@ export default function make(game) {
   const pictures = new Map()
   let trying = null // something you don't have yet, on the mirror only
   function page(into) {
-    mirror ??= makeMirror()
+    mirror ??= hangMirror()
     trying = null
     const say = el('p', { className: 'try' })
     say.setAttribute('aria-live', 'polite')

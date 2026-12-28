@@ -58,15 +58,15 @@ export function makeRooms({
     ws.send(line)
     return true
   }
-  const send = (p, m) => post(p.ws, JSON.stringify(m))
+  const send = (p, message) => post(p.ws, JSON.stringify(message))
   // Everyone in a lobby. from: leave them out, and anyone who blocked them or whom they blocked. to: only these.
-  function share(lobby, m, from, to = () => true) {
-    const line = JSON.stringify(m)
+  function share(lobby, message, from, to = () => true) {
+    const line = JSON.stringify(message)
     for (const p of lobby.people.values()) if (p !== from && !(from && p.hidden.has(from.id)) && to(p)) post(p.ws, line)
   }
   // Everyone on a campus, whatever lobby they are in: something was left there for good.
-  const tell = (campus, m) => {
-    const line = JSON.stringify(m)
+  const tell = (campus, message) => {
+    const line = JSON.stringify(message)
     for (const p of people.values()) if (p.lobby.campus === campus) post(p.ws, line)
   }
   const who = p => ({
@@ -88,18 +88,18 @@ export function makeRooms({
     if (mutes.length || blocks.length || me.told) send(me, { t: 'shut', mutes, blocks })
     me.told = mutes.length + blocks.length > 0
   }
-  function refuse(ws, m) {
-    post(ws, JSON.stringify({ t: 'no', ...m }))
-    ws.close(4000, m.why)
+  function refuse(ws, message) {
+    post(ws, JSON.stringify({ t: 'no', ...message }))
+    ws.close(4000, message.why)
   }
 
-  function enter(ws, m, address) {
-    const own = safety.meet(m.pass, address),
-      make = !only && m.make === true,
-      room = only || (typeof m.room === 'string' ? m.room : ''),
+  function enter(ws, message, address) {
+    const own = safety.meet(message.pass, address),
+      make = !only && message.make === true,
+      room = only || (typeof message.room === 'string' ? message.room : ''),
       until = make || room.startsWith('h-') ? 0 : safety.out(own)
     if (until) return void refuse(ws, { why: 'removed', until, pass: own.pass })
-    const got = lobbies.find(m.campus, { make, room }, own)
+    const got = lobbies.find(message.campus, { make, room }, own)
     if (got.no) return void refuse(ws, { why: got.no, pass: own.pass })
     const { lobby } = got
     const me = {
@@ -109,9 +109,9 @@ export function makeRooms({
       lobby,
       invited: got.invited,
       since: Date.now(),
-      name: name(m.name),
-      look: cleanLook(m.look),
-      wear: cleanWear(m.wear),
+      name: name(message.name),
+      look: cleanLook(message.look),
+      wear: cleanWear(message.wear),
       x: 0,
       z: 0,
       row: null, // what others are sent: [id, x, y, z, turn, pose?] as text
@@ -158,7 +158,7 @@ export function makeRooms({
     if (!lobby.open) rules(lobby)
     shuts(me)
     for (const p of lobby.people.values()) if (p !== me && p.mutes.has(me.uid)) shuts(p)
-    for (const m of props.enter(lobby, me)) send(me, m)
+    for (const message of props.enter(lobby, me)) send(me, message)
     return me
   }
   const voiceIn = lobby => (voice?.friends && lobby.open ? null : voice)
@@ -188,43 +188,43 @@ export function makeRooms({
   const all = (lobby, uid) => [...lobby.people.values()].filter(p => p.uid === uid)
 
   const says = {
-    at(me, m) {
-      if (![m.x, m.y, m.z, m.r].every(near)) return
-      const at = [m.x, m.y, m.z, m.r].map(v => Math.round(v * 100) / 100),
-        row = JSON.stringify([me.id, ...at, ...(word(m.a) ? [m.a] : [])])
+    at(me, message) {
+      if (![message.x, message.y, message.z, message.r].every(near)) return
+      const at = [message.x, message.y, message.z, message.r].map(v => Math.round(v * 100) / 100),
+        row = JSON.stringify([me.id, ...at, ...(word(message.a) ? [message.a] : [])])
       if (row === me.row) return
       Object.assign(me, { x: at[0], z: at[2], row, moved: pulse })
     },
     // Something you did that others should see, like a push: a short name, up to six numbers, and maybe who it was aimed at.
-    do(me, m) {
+    do(me, message) {
       const now = Date.now()
-      if (!word(m.k) || now <= me.did) return
+      if (!word(message.k) || now <= me.did) return
       me.did = Math.max(me.did, now - 300) + 100 // ten a second, or three at once when a slow line catches up
-      const n = (Array.isArray(m.n) ? m.n : []).slice(0, 6).map(v => (near(v) ? v : 0))
+      const n = (Array.isArray(message.n) ? message.n : []).slice(0, 6).map(v => (near(v) ? v : 0))
       // What it changes in this lobby, if it is something everyone shares: whether to pass it on, and who else to tell what.
-      const { pass, back = [], all: everyone = [] } = props.act(me.lobby, me, m.k, n),
-        said = { t: 'do', id: me.id, k: m.k, n, to: Number.isInteger(m.to) ? m.to : 0 }
+      const { pass, back = [], all: everyone = [] } = props.act(me.lobby, me, message.k, n),
+        said = { t: 'do', id: me.id, k: message.k, n, to: Number.isInteger(message.to) ? message.to : 0 }
       // Even people who blocked each other share one ball and one E, so they hear where those went.
-      if (pass) SHARED.has(m.k) ? share(me.lobby, said, null, p => p !== me) : share(me.lobby, said, me)
+      if (pass) SHARED.has(message.k) ? share(me.lobby, said, null, p => p !== me) : share(me.lobby, said, me)
       for (const b of back) send(me, b)
       for (const a of everyone) share(me.lobby, a)
     },
     // A change of costume, for everyone already here. People who arrive later hear it in who.
-    wear(me, m) {
-      const wear = cleanWear(m.wear)
+    wear(me, message) {
+      const wear = cleanWear(message.wear)
       if (wear === me.wear || Date.now() - me.wore <= 300) return
       Object.assign(me, { wear, wore: Date.now() })
       share(me.lobby, { t: 'wear', id: me.id, wear }, me)
     },
     // Someone else's looks, from New look in the wardrobe.
-    look(me, m) {
-      const look = cleanLook(m.look)
+    look(me, message) {
+      const look = cleanLook(message.look)
       if (look === me.look || Date.now() - me.looked <= 300) return
       Object.assign(me, { look, looked: Date.now() })
       share(me.lobby, { t: 'look', id: me.id, look }, me)
     },
-    say(me, m) {
-      const words = clean(text(m.text, 140)),
+    say(me, message) {
+      const words = clean(text(message.text, 140)),
         now = Date.now(),
         { lobby } = me
       if (!words) return
@@ -243,7 +243,7 @@ export function makeRooms({
 
     /* ---------- How good everyone's connection is ---------- */
     // The answer to a question from round, where the line can't answer by itself.
-    pong: (me, m) => me.ping.back(m.n, performance.now()),
+    pong: (me, message) => me.ping.back(message.n, performance.now()),
     // Told only to someone who is looking at the list, so nobody else pays for it.
     pings(me) {
       if (Date.now() - me.asked < 900) return
@@ -253,11 +253,11 @@ export function makeRooms({
     },
 
     /* ---------- For yourself ---------- */
-    mute: (me, m) => shut(me, m, 'mute'),
-    block: (me, m) => shut(me, { to: m.to }, 'block'),
+    mute: (me, message) => shut(me, message, 'mute'),
+    block: (me, message) => shut(me, { to: message.to }, 'block'),
     // Someone from your list of blocked people, who may not be here now.
-    unblock(me, m) {
-      const uid = Number.isInteger(m.ref) && safety.openOne(me.uid, m.ref)
+    unblock(me, message) {
+      const uid = Number.isInteger(message.ref) && safety.openOne(me.uid, message.ref)
       if (!uid) return
       for (const mine of of(me.uid)) {
         mine.blocks.delete(uid)
@@ -265,18 +265,18 @@ export function makeRooms({
         shuts(mine)
       }
     },
-    report(me, m) {
+    report(me, message) {
       const { lobby } = me,
         now = Date.now(),
-        them = lobby.people.get(m.to) ?? lobby.gone?.get(m.to),
-        say = r => send(me, { t: 'told', id: m.to, ...r })
-      if (!Number.isInteger(m.to) || !them || !WHY.includes(m.why)) return void say({ no: 'gone' })
+        them = lobby.people.get(message.to) ?? lobby.gone?.get(message.to),
+        say = r => send(me, { t: 'told', id: message.to, ...r })
+      if (!Number.isInteger(message.to) || !them || !WHY.includes(message.why)) return void say({ no: 'gone' })
       const heard = (lobby.lines ?? []).filter(l => now - l.at < REMEMBER),
         got = safety.report({
           by: me,
           about: them,
-          why: m.why,
-          words: text(m.words, 300),
+          why: message.why,
+          words: text(message.words, 300),
           lines: heard.slice(-30).map(l => ({ at: l.at, name: l.name, text: l.text, them: l.uid === them.uid })),
           lobby: lobby.open ? 'public' : 'private',
           size: lobby.size,
@@ -289,16 +289,16 @@ export function makeRooms({
     },
 
     /* ---------- For the host of a private lobby ---------- */
-    lock: (me, m) => lobbies.lock(me.lobby, me, m.on) && rules(me.lobby),
-    hush(me, m) {
-      if (!lobbies.hush(me.lobby, me, m.to, m.on)) return
-      const { uid } = me.lobby.people.get(m.to)
-      if (m.on) for (const p of all(me.lobby, uid)) says.talk(p, { on: false })
+    lock: (me, message) => lobbies.lock(me.lobby, me, message.on) && rules(me.lobby),
+    hush(me, message) {
+      if (!lobbies.hush(me.lobby, me, message.to, message.on)) return
+      const { uid } = me.lobby.people.get(message.to)
+      if (message.on) for (const p of all(me.lobby, uid)) says.talk(p, { on: false })
       rules(me.lobby)
     },
-    host: (me, m) => lobbies.handOver(me.lobby, me, m.to) && rules(me.lobby),
-    kick(me, m) {
-      const p = lobbies.kick(me.lobby, me, m.to)
+    host: (me, message) => lobbies.handOver(me.lobby, me, message.to) && rules(me.lobby),
+    kick(me, message) {
+      const p = lobbies.kick(me.lobby, me, message.to)
       if (!p) return
       for (const q of p.uid === me.uid ? [p] : all(me.lobby, p.uid)) {
         refuse(q.ws, { why: 'kicked' })
@@ -307,8 +307,8 @@ export function makeRooms({
     },
 
     /* ---------- Voice. The sound goes between browsers. Only the messages that connect them come through here ---------- */
-    async voice(me, m) {
-      const on = m.on === true
+    async voice(me, message) {
+      const on = message.on === true
       if (!voiceIn(me.lobby) || on === me.voice || (on && Date.now() - me.toggled < 1000)) return
       me.voice = on
       me.talking = false
@@ -322,8 +322,8 @@ export function makeRooms({
         send(me, { t: 'ice', failed: true })
       }
     },
-    talk(me, m) {
-      const on = m.on === true
+    talk(me, message) {
+      const on = message.on === true
       // Said again every so often while they talk, for people who have just come close.
       if (!me.voice || (!on && !me.talking) || (on && Date.now() - me.talked < (me.talking ? 1000 : 100))) return
       if (on && me.lobby.hushed.has(me.uid)) return void send(me, { t: 'unsaid', why: 'hushed' })
@@ -331,28 +331,33 @@ export function makeRooms({
       me.talked = Date.now()
       share(me.lobby, { t: 'talk', id: me.id, on }, me, p => !on || (gap(p, me) < EARSHOT && !p.mutes.has(me.uid)))
     },
-    rtc(me, m) {
-      const p = me.lobby.people.get(m.to)
-      if (!p || p === me || !me.voice || !p.voice || !['offer', 'answer', 'ice', 'want', 'bye'].includes(m.k)) return
+    rtc(me, message) {
+      const p = me.lobby.people.get(message.to)
+      if (!p || p === me || !me.voice || !p.voice || !['offer', 'answer', 'ice', 'want', 'bye'].includes(message.k))
+        return
       if (me.hidden.has(p.id) || me.mutes.has(p.uid) || p.mutes.has(me.uid)) return
       if (!me.row || !p.row || gap(me, p) > EARSHOT) return
-      const s = typeof m.s === 'string' ? m.s.slice(0, 7000) : ''
-      send(p, { t: 'rtc', from: me.id, k: m.k, s })
+      const s = typeof message.s === 'string' ? message.s.slice(0, 7000) : ''
+      send(p, { t: 'rtc', from: me.id, k: message.k, s })
     },
   }
   const of = uid => [...people.values()].filter(p => p.uid === uid)
-  function shut(me, m, kind) {
-    const them = me.lobby.people.get(m.to)
+  function shut(me, message, kind) {
+    const them = me.lobby.people.get(message.to)
     if (!them || them === me || me.hidden.has(them.id)) return
-    const on = m.on !== false
+    const on = message.on !== false
     if (on) safety.shut(me.uid, them.uid, kind, them.name)
     else safety.open(me.uid, them.uid)
     for (const mine of of(me.uid)) {
       mine.mutes.delete(them.uid)
-      if (on) (kind === 'block' ? mine.blocks : mine.mutes).add(them.uid)
-      if (on && kind === 'block') for (const p of all(mine.lobby, them.uid)) if (p !== mine) part(mine, p)
+      if (on && kind === 'block') block(mine, them.uid)
+      else if (on) mine.mutes.add(them.uid)
       shuts(mine)
     }
+  }
+  function block(mine, uid) {
+    mine.blocks.add(uid)
+    for (const p of all(mine.lobby, uid)) if (p !== mine) part(mine, p)
   }
   // Out of every public lobby they are in. Private ones are up to their host.
   function sendOut(uid, until) {
@@ -376,7 +381,7 @@ export function makeRooms({
     lobby.gone ??= new Map()
     for (const [id, g] of lobby.gone) if (now - g.at > REMEMBER || lobby.gone.size > 100) lobby.gone.delete(id)
     lobby.gone.set(me.id, { uid: me.uid, net: me.net, name: me.name, at: now })
-    for (const m of props.leave(lobby, me)) share(lobby, m)
+    for (const message of props.leave(lobby, me)) share(lobby, message)
     if (changed) rules(lobby)
     onWalk(lobby.campus, me.trail)
   }
@@ -397,18 +402,22 @@ export function makeRooms({
         last = now
         if (left < TALK.flood) return ws.terminate()
         if (left < 0 || done) return
-        let m
+        let message
         try {
-          m = JSON.parse(raw)
+          message = JSON.parse(raw)
         } catch {
           return
         }
-        if (typeof m?.t !== 'string' || (raw.length > BIG && m.t !== 'rtc')) return
+        if (typeof message?.t !== 'string' || (raw.length > BIG && message.t !== 'rtc')) return
         if (me) {
-          if (people.has(me.id) && Object.hasOwn(says, m.t)) says[m.t](me, m)
-        } else if (m.t === 'hi' && typeof m.campus === 'string' && Object.hasOwn(campuses, m.campus)) {
+          if (people.has(me.id) && Object.hasOwn(says, message.t)) says[message.t](me, message)
+        } else if (
+          message.t === 'hi' &&
+          typeof message.campus === 'string' &&
+          Object.hasOwn(campuses, message.campus)
+        ) {
           clearTimeout(late)
-          me = enter(ws, m, address)
+          me = enter(ws, message, address)
           done = !me
         }
       },
@@ -431,23 +440,25 @@ export function makeRooms({
     }
     for (const lobby of lobbies.all.values()) {
       const here = [...lobby.people.values()].filter(p => p.row)
-      for (const me of here) {
-        let due = []
-        for (const o of here) {
-          if (o === me) continue
-          const heard = me.heard.get(o.id) ?? -Infinity
-          if (o.moved <= heard || me.hidden.has(o.id)) continue
-          const d = gap(o, me),
-            wait = PACE.find(([reach]) => d < reach)?.[1] ?? FAR
-          if (pulse - heard >= wait) due.push({ o, late: (pulse - heard) / wait })
-        }
-        if (!due.length) continue
-        if (due.length > MOST) due = due.sort((a, b) => b.late - a.late || 0).slice(0, MOST)
-        if (post(me.ws, `{"t":"all","people":[${due.map(({ o }) => o.row).join()}]}`))
-          for (const { o } of due) me.heard.set(o.id, pulse)
-      }
+      for (const me of here) sendMoves(me, here)
     }
     pulse++
+  }
+  function sendMoves(me, here) {
+    let due = []
+    for (const o of here) {
+      if (o === me) continue
+      const heard = me.heard.get(o.id) ?? -Infinity
+      if (o.moved <= heard || me.hidden.has(o.id)) continue
+      const d = gap(o, me),
+        wait = PACE.find(([reach]) => d < reach)?.[1] ?? FAR
+      if (pulse - heard >= wait) due.push({ o, late: (pulse - heard) / wait })
+    }
+    if (!due.length) return
+    // Too many for one message: whoever is most overdue goes first.
+    if (due.length > MOST) due = due.sort((a, b) => b.late - a.late || 0).slice(0, MOST)
+    const sent = post(me.ws, `{"t":"all","people":[${due.map(({ o }) => o.row).join()}]}`)
+    if (sent) for (const { o } of due) me.heard.set(o.id, pulse)
   }
   function breadcrumbs() {
     for (const p of people.values())

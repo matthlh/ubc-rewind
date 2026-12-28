@@ -28,40 +28,40 @@ const concrete = made(TEXTURE.concrete, [1, 0.98, 0.93], { seed: 0.5 }),
   PALE = [0.44, 0.43, 0.4],
   PANES = [0.1, 0.125, 0.135]
 
-const block = (k, u0, u1, v0, v1, y0, y1) => {
+const block = (kit, u0, u1, v0, v1, y0, y1) => {
   const ring = [
     [u0, v0],
     [u1, v0],
     [u1, v1],
     [u0, v1],
   ]
-  for (const [a, b] of sides(ring)) k.wall(a, b, y0, y1, concrete)
-  k.lid(ring, y1, PALE)
-  k.boards(ring, y0, concrete)
+  for (const [a, b] of sides(ring)) kit.wall(a, b, y0, y1, concrete)
+  kit.lid(ring, y1, PALE)
+  kit.boards(ring, y0, concrete)
 }
 
-export function build(k) {
-  const foot = (...at) => Math.min(...at.map(p => k.ground(...p))) - 0.5
+export function build(kit) {
+  const foot = (...at) => Math.min(...at.map(p => kit.ground(...p))) - 0.5
   ROWS.forEach(([u, v0, v1, y], i) => {
     const under = y - TALL,
       [p0, p1] = [v0 + REACH, v1 - REACH],
       next = ROWS[i + 1]
-    block(k, u - DEEP, u, v0, v1, under, y)
+    block(kit, u - DEEP, u, v0, v1, under, y)
     for (const [a, b] of [
       [p0 - 0.45, p0 + 0.45],
       [p1 - 0.45, p1 + 0.45],
     ])
-      block(k, u - 1.5, u - 0.1, a, b, foot([u, a], [u, b]), under)
+      block(kit, u - 1.5, u - 0.1, a, b, foot([u, a], [u, b]), under)
     const g = u - 0.8,
       // Seen from the sea, the higher v is on the left.
-      pane = (b, a, head) => k.wall(a, b, foot(a, b), head, glass)
+      pane = (b, a, head) => kit.wall(a, b, foot(a, b), head, glass)
     if (!i) {
       pane([g, p0], [g, p1], under)
       const [a, b] = [
         [g + 0.12, p0],
         [g + 0.12, p1],
       ]
-      k.strip(b, a, 73, 73.45, PALE)
+      kit.strip(b, a, 73, 73.45, PALE)
     }
     if (!next) return
     const h = next[0] - 0.8,
@@ -73,7 +73,7 @@ export function build(k) {
     pane([h, q0], [h, p0], low)
     pane([h, p1], [h, q1], low)
     // The glass roof between this beam and the next, and the wall under this beam above it.
-    k.face(
+    kit.face(
       [
         [u - DEEP, p0, under],
         [u - DEEP, p1, under],
@@ -92,12 +92,12 @@ export function build(k) {
         [u - DEEP, v, under],
         [h, v, next[3] - 0.3],
       ]
-      k.face(way > 0 ? side : side.reverse(), PANES)
+      kit.face(way > 0 ? side : side.reverse(), PANES)
     }
   })
   // From the last row back to the rest of the museum.
   const [u, v0, v1, y] = ROWS.at(-1)
-  k.lid(
+  kit.lid(
     [
       [u - 3, v0],
       [u - DEEP + 0.1, v0],

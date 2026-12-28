@@ -37,11 +37,12 @@ A file ending in `-logic.js` has the rules of something and draws nothing, so te
 | --- | --- |
 | `sunlight.js`, `sharpness.js`, `herd.js` | What keeps it fast: shadows, how many pixels to draw, and many copies of one shape |
 | `graphics.js`, `graphics-logic.js` | Low, Medium and High, which one Auto picks, and the limit of 60 frames a second, or 30 on Low, on the start screen and in the menu. The numbers for each level are in `LEVELS` |
-| `maths.js`, `mask.js` | Small sums, and asking whether a spot is on a lawn |
-| `shapes.js`, `sounds.js`, `page.js` | Simple coloured shapes, short sounds and page elements to build a feature from |
+| `maths.js`, `mask.js` | Small sums that many files need, such as going part of the way from one point to another, and asking whether a spot is on a lawn |
+| `shapes.js`, `sounds.js`, `page.js` | Simple coloured shapes, paint that lies on the ground, short sounds and page elements to build a feature from |
+| `shader.js` | A line several drawing effects share, so they know where on campus each dot is |
 | `store.js` | What this browser remembers between visits |
 | `again.js` | Trying a download again when it drops |
-| `breathe.js`, `lines.js` | Letting the page breathe while campus is built, and shapes on the map |
+| `breathe.js`, `lines.js` | Letting the page breathe while campus is built, and shapes on the map: which one a spot is inside, and whether two lines cross |
 
 **`ground/`** The land and what grows or stands on it.
 
@@ -81,6 +82,7 @@ A file ending in `-logic.js` has the rules of something and draws nothing, so te
 | `people.js`, `person.js`, `limbs*.js` | Other players, bodies, walking and gestures. `person.js` is one body by itself, so the start screen can use it early |
 | `first-look.js`, `look.js` | You on the start screen while campus loads, with **New look**. `look.js` is how it and the campus talk to each other |
 | `costumes*.js`, `wardrobe.js` | Hats and outfits: the list and how you get each one, their shapes, trying them on, and **New look** |
+| `mirror.js` | The small picture of you that you can drag round, on the start screen and in the wardrobe |
 | `shove.js` | Pushing and falling over |
 | `emotes.js` | The emote wheel |
 | `pairs*.js` | High fives, daps and rock paper scissors. `pairs-logic.js` has the timing, where hands meet and how picks stay secret |
@@ -152,7 +154,7 @@ A file ending in `-logic.js` has the rules of something and draws nothing, so te
 | `meet/` | Introduces friends to whoever is hosting. `room.mjs` is the rules, `worker.mjs` runs them on Cloudflare, `node.mjs` anywhere else |
 | `Dockerfile`, `compose.yaml`, `.env.example`, `scripts/*-server.sh` | For running the server online. See [HOSTING.md](HOSTING.md) |
 | `test/` | `files.test.mjs` finds imports that go nowhere, or that nothing uses. `helpers/` reads the campus files and starts a server for tests |
-| `scripts/` | Turns open data into `public/campuses/`. See [README-scans.md](../scripts/README-scans.md) |
+| `scripts/` | Turns open data into `public/campuses/`. `shared.mjs` has what these scripts share: reading and writing campus files, trees and open maps. See [README-scans.md](../scripts/README-scans.md) |
 | `data/` | Uploads and the database. Not in git. Back this up |
 
 To add a feature, make a file in the folder of `public/walk/` it belongs to, that exports `make(game)`, then add it to the list in `mods.js`. To put an app on the phone, push `{ id, name, open(el) }` to `game.apps`. To add a game to the boards and the Games app, push `{ id, name, about, start() }` to `game.modes`.

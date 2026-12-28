@@ -16,7 +16,7 @@ import { drawCourt } from './volley-court.js'
 import * as V from './volley-logic.js'
 import * as T from './volley-team.js'
 
-const { Ball, COURT, fall, NET, R, sideOf, sign } = V
+const { Ball, COURT, fall, NET, RADIUS, sideOf, sign } = V
 const SEE = 170, // metres. The court is drawn from this far
   AWAKE = 60, // and the players without a person from this far
   SEAT = 0.48, // metres, how high the benches are
@@ -71,13 +71,13 @@ export default function make(game) {
       },
       w: 0.7,
     }, // where the ball lies: behind the back line on the side of the E
-    S = {}
+    match = {}
   function reset() {
-    Object.assign(S, {
-      ...{ ball: new Ball(START.u, R, START.w), phase: 'idle', kind: '', who: 0, by: 0, owner: 0, seq: 0 },
+    Object.assign(match, {
+      ...{ ball: new Ball(START.u, RADIUS, START.w), phase: 'idle', kind: '', who: 0, by: 0, owner: 0, seq: 0 },
       ...{ rally: V.rally(), first: 0, counts: false, why: 0, score: [0, 0], since: 0, fell: 0, asked: 0, down: null },
     })
-    S.ball.down = true
+    match.ball.down = true
   }
   reset()
 
@@ -111,13 +111,13 @@ export default function make(game) {
       if (inReach(at))
         humans.push({ id: key(n), n, side: sideOf(at.u), ...at, up: p.body.userData.up ?? 0, ...places.get(n) })
     }
-    const busy = humans.length > 0 && S.phase !== 'idle'
+    const busy = humans.length > 0 && match.phase !== 'idle'
     folk = T.lineup(humans, bots, busy, teams.sizes)
     // Walking up to them sends nobody away. They make room for you once a game starts.
     if (!busy) T.lineup([], bots, false, teams.sizes)
     T.relax(bots, busy)
     // The first time you see them they are there already.
-    if (!settled) for (const b of bots) Object.assign(b, T.stand(b, S), { gone: !b.rest })
+    if (!settled) for (const b of bots) Object.assign(b, T.stand(b, match), { gone: !b.rest })
     settled = true
   }
   const myself = () => folk.find(p => p.me)
@@ -163,10 +163,10 @@ export default function make(game) {
       for (const p of others.people.values()) p.body.userData.holding = 0
       for (const b of bots) b.serving = 0
       role = null
-      const { seq } = S
+      const { seq } = match
       reset()
-      S.seq = seq
-      S.since = clock
+      match.seq = seq
+      match.since = clock
     }
     showTeams()
   }
@@ -182,39 +182,43 @@ export default function make(game) {
   // Who says what the bots do and when a point is over.
   function boss() {
     const ids = humans.map(h => h.n),
-      gone = S.owner !== myId() && !ids.includes(S.owner),
-      quiet = clock - S.since > 9 // their tab may be asleep
-    if (!gone && !quiet) return S.owner === myId()
-    const next = ids.filter(id => id !== S.owner)
+      gone = match.owner !== myId() && !ids.includes(match.owner),
+      quiet = clock - match.since > 9 // their tab may be asleep
+    if (!gone && !quiet) return match.owner === myId()
+    const next = ids.filter(id => id !== match.owner)
     return here() && myId() === Math.min(...(next.length ? next : ids))
   }
 
   /* ---------- Telling the others ---------- */
   const share = to =>
-    game.tell('volley', V.pack({ ...S, side: S.rally.side, touches: Math.min(4, S.rally.touches) }), to)
+    game.tell('volley', V.pack({ ...match, side: match.rally.side, touches: Math.min(4, match.rally.touches) }), to)
   function change(what) {
-    Object.assign(S, { why: 0, who: 0, by: myId() }, what, { owner: myId(), seq: (S.seq + 1) % 10000, since: clock })
+    Object.assign(match, { why: 0, who: 0, by: myId() }, what, {
+      owner: myId(),
+      seq: (match.seq + 1) % 10000,
+      since: clock,
+    })
     share()
     changed()
   }
   let plan = null
   // Something new happened to the ball: work out again who goes for it.
   function changed() {
-    S.fell = 0
-    S.down = null
+    match.fell = 0
+    match.down = null
     plan = null
-    if (S.phase === 'live') think()
+    if (match.phase === 'live') think()
   }
-  const think = () => (plan = T.think(S, folk, clock, skill))
+  const think = () => (plan = T.think(match, folk, clock, skill))
 
   /* ---------- Touching it ---------- */
   function strike(kind, go, side, id, who = 0) {
-    const { why, ...rally } = V.touched(S.rally, side, id, kind)
+    const { why, ...rally } = V.touched(match.rally, side, id, kind)
     if (alone(side) && kind !== 'lift') rally.last = null
-    S.ball.put(go)
-    if (kind === 'serve') S.counts = true
-    else if (S.phase === 'held') S.counts = false
-    S.rally = rally
+    match.ball.put(go)
+    if (kind === 'serve') match.counts = true
+    else if (match.phase === 'held') match.counts = false
+    match.rally = rally
     change({ phase: 'live', kind, who })
     felt(kind)
     if (why) point(1 - side, why)
@@ -233,41 +237,42 @@ export default function make(game) {
   }
   // A rally is over. Whoever looks after the ball says so.
   function point(to, why) {
-    if (S.counts) S.score = S.score.map((n, i) => n + (i === to ? 1 : 0))
-    change({ phase: 'dead', first: S.counts ? to : S.first, why, kind: '' })
+    if (match.counts) match.score = match.score.map((n, i) => n + (i === to ? 1 : 0))
+    change({ phase: 'dead', first: match.counts ? to : match.first, why, kind: '' })
     announce()
   }
   function announce() {
     const mine = side()
-    if (mode && S.counts && here()) learnt('guard')
-    said = { text: S.counts || S.why > 1 ? (V.WHY[S.why] ?? '') : '', until: clock + 1.9 }
-    if (!S.counts || !here()) return
-    const won = S.first === mine
+    if (mode && match.counts && here()) learnt('guard')
+    said = { text: match.counts || match.why > 1 ? (V.WHY[match.why] ?? '') : '', until: clock + 1.9 }
+    if (!match.counts || !here()) return
+    const won = match.first === mine
     note(won ? 523 : 330, won ? 523 : 330, 0.12, { type: 'triangle', loud: 0.05 })
     note(won ? 784 : 262, won ? 784 : 262, 0.2, { type: 'triangle', loud: 0.05, wait: 0.12 })
   }
   // The next serve: to a person if there is one on that side, taking turns.
   function nextServe() {
-    if (V.won(S.score)) S.score = [0, 0]
+    if (V.won(match.score)) match.score = [0, 0]
     // A side with nobody on it does not serve.
-    if (!folk.some(p => p.side === S.first)) S.first = 1 - S.first
-    const side = S.first,
+    if (!folk.some(p => p.side === match.first)) match.first = 1 - match.first
+    const side = match.first,
       people = humans.filter(h => h.side === side).sort((a, b) => a.n - b.n)
-    S.rally = { ...V.rally(), side }
-    if (people.length) change({ phase: 'held', by: people[(S.score[0] + S.score[1]) % people.length].n, kind: '' })
+    match.rally = { ...V.rally(), side }
+    if (people.length)
+      change({ phase: 'held', by: people[(match.score[0] + match.score[1]) % people.length].n, kind: '' })
     else {
       const own = bots.filter(b => b.on && b.side === side)
-      change({ phase: 'held', who: own[(S.score[0] + S.score[1]) % own.length]?.slot ?? 0, kind: '' })
+      change({ phase: 'held', who: own[(match.score[0] + match.score[1]) % own.length]?.slot ?? 0, kind: '' })
     }
   }
   function lay(u = START.u, w = START.w) {
-    S.ball.put({ u, y: ground(u, w) + R, w, vu: 0, vy: 0, vw: 0, spin: 0 })
-    S.rally = V.rally()
+    match.ball.put({ u, y: ground(u, w) + RADIUS, w, vu: 0, vy: 0, vw: 0, spin: 0 })
+    match.rally = V.rally()
     change({ phase: 'idle', kind: '' })
   }
 
   /* ---------- You ---------- */
-  const holding = () => S.phase === 'held' && !S.who && S.by === myId() && state.started,
+  const holding = () => match.phase === 'held' && !match.who && match.by === myId() && state.started,
     side = () => sideOf(V.toCourt(me.pos.x, me.pos.z).u),
     able = () => state.started && !body.userData.limp && !game.ride?.kind && !game.hands?.item && !game.cairn?.up
   let press = null, // { at, down, kind, far }
@@ -282,15 +287,15 @@ export default function make(game) {
     poseFor = seconds
   }
   // Is it yours to play? Not if you were the last to touch it.
-  const mayPlay = () => S.phase === 'live' && V.mayTouch(S.rally, side(), key(myId())),
+  const mayPlay = () => match.phase === 'live' && V.mayTouch(match.rally, side(), key(myId())),
     // You tossed it up to serve, and it is yours to hit.
-    lifted = () => S.phase === 'live' && S.rally.kind === 'lift' && !S.who && S.by === myId()
+    lifted = () => match.phase === 'live' && match.rally.kind === 'lift' && !match.who && match.by === myId()
   function down() {
     if (press?.down || wind || !able()) return
     if (holding()) return void (press = { at: clock, down: true, hold: true })
-    if (!here() || !mayPlay() || S.ball.down) return
+    if (!here() || !mayPlay() || match.ball.down) return
     if (lifted()) return void (press = { at: clock, down: true, kind: 'spike', far: 0 })
-    const { rally, ball } = S,
+    const { rally, ball } = match,
       first = rally.side !== side() || rally.kind === 'serve',
       kind = V.choose(ball, me.up, first)
     press = { at: clock, down: true, kind, far: 0 }
@@ -337,7 +342,7 @@ export default function make(game) {
   // Every step of the ball: has a press met it, did it hit your hands at the net, or you?
   let near = Infinity
   function meet(was) {
-    const { ball } = S,
+    const { ball } = match,
       feet = me.pos.y - floor,
       at = mineAt(),
       d = Math.hypot(ball.u - at.u, ball.w - at.w),
@@ -367,7 +372,7 @@ export default function make(game) {
       if (d < reach && y >= lowest && y <= level + 0.06 && (ball.vy <= 0 || !closing || d < 0.5)) {
         const lead = clock - press.at,
           held = press.down && lead > 0.25,
-          last = S.rally.side === mine && S.rally.touches === 2 && S.rally.kind !== 'serve',
+          last = match.rally.side === mine && match.rally.touches === 2 && match.rally.kind !== 'serve',
           real = kind === 'spike' && held ? 'tip' : kind,
           q = V.quality(lead, press.far + Math.max(0, d - 0.5), ball.speed, me.speed, known.sharp),
           off = V.timing(lead, known.sharp)
@@ -378,13 +383,13 @@ export default function make(game) {
         learnt(kind)
         const wild = [Math.random() * 2 - 1, Math.random() * 2 - 1],
           from = { u: mine ? Math.max(0.16, ball.u) : Math.min(-0.16, ball.u), y: ball.y, w: ball.w },
-          { rally } = S,
+          { rally } = match,
           n = rally.side === mine && !['serve', 'block'].includes(rally.kind) ? rally.touches : 0,
           who = myself(),
           mark = plan?.n === 1 && plan.who?.me ? plan.give : null,
           // Who it goes to is who you called, or in Beginner whoever the game picks. Never where you look.
           give =
-            n === 1 && who ? (mark ?? T.given({ side: mine, who, kind, u: ball.u, w: ball.w }, folk, S.seq)) : null,
+            n === 1 && who ? (mark ?? T.given({ side: mine, who, kind, u: ball.u, w: ball.w }, folk, match.seq)) : null,
           // A friend who is there gets it where they are.
           mate = give && !give.to.bot ? folk.find(p => p.id === give.to.id) : undefined,
           { zone, tempo, gap } = give ?? {},
@@ -410,7 +415,7 @@ export default function make(game) {
   }
   // The ball you tossed up comes down to your hand.
   function serveIt({ fu, fw }, d, y) {
-    const { ball } = S
+    const { ball } = match
     if (press?.kind !== 'spike' || ball.vy > 0 || d > 1.25 || y < 1.5 || y > V.REACH.spike + 0.06) return
     const lead = clock - press.at,
       { sharp } = known,
@@ -436,12 +441,12 @@ export default function make(game) {
     }
     if (press && !press.hold) {
       const gone =
-        S.phase !== 'live' || S.ball.down || (!press.down && clock - press.at > 1.1) || clock - press.at > 2.2
+        match.phase !== 'live' || match.ball.down || (!press.down && clock - press.at > 1.1) || clock - press.at > 2.2
       if (gone) press = null
       // The arm starts so that it comes through as the ball gets there.
       else if (press.kind === 'spike' && !press.swung) {
-        const gap = S.ball.y - (me.pos.y - floor) - V.REACH.spike
-        if (gap < 0.14 * Math.max(0.5, me.vy - S.ball.vy)) {
+        const gap = match.ball.y - (me.pos.y - floor) - V.REACH.spike
+        if (gap < 0.14 * Math.max(0.5, me.vy - match.ball.vy)) {
           press.swung = true
           me.act = posed = 'spike'
           poseFor = 0.56
@@ -461,7 +466,7 @@ export default function make(game) {
     // Going up at the net with the ball on their side puts your hands up.
     const at = V.toCourt(me.pos.x, me.pos.z),
       [fu] = faceOf(me.yaw),
-      theirs = S.phase === 'live' && S.rally.side !== sideOf(at.u)
+      theirs = match.phase === 'live' && match.rally.side !== sideOf(at.u)
     if (me.up > 0.08 && able() && theirs && Math.abs(at.u) < V.BLOCK.near && fu * -sign(sideOf(at.u)) > 0.3 && !press)
       strikePose('block', 0.12)
   }
@@ -472,18 +477,18 @@ export default function make(game) {
     const sides = new Set(humans.map(h => h.side))
     if (sides.size !== 1) return 0.55
     if (sides.has(b.side)) return 0.7
-    return clamp(0.42 + (S.score[1 - b.side] - S.score[b.side]) * 0.06, 0.2, 0.85)
+    return clamp(0.42 + (match.score[1 - b.side] - match.score[b.side]) * 0.06, 0.2, 0.85)
   }
   const strikeBot = (b, name, seconds) => {
     b.act = name
     b.until = clock + seconds
   }
   function moveBot(b, dt, seen, near) {
-    const to = T.stand(b, S, plan, clock, skill),
-      { du, dw, d } = T.move(b, to, S, plan, clock, dt, strikeBot)
+    const to = T.stand(b, match, plan, clock, skill),
+      { du, dw, d } = T.move(b, to, match, plan, clock, dt, strikeBot)
     const { rest } = b,
       sat = rest?.sit && d < 0.12,
-      eye = rest?.pepper ? { u: rest.u, w: -rest.w } : sat ? { u: b.u, w: 0 } : S.ball,
+      eye = rest?.pepper ? { u: rest.u, w: -rest.w } : sat ? { u: b.u, w: 0 } : match.ball,
       yaw = d > (rest ? 0.4 : 1.2) && !b.on ? yawOf(du, dw) : yawOf(eye.u - b.u, eye.w - b.w)
     b.gone = !b.on && !rest && (b.gone || d < 0.3)
     if (b.body) b.body.visible = near && !b.gone
@@ -495,7 +500,7 @@ export default function make(game) {
     b.body.position.set(x, land.at(x, z) + b.up, z)
     b.body.rotation.y = b.yaw
     ud.up = b.up
-    ud.holding = S.phase === 'held' && S.who === b.slot && !b.serving ? 2 : 0
+    ud.holding = match.phase === 'held' && match.who === b.slot && !b.serving ? 2 : 0
     if (sat) ud.seat = SEAT
     ud.pose(sat ? 'sit' : b.act)
     stroll(b.body, b.speed, dt, b.body.position.distanceToSquared(me.pos))
@@ -516,10 +521,10 @@ export default function make(game) {
   }
   // Only on the computer that looks after the ball.
   function botPlays() {
-    if (S.phase === 'held' && S.who) {
-      const b = bots[S.who - 1]
+    if (match.phase === 'held' && match.who) {
+      const b = bots[match.who - 1]
       if (!b.on) return nextServe()
-      if (!b.serving && clock - S.since > 1.6 && Math.hypot(b.u - T.serveSpot(b.side).u, b.w - 1.2) < 0.4) {
+      if (!b.serving && clock - match.since > 1.6 && Math.hypot(b.u - T.serveSpot(b.side).u, b.w - 1.2) < 0.4) {
         b.serving = clock + 0.36
         strikeBot(b, 'serve', 0.8)
       }
@@ -530,8 +535,8 @@ export default function make(game) {
       return
     }
     const b = plan?.who
-    if (S.phase !== 'live' || !b?.bot || clock < plan.at) return
-    const done = T.touch(b, S.ball, plan, S.rally, folk, skill(b))
+    if (match.phase !== 'live' || !b?.bot || clock < plan.at) return
+    const done = T.touch(b, match.ball, plan, match.rally, folk, skill(b))
     plan = null
     if (!done) return
     strike(done.kind, done.go, b.side, b.id, b.slot)
@@ -541,44 +546,50 @@ export default function make(game) {
   /* ---------- The ball ---------- */
   let owed = 0,
     netHit = 0
+  // The ball touched something: 'net', 'tape', 'pole', 'ground', or 'under' for going under the net. was: where it came from.
+  function ballHit(what, was) {
+    const { ball } = match,
+      loud = clamp(1 - Math.hypot(me.pos.x - COURT.x, me.pos.z - COURT.z) / 45),
+      inPlay = match.phase === 'live' && !match.down
+    if (what === 'net' || what === 'tape') netHeard(what, was, loud)
+    if (what === 'pole' && loud) note(300, 280, 0.2, { type: 'triangle', loud: 0.06 * loud })
+    if (what === 'ground' && loud && ball.knock > 1)
+      note(130, 65, 0.1, { loud: Math.min(0.12, ball.knock * 0.012) * loud })
+    if (what === 'ground' && inPlay) match.down = { ...V.landed(match.rally, ball.u, ball.w), at: clock }
+    if (what === 'under' && inPlay) match.down = { to: 1 - match.rally.side, why: 4, at: clock }
+    ball.knock = 0
+    if (what !== 'ground' && inPlay && !match.down) think()
+  }
+  function netHeard(what, was, loud) {
+    const { ball } = match,
+      isNew = clock - netHit > 0.15
+    if (isNew) court?.net.push(ball.w, ball.y, (was.u < 0 ? 1 : -1) * Math.max(3, ball.knock))
+    if (isNew && loud) whoosh(0.09, 700, 0.06 * loud)
+    netHit = clock
+    if (match.rally.side === sideOf(was.u)) match.rally.netted = what === 'net' || match.rally.netted
+  }
   function flyOn(dt) {
-    const { ball } = S,
-      live = S.phase === 'live',
+    const { ball } = match,
+      live = match.phase === 'live',
       was = { u: 0 },
-      heard = what => {
-        const loud = clamp(1 - Math.hypot(me.pos.x - COURT.x, me.pos.z - COURT.z) / 45)
-        if (what === 'net' || what === 'tape') {
-          if (clock - netHit > 0.15) court?.net.push(ball.w, ball.y, (was.u < 0 ? 1 : -1) * Math.max(3, ball.knock))
-          if (clock - netHit > 0.15 && loud) whoosh(0.09, 700, 0.06 * loud)
-          netHit = clock
-          if (S.rally.side === sideOf(was.u)) S.rally.netted = what === 'net' || S.rally.netted
-        }
-        if (what === 'pole' && loud) note(300, 280, 0.2, { type: 'triangle', loud: 0.06 * loud })
-        if (what === 'ground') {
-          if (loud && ball.knock > 1) note(130, 65, 0.1, { loud: Math.min(0.12, ball.knock * 0.012) * loud })
-          if (S.phase === 'live' && !S.down) S.down = { ...V.landed(S.rally, ball.u, ball.w), at: clock }
-        }
-        if (what === 'under' && S.phase === 'live' && !S.down) S.down = { to: 1 - S.rally.side, why: 4, at: clock }
-        ball.knock = 0
-        if (what !== 'ground' && S.phase === 'live' && !S.down) think()
-      }
+      heard = what => ballHit(what, was)
     owed = Math.min(owed + dt, 0.25)
     near = Infinity
     while (owed >= V.STEP) {
       owed -= V.STEP
       was.u = ball.u
       ball.step(heard, ground)
-      if (!live || S.phase !== 'live' || S.down) continue
+      if (!live || match.phase !== 'live' || match.down) continue
       if (here() && able()) meet(was)
-      if (S.phase === 'live' && boss())
-        for (const b of bots)
-          if (b.on && b.up > 0.12 && b.act === 'block') {
-            const go = V.blocked(ball, was, b)
-            if (go) {
-              strike('block', go, b.side, b.id, b.slot)
-              break
-            }
-          }
+      if (match.phase === 'live' && boss()) botBlock(was)
+    }
+  }
+  // The first bot whose hands are in the way at the net, if any.
+  function botBlock(was) {
+    for (const b of bots) {
+      if (!b.on || b.up <= 0.12 || b.act !== 'block') continue
+      const go = V.blocked(match.ball, was, b)
+      if (go) return strike('block', go, b.side, b.id, b.slot)
     }
   }
   const palm = new THREE.Vector3(),
@@ -587,10 +598,10 @@ export default function make(game) {
     axis = new THREE.Vector3(),
     spun = new THREE.Quaternion()
   function carried() {
-    const b = S.who ? bots[S.who - 1].body : S.by === myId() ? body : bodyOf(S.by)
+    const b = match.who ? bots[match.who - 1].body : match.by === myId() ? body : bodyOf(match.by)
     if (!b?.userData.bones) return
     const hand = b.userData.bones.handR
-    if (!S.who && b !== body) b.userData.holding = 2
+    if (!match.who && b !== body) b.userData.holding = 2
     hand.updateWorldMatrix(true, false)
     hand.getWorldQuaternion(turn)
     hand.getWorldPosition(palm)
@@ -599,11 +610,14 @@ export default function make(game) {
     const { u, w } = V.toCourt(palm.x, palm.z)
     let y = palm.y - floor,
       at = { u, w }
-    const tossed = b === body ? wind && 1 - wind.t / wind.all : S.who && bots[S.who - 1].serving
+    const tossed = b === body ? wind && 1 - wind.t / wind.all : match.who && bots[match.who - 1].serving
     if (tossed) {
       // Up off the hand to where it is hit.
-      const k = b === body ? tossed : clamp(1 - (bots[S.who - 1].serving - clock) / 0.36),
-        m = b === body ? mineAt() : { u: bots[S.who - 1].u - sign(bots[S.who - 1].side) * 0.35, w: bots[S.who - 1].w }
+      const k = b === body ? tossed : clamp(1 - (bots[match.who - 1].serving - clock) / 0.36),
+        m =
+          b === body
+            ? mineAt()
+            : { u: bots[match.who - 1].u - sign(bots[match.who - 1].side) * 0.35, w: bots[match.who - 1].w }
       at = m
       y =
         b.position.y -
@@ -611,21 +625,21 @@ export default function make(game) {
         lerp(1.35, wind && wind.kind !== 'serve' ? 1.7 : 2.35, k) +
         Math.sin(k * Math.PI) * (wind?.kind === 'lift' ? 0 : 0.35)
     }
-    S.ball.put({ ...at, y, vu: 0, vy: 0, vw: 0, spin: 0 })
+    match.ball.put({ ...at, y, vu: 0, vy: 0, vw: 0, spin: 0 })
   }
   function bodyOf(n) {
     for (const [id, p] of others.people) if (id % 10000 === n) return p.body
     return null
   }
   function drawBall(dt) {
-    const { ball } = S,
+    const { ball } = match,
       [x, z] = V.toWorld(ball.u, ball.w),
       mesh = court.ball
     mesh.position.set(x, floor + ball.y, z)
     const v = Math.hypot(ball.vu, ball.vw)
     if (v < 0.05) return
     // Rolling on the ground, or turning over itself in the air: a lot after a hit, hardly at all after a set.
-    const rate = ball.down ? v / R : ball.spin ? 26 * ball.spin : S.kind === 'set' ? 1.2 : 4
+    const rate = ball.down ? v / RADIUS : ball.spin ? 26 * ball.spin : match.kind === 'set' ? 1.2 : 4
     axis.set(ball.vu * cos - ball.vw * sin, 0, -(ball.vu * sin + ball.vw * cos)).normalize()
     mesh.quaternion.premultiply(spun.setFromAxisAngle(axis, rate * dt))
   }
@@ -659,7 +673,7 @@ export default function make(game) {
     eye.set(me.pos.x + gaze.x * far + Math.cos(me.yaw) * 0.6, 0, me.pos.z + gaze.z * far - Math.sin(me.yaw) * 0.6)
     eye.y = Math.max(land.at(eye.x, eye.z) + 0.4, me.pos.y - me.up * 0.6 + 2.35 - pitch * 2.2)
     let want = 0
-    if (S.phase === 'live' && court) {
+    if (match.phase === 'live' && court) {
       const b = court.ball.position,
         ahead = -(b.x - eye.x) * gaze.x - (b.z - eye.z) * gaze.z
       if (ahead > 1) {
@@ -708,18 +722,18 @@ export default function make(game) {
       )
     }
     if (lifted()) return hint('lift', `Jump, then ${tap} as it comes down`)
-    if (S.phase === 'held') {
+    if (match.phase === 'held') {
       const { name, says } = T.ROLES[myself()?.role ?? role] ?? T.ROLES.at(-1)
       return phone ? `You are the ${name.toLowerCase()}` : `${name}: ${says[0].toLowerCase()}${says.slice(1)}`
     }
-    if (S.phase === 'live' && plan?.give?.to.me)
+    if (match.phase === 'live' && plan?.give?.to.me)
       return plan.give.tempo === 1
         ? hint('quick', 'Quick one to you. Run in, and jump as it is set')
         : hint('spike', 'It is coming to you. Get to the ring')
     // On the beach one of you blocks and the other has the court behind.
-    if (S.phase === 'live' && plan?.guard && plan.side !== side() && myself())
+    if (match.phase === 'live' && plan?.guard && plan.side !== side() && myself())
       return hint('guard', plan.guard.me ? 'You block: stay at the net' : 'Your partner blocks: stay back')
-    if (S.phase !== 'live' || !plan?.who?.me) return ''
+    if (match.phase !== 'live' || !plan?.who?.me) return ''
     if (plan.n === 1 && plan.kind === 'set')
       return hint(
         'set',
@@ -735,19 +749,19 @@ export default function make(game) {
     shownGame = ''
   function hud() {
     const show = here() && !game.busy(),
-      on = S.phase !== 'idle'
+      on = match.phase !== 'idle'
     if (chip.hidden === show) chip.hidden = !show
     if (show) {
       if (score.hidden === on) for (const part of [score, line]) part.hidden = !on
       callsShown(on)
       // Nothing to change in the middle of a rally, and a phone has little room.
-      which.hidden = S.phase === 'live' || (phone && S.phase !== 'idle')
+      which.hidden = match.phase === 'live' || (phone && match.phase !== 'idle')
       const count = [side(), 1 - side()].map(s => folk.filter(p => p.side === s).length),
         what = on ? `${count.join(' v ')} ${V.GAMES[mode].name.split(' ').at(-1)}` : `Volleyball: ${V.GAMES[mode].name}`
       if (what !== shownGame) now.textContent = shownGame = what
       const s = side(),
-        a = String(S.score[s]),
-        b = String(S.score[1 - s]),
+        a = String(match.score[s]),
+        b = String(match.score[1 - s]),
         text = `${a} ${b}`
       if (text !== shownText) {
         shownText = text
@@ -766,7 +780,7 @@ export default function make(game) {
   // On a phone they are buttons, so they are only there while you could use them.
   function callsShown(on) {
     const mine = plan?.side === side() && plan.n < 2 && (plan.who?.me || !myself()?.role || mode),
-      show = !!(on && known.sharp && (!phone || S.phase === 'held' || (S.phase === 'live' && mine))),
+      show = !!(on && known.sharp && (!phone || match.phase === 'held' || (match.phase === 'live' && mine))),
       now = `${call} ${mode} ${show}`
     if (now === shownCall) return
     shownCall = now
@@ -780,8 +794,8 @@ export default function make(game) {
   }
   // Where you should be: before the serve, and while somebody else has the ball.
   function spotMark() {
-    const p = here() && S.phase !== 'idle' && !holding() && !lifted() ? myself() : null,
-      at = p && T.post(p, S, plan, clock, skill)
+    const p = here() && match.phase !== 'idle' && !holding() && !lifted() ? myself() : null,
+      at = p && T.post(p, match, plan, clock, skill)
     if (!at || Math.hypot(at.u - p.u, at.w - p.w) < 0.5 || Math.abs(at.u) > COURT.long) return court.spot.hide()
     const [x, z] = V.toWorld(at.u, at.w)
     court.spot.show(x, land.at(x, z), z)
@@ -789,8 +803,8 @@ export default function make(game) {
   function marker() {
     const { ring } = court,
       mine = side(),
-      give = S.phase === 'live' && !S.down && here() ? plan?.give : null,
-      up = here() && !S.down && lifted() ? fall(S.ball, 2.9) : null
+      give = match.phase === 'live' && !match.down && here() ? plan?.give : null,
+      up = here() && !match.down && lifted() ? fall(match.ball, 2.9) : null
     // Your own toss: gold is when to jump.
     if (up) {
       const [x, z] = V.toWorld(up.u, up.w)
@@ -802,7 +816,8 @@ export default function make(game) {
         [x, z] = V.toWorld(at.u, at.w)
       return ring.show(x, land.at(x, z), z, plan.at - clock + V.TEMPO[give.tempo].takes, true, false)
     }
-    if (!here() || S.phase !== 'live' || S.down || !plan || plan.side !== mine || plan.at < clock) return ring.hide()
+    if (!here() || match.phase !== 'live' || match.down || !plan || plan.side !== mine || plan.at < clock)
+      return ring.hide()
     const left = plan.at - clock,
       yours = mayPlay(),
       soon = plan.kind === 'spike' ? 0.5 : V.early(known.sharp),
@@ -963,7 +978,7 @@ export default function make(game) {
   game.hotkeys?.push([KEYS.find(k => k[0] === 'KeyE')[1], 'Click', 'At the volleyball net: pass, set, hit or serve'])
   // For checking, and for anything that wants to know how the game is going.
   game.volley = {
-    ...{ S, bots, down, up, chooseGame, moreBots },
+    ...{ S: match, bots, down, up, chooseGame, moreBots },
     get teams() {
       return teams
     },
@@ -983,7 +998,7 @@ export default function make(game) {
   others.ears.push(m => {
     if (m.t !== 'who') return
     if (here()) placed = clock + 1.2
-    if (S.phase !== 'idle' && S.owner === myId()) S.asked = clock + 1.2
+    if (match.phase !== 'idle' && match.owner === myId()) match.asked = clock + 1.2
   })
   return {
     key(code) {
@@ -992,7 +1007,7 @@ export default function make(game) {
         return true
       }
       const n = CALLS.indexOf(code) + 1
-      if (n && known.sharp && here() && S.phase !== 'idle') {
+      if (n && known.sharp && here() && match.phase !== 'idle') {
         callSet(n - 1)
         return true
       }
@@ -1005,15 +1020,15 @@ export default function make(game) {
     offer() {
       if (!court || game.hands?.item || holding()) return null
       const { u, w } = V.toCourt(me.pos.x, me.pos.z),
-        d = Math.hypot(S.ball.u - u, S.ball.w - w),
-        free = S.phase === 'idle' || (S.phase === 'dead' && !S.counts)
+        d = Math.hypot(match.ball.u - u, match.ball.w - w),
+        free = match.phase === 'idle' || (match.phase === 'dead' && !match.counts)
       if (free && d < 1.9 && able())
         return {
           text: 'Pick up the volleyball',
           d,
           act() {
-            S.score = clock - S.since > 90 ? [0, 0] : S.score
-            S.rally = { ...V.rally(), side: side() }
+            match.score = clock - match.since > 90 ? [0, 0] : match.score
+            match.rally = { ...V.rally(), side: side() }
             change({ phase: 'held', kind: '', first: side() })
             note(300, 520, 0.09, { loud: 0.03 })
             // The first time, you pick your position before you play.
@@ -1024,7 +1039,7 @@ export default function make(game) {
           },
         }
       const pole = Math.hypot(u, Math.abs(w) - NET.pole)
-      return pole < 1.7 && S.phase !== 'live'
+      return pole < 1.7 && match.phase !== 'live'
         ? { text: 'Volleyball: teams and how to play', d: pole, act: options }
         : null
     },
@@ -1041,15 +1056,15 @@ export default function make(game) {
       }
       if (m.k !== 'volley') return
       const n = V.unpack(m.n)
-      if (!n || (S.seq && !V.newer(n.seq, id % 10000, S.seq, S.owner))) return
+      if (!n || (match.seq && !V.newer(n.seq, id % 10000, match.seq, match.owner))) return
       const from = id % 10000,
         who = n.who ? `b${n.who}` : key(from),
         { ball, touches, side, ...rest } = n
-      if (S.phase === 'held') for (const p of others.people.values()) p.body.userData.holding = 0
-      Object.assign(S, rest, { owner: from, since: clock })
-      S.ball.put(ball)
+      if (match.phase === 'held') for (const p of others.people.values()) p.body.userData.holding = 0
+      Object.assign(match, rest, { owner: from, since: clock })
+      match.ball.put(ball)
       const netted = false
-      S.rally = {
+      match.rally = {
         side,
         touches,
         last: ['toss', 'block'].includes(n.kind) || (alone(side) && n.kind !== 'lift') ? null : who,
@@ -1098,9 +1113,9 @@ export default function make(game) {
       if (far > SEE) return view(false)
       gather()
       // Whoever sets can call another one until they touch it.
-      if (S.phase === 'live' && plan?.n === 1 && plan.who && !plan.who.bot) {
+      if (match.phase === 'live' && plan?.n === 1 && plan.who && !plan.who.bot) {
         const who = folk.find(p => p.id === plan.who.id)
-        if (who?.call) T.heed(plan, folk, S.seq)
+        if (who?.call) T.heed(plan, folk, match.seq)
       }
       you(dt)
       if (placed && clock > placed) {
@@ -1108,31 +1123,34 @@ export default function make(game) {
         tellPlace()
         tellTeams()
       }
-      if (S.asked && clock > S.asked) {
-        S.asked = 0
+      if (match.asked && clock > match.asked) {
+        match.asked = 0
         share()
       }
-      if (S.phase === 'held') carried()
+      if (match.phase === 'held') carried()
       else flyOn(dt)
       // Whoever has to serve has wandered off, or their tab is asleep. Anyone else at the court can put the ball down.
-      const stuck = S.phase === 'held' && !S.who && S.by !== myId() && clock - S.since > 40
+      const stuck = match.phase === 'held' && !match.who && match.by !== myId() && clock - match.since > 40
       if (here() && stuck) lay()
-      else if (here() && S.phase !== 'idle' && boss()) {
+      else if (here() && match.phase !== 'idle' && boss()) {
         // Tossed up and not hit: they get it back.
-        if (S.phase === 'live' && S.down && S.rally.kind === 'lift') change({ phase: 'held', by: S.by, kind: '' })
-        else if (S.phase === 'live' && S.down && clock - S.down.at > 0.35) point(S.down.to, S.down.why)
-        else if (S.phase === 'dead' && clock - S.since > (V.won(S.score) ? 4 : 1.9)) nextServe()
-        else if (S.phase === 'held' && !S.who && S.by !== myId() && !humans.some(h => h.n === S.by)) lay()
+        if (match.phase === 'live' && match.down && match.rally.kind === 'lift')
+          change({ phase: 'held', by: match.by, kind: '' })
+        else if (match.phase === 'live' && match.down && clock - match.down.at > 0.35)
+          point(match.down.to, match.down.why)
+        else if (match.phase === 'dead' && clock - match.since > (V.won(match.score) ? 4 : 1.9)) nextServe()
+        else if (match.phase === 'held' && !match.who && match.by !== myId() && !humans.some(h => h.n === match.by))
+          lay()
         else botPlays()
       }
       // Everyone has gone.
-      if (humans.length || S.phase === 'idle') S.empty = clock
-      else if (clock - S.empty > 6) {
-        S.phase = 'idle'
-        S.score = [0, 0]
-        S.ball.put({ u: START.u, y: ground(START.u, START.w) + R, w: START.w, vu: 0, vy: 0, vw: 0, spin: 0 })
+      if (humans.length || match.phase === 'idle') match.empty = clock
+      else if (clock - match.empty > 6) {
+        match.phase = 'idle'
+        match.score = [0, 0]
+        match.ball.put({ u: START.u, y: ground(START.u, START.w) + RADIUS, w: START.w, vu: 0, vy: 0, vw: 0, spin: 0 })
       }
-      const playing = here() && S.phase !== 'idle'
+      const playing = here() && match.phase !== 'idle'
       view(playing)
       // Nobody walks through the game, not even where somebody walked before.
       if (playing) for (const g of others.ghosts ?? []) if (inReach(spotOf(g.body.position))) g.body.visible = false

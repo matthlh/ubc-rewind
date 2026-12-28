@@ -278,72 +278,80 @@ export default function make(game) {
     list,
   }
 
-  /* ---------- The world, for a ball ---------- */
+  /* ---------- The world, for a ball ----------
+     Each of these moves the ball p out of one thing, if it is touching it, and gives the way out as [x, y, z], or null. */
+  // Something round and solid, narrower at the top.
+  function offLump(lump, p, r) {
+    const d = Math.hypot(p.x - lump.x, p.z - lump.z),
+      up = (p.y - lump.base) / lump.top,
+      wide = lump.low + (lump.high - lump.low) * clamp(up)
+    if (d > wide + r || p.y > lump.base + lump.top + r || up < 0) return null
+    if ((p.oy ?? p.y) >= lump.base + lump.top - 0.02 && d < lump.high + r) {
+      p.y = lump.base + lump.top + r
+      return [0, 1, 0]
+    }
+    const nx = (p.x - lump.x) / (d || 1),
+      nz = (p.z - lump.z) / (d || 1)
+    p.x = lump.x + nx * (wide + r)
+    p.z = lump.z + nz * (wide + r)
+    return [nx * 0.98, 0.2, nz * 0.98]
+  }
+  function offWall(w, p, r) {
+    const near = closest(w, p.x, p.z),
+      side = (p.x - near.x) * w.nx + (p.z - near.z) * w.nz
+    if (near.d >= r || side < -0.6) return null
+    const k = r - (side >= 0 ? near.d : -near.d)
+    p.x += w.nx * k
+    p.z += w.nz * k
+    return [w.nx, 0, w.nz]
+  }
+  function offTrunk([x, z, thick], p, r) {
+    const dx = p.x - x,
+      dz = p.z - z,
+      d = Math.hypot(dx, dz) || 0.001
+    if (thick < 0 || d >= thick + r) return null
+    p.x = x + (dx / d) * (thick + r)
+    p.z = z + (dz / d) * (thick + r)
+    return [dx / d, 0, dz / d]
+  }
+  // Coming down on a roof.
+  function ontoRoof(p, r) {
+    for (const b of buildings) {
+      const top = b.floor + b.height + r,
+        inBox = p.x >= b.box[0] && p.x <= b.box[1] && p.z >= b.box[2] && p.z <= b.box[3]
+      if (b.year > state.year || p.y > top || !inBox || !inside(b, p.x, p.z)) continue
+      p.y = top
+      return [0, 1, 0]
+    }
+    return null
+  }
   const world = {
     ground: (x, z) => land.at(x, z),
     open: { ground: (x, z) => land.at(x, z) }, // with nothing in the way, for looking a moment ahead
+    // p: the ball, which this moves out of whatever it hit. r: how big it is. Gives the way out of what it hit, or null.
     block(p, r) {
       const hoop = game.hoops?.block(p, r)
       if (hoop) return hoop
-      let n = null
-      for (const l of game.lumps ?? []) {
-        const d = Math.hypot(p.x - l.x, p.z - l.z),
-          up = (p.y - l.base) / l.top,
-          wide = l.low + (l.high - l.low) * clamp(up)
-        if (d > wide + r || p.y > l.base + l.top + r || up < 0) continue
-        if ((p.oy ?? p.y) >= l.base + l.top - 0.02 && d < l.high + r) {
-          p.y = l.base + l.top + r
-          n = [0, 1, 0]
-        } else {
-          const nx = (p.x - l.x) / (d || 1),
-            nz = (p.z - l.z) / (d || 1)
-          p.x = l.x + nx * (wide + r)
-          p.z = l.z + nz * (wide + r)
-          n = [nx * 0.98, 0.2, nz * 0.98]
-        }
-      }
+      let out = null
+      for (const lump of game.lumps ?? []) out = offLump(lump, p, r) ?? out
       const low = land.at(p.x, p.z)
       for (const c of walls.near(p.x, p.z, 0.8)) {
         const rooms = c.indoors
-        if (rooms?.year <= state.year && p.y <= rooms.floor + rooms.height) n = rooms.indoors.stop(p, r) ?? n
+        if (rooms?.year <= state.year && p.y <= rooms.floor + rooms.height) out = rooms.indoors.stop(p, r) ?? out
         for (const { w, b } of c.walls) {
           if (b.year > state.year || b.indoors || p.y > b.floor + b.height) continue
-          const at = closest(w, p.x, p.z),
-            side = (p.x - at.x) * w.nx + (p.z - at.z) * w.nz
-          if (at.d >= r || side < -0.6) continue
-          const k = r - (side >= 0 ? at.d : -at.d)
-          p.x += w.nx * k
-          p.z += w.nz * k
-          n = [w.nx, 0, w.nz]
+          out = offWall(w, p, r) ?? out
         }
-        if (p.y < low + 3)
-          for (const [x, z, t] of c.trunks) {
-            const dx = p.x - x,
-              dz = p.z - z,
-              d = Math.hypot(dx, dz) || 0.001
-            if (t < 0 || d >= t + r) continue
-            p.x = x + (dx / d) * (t + r)
-            p.z = z + (dz / d) * (t + r)
-            n = [dx / d, 0, dz / d]
-          }
+        if (p.y < low + 3) for (const trunk of c.trunks) out = offTrunk(trunk, p, r) ?? out
       }
       // Indoors there is a ceiling instead of a roof.
       const lid = game.lid?.(p.x, p.z) ?? Infinity
       if (p.y < lid + 1 && p.y > lid - r) {
         p.y = lid - r
-        return n ?? [0, -1, 0]
+        return out ?? [0, -1, 0]
       }
-      if (n || p.y < low + 2.5 || p.vy > 0 || (lid < Infinity && p.y < lid)) return n
-      // Coming down on a roof.
-      for (const b of buildings) {
-        const top = b.floor + b.height + r
-        if (b.year > state.year || p.y > top || p.x < b.box[0] || p.x > b.box[1] || p.z < b.box[2] || p.z > b.box[3])
-          continue
-        if (!inside(b, p.x, p.z)) continue
-        p.y = top
-        return [0, 1, 0]
-      }
-      return n
+      if (out || p.y < low + 2.5 || p.vy > 0 || (lid < Infinity && p.y < lid)) return out
+      return ontoRoof(p, r)
     },
     // Who it hits, after every step. Each person once a throw.
     each(f) {

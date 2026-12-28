@@ -133,37 +133,37 @@ export class Voices {
   // Everything that is true of one person: see the top of crowd-lines.js.
   //   day     from today()      doing  'walk', 'sit', 'talk' or 'queue'     size  how many are together
   //   places  what you have not found yet, near you     look  what they wear     again  you have talked before
-  facts(p, { day, doing, size = p.group?.size ?? 1, places = [], look = null, again = false }) {
+  facts(person, { day, doing, size = person.group?.size ?? 1, places = [], look = null, again = false }) {
     const { plan } = this,
       { net } = plan,
-      g = p.group,
+      group = person.group,
       door = d => (d >= 0 ? plan.sources.find(s => s.doors.includes(d)) : null),
-      goal = p.stop >= 0 ? null : door(p.goal),
-      halt = p.stop >= 0 ? plan.halts[p.stop] : null,
-      node = halt?.node ?? net.doors[p.goal]?.node,
-      left = this.building(door(g?.door ?? -1)),
-      roll = chance(mix(p.look, p.id, 7))
+      goal = person.stop >= 0 ? null : door(person.goal),
+      halt = person.stop >= 0 ? plan.halts[person.stop] : null,
+      node = halt?.node ?? net.doors[person.goal]?.node,
+      left = this.building(door(group?.door ?? -1)),
+      roll = chance(mix(person.look, person.id, 7))
     let to = null
     if (goal) {
-      const far = net.walk(p.a, node)?.metres ?? 0
+      const far = net.walk(person.a, node)?.metres ?? 0
       to = {
         ...this.building(goal),
         metres: round(far),
-        minutes: Math.max(1, Math.round(far / 60 / Math.min(1.5, g?.pace ?? 1.35))),
+        minutes: Math.max(1, Math.round(far / 60 / Math.min(1.5, group?.pace ?? 1.35))),
       }
     }
     // On the way to a class: they set off around a class change, for somewhere with classrooms, and it is not over yet.
-    const off = g ? g.start - day.change : 99,
+    const off = group ? group.start - day.change : 99,
       heading = Boolean(doing !== 'queue' && day.between && to?.name && to.teach && off > -4 && off < 7)
     let near = null,
       least = 40
     for (const s of plan.sources) {
-      if (UNNAMED.has(s.id) || Math.abs(s.x - p.x) > 60 || Math.abs(s.z - p.z) > 60) continue
+      if (UNNAMED.has(s.id) || Math.abs(s.x - person.x) > 60 || Math.abs(s.z - person.z) > 60) continue
       const b = this.building(s)
       if (!b.name) continue
       for (const k of s.doors) {
-        const dx = net.doors[k].x - p.x,
-          dz = net.doors[k].z - p.z,
+        const dx = net.doors[k].x - person.x,
+          dz = net.doors[k].z - person.z,
           d = Math.hypot(dx, dz)
         if (d < least) {
           least = d
@@ -182,7 +182,7 @@ export class Voices {
     else if (!day.exams && (halt || (to?.res && day.hour >= 16))) self.left = 0
     return {
       ...day,
-      name: p.called,
+      name: person.called,
       doing,
       size,
       again,
@@ -193,8 +193,8 @@ export class Voices {
       places,
       place: null,
       class: heading,
-      hurry: Boolean(g?.hurry),
-      phone: p.pose === 'phone',
+      hurry: Boolean(group?.hurry),
+      phone: person.pose === 'phone',
       in: studies(look),
       self,
     }

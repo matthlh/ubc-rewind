@@ -272,8 +272,8 @@ export default function make(game) {
   }
 
   /* ---------- What the others say ---------- */
-  function hear(id, m) {
-    const { k, n, to } = m
+  function hear(id, message) {
+    const { k, n, to } = message
     if (!k?.startsWith('pair-') || !fits(k, n)) return
     const p = others.people.get(id)
     if (!p) return

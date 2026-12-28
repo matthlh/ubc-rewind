@@ -1,7 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { existsSync, readFileSync } from 'node:fs'
-import { gunzipSync } from 'node:zlib'
+import { readFileSync } from 'node:fs'
 import { CAMPUSES, MAX_UPLOAD } from '../public/lib.js'
 import { closest, inside, readBuildings, Walls } from '../public/walk/buildings/campus.js'
 import { Land } from '../public/walk/ground/land.js'
@@ -15,13 +14,9 @@ import { fit, toRim } from '../public/walk/screen/minimap.js'
 import { progress } from '../public/walk/screen/phone-photos.js'
 import { appsOf } from '../public/walk/screen/phone.js'
 import { standAt } from '../public/walk/play/spots.js'
+import { projector } from '../public/walk/engine/maths.js'
+import { file, read, unpack } from './helpers/campus.mjs'
 
-const file = name => new URL(`../public/campuses/${name}`, import.meta.url),
-  read = name => JSON.parse(readFileSync(file(`${name}.json`))),
-  unpack = name => {
-    const b = gunzipSync(readFileSync(file(`ubcv.${name}.gz`)))
-    return new Int16Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length))
-  }
 const world = read('ubcv.world'),
   buildings = readBuildings(read('ubcv'), world, read('ubcv.scan')),
   places = placesOf({ buildings, landmarks: true }),
@@ -172,7 +167,7 @@ test('the games boards stand on open ground, away from Indigenous works and plac
   const land = new Land(unpack('ground'), unpack('far'), unpack('trees')),
     walls = new Walls(buildings, land.trees),
     spots = read('ubcv.spots'),
-    project = (lng, lat) => [(lng - world.origin[0]) * world.scale[0], (world.origin[1] - lat) * world.scale[1]]
+    project = projector(world)
   for (const { at, face } of SPOTS) {
     const turn = Math.atan2(face[0] - at[0], face[1] - at[1]),
       s = standAt({ at, face: turn }, null, (x, z) => [x, z], { buildings, walls }, 1.1)
@@ -192,5 +187,5 @@ test('every campus in the game has its source and its files', () => {
   const sources = JSON.parse(readFileSync(new URL('../campuses/sources.json', import.meta.url))),
     ids = Array.isArray(sources) ? sources.map(s => s.id) : Object.keys(sources.campuses ?? sources)
   assert.deepEqual(CAMPUSES.map(c => c.id).sort(), ids.sort())
-  for (const c of CAMPUSES) for (const f of ['json', 'world.json']) assert.ok(existsSync(file(`${c.id}.${f}`)), c.id)
+  for (const c of CAMPUSES) for (const f of ['json', 'world.json']) assert.ok(file(`${c.id}.${f}`).length, c.id)
 })

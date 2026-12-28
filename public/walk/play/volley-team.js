@@ -301,9 +301,9 @@ export function heed(plan, folk, seq) {
   plan.give = given(plan, folk, seq)
   plan.early = plan.give?.tempo === 1 ? plan.give.to : null
 }
-// S: { ball, rally, seq }. Gives { side, n, kind, u, w, t, at, from, out, who, give, block }, or null if nobody can get to it.
-export function think(S, folk, clock, skill) {
-  const { ball, rally } = S,
+// match: { ball, rally, seq }. Gives { side, n, kind, u, w, t, at, from, out, who, give, block }, or null if nobody can get to it.
+export function think(match, folk, clock, skill) {
+  const { ball, rally } = match,
     down = V.fall(ball)
   if (!down || ball.down || rally.kind === 'lift') return null
   // One that would come down over there but is too low to get past the net is still this side's to save.
@@ -326,40 +326,41 @@ export function think(S, folk, clock, skill) {
     guard: null,
   }
   // By the time it is hit they have their places.
-  if (beach()) plan.guard = S.guard = n === 2 && S.guard ? folk.find(p => p.id === S.guard.id) : guard(folk, 1 - side)
+  if (beach())
+    plan.guard = match.guard = n === 2 && match.guard ? folk.find(p => p.id === match.guard.id) : guard(folk, 1 - side)
   plan.who = taker(folk, side, c, ours ? rally.last : null, n)
   // Off a good block it is on the ground before most people can move.
   if (rally.kind === 'block' && ball.vy < -2 && c.t < 0.45 && plan.who?.bot)
-    if (chance(mix(S.seq, 53))() > SAVES * (0.5 + skill(plan.who))) return null
+    if (chance(mix(match.seq, 53))() > SAVES * (0.5 + skill(plan.who))) return null
   if (n === 1 && plan.who) {
-    heed(plan, folk, S.seq)
+    heed(plan, folk, match.seq)
   }
-  if (n === 2 && plan.kind === 'spike') plan.block = blockers(plan, folk, S.seq, skill)
+  if (n === 2 && plan.kind === 'spike') plan.block = blockers(plan, folk, match.seq, skill)
   return plan
 }
 
 /* ---------- Where they go ---------- */
 export const serveSpot = side => ({ u: sign(side) * (COURT.long + 0.6), w: 1.2 })
-// S: { phase, who, first, rally }. Gives { u, w }, and go: it is theirs, or block: they are going up, if jump.
-export function stand(b, S, plan, clock, skill) {
-  const { side } = b,
+// match: { phase, who, first, rally }. Gives { u, w }, and go: it is theirs, or block: they are going up, if jump.
+export function stand(bot, match, plan, clock, skill) {
+  const { side } = bot,
     s = sign(side),
-    job = ROLES[b.role]
-  if (!b.on) return b.rest ?? gate(b)
-  if (S.phase === 'held' && S.who === b.slot) return serveSpot(side)
-  const before = S.phase === 'held' || S.rally.kind === 'lift', // the serve
-    serving = before && S.rally.side === side,
-    waiting = spot(side, ...(b.base ?? job.wait)),
-    taking = spot(side, ...(b.base ?? job.take))
-  if (S.phase !== 'live' || before) return serving || S.phase === 'dead' ? waiting : taking
+    job = ROLES[bot.role]
+  if (!bot.on) return bot.rest ?? gate(bot)
+  if (match.phase === 'held' && match.who === bot.slot) return serveSpot(side)
+  const before = match.phase === 'held' || match.rally.kind === 'lift', // the serve
+    serving = before && match.rally.side === side,
+    waiting = spot(side, ...(bot.base ?? job.wait)),
+    taking = spot(side, ...(bot.base ?? job.take))
+  if (match.phase !== 'live' || before) return serving || match.phase === 'dead' ? waiting : taking
   if (!plan) return waiting
   if (plan.side !== side) {
-    const up = plan.block.find(x => x.b === b)
+    const up = plan.block.find(x => x.b === bot)
     if (up) return { u: s * 0.55, w: up.w, block: true, jump: up.jump, lead: up.lead }
     if (beach()) {
       const l = left(side, plan.w)
       // At the net before the set, in front of the ball.
-      if (plan.guard?.id === b.id && plan.n < 2) return { ...spot(side, 0.8, clamp(l * 0.6, -2.4, 2.4)), run: true }
+      if (plan.guard?.id === bot.id && plan.n < 2) return { ...spot(side, 0.8, clamp(l * 0.6, -2.4, 2.4)), run: true }
       // A set too far from the net, or nobody at the net: the two of them share the court.
       if (plan.n < 2) return spot(side, 5.2, clamp(l * -0.2, -1, 1))
       if (!plan.guard || (plan.guard.bot && !plan.block.length)) return { ...spot(side, 4.6, job.wait[1]), run: true }
@@ -367,19 +368,19 @@ export function stand(b, S, plan, clock, skill) {
       return spot(side, 5, clamp(-l * 0.5, -2, 2))
     }
     // Front row, not blocking: off the net, for the tips.
-    if (plan.n === 2 && front(b)) return spot(side, 3, clamp(left(side, plan.w) * 0.5 + job.wait[1] * 0.5, -3.6, 3.6))
+    if (plan.n === 2 && front(bot)) return spot(side, 3, clamp(left(side, plan.w) * 0.5 + job.wait[1] * 0.5, -3.6, 3.6))
     return waiting
   }
-  const base = S.rally.kind === 'serve' && S.rally.side !== side ? taking : waiting,
-    slow = 0.3 - skill(b) * 0.15
+  const base = match.rally.kind === 'serve' && match.rally.side !== side ? taking : waiting,
+    slow = 0.3 - skill(bot) * 0.15
   // Nobody moves the moment a ball is hit at them.
   if (plan.n === 0 && clock < plan.from + slow) return base
-  if (plan.who === b) {
-    if (plan.out && plan.n === 0 && S.rally.side !== side) return base // it is going out
+  if (plan.who === bot) {
+    if (plan.out && plan.n === 0 && match.rally.side !== side) return base // it is going out
     return { u: plan.u + s * (plan.kind === 'spike' ? 0.45 : 0.3), w: plan.w, go: true }
   }
   if (plan.n < 2) {
-    if (plan.early?.id === b.id && plan.at - clock < 0.45) {
+    if (plan.early?.id === bot.id && plan.at - clock < 0.45) {
       const at = V.hitAt(side, plan.give.zone, plan, null, plan.give.gap)
       return { u: at.u + s * 0.5, w: at.w, run: true }
     }
@@ -387,23 +388,23 @@ export function stand(b, S, plan, clock, skill) {
   }
   // Somebody is hitting: close in behind them, in case it comes back off the block.
   const l = left(side, plan.w)
-  return spot(side, front(b) || !b.role ? 2.8 : job.ready[0], clamp(job.ready[1] * 0.55 + l * 0.45, -3.8, 3.8))
+  return spot(side, front(bot) || !bot.role ? 2.8 : job.ready[0], clamp(job.ready[1] * 0.55 + l * 0.45, -3.8, 3.8))
 }
 // Where a person should be, to mark on the ground: where the game would send whoever has their job. A person at the net is sent to
 // block, as only they can. Gives null while the ball is theirs.
-export function post(p, S, plan, clock, skill) {
-  if (S.phase === 'live' && plan?.who?.id === p.id) return null
+export function post(p, match, plan, clock, skill) {
+  if (match.phase === 'live' && plan?.who?.id === p.id) return null
   const { side } = p,
     [d, l] = ROLES[p.role].wait
-  if (S.phase === 'live' && plan && plan.side !== side && plan.n === 2) {
+  if (match.phase === 'live' && plan && plan.side !== side && plan.n === 2) {
     const at = left(side, plan.w)
     if (beach() && plan.guard?.id === p.id) return spot(side, 0.8, at)
     if (!beach() && front(p) && Math.abs(at - l) < 2.6) return spot(side, d, clamp(at, -3.8, 3.8))
   }
-  return stand({ ...p, on: true, slot: -1 }, S, plan, clock, skill)
+  return stand({ ...p, on: true, slot: -1 }, match, plan, clock, skill)
 }
 // Moves them there, and up for a hit or a block so that the top of the jump meets the ball. pose(name, seconds) is told.
-export function move(b, to, S, plan, clock, dt, pose) {
+export function move(b, to, match, plan, clock, dt, pose) {
   const du = to.u - b.u,
     dw = to.w - b.w,
     d = Math.hypot(du, dw),
@@ -415,7 +416,7 @@ export function move(b, to, S, plan, clock, dt, pose) {
     b.u += (du / d) * step
     b.w += (dw / d) * step
   }
-  if (S.phase === 'live' && plan?.kind === 'spike' && b.up === 0 && b.leapt !== plan) {
+  if (match.phase === 'live' && plan?.kind === 'spike' && b.up === 0 && b.leapt !== plan) {
     const wait = plan.at - clock
     if ((to.go && wait < 0.34 && d < 0.8) || (to.block && to.jump && wait < (to.lead ?? 0.26))) {
       b.vy = 4.3
@@ -443,9 +444,9 @@ export function serveFrom(b, floor = 0, any = Math.random) {
   return V.serve(from, towards(from, (any() * 2 - 1) * 3.2, V.serveDeep(power)), power)
 }
 // b plays the ball as planned. good: 0 to 1. Gives { kind, go }, or null if it went past them.
-export function touch(b, ball, plan, rally, folk, good, any = Math.random) {
-  if ((plan.out && plan.n === 0 && rally.side !== b.side) || far(ball, b) > (plan.n ? 1.25 : 0.95)) return null
-  const s = sign(b.side),
+export function touch(bot, ball, plan, rally, folk, good, any = Math.random) {
+  if ((plan.out && plan.n === 0 && rally.side !== bot.side) || far(ball, bot) > (plan.n ? 1.25 : 0.95)) return null
+  const s = sign(bot.side),
     from = { u: s * Math.max(0.16, ball.u * s), y: ball.y, w: ball.w },
     wild = [any() * 2 - 1, any() * 2 - 1],
     quick = ball.speed,
@@ -477,9 +478,9 @@ export function touch(b, ball, plan, rally, folk, good, any = Math.random) {
   }
   if (kind === 'spike' && any() > 0.35 + good * 0.62) kind = 'tip'
   // Back row players do not hit from in front of the 3 m line.
-  if (kind === 'spike' && ROLES[b.role].back && Math.abs(ball.u) < 2.6) kind = 'tip'
+  if (kind === 'spike' && ROLES[bot.role].back && Math.abs(ball.u) < 2.6) kind = 'tip'
   // Where the fewest of them are.
-  const foes = folk.filter(p => p.side !== b.side),
+  const foes = folk.filter(p => p.side !== bot.side),
     deep = kind === 'tip' ? 2.6 : 6
   let aim = 0,
     most = -1

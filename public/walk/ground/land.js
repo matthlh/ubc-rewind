@@ -4,13 +4,15 @@ import { fetchAgain } from '../engine/again.js'
 import { breathe, tired } from '../engine/breathe.js'
 import { screen } from './edge-logic.js'
 import { onto } from '../engine/lines.js'
-import { groundMesh, N, STEP, X0, Z0 } from './ground-mesh.js'
+import { addTo } from '../engine/maths.js'
+import { passPlace } from '../engine/shader.js'
+import { groundMesh, GRID, STEP, X0, Z0 } from './ground-mesh.js'
 import { NOISE, pictures, stack } from '../buildings/facade.js'
 import { fixed } from '../engine/herd.js'
 import { cutGround } from '../buildings/inside-logic.js'
 import { farLight } from '../engine/sunlight.js'
 
-const SIZE = (N - 1) * STEP
+const SIZE = (GRID - 1) * STEP
 export const SEA = 0.6
 // Humps the scan left under the low part of the Totem Park house c̓əsnaʔəm leləm̓, up to 2.4 m high, which came up through
 // its walls. The ground around them is flat. [x, z, how far they reach, the height of the ground around].
@@ -50,9 +52,9 @@ export class Land {
       this.trees.push(...screen(this.trees))
     }
     if (!ground) return
-    this.h = new Float32Array(N * N)
-    for (let j = 0, k = 0; j < N; j++)
-      for (let i = 0, v = 0; i < N; i++, k++) {
+    this.h = new Float32Array(GRID * GRID)
+    for (let j = 0, k = 0; j < GRID; j++)
+      for (let i = 0, v = 0; i < GRID; i++, k++) {
         v = (v + ground[k]) & 65535
         this.h[k] = v / 100 - 10
       }
@@ -64,7 +66,7 @@ export class Land {
     for (let j = Math.ceil((z - reach - Z0) / STEP); Z0 + j * STEP < z + reach; j++)
       for (let i = Math.ceil((x - reach - X0) / STEP); X0 + i * STEP < x + reach; i++) {
         const d = Math.hypot(X0 + i * STEP - x, Z0 + j * STEP - z) / reach,
-          k = j * N + i
+          k = j * GRID + i
         if (d < 1 && this.h[k] > y) this.h[k] += (y - this.h[k]) * Math.min(1, (1 - d) * 4)
       }
   }
@@ -114,13 +116,11 @@ export class Land {
               see(u, v)
         }
         reach(half + 0.8, 4, (u, v) => {
-          const k = v * 1100 + u
-          if (!this.decks.has(k)) this.decks.set(k, [])
-          this.decks.get(k).push(deck)
+          addTo(this.decks, v * 1100 + u, deck)
         })
         reach(half + 6.5, STEP, (u, v) => {
           const n = onto(a.x, a.z, b.x, b.z, X0 + u * STEP, Z0 + v * STEP),
-            k = v * N + u,
+            k = v * GRID + u,
             old = shape.get(k)
           if (n.d < half + 6.5 && !(old && old[0] <= n.d)) shape.set(k, [n.d, a.y + (b.y - a.y) * n.t, half])
         })
@@ -158,15 +158,15 @@ export class Land {
   }
   // The ground without the trails on it.
   bare(x, z) {
-    const u = Math.max(0, Math.min(N - 1.001, (x - X0) / STEP)),
-      v = Math.max(0, Math.min(N - 1.001, (z - Z0) / STEP)),
+    const u = Math.max(0, Math.min(GRID - 1.001, (x - X0) / STEP)),
+      v = Math.max(0, Math.min(GRID - 1.001, (z - Z0) / STEP)),
       i = u | 0,
       j = v | 0,
       f = u - i,
       g = v - j,
-      k = j * N + i,
+      k = j * GRID + i,
       h = this.h
-    return (h[k] * (1 - f) + h[k + 1] * f) * (1 - g) + (h[k + N] * (1 - f) + h[k + N + 1] * f) * g
+    return (h[k] * (1 - f) + h[k + 1] * f) * (1 - g) + (h[k + GRID] * (1 - f) + h[k + GRID + 1] * f) * g
   }
 }
 
@@ -605,9 +605,7 @@ function sea(uniforms) {
   const material = new THREE.MeshStandardMaterial({ color: 0x1d3a42, roughness: 0.16, metalness: 0 })
   material.onBeforeCompile = s => {
     s.uniforms.uTime = uniforms.uTime
-    s.vertexShader = s.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vP;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvP = (modelMatrix * vec4(position, 1.)).xyz;')
+    passPlace(s)
     s.fragmentShader = s.fragmentShader
       .replace(
         '#include <common>',
@@ -627,6 +625,38 @@ function sea(uniforms) {
 }
 
 /* ---------- The North Shore, Bowen Island and the city, from the national elevation model ---------- */
+// Which spots of the mountains to draw: 1 for each one that no nearer ridge hides from campus. heights: rows of `across` spots.
+// X and Z give where a column and a row are.
+async function slopesInSight(heights, across, X, Z) {
+  const seen = new Uint8Array(heights.length),
+    AROUND = 1440,
+    ridge = new Float32Array(AROUND).fill(-1),
+    // Nearest first. Each number is the distance in 1/16 m, then which spot it is, because plain numbers sort fast.
+    order = new Float64Array(heights.length),
+    SPOT = 2 ** 20
+  let count = 0
+  for (let k = 0; k < heights.length; k++)
+    if (heights[k] > 2) order[count++] = Math.round(Math.hypot(X(k % across), Z((k / across) | 0)) * 16) * SPOT + k
+  await breathe()
+  let n = 0
+  for (const o of order.subarray(0, count).sort()) {
+    if (++n % 4096 === 0 && tired()) await breathe()
+    const k = o % SPOT,
+      x = X(k % across),
+      z = Z((k / across) | 0),
+      d = Math.hypot(x, z),
+      a = Math.floor((Math.atan2(z, x) / Math.PI / 2 + 0.5) * AROUND) % AROUND,
+      wide = Math.max(1, Math.ceil(((60 / d) * AROUND) / 6.28)),
+      lift = (heights[k] - 60) / d
+    if (d < 3000 || lift + 0.012 > ridge[a]) seen[k] = 1
+    if (d <= 3000) continue
+    for (let i = -wide + 1; i < wide; i++) {
+      const q = (a + i + AROUND) % AROUND
+      if (lift > ridge[q]) ridge[q] = lift
+    }
+  }
+  return seen
+}
 export async function mountains(land, haze) {
   if (!land.far) return null
   const W = 1001,
@@ -646,34 +676,7 @@ export async function mountains(land, haze) {
     rock = new THREE.Color(0x5b5f5e),
     snow = new THREE.Color(0xe9eef2),
     town = new THREE.Color(0x49524c)
-  // Leave out slopes that nearer ridges hide from everywhere on campus.
-  const seen = new Uint8Array(W * H),
-    AROUND = 1440,
-    ridge = new Float32Array(AROUND).fill(-1),
-    // Nearest first. Each number is the distance in 1/16 m, then which spot it is, because plain numbers sort fast.
-    order = new Float64Array(W * H),
-    SPOT = 2 ** 20
-  let count = 0
-  for (let k = 0; k < W * H; k++)
-    if (h[k] > 2) order[count++] = Math.round(Math.hypot(X(k % W), Z((k / W) | 0)) * 16) * SPOT + k
-  await breathe()
-  let n = 0
-  for (const o of order.subarray(0, count).sort()) {
-    if (++n % 4096 === 0 && tired()) await breathe()
-    const k = o % SPOT,
-      x = X(k % W),
-      z = Z((k / W) | 0),
-      d = Math.hypot(x, z),
-      a = Math.floor((Math.atan2(z, x) / Math.PI / 2 + 0.5) * AROUND) % AROUND,
-      wide = Math.max(1, Math.ceil(((60 / d) * AROUND) / 6.28)),
-      lift = (h[k] - 60) / d
-    if (d < 3000 || lift + 0.012 > ridge[a]) seen[k] = 1
-    if (d > 3000)
-      for (let i = -wide + 1; i < wide; i++) {
-        const q = (a + i + AROUND) % AROUND
-        if (lift > ridge[q]) ridge[q] = lift
-      }
-  }
+  const seen = await slopesInSight(h, W, X, Z)
   const point = (i, j) => {
     const k = j * W + i
     if (slot[k] < 0) {

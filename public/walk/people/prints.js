@@ -57,39 +57,39 @@ const COLS = 2,
 // Letters like the ones on a team jacket: thick strokes with cut corners and little feet. Drawn from (0, 0) to (1, 1).
 const CUT = 0.24
 const LETTERS = {
-  U: g => {
-    g.moveTo(0.02, 0)
-    g.lineTo(0.02, 1 - CUT)
-    g.lineTo(CUT, 1)
-    g.lineTo(1 - CUT, 1)
-    g.lineTo(0.98, 1 - CUT)
-    g.lineTo(0.98, 0)
+  U: ctx => {
+    ctx.moveTo(0.02, 0)
+    ctx.lineTo(0.02, 1 - CUT)
+    ctx.lineTo(CUT, 1)
+    ctx.lineTo(1 - CUT, 1)
+    ctx.lineTo(0.98, 1 - CUT)
+    ctx.lineTo(0.98, 0)
   },
-  B: g => {
-    g.moveTo(0.02, 0)
-    g.lineTo(1 - CUT, 0)
-    g.lineTo(0.95, CUT * 0.8)
-    g.lineTo(0.95, 0.5 - CUT * 0.45)
-    g.lineTo(0.8, 0.5)
-    g.lineTo(0.98, 0.5 + CUT * 0.45)
-    g.lineTo(0.98, 1 - CUT * 0.8)
-    g.lineTo(1 - CUT, 1)
-    g.lineTo(0.02, 1)
-    g.closePath()
-    g.moveTo(0.02, 0.5)
-    g.lineTo(0.82, 0.5)
+  B: ctx => {
+    ctx.moveTo(0.02, 0)
+    ctx.lineTo(1 - CUT, 0)
+    ctx.lineTo(0.95, CUT * 0.8)
+    ctx.lineTo(0.95, 0.5 - CUT * 0.45)
+    ctx.lineTo(0.8, 0.5)
+    ctx.lineTo(0.98, 0.5 + CUT * 0.45)
+    ctx.lineTo(0.98, 1 - CUT * 0.8)
+    ctx.lineTo(1 - CUT, 1)
+    ctx.lineTo(0.02, 1)
+    ctx.closePath()
+    ctx.moveTo(0.02, 0.5)
+    ctx.lineTo(0.82, 0.5)
   },
-  C: g => {
-    g.moveTo(0.98, 0.33)
-    g.lineTo(0.98, CUT)
-    g.lineTo(1 - CUT, 0)
-    g.lineTo(CUT, 0)
-    g.lineTo(0.02, CUT)
-    g.lineTo(0.02, 1 - CUT)
-    g.lineTo(CUT, 1)
-    g.lineTo(1 - CUT, 1)
-    g.lineTo(0.98, 1 - CUT)
-    g.lineTo(0.98, 0.67)
+  C: ctx => {
+    ctx.moveTo(0.98, 0.33)
+    ctx.lineTo(0.98, CUT)
+    ctx.lineTo(1 - CUT, 0)
+    ctx.lineTo(CUT, 0)
+    ctx.lineTo(0.02, CUT)
+    ctx.lineTo(0.02, 1 - CUT)
+    ctx.lineTo(CUT, 1)
+    ctx.lineTo(1 - CUT, 1)
+    ctx.lineTo(0.98, 1 - CUT)
+    ctx.lineTo(0.98, 0.67)
   },
 }
 // Little feet: [letter][x, y] of each, as wide as a bit more than the stroke.
@@ -104,91 +104,91 @@ const FEET = {
   ],
   C: [],
 }
-function letter(g, l, x, y, w, h, thick) {
+function letter(ctx, l, x, y, w, h, thick) {
   const t = thick / 2,
     at = (px, py) => [x + t + px * (w - thick), y + t + py * (h - thick)]
-  g.lineWidth = thick
-  g.lineJoin = 'miter'
-  g.lineCap = 'butt'
-  g.beginPath()
+  ctx.lineWidth = thick
+  ctx.lineJoin = 'miter'
+  ctx.lineCap = 'butt'
+  ctx.beginPath()
   // At an open end the stroke has to reach the very top of the letter.
   LETTERS[l]({
     moveTo: (px, py) => {
       const [a, b] = at(px, py)
-      g.moveTo(a, l === 'U' ? b - t : b)
+      ctx.moveTo(a, l === 'U' ? b - t : b)
     },
     lineTo: (px, py) => {
       const [a, b] = at(px, py)
-      g.lineTo(a, l === 'U' && py === 0 ? b - t : b)
+      ctx.lineTo(a, l === 'U' && py === 0 ? b - t : b)
     },
-    closePath: () => g.closePath(),
+    closePath: () => ctx.closePath(),
   })
-  g.stroke()
+  ctx.stroke()
   for (const [px, py] of FEET[l]) {
     const [a, b] = at(px, py)
-    g.fillRect(a - thick * 0.72, b - t, thick * 1.44, thick * 0.62)
+    ctx.fillRect(a - thick * 0.72, b - t, thick * 1.44, thick * 0.62)
   }
 }
-function team(g, x, y, w, h, fat = 0.31, gap = w * 0.06) {
+function team(ctx, x, y, w, h, fat = 0.31, gap = w * 0.06) {
   const each = (w - gap * 2) / 3
-  ;[...'UBC'].forEach((l, i) => letter(g, l, x + i * (each + gap), y, each, h, each * fat))
+  ;[...'UBC'].forEach((l, i) => letter(ctx, l, x + i * (each + gap), y, each, h, each * fat))
 }
-function word(g, text, x, y, w, h, spread = false) {
-  g.textAlign = 'center'
-  g.textBaseline = 'alphabetic'
-  g.font = '900 100px Hanken, sans-serif'
-  const box = g.measureText(text),
+function word(ctx, text, x, y, w, h, spread = false) {
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'alphabetic'
+  ctx.font = '900 100px Hanken, sans-serif'
+  const box = ctx.measureText(text),
     high = box.actualBoundingBoxAscent || 72,
     wide = box.width || 60 * text.length,
     ky = h / high,
     // Short words are not blown up sideways, and long ones are squeezed only a little.
     kx = spread ? w / wide : Math.min(w / wide, ky * 1.12)
-  g.save()
-  g.translate(x + w / 2, y + h)
-  g.scale(kx, Math.min(ky, kx * 1.6))
-  g.fillText(text, 0, 0)
+  ctx.save()
+  ctx.translate(x + w / 2, y + h)
+  ctx.scale(kx, Math.min(ky, kx * 1.6))
+  ctx.fillText(text, 0, 0)
   // A little fatter, to hold up from across the road.
-  g.lineWidth = 4
-  g.lineJoin = 'round'
-  g.strokeText(text, 0, 0)
-  g.restore()
+  ctx.lineWidth = 4
+  ctx.lineJoin = 'round'
+  ctx.strokeText(text, 0, 0)
+  ctx.restore()
 }
 
 const DRAW = {
-  block: g => team(g, 22, 22, W - 44, H - 44),
-  plain: g => word(g, 'UBC', 24, 30, W - 48, H - 60, true),
+  block: ctx => team(ctx, 22, 22, W - 44, H - 44),
+  plain: ctx => word(ctx, 'UBC', 24, 30, W - 48, H - 60, true),
   // Bent upwards like a team name, with the city underneath.
-  arc: (g, sheet) => {
+  arc: (ctx, sheet) => {
     const flat = sheet()
     team(flat, 24, 66, W - 48, 138)
     for (let x = 0; x < W; x += 2) {
       const k = (x - W / 2) / (W / 2)
-      g.drawImage(flat.canvas, x, 0, 2, H, x, -48 + 62 * k * k, 2, H)
+      ctx.drawImage(flat.canvas, x, 0, 2, H, x, -48 + 62 * k * k, 2, H)
     }
-    word(g, 'VANCOUVER', 84, 196, W - 168, 40, true)
+    word(ctx, 'VANCOUVER', 84, 196, W - 168, 40, true)
   },
-  bars: g => {
-    g.fillRect(24, 24, W - 48, 17)
-    g.fillRect(24, 50, W - 48, 7)
-    team(g, 40, 68, W - 80, H - 136, 0.24)
-    g.fillRect(24, H - 57, W - 48, 7)
-    g.fillRect(24, H - 41, W - 48, 17)
+  bars: ctx => {
+    ctx.fillRect(24, 24, W - 48, 17)
+    ctx.fillRect(24, 50, W - 48, 7)
+    team(ctx, 40, 68, W - 80, H - 136, 0.24)
+    ctx.fillRect(24, H - 57, W - 48, 7)
+    ctx.fillRect(24, H - 41, W - 48, 17)
   },
   // One letter under the other, for sleeves and legs. It lies on its side in here.
-  stack: g => {
-    g.translate(0, H)
-    g.rotate(-Math.PI / 2)
-    ;[...'UBC'].forEach((l, i) => letter(g, l, 60, 24 + i * 160, H - 120, 144, 40))
+  stack: ctx => {
+    ctx.translate(0, H)
+    ctx.rotate(-Math.PI / 2)
+    ;[...'UBC'].forEach((l, i) => letter(ctx, l, 60, 24 + i * 160, H - 120, 144, 40))
   },
-  city: g => {
-    team(g, 50, 20, W - 100, 150)
-    word(g, 'VANCOUVER', 50, 186, W - 100, 50, true)
+  city: ctx => {
+    team(ctx, 50, 20, W - 100, 150)
+    word(ctx, 'VANCOUVER', 50, 186, W - 100, 50, true)
   },
 }
 for (const [id, name] of Object.entries(FACULTIES))
-  DRAW[id] = g => {
-    team(g, 96, 18, W - 192, 122)
-    word(g, name, 20, 160, W - 40, 76)
+  DRAW[id] = ctx => {
+    team(ctx, 96, 18, W - 192, 122)
+    word(ctx, name, 20, 160, W - 40, 76)
   }
 
 // Red is the letters, green the letters and their outline together. Everyone brings their own colours.
@@ -201,9 +201,9 @@ export function atlas() {
   page.fillRect(0, 0, W * COLS, H * ROWS)
   page.globalCompositeOperation = 'lighter'
   const sheet = colour => () => {
-    const g = make(W, H)
-    g.fillStyle = g.strokeStyle = colour
-    return g
+    const ctx = make(W, H)
+    ctx.fillStyle = ctx.strokeStyle = colour
+    return ctx
   }
   DESIGNS.forEach((name, i) => {
     if (!name) return

@@ -1,11 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-import { gunzipSync } from 'node:zlib'
 import { keyName } from '../public/walk/screen/bindings.js'
 import { bump, KINDS, layRides, newRide, pedalling, ride, scrape } from '../public/walk/travel/rides-logic.js'
 import { inside, readBuildings, Walls } from '../public/walk/buildings/campus.js'
 import { RUN } from '../public/walk/people/pace.js'
+import { read, unpack } from './helpers/campus.mjs'
 
 const go = (k, input, seconds, fps = 60, s = newRide()) => {
   let x = 0,
@@ -185,7 +184,6 @@ test('a wall takes the speed you put into it', () => {
   assert.equal(bump(s, 0.1, 0.1, 0.1, 0.1), 0)
 })
 
-const read = name => JSON.parse(readFileSync(new URL(`../public/campuses/${name}.json`, import.meta.url)))
 test('parked rides are the same for everyone, and none is inside a building', () => {
   const world = read('ubcv.world'),
     street = read('ubcv.street'),
@@ -209,10 +207,6 @@ test('parked rides are the same for everyone, and none is inside a building', ()
 })
 
 // The whole feature, driven without a browser: real ground, real walls, and just enough of a page.
-const unpack = name => {
-  const b = gunzipSync(readFileSync(new URL(`../public/campuses/ubcv.${name}.gz`, import.meta.url)))
-  return new Int16Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length))
-}
 let ubc = null
 async function campus() {
   const THREE = await import('three'),

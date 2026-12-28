@@ -205,7 +205,7 @@ export async function facadeMaterial(renderer, photos, uniforms, anisotropy) {
 
 /* ---------- What each building is made of ---------- */
 // Best guesses from its age, use and structure. Named ones are set by hand.
-const W = { board: 0, concrete: 1, brick: 2, darkBrick: 3, stone: 4, panel: 5, cedar: 6 }
+const WALL = { board: 0, concrete: 1, brick: 2, darkBrick: 3, stone: 4, panel: 5, cedar: 6 }
 const look = (layer, tint, win, kind = 0, bay = 3.2) => ({ layer, tint, win, kind, bay })
 //                                    width height sill recess
 const PUNCHED = [0.5, 0.5, 0.28, 0.22],
@@ -222,11 +222,11 @@ const warm = [1.32, 1.27, 1.18],
 const granite = [1.62, 1.58, 1.5],
   GRID = [0.66, 0.62, 0.22, 0.5]
 const NAMED = [
-  [/Clock Tower/, { ...look(W.board, [0.86, 0.83, 0.78], NONE), roof: [0.3, 0.3, 0.3] }],
+  [/Clock Tower/, { ...look(WALL.board, [0.86, 0.83, 0.78], NONE), roof: [0.3, 0.3, 0.3] }],
   [
     /Irving K\. Barber/,
     {
-      ...look(W.panel, [1.3, 1.29, 1.26], GLASS, 1, 3),
+      ...look(WALL.panel, [1.3, 1.29, 1.26], GLASS, 1, 3),
       glass: [0.72, 0.95, 1.1],
       frame: 0.3,
       storey: 3.9,
@@ -235,7 +235,7 @@ const NAMED = [
         z: -222,
         r: 29,
         look: {
-          ...look(W.stone, granite, TALL, 0, 3.5),
+          ...look(WALL.stone, granite, TALL, 0, 3.5),
           glass: [0.8, 0.85, 0.9],
           frame: 0.13,
           pitched: [0.3, 0.32, 0.34],
@@ -246,39 +246,42 @@ const NAMED = [
   ],
   [
     /Koerner Library/,
-    { ...look(W.panel, [0.62, 0.67, 0.68], GLASS, 1, 3), glass: [0.5, 1.5, 1.3], frame: 0.2, storey: 4 },
+    { ...look(WALL.panel, [0.62, 0.67, 0.68], GLASS, 1, 3), glass: [0.5, 1.5, 1.3], frame: 0.2, storey: 4 },
   ],
   [
     /AMS Student Nest/,
     {
-      ...look(W.panel, [0.33, 0.315, 0.325], [0.3, 0.74, 0.13, 0.14], 5, 2.1),
+      ...look(WALL.panel, [0.33, 0.315, 0.325], [0.3, 0.74, 0.13, 0.14], 5, 2.1),
       glass: [0.9, 1.05, 1.1],
       frame: 0.62,
       storey: 4.4,
       roof: [0.75, 0.76, 0.78],
       sloped: {
-        ...look(W.panel, [0.5, 0.5, 0.5], GLASS, 1, 2.6),
+        ...look(WALL.panel, [0.5, 0.5, 0.5], GLASS, 1, 2.6),
         glass: [0.8, 0.95, 1.05],
         frame: 0.14,
         trim: [0.36, 0.2, 0.09],
       },
     },
   ],
-  [/UBC Life Building/, { ...look(W.board, [1.12, 1, 0.84], [0.96, 0.56, 0.2, 0.7], 0, 4), frame: 0.1, storey: 4.4 }],
+  [
+    /UBC Life Building/,
+    { ...look(WALL.board, [1.12, 1, 0.84], [0.96, 0.56, 0.2, 0.7], 0, 4), frame: 0.1, storey: 4.4 },
+  ],
   [
     /Kenny Building/,
     {
-      ...look(W.concrete, [1.08, 1.02, 0.92], STRIP, 0, 3.6),
+      ...look(WALL.concrete, [1.08, 1.02, 0.92], STRIP, 0, 3.6),
       frame: 0.1,
       accent: [0.2, 0.085, 0.05, 4.16],
       storey: 3.9,
     },
   ],
-  [/Klinck/, { ...look(W.concrete, [1.2, 1.12, 0.98], [0.88, 0.62, 0.24, 0.3], 0, 3.3), frame: 0.42, storey: 4.3 }],
+  [/Klinck/, { ...look(WALL.concrete, [1.2, 1.12, 0.98], [0.88, 0.62, 0.24, 0.3], 0, 3.3), frame: 0.42, storey: 4.3 }],
   [
     /Geography Building|^Mathematics|Horticulture Building/,
     {
-      ...look(W.panel, [0.92, 0.93, 0.95], [0.46, 0.54, 0.26, 0.16], 0, 3.9),
+      ...look(WALL.panel, [0.92, 0.93, 0.95], [0.46, 0.54, 0.26, 0.16], 0, 3.9),
       frame: 0.8,
       storey: 4.1,
       roof: [0.6, 0.6, 0.6],
@@ -286,12 +289,12 @@ const NAMED = [
   ],
   [
     /Biological Sciences/,
-    { ...look(W.concrete, [1.2, 1.17, 1.1], [0.97, 0.42, 0.32, 0.3], 0, 3.8), frame: 0.12, storey: 3.9 },
+    { ...look(WALL.concrete, [1.2, 1.17, 1.1], [0.97, 0.42, 0.32, 0.3], 0, 3.8), frame: 0.12, storey: 3.9 },
   ],
   [
     /^CIRS/,
     {
-      ...look(W.panel, [1.42, 1.41, 1.38], [0.95, 0.5, 0.28, 0.14], 0, 3.2),
+      ...look(WALL.panel, [1.42, 1.41, 1.38], [0.95, 0.5, 0.28, 0.14], 0, 3.2),
       frame: 0.7,
       accent: [0.42, 0.13, 0.06, 3],
     },
@@ -299,16 +302,16 @@ const NAMED = [
   [
     /Beaty Biodiversity/,
     {
-      ...look(W.panel, [0.6, 0.61, 0.63], [0.97, 0.4, 0.34, 0.16], 3, 3.2),
+      ...look(WALL.panel, [0.6, 0.61, 0.63], [0.97, 0.4, 0.34, 0.16], 3, 3.2),
       frame: 0.5,
       accent: [0.17, 0.175, 0.185, 3],
     },
   ],
-  [/^AERL/, { ...look(W.concrete, [1.28, 1.25, 1.18], [0.97, 0.4, 0.36, 0.24], 0, 3.6), frame: 0.3 }],
+  [/^AERL/, { ...look(WALL.concrete, [1.28, 1.25, 1.18], [0.97, 0.4, 0.36, 0.24], 0, 3.6), frame: 0.3 }],
   [
     /Brimacombe/,
     {
-      ...look(W.concrete, [0.98, 0.92, 0.8], [0.8, 0.88, 0.06, 0.32], 1, 5.4),
+      ...look(WALL.concrete, [0.98, 0.92, 0.8], [0.8, 0.88, 0.06, 0.32], 1, 5.4),
       glass: [0.72, 1.3, 1.2],
       frame: 0.75,
       storey: 4.2,
@@ -316,12 +319,12 @@ const NAMED = [
   ],
   [
     /Alumni Centre/,
-    { ...look(W.panel, [0.5, 0.52, 0.55], GLASS, 1, 2.6), glass: [0.55, 0.78, 1.05], frame: 0.1, storey: 4.6 },
+    { ...look(WALL.panel, [0.5, 0.52, 0.55], GLASS, 1, 2.6), glass: [0.55, 0.78, 1.05], frame: 0.1, storey: 4.6 },
   ],
   [
     /Marine Drive Residence/,
     {
-      ...look(W.panel, [0.74, 0.78, 0.82], [0.7, 0.62, 0.2, 0.16], 0, 3.2),
+      ...look(WALL.panel, [0.74, 0.78, 0.82], [0.7, 0.62, 0.2, 0.16], 0, 3.2),
       glass: [0.85, 0.98, 1.02],
       frame: 0.7,
       accent: [0.34, 0.15, 0.06, 2.36],
@@ -329,12 +332,12 @@ const NAMED = [
   ],
   [
     /Place Vanier/,
-    { ...look(W.brick, [1.12, 1.4, 1.16], [0.36, 0.42, 0.32, 0.14], 0, 3), frame: 0.8, trim: [0.5, 0.48, 0.42] },
+    { ...look(WALL.brick, [1.12, 1.4, 1.16], [0.36, 0.42, 0.32, 0.14], 0, 3), frame: 0.8, trim: [0.5, 0.48, 0.42] },
   ],
   [
     /Orchard Commons/,
     {
-      ...look(W.panel, [1.38, 1.38, 1.38], [0.34, 0.86, 0.07, 0.1], 5, 1.7),
+      ...look(WALL.panel, [1.38, 1.38, 1.38], [0.34, 0.86, 0.07, 0.1], 5, 1.7),
       glass: [0.8, 0.9, 0.95],
       frame: 0.3,
       accent: [0.32, 0.32, 0.325, 4.35],
@@ -343,7 +346,7 @@ const NAMED = [
   [
     /Ponderosa Commons/,
     {
-      ...look(W.panel, [1.42, 1.42, 1.42], [0.32, 0.84, 0.08, 0.1], 5, 1.9),
+      ...look(WALL.panel, [1.42, 1.42, 1.42], [0.32, 0.84, 0.08, 0.1], 5, 1.9),
       glass: [0.75, 0.9, 1],
       frame: 0.25,
       accent: [0.24, 0.25, 0.26, 4.3],
@@ -352,7 +355,7 @@ const NAMED = [
   [
     /Exchange Residence/,
     {
-      ...look(W.panel, [1.35, 1.35, 1.33], [0.42, 0.66, 0.17, 0.12], 5, 2.4),
+      ...look(WALL.panel, [1.35, 1.35, 1.33], [0.42, 0.66, 0.17, 0.12], 5, 2.4),
       frame: 0.4,
       accent: [0.11, 0.112, 0.118, 4.38],
     },
@@ -360,35 +363,38 @@ const NAMED = [
   [
     /Ponderosa Annex|University Transition/,
     {
-      ...look(W.cedar, [0.8, 1.08, 1.6], [0.3, 0.52, 0.3, 0.1], 0, 3.4),
+      ...look(WALL.cedar, [0.8, 1.08, 1.6], [0.3, 0.52, 0.3, 0.1], 0, 3.4),
       frame: 0.3,
       accent: [0.5, 0.35, 0.13, 1],
       pitched: [0.3, 0.29, 0.27],
     },
   ],
-  [/Frank Forward/, { ...look(W.brick, [0.95, 0.92, 0.84], [0.42, 0.7, 0.18, 0.45], 0, 2.3), frame: 0.15 }],
-  [/Hennings/, { ...look(W.panel, [1.38, 1.35, 1.3], [0.8, 0.5, 0.3, 0.18], 0, 3.8), frame: 0.55, storey: 3.9 }],
+  [/Frank Forward/, { ...look(WALL.brick, [0.95, 0.92, 0.84], [0.42, 0.7, 0.18, 0.45], 0, 2.3), frame: 0.15 }],
+  [/Hennings/, { ...look(WALL.panel, [1.38, 1.35, 1.3], [0.8, 0.5, 0.3, 0.18], 0, 3.8), frame: 0.55, storey: 3.9 }],
   [
     /Leon and Thea Koerner/,
     {
-      ...look(W.concrete, [1.2, 1.18, 1.1], [0.9, 0.42, 0.4, 0.2], 0, 4.2),
+      ...look(WALL.concrete, [1.2, 1.18, 1.1], [0.9, 0.42, 0.4, 0.2], 0, 4.2),
       frame: 0.65,
       accent: [0.13, 0.19, 0.165, 1],
     },
   ],
   [
     /Henry Angus/,
-    { ...look(W.panel, [0.66, 0.68, 0.7], GLASS, 1, 3), glass: [0.62, 1, 1.05], frame: 0.3, storey: 3.8 },
+    { ...look(WALL.panel, [0.66, 0.68, 0.7], GLASS, 1, 3), glass: [0.62, 1, 1.05], frame: 0.3, storey: 3.8 },
   ],
-  [/David Lam/, { ...look(W.darkBrick, [0.92, 0.86, 0.92], [0.62, 0.46, 0.32, 0.24], 0, 4), frame: 0.12, storey: 3.9 }],
+  [
+    /David Lam/,
+    { ...look(WALL.darkBrick, [0.92, 0.86, 0.92], [0.62, 0.46, 0.32, 0.24], 0, 4), frame: 0.12, storey: 3.9 },
+  ],
   [
     /UBC Bookstore/,
-    { ...look(W.panel, [1.35, 1.36, 1.38], GLASS, 1, 2.4), glass: [0.95, 1, 0.98], frame: 0.5, storey: 5 },
+    { ...look(WALL.panel, [1.35, 1.36, 1.38], GLASS, 1, 2.4), glass: [0.95, 1, 0.98], frame: 0.5, storey: 5 },
   ],
   [
     /Student Recreation Centre/,
     {
-      ...look(W.concrete, [1.15, 1.14, 1.1], [0.92, 0.2, 0.72, 0.14], 0, 5),
+      ...look(WALL.concrete, [1.15, 1.14, 1.1], [0.92, 0.2, 0.72, 0.14], 0, 5),
       frame: 0.3,
       storey: 6,
       pitched: [0.95, 0.97, 1],
@@ -397,12 +403,16 @@ const NAMED = [
   ],
   [
     /St\. John's College/,
-    { ...look(W.brick, [1.12, 0.9, 0.76], [0.55, 0.5, 0.28, 0.16], 0, 3.4), frame: 0.12, pitched: [0.2, 0.21, 0.19] },
+    {
+      ...look(WALL.brick, [1.12, 0.9, 0.76], [0.55, 0.5, 0.28, 0.16], 0, 3.4),
+      frame: 0.12,
+      pitched: [0.2, 0.21, 0.19],
+    },
   ],
   [
     /Iona Building/,
     {
-      ...look(W.stone, [1.32, 1.4, 1.38], [0.42, 0.62, 0.22, 0.3], 0, 3.4),
+      ...look(WALL.stone, [1.32, 1.4, 1.38], [0.42, 0.62, 0.22, 0.3], 0, 3.4),
       frame: 0.5,
       storey: 3.9,
       pitched: [0.3, 0.32, 0.34],
@@ -410,81 +420,89 @@ const NAMED = [
   ],
   [
     /University Hill Secondary/,
-    { ...look(W.panel, [1.4, 1.41, 1.42], [0.92, 0.5, 0.26, 0.12], 3, 3.2), glass: [0.75, 0.95, 1.1], frame: 0.3 },
+    { ...look(WALL.panel, [1.4, 1.41, 1.42], [0.92, 0.5, 0.26, 0.12], 3, 3.2), glass: [0.75, 0.95, 1.1], frame: 0.3 },
   ],
   [
     /Coal and Mineral/,
-    { ...look(W.panel, [0.33, 0.37, 0.43], [0.72, 0.26, 0.44, 0.12], 0, 5), frame: 0.8, storey: 4.2 },
+    { ...look(WALL.panel, [0.33, 0.37, 0.43], [0.72, 0.26, 0.44, 0.12], 0, 5), frame: 0.8, storey: 4.2 },
   ],
   [
     /International House|Campus & Community Planning/,
-    { ...look(W.panel, [1.5, 1.5, 1.46], [0.6, 0.44, 0.32, 0.1], 0, 3.2), frame: 0.35, pitched: [0.36, 0.38, 0.37] },
+    { ...look(WALL.panel, [1.5, 1.5, 1.46], [0.6, 0.44, 0.32, 0.1], 0, 3.2), frame: 0.35, pitched: [0.36, 0.38, 0.37] },
   ],
   [
     /Sing Tao/,
     {
-      ...look(W.panel, [1.5, 1.5, 1.48], [0.44, 0.5, 0.28, 0.16], 0, 4),
+      ...look(WALL.panel, [1.5, 1.5, 1.48], [0.44, 0.5, 0.28, 0.16], 0, 4),
       frame: 0.75,
       accent: [0.03, 0.025, 0.06, 2.2],
     },
   ],
   [
     /Chemistry Physics/,
-    { ...look(W.panel, [1.12, 1.13, 1.15], [0.97, 0.42, 0.5, 0.55], 0, 3.4), frame: 0.35, storey: 4.2 },
+    { ...look(WALL.panel, [1.12, 1.13, 1.15], [0.97, 0.42, 0.5, 0.55], 0, 3.4), frame: 0.35, storey: 4.2 },
   ],
-  [/Buchanan Tower/, { ...look(W.concrete, [1.22, 1.21, 1.18], GRID, 0, 3.1), frame: 0.08 }],
-  [/^Buchanan Building/, { ...look(W.panel, [1.22, 1.22, 1.2], [0.94, 0.62, 0.3, 0.1], 0, 3), frame: 0.55 }],
+  [/Buchanan Tower/, { ...look(WALL.concrete, [1.22, 1.21, 1.18], GRID, 0, 3.1), frame: 0.08 }],
+  [/^Buchanan Building/, { ...look(WALL.panel, [1.22, 1.22, 1.2], [0.94, 0.62, 0.3, 0.1], 0, 3), frame: 0.55 }],
   [
     /Museum of Anthropology/,
     {
-      ...look(W.board, [1.4, 1.33, 1.2], [0.84, 0.88, 0.02, 0.9], 1, 6.5),
+      ...look(WALL.board, [1.4, 1.33, 1.2], [0.84, 0.88, 0.02, 0.9], 1, 6.5),
       glass: [0.75, 1.02, 1.02],
       frame: 0.14,
       storey: 6,
       // The two Haida houses behind the museum are weathered planks, with no windows.
-      core: { x: -592, z: -387, r: 14, look: { ...look(W.board, [0.74, 0.62, 0.52], NONE), roof: [0.5, 0.48, 0.45] } },
+      core: {
+        x: -592,
+        z: -387,
+        r: 14,
+        look: { ...look(WALL.board, [0.74, 0.62, 0.52], NONE), roof: [0.5, 0.48, 0.45] },
+      },
     },
   ],
-  [/^Chemistry Building/, { ...look(W.stone, granite, [0.6, 0.62, 0.2, 0.26], 0, 4.4), frame: 0.1, storey: 4.2 }],
+  [/^Chemistry Building/, { ...look(WALL.stone, granite, [0.6, 0.62, 0.2, 0.26], 0, 4.4), frame: 0.1, storey: 4.2 }],
   [
     /War Memorial/,
     {
-      ...look(W.panel, [1.5, 1.5, 1.5], [0.97, 0.8, 0.14, 0.12], 0, 5.2),
+      ...look(WALL.panel, [1.5, 1.5, 1.5], [0.97, 0.8, 0.14, 0.12], 0, 5.2),
       frame: 0.6,
       storey: 6.2,
       roof: [0.5, 0.5, 0.5],
     },
   ],
-  [/Old Auditorium|Old Administration/, look(W.panel, [1.05, 1.02, 0.94], TALL, 0, 4)],
+  [/Old Auditorium|Old Administration/, look(WALL.panel, [1.05, 1.02, 0.94], TALL, 0, 4)],
   [
     /Chan Centre/,
     {
-      ...look(W.panel, [0.5, 0.5, 0.5], GLASS, 1, 3),
+      ...look(WALL.panel, [0.5, 0.5, 0.5], GLASS, 1, 3),
       pitched: [0.5, 0.5, 0.5],
       roof: [0.8, 0.8, 0.8],
-      core: { x: -185, z: -467, r: 24, look: look(W.panel, [0.5, 0.49, 0.47], NONE) },
+      core: { x: -185, z: -467, r: 24, look: look(WALL.panel, [0.5, 0.49, 0.47], NONE) },
     },
   ],
-  [/Brock Commons (North|South)/, { ...look(W.panel, [1.35, 1.35, 1.33], [0.6, 0.7, 0.16, 0.12], 3, 3.4), frame: 0.1 }],
+  [
+    /Brock Commons (North|South)/,
+    { ...look(WALL.panel, [1.35, 1.35, 1.33], [0.6, 0.7, 0.16, 0.12], 3, 3.4), frame: 0.1 },
+  ],
   [
     /Tallwood/,
-    { ...look(W.cedar, [0.98, 1.08, 1.2], [0.34, 0.9, 0.05, 0.1], 0, 3.2), glass: [0.8, 0.95, 1.1], frame: 0.07 },
+    { ...look(WALL.cedar, [0.98, 1.08, 1.2], [0.34, 0.9, 0.05, 0.1], 0, 3.2), glass: [0.8, 0.95, 1.1], frame: 0.07 },
   ],
   [
     /Walter H\. Gage Residence - (East|North|South)/,
-    { ...look(W.concrete, [0.98, 0.95, 0.88], [0.56, 0.5, 0.26, 0.3], 0, 3.1), frame: 0.6 },
+    { ...look(WALL.concrete, [0.98, 0.95, 0.88], [0.56, 0.5, 0.26, 0.3], 0, 3.1), frame: 0.6 },
   ],
-  [/Forest Sciences/, { ...look(W.concrete, [1.12, 1, 0.85], [0.72, 0.5, 0.28, 0.24], 0, 4.4), frame: 0.5 }],
-  [/Pharmaceutical/, { ...look(W.panel, [0.75, 0.78, 0.8], GLASS, 1, 2.6), glass: [0.72, 0.82, 0.88], frame: 0.08 }],
+  [/Forest Sciences/, { ...look(WALL.concrete, [1.12, 1, 0.85], [0.72, 0.5, 0.28, 0.24], 0, 4.4), frame: 0.5 }],
+  [/Pharmaceutical/, { ...look(WALL.panel, [0.75, 0.78, 0.8], GLASS, 1, 2.6), glass: [0.72, 0.82, 0.88], frame: 0.08 }],
   [
     /Allard Hall/,
-    { ...look(W.panel, [1.55, 1.55, 1.53], [0.9, 0.66, 0.2, 0.12], 3, 3.2), glass: [0.68, 0.98, 1.18], frame: 0.3 },
+    { ...look(WALL.panel, [1.55, 1.55, 1.53], [0.9, 0.66, 0.2, 0.12], 3, 3.2), glass: [0.68, 0.98, 1.18], frame: 0.3 },
   ],
   // Set by eye from the architects' and UBC's photos.
   [
     /Gordon B\. Shrum/,
     {
-      ...look(W.panel, [1.52, 1.52, 1.5], [0.56, 0.84, 0.08, 0.5], 3, 1.6),
+      ...look(WALL.panel, [1.52, 1.52, 1.5], [0.56, 0.84, 0.08, 0.5], 3, 1.6),
       glass: [0.72, 0.86, 0.96],
       frame: 0.2,
       storey: 4.4,
@@ -494,7 +512,7 @@ const NAMED = [
   [
     /Life Sciences Centre/,
     {
-      ...look(W.brick, [1.42, 1.9, 1.75], [0.44, 0.46, 0.3, 0.2], 0, 3.2),
+      ...look(WALL.brick, [1.42, 1.9, 1.75], [0.44, 0.46, 0.3, 0.2], 0, 3.2),
       glass: [0.6, 0.75, 0.85],
       frame: 0.2,
       storey: 4.6,
@@ -503,7 +521,7 @@ const NAMED = [
   [
     /Fred Kaiser/,
     {
-      ...look(W.panel, [0.92, 0.97, 1.02], GLASS, 1, 2.6),
+      ...look(WALL.panel, [0.92, 0.97, 1.02], GLASS, 1, 2.6),
       glass: [0.85, 1.05, 1.15],
       frame: 0.55,
       storey: 4.1,
@@ -512,25 +530,32 @@ const NAMED = [
   ],
   [
     /Computing Information and Cognitive/,
-    { ...look(W.panel, [1.3, 1.32, 1.34], STRIP, 0, 3.4), glass: [0.5, 0.85, 1.3], frame: 0.3, storey: 4 },
+    { ...look(WALL.panel, [1.3, 1.32, 1.34], STRIP, 0, 3.4), glass: [0.5, 0.85, 1.3], frame: 0.3, storey: 4 },
   ],
   [
     /Neville Scarfe/,
-    { ...look(W.panel, [1.32, 1.36, 1.4], STRIP, 0, 3.4), glass: [0.75, 0.95, 1.1], frame: 0.55, storey: 3.9 },
+    { ...look(WALL.panel, [1.32, 1.36, 1.4], STRIP, 0, 3.4), glass: [0.75, 0.95, 1.1], frame: 0.55, storey: 3.9 },
   ],
-  [/HR MacMillan/, { ...look(W.brick, [0.86, 1.12, 1.02], [0.34, 0.78, 0.12, 0.45], 0, 2.2), frame: 0.12, storey: 4 }],
+  [
+    /HR MacMillan/,
+    { ...look(WALL.brick, [0.86, 1.12, 1.02], [0.34, 0.78, 0.12, 0.45], 0, 2.2), frame: 0.12, storey: 4 },
+  ],
   [
     /Chemical and Biological Engineering/,
-    { ...look(W.panel, [1.18, 1.18, 1.16], [0.92, 0.5, 0.3, 0.16], 0, 3.4), glass: [0.7, 0.9, 1], frame: 0.4 },
+    { ...look(WALL.panel, [1.18, 1.18, 1.16], [0.92, 0.5, 0.3, 0.16], 0, 3.4), glass: [0.7, 0.9, 1], frame: 0.4 },
   ],
   [
     /David Strangway/,
-    { ...look(W.concrete, [1.45, 1.45, 1.43], [0.86, 0.74, 0.14, 0.2], 3, 3.6), glass: [0.6, 0.9, 1.15], frame: 0.4 },
+    {
+      ...look(WALL.concrete, [1.45, 1.45, 1.43], [0.86, 0.74, 0.14, 0.2], 3, 3.6),
+      glass: [0.6, 0.9, 1.15],
+      frame: 0.4,
+    },
   ],
   [
     /Mowafaghian/,
     {
-      ...look(W.panel, [1.4, 1.42, 1.44], [0.9, 0.84, 0.08, 0.06], 5, 1.9),
+      ...look(WALL.panel, [1.4, 1.42, 1.44], [0.9, 0.84, 0.08, 0.06], 5, 1.9),
       glass: [0.5, 0.8, 1.2],
       frame: 0.4,
       storey: 4.2,
@@ -540,7 +565,7 @@ const NAMED = [
   [
     /Gateway Health/,
     {
-      ...look(W.panel, [1.5, 1.5, 1.48], [0.6, 0.86, 0.07, 0.4], 3, 1.8),
+      ...look(WALL.panel, [1.5, 1.5, 1.48], [0.6, 0.86, 0.07, 0.4], 3, 1.8),
       glass: [0.75, 0.9, 0.98],
       frame: 0.3,
       storey: 4.3,
@@ -548,17 +573,17 @@ const NAMED = [
   ],
   [
     /Recreation Centre North/,
-    { ...look(W.panel, [0.27, 0.275, 0.29], [0.9, 0.6, 0.2, 0.14], 3, 3), glass: [0.7, 0.85, 0.95], frame: 0.1 },
+    { ...look(WALL.panel, [0.27, 0.275, 0.29], [0.9, 0.6, 0.2, 0.14], 3, 3), glass: [0.7, 0.85, 0.95], frame: 0.1 },
   ],
   [
     /Koerner Pavilion/,
-    { ...look(W.concrete, [1.62, 1.44, 1.12], [0.985, 0.38, 0.38, 0.4], 0, 3.6), frame: 0.12, storey: 4 },
+    { ...look(WALL.concrete, [1.62, 1.44, 1.12], [0.985, 0.38, 0.38, 0.4], 0, 3.6), frame: 0.12, storey: 4 },
   ],
-  [/Earth and Ocean Sciences/, { ...look(W.panel, [1.4, 1.4, 1.37], STRIP, 0, 3.4), frame: 0.35, storey: 4 }],
+  [/Earth and Ocean Sciences/, { ...look(WALL.panel, [1.4, 1.4, 1.37], STRIP, 0, 3.4), frame: 0.35, storey: 4 }],
   [
     /Doug Mitchell/,
     {
-      ...look(W.panel, [0.82, 0.84, 0.87], [0.94, 0.8, 0.08, 0.2], 3, 4.5),
+      ...look(WALL.panel, [0.82, 0.84, 0.87], [0.94, 0.8, 0.08, 0.2], 3, 4.5),
       glass: [0.75, 0.92, 1],
       frame: 0.4,
       storey: 5.5,
@@ -566,33 +591,33 @@ const NAMED = [
   ],
   [
     /Totem Park Residence - (Haida|Dene|Kwakiutl)/,
-    { ...look(W.brick, [1.4, 1.5, 1.2], [0.62, 0.5, 0.27, 0.2], 0, 3.2), frame: 0.6 },
+    { ...look(WALL.brick, [1.4, 1.5, 1.2], [0.62, 0.5, 0.27, 0.2], 0, 3.2), frame: 0.6 },
   ],
   [
     /Totem Park Residence - (həm̓ləsəm̓|q̓ələχən)/,
-    { ...look(W.brick, [1.4, 2.05, 1.95], [0.56, 0.6, 0.2, 0.18], 0, 3.2), glass: [0.72, 0.9, 1], frame: 0.3 },
+    { ...look(WALL.brick, [1.4, 2.05, 1.95], [0.56, 0.6, 0.2, 0.18], 0, 3.2), glass: [0.72, 0.9, 1], frame: 0.3 },
   ],
   // The rest are kept simple: only the wall, its colour and the kind of window, by eye from photos.
-  [/Hector J\. MacLeod/, look(W.concrete, [1.62, 1.61, 1.58], [0.72, 0.5, 0.28, 0.4], 0, 2.8)],
-  [/Hebb Building/, look(W.concrete, [1.5, 1.5, 1.48], [0.62, 0.8, 0.1, 0.3], 0, 3)],
-  [/Woodward Library/, look(W.concrete, [1.3, 1.29, 1.25], FINS, 0, 2.2)],
-  [/Woodward Instructional/, look(W.concrete, [1.2, 1.19, 1.15], STRIP)],
-  [/Frederic Lasserre/, look(W.panel, [1.45, 1.44, 1.4], [0.5, 0.86, 0.08, 0.3], 0, 2.6)],
-  [/Music Building/, look(W.panel, [1.45, 1.44, 1.4], FINS, 0, 1.8)],
-  [/^Brock Hall$/, look(W.panel, [1.3, 1.18, 1.05], [0.7, 0.5, 0.26, 0.2], 0, 3.4)],
-  [/Wesbrook Building/, look(W.panel, [1.32, 1.33, 1.34], STRIP)],
-  [/Michael Smith/, { ...look(W.panel, [1.25, 1.2, 1.1], GLASS, 1, 2.6), glass: [0.75, 1.02, 0.95], frame: 0.4 }],
-  [/Asian Centre/, look(W.panel, [1.35, 1.33, 1.28], [0.8, 0.6, 0.15, 0.5], 0, 3.6)],
-  [/Friedman Building/, look(W.darkBrick, [1.15, 1.1, 1.05], STRIP, 0, 3)],
-  [/Purdy Pavilion|Detwiller Pavilion/, look(W.concrete, [1.15, 1.13, 1.08], PUNCHED, 0, 3.4)],
-  [/UBC Aquatic Centre/, { ...look(W.panel, [1.42, 1.43, 1.44], GLASS, 1, 3), glass: [0.8, 1, 1.02], frame: 0.4 }],
-  [/Thea Koerner House/, look(W.cedar, [0.75, 0.68, 0.62], [0.6, 0.82, 0.1, 0.4], 0, 1.8)],
-  [/Thunderbird Residence/, look(W.brick, [1.45, 1.6, 1.3], [0.6, 0.52, 0.26, 0.2], 0, 3.2)],
-  [/Fairview Crescent/, look(W.brick, [1, 0.97, 0.94], [0.56, 0.56, 0.22, 0.2], 0, 3.2)],
-  [/Saltwater/, look(W.panel, [1.42, 1.42, 1.42], [0.45, 0.62, 0.2, 0.2], 0, 3)],
+  [/Hector J\. MacLeod/, look(WALL.concrete, [1.62, 1.61, 1.58], [0.72, 0.5, 0.28, 0.4], 0, 2.8)],
+  [/Hebb Building/, look(WALL.concrete, [1.5, 1.5, 1.48], [0.62, 0.8, 0.1, 0.3], 0, 3)],
+  [/Woodward Library/, look(WALL.concrete, [1.3, 1.29, 1.25], FINS, 0, 2.2)],
+  [/Woodward Instructional/, look(WALL.concrete, [1.2, 1.19, 1.15], STRIP)],
+  [/Frederic Lasserre/, look(WALL.panel, [1.45, 1.44, 1.4], [0.5, 0.86, 0.08, 0.3], 0, 2.6)],
+  [/Music Building/, look(WALL.panel, [1.45, 1.44, 1.4], FINS, 0, 1.8)],
+  [/^Brock Hall$/, look(WALL.panel, [1.3, 1.18, 1.05], [0.7, 0.5, 0.26, 0.2], 0, 3.4)],
+  [/Wesbrook Building/, look(WALL.panel, [1.32, 1.33, 1.34], STRIP)],
+  [/Michael Smith/, { ...look(WALL.panel, [1.25, 1.2, 1.1], GLASS, 1, 2.6), glass: [0.75, 1.02, 0.95], frame: 0.4 }],
+  [/Asian Centre/, look(WALL.panel, [1.35, 1.33, 1.28], [0.8, 0.6, 0.15, 0.5], 0, 3.6)],
+  [/Friedman Building/, look(WALL.darkBrick, [1.15, 1.1, 1.05], STRIP, 0, 3)],
+  [/Purdy Pavilion|Detwiller Pavilion/, look(WALL.concrete, [1.15, 1.13, 1.08], PUNCHED, 0, 3.4)],
+  [/UBC Aquatic Centre/, { ...look(WALL.panel, [1.42, 1.43, 1.44], GLASS, 1, 3), glass: [0.8, 1, 1.02], frame: 0.4 }],
+  [/Thea Koerner House/, look(WALL.cedar, [0.75, 0.68, 0.62], [0.6, 0.82, 0.1, 0.4], 0, 1.8)],
+  [/Thunderbird Residence/, look(WALL.brick, [1.45, 1.6, 1.3], [0.6, 0.52, 0.26, 0.2], 0, 3.2)],
+  [/Fairview Crescent/, look(WALL.brick, [1, 0.97, 0.94], [0.56, 0.56, 0.22, 0.2], 0, 3.2)],
+  [/Saltwater/, look(WALL.panel, [1.42, 1.42, 1.42], [0.45, 0.62, 0.2, 0.2], 0, 3)],
   [
     /Earth Sciences|Bioenergy|Brock Commons|Ponderosa|CIRS|Interactive Research/,
-    look(W.cedar, [0.72, 0.74, 0.76], GLASS, 3, 3.3),
+    look(WALL.cedar, [0.72, 0.74, 0.76], GLASS, 3, 3.3),
   ],
 ]
 const hashOf = s => {
@@ -602,20 +627,21 @@ const hashOf = s => {
 }
 
 // Some buildings are really two: IKB is a 1925 granite library between glass wings.
-export function styleFor(p, x = 0, z = 0, sloped = false) {
-  const seed = hashOf(p.id),
-    pick = list => list[Math.floor(hashOf(p.id + 'x') * list.length)]
-  const named = NAMED.find(([re]) => re.test(p.name))
-  const year = p.year ?? 1985
-  let s
+export function styleFor(building, x = 0, z = 0, sloped = false) {
+  const seed = hashOf(building.id),
+    pick = list => list[Math.floor(hashOf(building.id + 'x') * list.length)]
+  const named = NAMED.find(([re]) => re.test(building.name))
+  const year = building.year ?? 1985
+  let chosen
   if (named) {
-    s = named[1]
-    if (s.core && Math.hypot(x - s.core.x, z - s.core.z) < s.core.r) s = { ...s, ...s.core.look }
-    if (sloped && s.sloped) s = { ...s, ...s.sloped, accent: null }
-  } else if (p.near && p.home)
+    chosen = named[1]
+    if (chosen.core && Math.hypot(x - chosen.core.x, z - chosen.core.z) < chosen.core.r)
+      chosen = { ...chosen, ...chosen.core.look }
+    if (sloped && chosen.sloped) chosen = { ...chosen, ...chosen.sloped, accent: null }
+  } else if (building.near && building.home)
     // The houses beside campus: painted siding, stucco and a little brick.
-    s = look(
-      pick([W.panel, W.panel, W.panel, W.brick]),
+    chosen = look(
+      pick([WALL.panel, WALL.panel, WALL.panel, WALL.brick]),
       pick([
         [1.05, 1.03, 0.98],
         [0.95, 0.88, 0.76],
@@ -627,12 +653,18 @@ export function styleFor(p, x = 0, z = 0, sloped = false) {
       0,
       3.8,
     )
-  else if (p.use === 'Parking') s = look(W.concrete, warm, DECK, 2, 5.5)
-  else if (p.use === 'Operations' || p.area < 250)
-    s = look(pick([W.panel, W.cedar, W.concrete]), pick([grey, warm, [0.8, 0.84, 0.86]]), [0.3, 0.32, 0.42, 0.14], 0, 4)
-  else if (p.use === 'Housing' || (p.use === 'StudentHousing' && p.built === 'Wood'))
-    s = look(
-      pick([W.brick, W.panel, W.cedar, W.darkBrick, W.panel]),
+  else if (building.use === 'Parking') chosen = look(WALL.concrete, warm, DECK, 2, 5.5)
+  else if (building.use === 'Operations' || building.area < 250)
+    chosen = look(
+      pick([WALL.panel, WALL.cedar, WALL.concrete]),
+      pick([grey, warm, [0.8, 0.84, 0.86]]),
+      [0.3, 0.32, 0.42, 0.14],
+      0,
+      4,
+    )
+  else if (building.use === 'Housing' || (building.use === 'StudentHousing' && building.built === 'Wood'))
+    chosen = look(
+      pick([WALL.brick, WALL.panel, WALL.cedar, WALL.darkBrick, WALL.panel]),
       pick([
         [1, 1, 1],
         [1.05, 1, 0.92],
@@ -642,41 +674,41 @@ export function styleFor(p, x = 0, z = 0, sloped = false) {
       0,
       3.6,
     )
-  else if (p.use === 'StudentHousing')
-    s = look(
-      pick([W.concrete, W.panel, W.brick]),
+  else if (building.use === 'StudentHousing')
+    chosen = look(
+      pick([WALL.concrete, WALL.panel, WALL.brick]),
       pick([warm, grey, [1, 0.98, 0.95]]),
       [0.62, 0.52, 0.26, 0.24],
       0,
       3.3,
     )
-  else if (year <= 1930) s = look(pick([W.stone, W.panel]), [1.5, 1.46, 1.4], TALL, 0, 3.4)
+  else if (year <= 1930) chosen = look(pick([WALL.stone, WALL.panel]), [1.5, 1.46, 1.4], TALL, 0, 3.4)
   else if (year <= 1977)
-    s = pick([
-      look(W.concrete, pale, STRIP),
-      look(W.board, pale, FINS, 0, 2.8),
-      look(W.brick, [0.95, 0.93, 0.9], STRIP),
-      look(W.concrete, warm, PUNCHED),
+    chosen = pick([
+      look(WALL.concrete, pale, STRIP),
+      look(WALL.board, pale, FINS, 0, 2.8),
+      look(WALL.brick, [0.95, 0.93, 0.9], STRIP),
+      look(WALL.concrete, warm, PUNCHED),
     ])
   else if (year <= 1999)
-    s = pick([
-      look(W.brick, [1, 0.97, 0.94], PUNCHED),
-      look(W.darkBrick, [1.25, 1.18, 1.1], [0.7, 0.52, 0.28, 0.2]),
-      look(W.concrete, warm, STRIP, 3),
-      look(W.brick, [0.9, 0.84, 0.78], STRIP, 3),
+    chosen = pick([
+      look(WALL.brick, [1, 0.97, 0.94], PUNCHED),
+      look(WALL.darkBrick, [1.25, 1.18, 1.1], [0.7, 0.52, 0.28, 0.2]),
+      look(WALL.concrete, warm, STRIP, 3),
+      look(WALL.brick, [0.9, 0.84, 0.78], STRIP, 3),
     ])
   else
-    s = pick([
-      look(W.panel, grey, GLASS, 1, 3),
-      look(W.brick, [0.95, 0.92, 0.9], [0.7, 0.62, 0.2, 0.2], 3),
-      look(W.concrete, pale, GLASS, 1, 3.6),
-      look(W.panel, [0.62, 0.65, 0.68], [0.72, 0.7, 0.15, 0.14], 3),
-      look(W.darkBrick, [1.1, 1.05, 1], [0.6, 0.7, 0.15, 0.22], 3),
+    chosen = pick([
+      look(WALL.panel, grey, GLASS, 1, 3),
+      look(WALL.brick, [0.95, 0.92, 0.9], [0.7, 0.62, 0.2, 0.2], 3),
+      look(WALL.concrete, pale, GLASS, 1, 3.6),
+      look(WALL.panel, [0.62, 0.65, 0.68], [0.72, 0.7, 0.15, 0.14], 3),
+      look(WALL.darkBrick, [1.1, 1.05, 1], [0.6, 0.7, 0.15, 0.22], 3),
     ])
-  const floors = Math.max(1, Math.min(p.floors, Math.round(p.height / 2.7)))
-  const floor = Math.min(5.2, Math.max(2.7, (p.height - (p.height > 5 ? 0.8 : 0.3)) / floors))
+  const floors = Math.max(1, Math.min(building.floors, Math.round(building.height / 2.7)))
+  const floor = Math.min(5.2, Math.max(2.7, (building.height - (building.height > 5 ? 0.8 : 0.3)) / floors))
   const roof =
-    p.use === 'Housing'
+    building.use === 'Housing'
       ? [0.42, 0.42, 0.42]
       : pick([
           [1.5, 1.48, 1.42],
@@ -685,7 +717,7 @@ export function styleFor(p, x = 0, z = 0, sloped = false) {
           [1.3, 1.26, 1.15],
         ])
   const glass =
-      s.glass ??
+      chosen.glass ??
       (year > 2000
         ? pick([
             [0.9, 1.05, 1.12],
@@ -693,20 +725,20 @@ export function styleFor(p, x = 0, z = 0, sloped = false) {
             [0.85, 1.1, 1.05],
           ])
         : [1, 0.97, 0.9]),
-    frame = s.frame ?? (s.kind === 1 ? 0.18 : hashOf(p.id + 'f') > 0.5 ? 0.55 : 0.1)
+    frame = chosen.frame ?? (chosen.kind === 1 ? 0.18 : hashOf(building.id + 'f') > 0.5 ? 0.55 : 0.1)
   return {
-    trim: s.layer === 2 || s.layer === 3 ? [0.3, 0.29, 0.28] : [0.52, 0.53, 0.54],
+    trim: chosen.layer === 2 || chosen.layer === 3 ? [0.3, 0.29, 0.28] : [0.52, 0.53, 0.54],
     roof,
     pitched: pick([
       [0.27, 0.27, 0.28],
       [0.33, 0.29, 0.26],
       [0.36, 0.37, 0.38],
     ]),
-    ...s,
-    accent: s.accent ?? [0, 0, 0, 0],
+    ...chosen,
+    accent: chosen.accent ?? [0, 0, 0, 0],
     glass: [...glass, frame],
-    size: SIZE[s.layer],
+    size: SIZE[chosen.layer],
     seed,
-    floor: s.storey ?? floor,
+    floor: chosen.storey ?? floor,
   }
 }

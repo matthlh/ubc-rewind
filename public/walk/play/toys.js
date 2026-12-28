@@ -20,7 +20,7 @@ function panel(w, h, px, draw, glow = 0) {
       width: Math.round(px),
       height: Math.round((px * h) / w),
     }),
-    g = c.getContext('2d')
+    ctx = c.getContext('2d')
   const map = new THREE.CanvasTexture(c)
   Object.assign(map, { colorSpace: THREE.SRGBColorSpace, anisotropy: 8 })
   const mesh = new THREE.Mesh(
@@ -35,9 +35,9 @@ function panel(w, h, px, draw, glow = 0) {
   )
   mesh.receiveShadow = !glow
   mesh.redraw = () => {
-    g.save()
-    draw(g, c.width, c.height)
-    g.restore()
+    ctx.save()
+    draw(ctx, c.width, c.height)
+    ctx.restore()
     map.needsUpdate = true
   }
   mesh.redraw()
@@ -67,42 +67,42 @@ export const board = () =>
 // The place's name, and one sheet of paper for each post pinned here. count() is read again on every redraw().
 export const boardFace = (name, count) =>
   place(
-    panel(1.7, 1.04, 768, (g, W, H) => {
-      g.fillStyle = '#b98e5e'
-      g.fillRect(0, 0, W, H)
+    panel(1.7, 1.04, 768, (ctx, W, H) => {
+      ctx.fillStyle = '#b98e5e'
+      ctx.fillRect(0, 0, W, H)
       for (let i = 0; i < 1600; i++) {
-        g.fillStyle = i % 2 ? '#a57a4c' : '#c9a173'
-        g.fillRect(seeded(i) * W, seeded(i + 0.5) * H, 3, 3)
+        ctx.fillStyle = i % 2 ? '#a57a4c' : '#c9a173'
+        ctx.fillRect(seeded(i) * W, seeded(i + 0.5) * H, 3, 3)
       }
       const n = count()
-      g.fillStyle = '#fbf8ee'
-      g.fillRect(24, 20, W - 48, 118)
-      g.fillStyle = '#182329'
-      g.textAlign = 'center'
-      g.textBaseline = 'middle'
+      ctx.fillStyle = '#fbf8ee'
+      ctx.fillRect(24, 20, W - 48, 118)
+      ctx.fillStyle = '#182329'
+      ctx.textAlign = 'center'
+      ctx.textBaseline = 'middle'
       let size = 62
-      do g.font = `800 ${size}px Hanken`
-      while (g.measureText(name).width > W - 90 && (size -= 3) > 20)
-      g.fillText(name, W / 2, 64)
-      g.font = '500 30px Hanken'
-      g.fillText(n ? `${n} ${n === 1 ? 'post' : 'posts'} pinned` : 'Nothing pinned yet', W / 2, 112)
+      do ctx.font = `800 ${size}px Hanken`
+      while (ctx.measureText(name).width > W - 90 && (size -= 3) > 20)
+      ctx.fillText(name, W / 2, 64)
+      ctx.font = '500 30px Hanken'
+      ctx.fillText(n ? `${n} ${n === 1 ? 'post' : 'posts'} pinned` : 'Nothing pinned yet', W / 2, 112)
       for (let i = 0; i < Math.min(n, 8); i++) {
-        g.save()
-        g.translate(((i % 4) + 0.5) * (W / 4), 220 + Math.floor(i / 4) * 160)
-        g.rotate((seeded(i + name.length) - 0.5) * 0.14)
-        g.shadowColor = '#0006'
-        g.shadowBlur = 8
-        g.shadowOffsetY = 4
-        g.fillStyle = pick(['#fbf8ee', '#fdf3b0', '#dcebf5', '#e3f0d6'], i + name.length)
-        g.fillRect(-76, -66, 152, 132)
-        g.shadowColor = 'transparent'
-        g.fillStyle = '#18232955'
-        for (let k = 0; k < 5; k++) g.fillRect(-58, -36 + k * 19, k === 4 ? 62 : 116, 6)
-        g.fillStyle = pick(['#d3452b', '#2b6cb0', '#2f855a'], i)
-        g.beginPath()
-        g.arc(0, -56, 7, 0, 7)
-        g.fill()
-        g.restore()
+        ctx.save()
+        ctx.translate(((i % 4) + 0.5) * (W / 4), 220 + Math.floor(i / 4) * 160)
+        ctx.rotate((seeded(i + name.length) - 0.5) * 0.14)
+        ctx.shadowColor = '#0006'
+        ctx.shadowBlur = 8
+        ctx.shadowOffsetY = 4
+        ctx.fillStyle = pick(['#fbf8ee', '#fdf3b0', '#dcebf5', '#e3f0d6'], i + name.length)
+        ctx.fillRect(-76, -66, 152, 132)
+        ctx.shadowColor = 'transparent'
+        ctx.fillStyle = '#18232955'
+        for (let k = 0; k < 5; k++) ctx.fillRect(-58, -36 + k * 19, k === 4 ? 62 : 116, 6)
+        ctx.fillStyle = pick(['#d3452b', '#2b6cb0', '#2f855a'], i)
+        ctx.beginPath()
+        ctx.arc(0, -56, 7, 0, 7)
+        ctx.fill()
+        ctx.restore()
       }
     }),
     0,
@@ -179,14 +179,14 @@ function vending({ group }) {
     0.26,
     0.11,
     256,
-    (g, w, h) => {
-      g.fillStyle = '#071a12'
-      g.fillRect(0, 0, w, h)
-      g.fillStyle = '#5dffa0'
-      g.font = `700 ${words.length > 7 ? 44 : 58}px monospace`
-      g.textAlign = 'center'
-      g.textBaseline = 'middle'
-      g.fillText(words, w / 2, h / 2)
+    (ctx, w, h) => {
+      ctx.fillStyle = '#071a12'
+      ctx.fillRect(0, 0, w, h)
+      ctx.fillStyle = '#5dffa0'
+      ctx.font = `700 ${words.length > 7 ? 44 : 58}px monospace`
+      ctx.textAlign = 'center'
+      ctx.textBaseline = 'middle'
+      ctx.fillText(words, w / 2, h / 2)
     },
     1,
   )
@@ -195,14 +195,14 @@ function vending({ group }) {
     words = t
     screen.redraw()
   }
-  const head = panel(1, 0.17, 512, (g, w, h) => {
-    g.fillStyle = '#f0b429'
-    g.fillRect(0, 0, w, h)
-    g.fillStyle = '#182329'
-    g.font = '800 58px Hanken'
-    g.textAlign = 'center'
-    g.textBaseline = 'middle'
-    g.fillText('SNACKS', w / 2, h / 2 + 3)
+  const head = panel(1, 0.17, 512, (ctx, w, h) => {
+    ctx.fillStyle = '#f0b429'
+    ctx.fillRect(0, 0, w, h)
+    ctx.fillStyle = '#182329'
+    ctx.font = '800 58px Hanken'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillText('SNACKS', w / 2, h / 2 + 3)
   })
   group.add(place(head, 0, 1.99, 0.36), build(box(1.02, 0.19, 0.7, 0, 1.99, 0, 0xd09a1e)))
   let step = 0,
@@ -293,46 +293,46 @@ const COATS = [
   ['#6b4d8a', '#f1c84b'],
 ]
 const MARKS = [
-  (g, x, y) => {
-    g.beginPath()
-    g.arc(x, y, 70, 0, 7)
-    g.moveTo(x + 40, y + 8)
-    g.arc(x, y + 8, 40, 0, Math.PI)
-    g.moveTo(x - 20, y - 24)
-    g.arc(x - 26, y - 24, 6, 0, 7)
-    g.moveTo(x + 32, y - 24)
-    g.arc(x + 26, y - 24, 6, 0, 7)
-    g.stroke()
+  (ctx, x, y) => {
+    ctx.beginPath()
+    ctx.arc(x, y, 70, 0, 7)
+    ctx.moveTo(x + 40, y + 8)
+    ctx.arc(x, y + 8, 40, 0, Math.PI)
+    ctx.moveTo(x - 20, y - 24)
+    ctx.arc(x - 26, y - 24, 6, 0, 7)
+    ctx.moveTo(x + 32, y - 24)
+    ctx.arc(x + 26, y - 24, 6, 0, 7)
+    ctx.stroke()
   },
-  (g, x, y) => {
+  (ctx, x, y) => {
     for (const k of [0, 46, 92]) {
-      g.beginPath()
-      g.moveTo(x - 60 + k * 0.15, y + 30 - k * 0.6)
-      g.lineTo(x, y - 46 - k * 0.6)
-      g.lineTo(x + 60 - k * 0.15, y + 30 - k * 0.6)
-      g.stroke()
+      ctx.beginPath()
+      ctx.moveTo(x - 60 + k * 0.15, y + 30 - k * 0.6)
+      ctx.lineTo(x, y - 46 - k * 0.6)
+      ctx.lineTo(x + 60 - k * 0.15, y + 30 - k * 0.6)
+      ctx.stroke()
     }
-    g.beginPath()
-    g.moveTo(x, y + 30)
-    g.lineTo(x, y + 90)
-    g.stroke()
+    ctx.beginPath()
+    ctx.moveTo(x, y + 30)
+    ctx.lineTo(x, y + 90)
+    ctx.stroke()
   },
-  (g, x, y) => {
+  (ctx, x, y) => {
     for (const k of [-44, 0, 44]) {
-      g.beginPath()
-      for (let i = 0; i <= 20; i++) g.lineTo(x - 75 + i * 7.5, y + k + Math.sin(i * 0.95) * 14)
-      g.stroke()
+      ctx.beginPath()
+      for (let i = 0; i <= 20; i++) ctx.lineTo(x - 75 + i * 7.5, y + k + Math.sin(i * 0.95) * 14)
+      ctx.stroke()
     }
   },
-  (g, x, y) => {
-    g.font = '800 210px Hanken'
-    g.fillText('?', x, y + 6)
+  (ctx, x, y) => {
+    ctx.font = '800 210px Hanken'
+    ctx.fillText('?', x, y + 6)
   },
-  (g, x, y) => {
+  (ctx, x, y) => {
     for (let i = 0; i < 9; i++) {
-      g.beginPath()
-      g.arc(x + ((i % 3) - 1) * 56, y + (Math.floor(i / 3) - 1) * 62, 17, 0, 7)
-      g.fill()
+      ctx.beginPath()
+      ctx.arc(x + ((i % 3) - 1) * 56, y + (Math.floor(i / 3) - 1) * 62, 17, 0, 7)
+      ctx.fill()
     }
   },
 ]
@@ -340,7 +340,7 @@ function cairn({ group, store }) {
   const W = 1536,
     H = 686,
     c = Object.assign(document.createElement('canvas'), { width: W, height: H }),
-    g = c.getContext('2d'),
+    ctx = c.getContext('2d'),
     map = new THREE.CanvasTexture(c)
   Object.assign(map, { colorSpace: THREE.SRGBColorSpace, anisotropy: 8, wrapS: THREE.RepeatWrapping })
   // Each side is mapped flat, so paint tapers off with the edges instead of bending. It starts a little below ground, for uneven grass.
@@ -383,14 +383,14 @@ function cairn({ group, store }) {
   group.add(stone, bucket)
   // The E is four slabs, painted by hand: an upright that leans with the left edge, and three bars reaching for the right one.
   const slab = (x, ...pts) => {
-    g.beginPath()
-    for (const [side, inset, up] of pts) g.lineTo(x + side * ((W / 6) * (wide(up) / low) - inset), H * (1 - up))
-    g.closePath()
-    g.fill()
+    ctx.beginPath()
+    for (const [side, inset, up] of pts) ctx.lineTo(x + side * ((W / 6) * (wide(up) / low) - inset), H * (1 - up))
+    ctx.closePath()
+    ctx.fill()
   }
   const engineers = down =>
     coat('#f4f2ec', down, x => {
-      g.fillStyle = '#c4281c'
+      ctx.fillStyle = '#c4281c'
       slab(x, [-1, 32, 0.035], [-1, 30, 0.965], [-1, 142, 0.962], [-1, 148, 0.038])
       for (const [a, b, inset] of [
         [0.036, 0.222, 34],
@@ -401,22 +401,22 @@ function cairn({ group, store }) {
     })
   // One coat, wet edge at `down` (0 to 1), dripping a little further in places.
   function coat(colour, down, mark) {
-    g.save()
-    g.beginPath()
-    g.moveTo(0, 0)
-    g.lineTo(W, 0)
+    ctx.save()
+    ctx.beginPath()
+    ctx.moveTo(0, 0)
+    ctx.lineTo(W, 0)
     for (let x = W; x >= 0; x -= 12)
-      g.lineTo(x, Math.max(0, down * (H + 140) - 110 * seeded(Math.round(x / 24)) ** 2 - 10))
-    g.closePath()
-    g.clip()
-    g.fillStyle = colour
-    g.fillRect(0, 0, W, H)
-    g.textAlign = 'center'
-    g.textBaseline = 'middle'
-    g.lineWidth = 17
-    g.lineCap = g.lineJoin = 'round'
+      ctx.lineTo(x, Math.max(0, down * (H + 140) - 110 * seeded(Math.round(x / 24)) ** 2 - 10))
+    ctx.closePath()
+    ctx.clip()
+    ctx.fillStyle = colour
+    ctx.fillRect(0, 0, W, H)
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.lineWidth = 17
+    ctx.lineCap = ctx.lineJoin = 'round'
     for (const x of [W / 6, W / 2, (W * 5) / 6]) mark(x)
-    g.restore()
+    ctx.restore()
     map.needsUpdate = true
   }
   let n = store.get('rewind-cairn', 0),
@@ -427,29 +427,29 @@ function cairn({ group, store }) {
   const pattern = (i, down) => {
     const [a, b] = pick(COATS, i)
     coat(a, down, x => {
-      g.fillStyle = g.strokeStyle = b
-      g.save()
-      g.translate(x, H * 0.52)
-      g.scale(1.5, 1.5)
-      pick(MARKS, i * 3 + 1)(g, 0, 0)
-      g.restore()
+      ctx.fillStyle = ctx.strokeStyle = b
+      ctx.save()
+      ctx.translate(x, H * 0.52)
+      ctx.scale(1.5, 1.5)
+      pick(MARKS, i * 3 + 1)(ctx, 0, 0)
+      ctx.restore()
     })
   }
   // Letters one above the other, wider towards the bottom like the side they are on.
   const letters = ([, text, base, ink], down) =>
     coat(base, down, x => {
       const each = (H * 0.9) / text.length
-      g.fillStyle = ink
-      g.font = `800 ${Math.round(each * 1.18)}px Hanken`
+      ctx.fillStyle = ink
+      ctx.font = `800 ${Math.round(each * 1.18)}px Hanken`
       for (let i = 0; i < text.length; i++) {
         const y = H * 0.06 + each * (i + 0.5),
           room = ((W / 3) * wide(1 - y / H) * 0.82) / low,
-          size = g.measureText(text[i]).width
-        g.save()
-        g.translate(x, y + each * 0.05)
-        g.scale(Math.min(1.9, room / size), 1)
-        g.fillText(text[i], 0, 0)
-        g.restore()
+          size = ctx.measureText(text[i]).width
+        ctx.save()
+        ctx.translate(x, y + each * 0.05)
+        ctx.scale(Math.min(1.9, room / size), 1)
+        ctx.fillText(text[i], 0, 0)
+        ctx.restore()
       }
     })
   const cover = (i, down) =>
@@ -766,16 +766,16 @@ function umbrella({ group, me, scene, land, calm }) {
   dead.all.position.set(0.62, 0.5, 0.1)
   dead.all.rotation.set(0.5, 0.4, 1.9)
   group.add(dead.all)
-  const label = panel(0.44, 0.2, 256, (g, w, h) => {
-    g.fillStyle = '#f4f0e4'
-    g.fillRect(0, 0, w, h)
-    g.fillStyle = '#182329'
-    g.textAlign = 'center'
-    g.textBaseline = 'middle'
-    g.font = '800 36px Hanken'
-    g.fillText('UMBRELLAS', w / 2, 40)
-    g.font = '600 25px Hanken'
-    g.fillText('take one', w / 2, 82)
+  const label = panel(0.44, 0.2, 256, (ctx, w, h) => {
+    ctx.fillStyle = '#f4f0e4'
+    ctx.fillRect(0, 0, w, h)
+    ctx.fillStyle = '#182329'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.font = '800 36px Hanken'
+    ctx.fillText('UMBRELLAS', w / 2, 40)
+    ctx.font = '600 25px Hanken'
+    ctx.fillText('take one', w / 2, 82)
   })
   group.add(place(label, 0, 0.42, 0.345))
   const COLOURS = [0xd9482b, 0xf0b429, 0x2f6fb3, 0x3f8f5b, 0x9c4f96],
@@ -883,14 +883,14 @@ function bell({ group }) {
     ),
   )
   group.add(swing)
-  const plate = panel(0.4, 0.27, 384, (g, w, h) => {
-    g.fillStyle = '#26343c'
-    g.fillRect(0, 0, w, h)
-    g.fillStyle = '#f4f0e4'
-    g.textAlign = 'center'
-    g.textBaseline = 'middle'
-    g.font = '800 56px Hanken'
-    g.fillText('Ring the hour', w / 2, h / 2, w - 40)
+  const plate = panel(0.4, 0.27, 384, (ctx, w, h) => {
+    ctx.fillStyle = '#26343c'
+    ctx.fillRect(0, 0, w, h)
+    ctx.fillStyle = '#f4f0e4'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.font = '800 56px Hanken'
+    ctx.fillText('Ring the hour', w / 2, h / 2, w - 40)
   })
   group.add(place(plate, 0, 1.12, 0.06, -0.12), build(box(0.44, 0.31, 0.02, 0, 1.12, 0.045, DARK, -0.12)))
   const hour = () => new Date().getHours() % 12 || 12

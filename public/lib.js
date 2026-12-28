@@ -1,4 +1,6 @@
 // Pure helpers, kept apart from the page so they can be tested in Node.
+import { inRing } from './walk/engine/lines.js'
+import { addTo } from './walk/engine/maths.js'
 
 // Paused until the idea is worked out. Set to true to bring back the year slider, the rewind button and the R key.
 export const REWIND = false
@@ -24,16 +26,8 @@ export const MAX_UPLOAD = 60 * 1024 * 1024
 export const ringsOf = g => (g.type === 'Polygon' ? [g.coordinates] : g.coordinates)
 
 export function contains(geometry, [x, y]) {
-  return ringsOf(geometry).some(poly => {
-    let inside = false
-    for (const ring of poly)
-      for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-        const [xi, yi] = ring[i],
-          [xj, yj] = ring[j]
-        if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside
-      }
-    return inside
-  })
+  // In the outline and in none of the holes: an odd number of its rings.
+  return ringsOf(geometry).some(rings => rings.filter(ring => inRing(ring, x, y)).length % 2)
 }
 
 export function metres([ax, ay], [bx, by]) {
@@ -47,24 +41,19 @@ export function nearest(features, point, limit = 80) {
     distance = limit
   for (const f of features) {
     if (contains(f.geometry, point)) return f
-    for (const poly of ringsOf(f.geometry))
-      for (const p of poly[0]) {
-        const d = metres(p, point)
-        if (d < distance) {
-          distance = d
-          best = f
-        }
-      }
+    const corners = ringsOf(f.geometry).flatMap(([outline]) => outline),
+      d = Math.min(...corners.map(p => metres(p, point)))
+    if (d < distance) {
+      distance = d
+      best = f
+    }
   }
   return best
 }
 
 export function groupByPlace(memories) {
   const map = new Map()
-  for (const m of memories) {
-    if (!map.has(m.placeId)) map.set(m.placeId, [])
-    map.get(m.placeId).push(m)
-  }
+  for (const memory of memories) addTo(map, memory.placeId, memory)
   return map
 }
 

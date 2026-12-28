@@ -115,8 +115,8 @@ function slits(run, { from, to, step = 1.43, tall = [], skip = () => false }) {
 }
 
 // A wall of brown panels with those windows in it, each in a thin white frame.
-function panelled(k, a, b, y0, y1, holes) {
-  k.facade(a, b, y0, y1, panels, holes)
+function panelled(kit, a, b, y0, y1, holes) {
+  kit.facade(a, b, y0, y1, panels, holes)
   const l = Math.hypot(b[0] - a[0], b[1] - a[1]),
     n = [-(b[1] - a[1]) / l, (b[0] - a[0]) / l],
     out = s => {
@@ -126,16 +126,16 @@ function panelled(k, a, b, y0, y1, holes) {
   for (const h of holes) {
     if (h.look !== slit) continue
     const w = 0.075
-    k.strip(out(h.s0 - w), out(h.s0), h.y0 - w, h.y1 + w, WHITE)
-    k.strip(out(h.s1), out(h.s1 + w), h.y0 - w, h.y1 + w, WHITE)
-    k.strip(out(h.s0), out(h.s1), h.y0 - w, h.y0, WHITE)
-    k.strip(out(h.s0), out(h.s1), h.y1, h.y1 + w, WHITE)
+    kit.strip(out(h.s0 - w), out(h.s0), h.y0 - w, h.y1 + w, WHITE)
+    kit.strip(out(h.s1), out(h.s1 + w), h.y0 - w, h.y1 + w, WHITE)
+    kit.strip(out(h.s0), out(h.s1), h.y0 - w, h.y0, WHITE)
+    kit.strip(out(h.s0), out(h.s1), h.y1, h.y1 + w, WHITE)
   }
 }
 
-export function build(k) {
-  const cap = (ring, y) => k.cap(ring, y, CAP)
-  const floorOf = (a, b) => Math.min(k.ground(...a), k.ground(...b)) - 0.4
+export function build(kit) {
+  const cap = (ring, y) => kit.cap(ring, y, CAP)
+  const floorOf = (a, b) => Math.min(kit.ground(...a), kit.ground(...b)) - 0.4
 
   /* ---- the ground floor ---- */
   for (const [a, b] of sides(base)) {
@@ -144,12 +144,12 @@ export function build(k) {
     if (mid[1] > 48.5 && mid[1] < 48.7 && mid[0] > 25) continue
     const top = mid[1] < 14 && mid[0] < 78.5 ? 91.5 : UNDER + 0.05,
       tower = mid[0] > 91.3 && mid[1] > 30.2 && mid[1] < 33.7
-    k.wall(a, b, floorOf(a, b), top, tower ? { ...concrete, tint: [0.62, 0.62, 0.62] } : shop)
+    kit.wall(a, b, floorOf(a, b), top, tower ? { ...concrete, tint: [0.62, 0.62, 0.62] } : shop)
   }
   for (const [u, v] of COLUMNS)
-    k.tube(
+    kit.tube(
       [
-        [u, v, k.ground(u, v) - 0.3, 0.45],
+        [u, v, kit.ground(u, v) - 0.3, 0.45],
         [u, v, v < 8 && u < 78 ? 91.6 : UNDER, 0.45],
       ],
       concrete,
@@ -157,38 +157,38 @@ export function build(k) {
 
   /* ---- the brown box beside the old SUB ---- */
   const north = rect(0, 25, 0, 55.3)
-  panelled(k, [25, 0], [0, 0], UNDER, TOP, [
+  panelled(kit, [25, 0], [0, 0], UNDER, TOP, [
     ...slits(25, { from: 2.1, to: 1.5, tall: [3, 7, 10], skip: (s, up) => !up && s > 21.4 }),
     { s0: 21.9, s1: 24.95, y0: 94.2, y1: 97.3, look: blue },
   ])
-  panelled(k, [0, 55.3], [25, 55.3], UNDER, TOP, [
+  panelled(kit, [0, 55.3], [25, 55.3], UNDER, TOP, [
     ...slits(25, { from: 1.4, to: 1.6, tall: [4, 6, 11, 14], skip: (s, up) => !up && s < 3.3 }),
     { s0: 0.05, s1: 3.1, y0: 94.2, y1: 97.3, look: blue },
   ])
   // Facing the old SUB, the climbing wall has its own tall window.
-  panelled(k, [0, 0], [0, 55.3], UNDER, TOP, [
+  panelled(kit, [0, 0], [0, 55.3], UNDER, TOP, [
     { s0: 0.05, s1: 3, y0: 94.2, y1: 97.3, look: blue },
     ...slits(14, { from: 4.4, to: 1 }),
     { s0: 16.5, s1: 41.5, y0: 93.4, y1: 101.9, look: { ...blue, bay: 2.4, storey: 4.2 } },
     ...slits(10, { from: 1.3, to: 1.5 }).map(h => ({ ...h, s0: h.s0 + 42.4, s1: h.s1 + 42.4 })),
     { s0: 52.3, s1: 55.25, y0: 94.2, y1: 97.3, look: blue },
   ])
-  k.wall([25, 55.3], [25, 48.6], UNDER, TOP, green)
-  k.wall([25, 3.4], [25, 0], UNDER, TOP, panels)
-  k.lid(north, UNDER, SOFFIT, { down: true })
-  k.lid(rect(0, 25, 0, 55.3), 102.2, GRAVEL, { kind: KIND.gravel })
+  kit.wall([25, 55.3], [25, 48.6], UNDER, TOP, green)
+  kit.wall([25, 3.4], [25, 0], UNDER, TOP, panels)
+  kit.lid(north, UNDER, SOFFIT, { down: true })
+  kit.lid(rect(0, 25, 0, 55.3), 102.2, GRAVEL, { kind: KIND.gravel })
   cap(north, TOP)
 
   /* ---- the glass floor on top of it, with a deep thin roof ---- */
-  k.wall([20.6, 1.9], [4.5, 1.9], 102.2, 105.6, blue)
-  k.wall([4.5, 1.9], [4.5, 5], 102.2, 105.6, blue)
-  k.wall([20.6, 5], [20.6, 1.9], 102.2, 105.6, blue)
-  k.wall([1.8, 8], [1.8, 47], 102.2, 106.2, blue)
-  k.wall([1.8, 47], [25, 47], 102.2, 107.6, blue)
-  k.wall([25, 47], [25, 26], 102.2, 107.6, blue)
-  k.slab(rect(4, 21, 0.6, 6), 105.5, 106.9, [0.3, 0.33, 0.28], { top: GRAVEL, under: SOFFIT })
-  k.slab(rect(0.4, 11.4, 9, 49.6), 106.2, 106.8, [0.5, 0.52, 0.5], { top: GRAVEL, under: SOFFIT })
-  k.box(1.8, 12.4, 6, 25.5, 106.8, 109.6, CREAM, { top: GRAVEL })
+  kit.wall([20.6, 1.9], [4.5, 1.9], 102.2, 105.6, blue)
+  kit.wall([4.5, 1.9], [4.5, 5], 102.2, 105.6, blue)
+  kit.wall([20.6, 5], [20.6, 1.9], 102.2, 105.6, blue)
+  kit.wall([1.8, 8], [1.8, 47], 102.2, 106.2, blue)
+  kit.wall([1.8, 47], [25, 47], 102.2, 107.6, blue)
+  kit.wall([25, 47], [25, 26], 102.2, 107.6, blue)
+  kit.slab(rect(4, 21, 0.6, 6), 105.5, 106.9, [0.3, 0.33, 0.28], { top: GRAVEL, under: SOFFIT })
+  kit.slab(rect(0.4, 11.4, 9, 49.6), 106.2, 106.8, [0.5, 0.52, 0.5], { top: GRAVEL, under: SOFFIT })
+  kit.box(1.8, 12.4, 6, 25.5, 106.8, 109.6, CREAM, { top: GRAVEL })
 
   /* ---- the cream metal shell along the lane ---- */
   // Its outline from the ground up: it leans out, then curls back over the roof.
@@ -218,7 +218,7 @@ export function build(k) {
         [v1, y1] = shell[i + 1],
         l = Math.hypot(v1 - v0, y1 - y0)
       if (i >= first)
-        k.face(
+        kit.face(
           [
             [u1, v0, y0],
             [u0, v0, y0],
@@ -253,11 +253,11 @@ export function build(k) {
     const rim = [[8.2, shell[first][1]], ...shell.slice(first)]
     for (let i = 1; i + 1 < rim.length; i++) {
       const t = [rim[0], rim[i], rim[i + 1]].map(([v, y]) => [u, v, y])
-      if (u === 2 || u === 86.8 || i < 4) k.face(way > 0 ? t.reverse() : t, CREAM)
+      if (u === 2 || u === 86.8 || i < 4) kit.face(way > 0 ? t.reverse() : t, CREAM)
     }
   }
-  k.lid(rect(25, 78.5, 3.7, 9.2), 91.4, SOFFIT, { down: true })
-  k.strip([86.8, 8.2], [86.8, 4], 102.8, 109.4, CREAM)
+  kit.lid(rect(25, 78.5, 3.7, 9.2), 91.4, SOFFIT, { down: true })
+  kit.strip([86.8, 8.2], [86.8, 4], 102.8, 109.4, CREAM)
   // Windows stand a little proud of the metal in white frames.
   const window = (u, y, wide, tall) => {
     const at = h => {
@@ -270,8 +270,8 @@ export function build(k) {
     }
     const v = Math.min(at(y), at(y + tall)) - 0.13,
       f = 0.09
-    k.box(u - wide / 2 - f, u + wide / 2 + f, v, v + 0.7, y - f, y + tall + f, WHITE, { top: WHITE })
-    k.wall([u + wide / 2, v - 0.02], [u - wide / 2, v - 0.02], y, y + tall, slit)
+    kit.box(u - wide / 2 - f, u + wide / 2 + f, v, v + 0.7, y - f, y + tall + f, WHITE, { top: WHITE })
+    kit.wall([u + wide / 2, v - 0.02], [u - wide / 2, v - 0.02], y, y + tall, slit)
   }
   for (let i = 0; i < 21; i++) window(27.2 + i * 2.5, 104.9, 1, 0.46)
   for (let i = 0; i < 9; i++) if (i % 4 !== 1) window(30 + i * 5.4, 101, 1.4, 0.6)
@@ -292,7 +292,7 @@ export function build(k) {
   /* ---- the long plant room on the roof ---- */
   const slats = (a, b, y0, y1, color) => {
     const l = Math.hypot(b[0] - a[0], b[1] - a[1])
-    k.strip(a, b, y0, y1, color, {
+    kit.strip(a, b, y0, y1, color, {
       kind: KIND.metal,
       at: [
         [y0, 0],
@@ -310,12 +310,12 @@ export function build(k) {
     slats(p, q, 101, roomTop, [0.4, 0.4, 0.39])
     slats(q, b, 101, roomTop, [0.7, 0.7, 0.67])
   }
-  k.lid(rect(12.4, 78, 8, 25.6), roomTop, GRAVEL, { kind: KIND.membrane })
-  k.box(78, 86.8, 8, 22.6, 102.7, 109.4, CREAM, { top: GRAVEL })
+  kit.lid(rect(12.4, 78, 8, 25.6), roomTop, GRAVEL, { kind: KIND.membrane })
+  kit.box(78, 86.8, 8, 22.6, 102.7, 109.4, CREAM, { top: GRAVEL })
   // The top floor between the plant room and the roof garden.
-  k.wall([62.3, 29.6], [86, 29.6], 102.2, 106.9, green)
-  k.wall([86, 29.6], [86, 22.6], 102.2, 106.9, green)
-  k.slab(rect(62, 86.6, 22.6, 30.4), 106.9, 107.3, WHITE, { top: GRAVEL, under: SOFFIT })
+  kit.wall([62.3, 29.6], [86, 29.6], 102.2, 106.9, green)
+  kit.wall([86, 29.6], [86, 22.6], 102.2, 106.9, green)
+  kit.slab(rect(62, 86.6, 22.6, 30.4), 106.9, 107.3, WHITE, { top: GRAVEL, under: SOFFIT })
 
   /* ---- the Great Hall, up on its V ---- */
   const hall = rect(78.5, 120.4, 0, 22.6),
@@ -332,7 +332,7 @@ export function build(k) {
         const at = between(p, q, s)
         return [at[0] + n[0] * d, at[1] + n[1] * d]
       }
-    k.facade(a, b, UNDER, hallTop, panels, [
+    kit.facade(a, b, UNDER, hallTop, panels, [
       { s0, s1, y0: UNDER, y1: sill, look: spandrel },
       { s0, s1, y0: sill, y1: head, look: view },
       { s0, s1, y0: head, y1: hallTop, look: spandrel },
@@ -340,8 +340,8 @@ export function build(k) {
     // The panels under the glass have thin dark joints that line up with the panes.
     const panes = Math.round((s1 - s0) / 1.72)
     for (let i = 0; i <= panes; i++)
-      k.strip(out(i / panes - 0.0012, 0.02), out(i / panes + 0.0012, 0.02), UNDER, sill, STEEL)
-    k.strip(out(0, 0.03), out(1, 0.03), sill - 0.05, sill + 0.05, STEEL)
+      kit.strip(out(i / panes - 0.0012, 0.02), out(i / panes + 0.0012, 0.02), UNDER, sill, STEEL)
+    kit.strip(out(0, 0.03), out(1, 0.03), sill - 0.05, sill + 0.05, STEEL)
     return out
   }
   const south = glassSide([120.4, 22.6], [120.4, 0], 2.6, 22.55),
@@ -349,7 +349,7 @@ export function build(k) {
   // Long level blades that shade the glass, each row broken in its own places.
   const blade = (out, s0, s1, y, deep = 0.55) => {
     const [a, b, c, d] = [out(s0, deep), out(s1, deep), out(s1, 0.05), out(s0, 0.05)]
-    k.slab([a, b, c, d], y, y + 0.09, [0.62, 0.65, 0.66])
+    kit.slab([a, b, c, d], y, y + 0.09, [0.62, 0.65, 0.66])
   }
   for (const [y, ...runs] of [
     [101.3, 0, 1],
@@ -368,19 +368,19 @@ export function build(k) {
     [98.2, 0, 0.78],
   ])
     blade(east, s0, s1, y)
-  k.facade([78.5, 22.6], [120.4, 22.6], UNDER, hallTop, panels)
-  k.wall([78.5, 0], [78.5, 3.6], UNDER, hallTop, panels)
-  for (const s of [1, 4.4, 17, 18.7]) k.wall([104.2 - s, -0.03], [103.5 - s, -0.03], 94.6, 97.8, slit)
-  k.lid(hall, hallTop - 0.4, GRAVEL, { kind: KIND.membrane })
+  kit.facade([78.5, 22.6], [120.4, 22.6], UNDER, hallTop, panels)
+  kit.wall([78.5, 0], [78.5, 3.6], UNDER, hallTop, panels)
+  for (const s of [1, 4.4, 17, 18.7]) kit.wall([104.2 - s, -0.03], [103.5 - s, -0.03], 94.6, 97.8, slit)
+  kit.lid(hall, hallTop - 0.4, GRAVEL, { kind: KIND.membrane })
   cap(hall, hallTop)
   // Underneath: white panels inside a dark border, with rings of light.
-  k.lid(hall, UNDER, CAP, { down: true })
-  k.lid(rect(79, 119.4, 1, 22.6), UNDER - 0.04, SOFFIT, { down: true })
+  kit.lid(hall, UNDER, CAP, { down: true })
+  kit.lid(rect(79, 119.4, 1, 22.6), UNDER - 0.04, SOFFIT, { down: true })
   const ring = (u, v, ru, rv, wide) => {
     const n = 40,
       on = (i, o) => [u + Math.cos((i / n) * 2 * Math.PI) * (ru + o), v + Math.sin((i / n) * 2 * Math.PI) * (rv + o)]
     for (let i = 0; i < n; i++)
-      k.face(
+      kit.face(
         [on(i, 0), on(i + 1, 0), on(i + 1, wide), on(i, wide)].map(p => [...p, UNDER - 0.07]).reverse(),
         [2.6, 2.55, 2.4],
       )
@@ -388,9 +388,9 @@ export function build(k) {
   ring(114.5, 11, 4.4, 4.4, 0.4)
   ring(101.5, 10.5, 6, 5, 0.4)
   // Two leaning concrete legs that meet at the ground.
-  const foot = k.ground(115.4, 11)
+  const foot = kit.ground(115.4, 11)
   for (const way of [-1, 1])
-    k.tube(
+    kit.tube(
       [
         [115.4, 11 + way * 0.5, foot - 0.4, 1],
         [115.4, 11 + way * 4.55, UNDER + 1, 0.72],
@@ -399,33 +399,33 @@ export function build(k) {
       18,
     )
   // The bridge out of the hall's east side, on one white leg, and its stairs down to the lane.
-  k.box(104, 110.6, -4.4, 0, 92.7, 93.5, WHITE)
-  const g = k.ground(107, -2.2)
+  kit.box(104, 110.6, -4.4, 0, 92.7, 93.5, WHITE)
+  const g = kit.ground(107, -2.2)
   for (const [a, b] of sides(rect(-1, 1, -1, 1))) {
     const low = ([p, q]) => [107 + p * 0.75, -2.2 + q * 0.6, g - 0.3],
       high = ([p, q]) => [107.3 + p * 2.7, -2.2 + q * 1.7, 92.7]
-    k.face([low(a), low(b), high(b), high(a)], WHITE)
+    kit.face([low(a), low(b), high(b), high(a)], WHITE)
   }
   const down = 95.2,
-    lane = k.ground(down, -2.6)
-  for (const v of [-3.9, -1.5]) k.bar([104, v, 93.1], [down, v, lane + 0.1], 0.14, 0.42, WHITE)
+    lane = kit.ground(down, -2.6)
+  for (const v of [-3.9, -1.5]) kit.bar([104, v, 93.1], [down, v, lane + 0.1], 0.14, 0.42, WHITE)
   for (let i = 0; i < 18; i++) {
     const t = (i + 0.5) / 18,
       u = 104 + (down - 104) * t,
       y = 93.4 + (lane - 93.4) * t
-    k.box(u - 0.27, u + 0.27, -3.84, -1.56, y - 0.12, y, WHITE)
+    kit.box(u - 0.27, u + 0.27, -3.84, -1.56, y - 0.12, y, WHITE)
   }
   for (const v of [-3.95, -1.45]) {
-    k.pane([
+    kit.pane([
       [104, v, 93.4],
       [down, v, lane + 0.3],
       [down, v, lane + 1.3],
       [104, v, 94.5],
     ])
-    k.bar([104, v, 94.5], [down, v, lane + 1.35], 0.05, 0.05, STEEL)
+    kit.bar([104, v, 94.5], [down, v, lane + 1.35], 0.05, 0.05, STEEL)
   }
-  k.clear([110.6, 0], [110.6, -4.4], 93.5, 94.6)
-  k.clear([110.6, -4.4], [104, -4.4], 93.5, 94.6)
+  kit.clear([110.6, 0], [110.6, -4.4], 93.5, 94.6)
+  kit.clear([110.6, -4.4], [104, -4.4], 93.5, 94.6)
 
   /* ---- the slanted lounge between the hall and the tower ---- */
   const lounge = [
@@ -434,41 +434,41 @@ export function build(k) {
     [118.4, 22.6],
     [94.6, 22.6],
   ]
-  k.wall([94.6, 30.2], [118.4, 24], 93.2, 100.9, glazed({ bay: 1.5, storey: 3.9, frame: 0.3 }))
-  k.strip([94.6, 30.2], [118.4, 24], UNDER, 93.2, WHITE)
-  k.strip([94.6, 30.2], [118.4, 24], 100.9, 101.7, WHITE)
-  k.wall([118.4, 24], [118.4, 22.6], UNDER, 101.7, green)
-  k.lid(lounge, UNDER, SOFFIT, { down: true })
-  k.lid(lounge, 101.5, GRAVEL, { kind: KIND.membrane })
+  kit.wall([94.6, 30.2], [118.4, 24], 93.2, 100.9, glazed({ bay: 1.5, storey: 3.9, frame: 0.3 }))
+  kit.strip([94.6, 30.2], [118.4, 24], UNDER, 93.2, WHITE)
+  kit.strip([94.6, 30.2], [118.4, 24], 100.9, 101.7, WHITE)
+  kit.wall([118.4, 24], [118.4, 22.6], UNDER, 101.7, green)
+  kit.lid(lounge, UNDER, SOFFIT, { down: true })
+  kit.lid(lounge, 101.5, GRAVEL, { kind: KIND.membrane })
   for (let i = 0; i < 24; i++) {
     const p = between(lounge[0], lounge[1], (i + 0.5) / 24),
       h = (i * 7) % 5
-    k.box(p[0] - 0.05, p[0] + 0.05, p[1], p[1] + 0.5, 93.4 + (h % 3) * 0.5, 97 + h * 0.75, [0.5, 0.36, 0.2])
+    kit.box(p[0] - 0.05, p[0] + 0.05, p[1], p[1] + 0.5, 93.4 + (h % 3) * 0.5, 97 + h * 0.75, [0.5, 0.36, 0.2])
   }
 
   /* ---- the brown box over the pizza place ---- */
   const step = 96.9
-  panelled(k, [56, 55.4], [92.3, 55.4], step, TOP, [
+  panelled(kit, [56, 55.4], [92.3, 55.4], step, TOP, [
     ...slits(36.3, { from: 2, to: 4.6, tall: [], skip: (s, up) => !up }),
     { s0: 32.7, s1: 36.25, y0: 98.3, y1: 101, look: blue },
   ])
-  panelled(k, [64, 55.4], [92.3, 55.4], UNDER, step, [
+  panelled(kit, [64, 55.4], [92.3, 55.4], UNDER, step, [
     ...slits(28.3, { from: 1.7, to: 4.6, skip: (s, up) => up || (s > 3 && s < 7.4) }),
     { s0: 3.4, s1: 7, y0: 94.2, y1: 97 - 0.1, look: { ...shop, bay: 1.2 } },
     { s0: 24.7, s1: 28.25, y0: 94.2, y1: step - 0.05, look: blue },
   ])
-  panelled(k, [92.3, 55.4], [92.3, 33.6], UNDER, TOP, [
+  panelled(kit, [92.3, 55.4], [92.3, 33.6], UNDER, TOP, [
     ...slits(21.8, { from: 4.4, to: 1.6 }),
     { s0: 0.05, s1: 3.2, y0: 94.2, y1: 97.1, look: blue },
     { s0: 0.05, s1: 3.2, y0: 98.3, y1: 101, look: blue },
   ])
-  k.wall([56, 48.6], [56, 55.4], step + 0.9, TOP - 0.5, green)
-  k.strip([56, 48.6], [56, 55.4], step, step + 0.9, [0.06, 0.12, 0.11])
-  k.strip([56, 48.6], [56, 55.4], TOP - 0.5, TOP, CAP)
-  k.wall([64, 48.6], [64, 55.4], UNDER + 0.9, step, green)
-  k.strip([64, 48.6], [64, 55.4], UNDER, UNDER + 0.9, [0.06, 0.12, 0.11])
-  k.lid(rect(56, 64, 48.6, 55.4), step, SOFFIT, { down: true })
-  k.lid(
+  kit.wall([56, 48.6], [56, 55.4], step + 0.9, TOP - 0.5, green)
+  kit.strip([56, 48.6], [56, 55.4], step, step + 0.9, [0.06, 0.12, 0.11])
+  kit.strip([56, 48.6], [56, 55.4], TOP - 0.5, TOP, CAP)
+  kit.wall([64, 48.6], [64, 55.4], UNDER + 0.9, step, green)
+  kit.strip([64, 48.6], [64, 55.4], UNDER, UNDER + 0.9, [0.06, 0.12, 0.11])
+  kit.lid(rect(56, 64, 48.6, 55.4), step, SOFFIT, { down: true })
+  kit.lid(
     [
       [64, 48.6],
       [64, 55.4],
@@ -490,15 +490,15 @@ export function build(k) {
     [62.3, 48.6],
     [56, 48.6],
   ]
-  k.lid(garden, 102.2, GRAVEL, { kind: KIND.membrane })
-  k.box(65.5, 86, 36, 46.5, 102.2, 102.75, [0.3, 0.28, 0.24], { top: [0.05, 0.085, 0.022], kind: KIND.planted })
+  kit.lid(garden, 102.2, GRAVEL, { kind: KIND.membrane })
+  kit.box(65.5, 86, 36, 46.5, 102.2, 102.75, [0.3, 0.28, 0.24], { top: [0.05, 0.085, 0.022], kind: KIND.planted })
   cap(garden, TOP)
   // The lift and stair tower, with a tall strip of glass.
   const tower = rect(85.8, 94.6, 30.3, 33.6)
   for (const [a, b] of sides(tower)) {
     const l = Math.hypot(b[0] - a[0], b[1] - a[1]),
       out = a[0] > 94 && b[0] > 94
-    k.facade(
+    kit.facade(
       a,
       b,
       UNDER,
@@ -507,14 +507,14 @@ export function build(k) {
       out ? [{ s0: 0.5, s1: l - 0.5, y0: 93, y1: 107, look: { ...blue, bay: 1.2 } }] : [],
     )
   }
-  k.lid(tower, 107.7, GRAVEL)
+  kit.lid(tower, 107.7, GRAVEL)
   cap(tower, 107.9)
 
-  hallOfGlass(k)
+  hallOfGlass(kit)
 }
 
 /* ---- the big glass hall that faces the plaza, under its folded wooden roof ---- */
-function hallOfGlass(k) {
+function hallOfGlass(kit) {
   const v0 = 48.6,
     fold = 4.55,
     // Where the first fold starts. The columns stand under the bottom of each fold.
@@ -535,7 +535,7 @@ function hallOfGlass(k) {
       steep = y1 > y0,
       len = Math.hypot(u1 - u0, y1 - y0),
       under = (p, q) =>
-        k.panel(
+        kit.panel(
           [
             [u0, p, y0],
             [u0, q, y0],
@@ -552,7 +552,7 @@ function hallOfGlass(k) {
         )
     // The steep side is a skylight inside, and boards where the roof sticks out past the glass.
     if (steep) {
-      k.face(
+      kit.face(
         [
           [u0, back, y0],
           [u0, v0, y0],
@@ -564,7 +564,7 @@ function hallOfGlass(k) {
       under(v0, edge)
     } else under(back, edge)
     const top = steep ? [0.1, 0.13, 0.15] : [0.25, 0.25, 0.25]
-    k.face(
+    kit.face(
       [
         [u0, edge, y0 + thick],
         [u1, edge, y1 + thick],
@@ -582,12 +582,12 @@ function hallOfGlass(k) {
         ],
       },
     )
-    k.strip([u0, edge], [u1, edge], [y0, y1], [y0 + thick, y1 + thick], FASCIA)
+    kit.strip([u0, edge], [u1, edge], [y0, y1], [y0 + thick, y1 + thick], FASCIA)
     if (steep) {
       // The long slope runs on a little past the ridge.
       const [t0, t1, y] = [u1 - 0.55, u1, y1 + thick]
       const lip = (p, q, l0, l1, h0, h1) =>
-        k.face(
+        kit.face(
           [
             [...p, l0],
             [...q, l1],
@@ -598,7 +598,7 @@ function hallOfGlass(k) {
         )
       lip([t0, edge], [t1, edge], y + 0.02, y - 0.25, y + 0.3, y + 0.03)
       lip([t0, back], [t0, edge], y + 0.02, y + 0.02, y + 0.3, y + 0.3)
-      k.face(
+      kit.face(
         [
           [t0, edge, y + 0.3],
           [t1, edge, y + 0.03],
@@ -607,7 +607,7 @@ function hallOfGlass(k) {
         ],
         FASCIA,
       )
-      k.face(
+      kit.face(
         [
           [t0, back, y + 0.02],
           [t1, back, y - 0.25],
@@ -619,8 +619,8 @@ function hallOfGlass(k) {
     }
   }
   const end = line.at(-1)
-  k.strip([end[0], edge], [end[0], back], LOW - 0.35, LOW + thick, FASCIA)
-  k.strip([first, back], [first, edge], LOW - 0.35, LOW + thick, FASCIA)
+  kit.strip([end[0], edge], [end[0], back], LOW - 0.35, LOW + thick, FASCIA)
+  kit.strip([first, back], [first, edge], LOW - 0.35, LOW + thick, FASCIA)
   // The height of the roof over any spot, for the glass that follows it.
   const over = u => {
     const i = line.findIndex((p, j) => j + 1 < line.length && u >= p[0] - 1e-6 && u <= line[j + 1][0] + 1e-6),
@@ -630,7 +630,7 @@ function hallOfGlass(k) {
   const u0 = 25,
     u1 = 56,
     right = 69.5,
-    foot = u => k.ground(u, v0) - 0.35,
+    foot = u => kit.ground(u, v0) - 0.35,
     pane = fold / 4
 
   /* ---- the glass, its bars and its fins ---- */
@@ -642,8 +642,8 @@ function hallOfGlass(k) {
     ceiling = u => (u > u1 + 0.01 ? 96.9 : over(u))
   uprights.forEach((u, i) => {
     const next = uprights[i + 1]
-    if (next) k.clear([u, v0], [next, v0], [foot(u), foot(next)], u >= u1 ? 96.9 : [over(u), over(next)])
-    k.box(u - 0.035, u + 0.035, v0 - 0.1, v0 + 0.05, foot(u), ceiling(u), [0.36, 0.37, 0.38], {
+    if (next) kit.clear([u, v0], [next, v0], [foot(u), foot(next)], u >= u1 ? 96.9 : [over(u), over(next)])
+    kit.box(u - 0.035, u + 0.035, v0 - 0.1, v0 + 0.05, foot(u), ceiling(u), [0.36, 0.37, 0.38], {
       top: null,
       under: null,
     })
@@ -651,20 +651,20 @@ function hallOfGlass(k) {
     const h = (Math.sin(i * 12.9898) * 43758.5453) % 1,
       r = Math.abs(h)
     if (u > u0 && u < u1 && i % 5 !== 2)
-      k.box(u - 0.05, u + 0.05, v0 + 0.05, v0 + 0.5, 97.4 + (r > 0.5 ? 0 : 1.2), 101 + r * 4, FIN)
+      kit.box(u - 0.05, u + 0.05, v0 + 0.05, v0 + 0.5, 97.4 + (r > 0.5 ? 0 : 1.2), 101 + r * 4, FIN)
     if (u > u0 && u < right - 1 && i % 3 !== 1)
-      k.box(u - 0.05, u + 0.05, v0 + 0.05, v0 + 0.5, 90.2 + r * 0.5, u < u1 ? 94.2 + r * 2 : 93.8, FIN)
+      kit.box(u - 0.05, u + 0.05, v0 + 0.05, v0 + 0.5, 90.2 + r * 0.5, u < u1 ? 94.2 + r * 2 : 93.8, FIN)
   })
   for (const y of [90.4, 95, 99.4, 101.2, 103, 105.4])
-    k.box(u0, y < 96.9 ? right : u1, v0 - 0.06, v0 + 0.04, y - 0.035, y + 0.035, [0.36, 0.37, 0.38])
+    kit.box(u0, y < 96.9 ? right : u1, v0 - 0.06, v0 + 0.04, y - 0.035, y + 0.035, [0.36, 0.37, 0.38])
   // Dark glass where each floor meets the front.
   for (const [y, to] of [
     [92.75, right],
     [97.15, u1],
   ])
-    k.box(u0, to, v0 - 0.12, v0 + 0.055, y, y + 1.1, NAVY)
+    kit.box(u0, to, v0 - 0.12, v0 + 0.055, y, y + 1.1, NAVY)
   // The last of the front, beside the pizza place, meets the box above it.
-  k.strip([u1, v0], [right, v0], 96.2, 96.95, NAVY)
+  kit.strip([u1, v0], [right, v0], 96.2, 96.95, NAVY)
 
   /* ---- inside ---- */
   // Pairs of timber columns, one pair under each fold.
@@ -672,45 +672,45 @@ function hallOfGlass(k) {
     const u = first + i * fold,
       y = i <= 9 ? LOW + 0.1 : 96.9
     for (const d of [-0.3, 0.3])
-      k.box(u + d - 0.17, u + d + 0.17, 47.2, 48.1, k.ground(u, 47.5) - 0.3, y, GLULAM, { top: null, under: null })
+      kit.box(u + d - 0.17, u + d + 0.17, 47.2, 48.1, kit.ground(u, 47.5) - 0.3, y, GLULAM, { top: null, under: null })
   }
   // Two walkways along the glass, boarded underneath.
   for (const y of [93.6, 97.9]) {
-    k.box(u0, 62, 44.9, 48.4, y - 0.62, y, STEEL, { under: null, top: [0.55, 0.54, 0.5] })
-    k.boards(rect(u0, 62, 44.9, 48.4), y - 0.64, wood)
-    k.clear([u0, 44.9], [62, 44.9], y, y + 1.1)
+    kit.box(u0, 62, 44.9, 48.4, y - 0.62, y, STEEL, { under: null, top: [0.55, 0.54, 0.5] })
+    kit.boards(rect(u0, 62, 44.9, 48.4), y - 0.64, wood)
+    kit.clear([u0, 44.9], [62, 44.9], y, y + 1.1)
   }
   // The far side: open floors with pale edges.
   const open = made(TEXTURE.panel, [1.3, 1.28, 1.2], { win: [0.985, 0.74, 0.02, 0.5], kind: 2, bay: 4.55, storey: 4.3 })
-  k.wall([u0, 27.8], [62.3, 27.8], 84.9, 106.4, open)
-  k.wall([62.3, 27.8], [70, 27.8], 84.9, 97.2, open)
-  k.wall([u0, 48.6], [u0, 27.8], 85, LOW, pale)
-  k.wall([62.3, 27.8], [62.3, 48.6], 97.9, LOW, pale)
-  k.wall([70, 27.8], [70, 48.6], 85, 97, pale)
-  k.lid(rect(56, 70, 27.8, 48.6), 97, SOFFIT, { down: true })
-  k.box(u0, 62.3, 25.6, 28.4, 106.4, 107.8, SOFFIT)
+  kit.wall([u0, 27.8], [62.3, 27.8], 84.9, 106.4, open)
+  kit.wall([62.3, 27.8], [70, 27.8], 84.9, 97.2, open)
+  kit.wall([u0, 48.6], [u0, 27.8], 85, LOW, pale)
+  kit.wall([62.3, 27.8], [62.3, 48.6], 97.9, LOW, pale)
+  kit.wall([70, 27.8], [70, 48.6], 85, 97, pale)
+  kit.lid(rect(56, 70, 27.8, 48.6), 97, SOFFIT, { down: true })
+  kit.box(u0, 62.3, 25.6, 28.4, 106.4, 107.8, SOFFIT)
   // Wooden trusses across the hall under the folds.
   for (let i = 3; i <= 10; i++) {
     const u = first + i * fold
-    k.bar([u, 28, 106.9], [u, 47.4, 106.9], 0.3, 0.45, GLULAM)
-    k.bar([u, 28, 109], [u, 47.4, 109], 0.24, 0.3, GLULAM)
+    kit.bar([u, 28, 106.9], [u, 47.4, 106.9], 0.3, 0.45, GLULAM)
+    kit.bar([u, 28, 109], [u, 47.4, 109], 0.24, 0.3, GLULAM)
     for (let j = 0; j < 8; j++) {
       const a = 28 + j * 2.42
-      k.bar([u, a, 107], [u, a + 1.21, 109], 0.18, 0.18, GLULAM)
-      k.bar([u, a + 1.21, 109], [u, a + 2.42, 107], 0.18, 0.18, GLULAM)
+      kit.bar([u, a, 107], [u, a + 1.21, 109], 0.18, 0.18, GLULAM)
+      kit.bar([u, a + 1.21, 109], [u, a + 2.42, 107], 0.18, 0.18, GLULAM)
     }
   }
   // A pale floor that follows the land, which falls away towards the pizza place.
   for (let i = 0; i < 20; i++)
     for (let j = 0; j < 10; j++) {
       const [p, q] = [u0 + i * 2.25, 27.8 + j * 2.08]
-      k.lid(rect(p, p + 2.25, q, q + 2.08), (u, v) => k.ground(u, v) + 0.14, [0.23, 0.21, 0.185])
+      kit.lid(rect(p, p + 2.25, q, q + 2.08), (u, v) => kit.ground(u, v) + 0.14, [0.23, 0.21, 0.185])
     }
-  theNest(k, 38.6, 37)
+  theNest(kit, 38.6, 37)
 }
 
 // The theatre that gives the building its name: a round room of upright wooden slats in a smooth wooden bowl, on thin legs.
-function theNest(k, u, v) {
+function theNest(kit, u, v) {
   const n = 40,
     // A rounded square, as wide as the plans show it.
     on = (t, grow) => {
@@ -732,7 +732,7 @@ function theNest(k, u, v) {
     for (let j = 0; j + 1 < bowl.length; j++) {
       const [g0, y0] = bowl[j],
         [g1, y1] = bowl[j + 1]
-      k.face(
+      kit.face(
         j
           ? [
               [...on(a, g0), y0],
@@ -748,7 +748,7 @@ function theNest(k, u, v) {
         pine,
       )
     }
-    k.strip(on(a, 0.95), on(b, 0.95), 94.6, 101.6, [0.02, 0.016, 0.014])
+    kit.strip(on(a, 0.95), on(b, 0.95), 94.6, 101.6, [0.02, 0.016, 0.014])
   }
   for (let i = 0; i < n * 2; i++) {
     const t = (i / (n * 2)) * 2 * Math.PI,
@@ -756,9 +756,9 @@ function theNest(k, u, v) {
       q = on(t, 1.01),
       d = 0.05
     const [c, s] = [Math.cos(t), Math.sin(t)]
-    k.strip([q[0] - s * d, q[1] + c * d], [q[0] + s * d, q[1] - c * d], 94.6, 101.9, slat)
-    k.strip(p, q, 94.6, 101.9, slat)
-    k.strip(q, p, 94.6, 101.9, slat)
+    kit.strip([q[0] - s * d, q[1] + c * d], [q[0] + s * d, q[1] - c * d], 94.6, 101.9, slat)
+    kit.strip(p, q, 94.6, 101.9, slat)
+    kit.strip(q, p, 94.6, 101.9, slat)
   }
   for (const [x, z] of [
     [-3.4, -2.2],
@@ -766,7 +766,7 @@ function theNest(k, u, v) {
     [-3.4, 2.6],
     [3.4, 2.6],
   ])
-    k.tube(
+    kit.tube(
       [
         [u + x, v + z, 84, 0.2],
         [u + x, v + z, 92, 0.2],

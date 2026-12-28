@@ -10,7 +10,7 @@ import * as V from '../public/walk/play/volley-logic.js'
 import * as T from '../public/walk/play/volley-team.js'
 import { buildings, land as campus, read } from './helpers/campus.mjs'
 
-const { Ball, COURT, fall, NET, R } = V
+const { Ball, COURT, fall, NET, RADIUS } = V
 function fly(b, most = 5) {
   const heard = [],
     path = []
@@ -78,7 +78,7 @@ test('a lofted ball comes down where it was sent, as high as it was asked to go'
     [{ u: -8.5, y: 2.3, w: 0 }, { u: 5, w: 3 }, 4],
     [{ u: 1, y: 2, w: 0 }, { u: 1.2, w: 2, y: 2.4 }, 5],
   ]) {
-    const f = fall(V.loft(from, to, apex), to.y ?? R)
+    const f = fall(V.loft(from, to, apex), to.y ?? RADIUS)
     close(f.u, to.u, 0.06)
     close(f.w, to.w, 0.06)
     close(f.top, apex, 0.06)

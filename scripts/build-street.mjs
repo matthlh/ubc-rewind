@@ -1,38 +1,25 @@
 // Lamps, benches, stairs, hedges, crosswalks and paving, from OpenStreetMap (ODbL: credit is required).
 //   node scripts/build-street.mjs            asks OpenStreetMap
 //   node scripts/build-street.mjs saved.json uses an answer saved earlier
-import { readFile, writeFile } from 'node:fs/promises'
+import { writeFile } from 'node:fs/promises'
+import { projector } from '../public/walk/engine/maths.js'
+import { askMap, campusFile, onGround, readCampus } from './shared.mjs'
 
-const root = new URL('..', import.meta.url),
-  id = 'ubcv'
-const {
-  origin: [lng, lat],
-  scale: [mx, mz],
-} = JSON.parse(await readFile(new URL(`public/campuses/${id}.world.json`, root), 'utf8'))
+const id = 'ubcv',
+  project = projector(await readCampus(`${id}.world`))
 const query = `[out:json][timeout:90][bbox:49.238,-123.275,49.281,-123.215];
 (way["highway"];node["highway"~"^(street_lamp|bus_stop)$"];
 nwr["amenity"~"^(bench|bicycle_parking|waste_basket)$"];way["barrier"];node["barrier"];node["man_made"="flagpole"];);out body geom;`
-const ask = async () => {
-  const r = await fetch('https://overpass-api.de/api/interpreter', {
-    method: 'POST',
-    body: new URLSearchParams({ data: query }),
-    headers: { 'user-agent': 'campus-map-build/1.0' },
-  })
-  if (!r.ok) throw new Error(`OpenStreetMap said ${r.status}. Wait a minute and try again.`)
-  return r.json()
-}
-// The ground is only mapped this far. Anything past it would float.
-const mapped = ([x, z]) => x > -1480 && x < 2570 && z > -1280 && z < 2770
-const all = (process.argv[2] ? JSON.parse(await readFile(process.argv[2], 'utf8')) : await ask()).elements
+const all = (await askMap(query, process.argv[2])).elements
   .map(e => ({ ...e, tags: e.tags ?? {} }))
   .filter(
     e =>
-      (e.geometry ?? [e]).every(p => p.lat === undefined || mapped([(p.lon - lng) * mx, (lat - p.lat) * mz])) ||
+      (e.geometry ?? [e]).every(p => p.lat === undefined || onGround(project(p.lon, p.lat))) ||
       (e.tags.highway && e.tags.highway !== 'steps'),
   )
 
 const cm = n => Math.round(n * 100) / 100
-const at = p => [cm((p.lon - lng) * mx), cm((lat - p.lat) * mz)]
+const at = p => project(p.lon, p.lat).map(cm)
 const line = e => (e.geometry ?? []).map(at)
 const spot = e => {
   if (e.type === 'node') return at(e)
@@ -186,7 +173,7 @@ const out = {
         : [num(e.tags.width, e.tags.highway === 'pedestrian' ? 7 : 3.5), ...line(e).flat()],
     ),
 }
-await writeFile(new URL(`public/campuses/${id}.street.json`, root), JSON.stringify(out))
+await writeFile(campusFile(`${id}.street.json`), JSON.stringify(out))
 console.log(
   Object.entries(out)
     .map(([k, v]) => `${k} ${v.length}`)

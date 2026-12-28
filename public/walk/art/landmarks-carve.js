@@ -4,7 +4,7 @@ import * as THREE from 'three'
 import { between, lathe } from './landmarks-kit.js'
 
 // Paint and wood, as linear colour.
-export const P = {
+export const PAINT = {
   black: [0.022, 0.024, 0.028],
   red: [0.36, 0.028, 0.026],
   white: [0.7, 0.69, 0.64],
@@ -138,15 +138,15 @@ export const lens = (w, h, deep, x, y, z = 0, tilt = 0) =>
 
 // A big Haida head, as wide as the pole: broad brows that meet over the nose, eyes with pointed lids, wide nostrils and a
 // long mouth. y is the chin. `beak` is how far a bill reaches out, `drop` how far it hooks down.
-export function haidaHead(y, w, h, o = {}) {
-  const wood = o.wood ?? P.grey,
-    paint = o.paint ?? (wood === P.grey ? OLD : P),
-    d = o.deep ?? w * 0.15,
+export function haidaHead(y, w, h, options = {}) {
+  const wood = options.wood ?? PAINT.grey,
+    paint = options.paint ?? (wood === PAINT.grey ? OLD : PAINT),
+    d = options.deep ?? w * 0.15,
     cy = y + h / 2,
     up = swell(w, h, d),
-    lip = o.lip ?? paint.red,
+    lip = options.lip ?? paint.red,
     long = 0.41,
-    step = o.fine ? 2 : 1
+    step = options.fine ? 2 : 1
   const face = [
     ...both(s => [
       [
@@ -172,7 +172,7 @@ export function haidaHead(y, w, h, o = {}) {
   ]
   const across = (rows, k) => rows.map(([u, t, b]) => [u * k * w, t * h, b * h])
   // The mouth, with a dark line between the lips. A bird has its bill instead.
-  if (!o.beak)
+  if (!options.beak)
     face.push(
       [
         lip,
@@ -196,7 +196,7 @@ export function haidaHead(y, w, h, o = {}) {
         ),
       ],
       [
-        o.teeth ? P.white.map(v => v * 0.7) : paint.black,
+        options.teeth ? PAINT.white.map(v => v * 0.7) : paint.black,
         strip(
           across(
             [
@@ -215,16 +215,18 @@ export function haidaHead(y, w, h, o = {}) {
         ),
       ],
     )
-  if (!o.beak)
+  if (!options.beak)
     face.push(
       [wood, dome(w * 0.22, h * 0.4, w * 0.07, 0, y + h * 0.5)],
       [wood, dome(w * 0.4, h * 0.15, w * 0.09, 0, y + h * 0.36, 0, 8, 3)],
       ...both(s => [[lip, oval(w * 0.1, h * 0.075, s * w * 0.095, y + h * 0.35, w * 0.094, 8)]]),
     )
   drape(face, up, 0, cy)
-  if (o.beak) face.push(bill(y + h * 0.46, w * 0.27, h * 0.36, o.beak, o.drop ?? 0, o.bill ?? wood, d * 0.8))
-  if (o.tongue) face.push([lip, cushion(w * 0.3, o.tongue, 0.05, 0, y + h * 0.17 - o.tongue / 2, d * 0.8, 4, 3)])
-  return [[wood, cushion(w, h, d, 0, cy, 0, ...(o.fine ? [] : [6, 5]))], ...face]
+  if (options.beak)
+    face.push(bill(y + h * 0.46, w * 0.27, h * 0.36, options.beak, options.drop ?? 0, options.bill ?? wood, d * 0.8))
+  if (options.tongue)
+    face.push([lip, cushion(w * 0.3, options.tongue, 0.05, 0, y + h * 0.17 - options.tongue / 2, d * 0.8, 4, 3)])
+  return [[wood, cushion(w, h, d, 0, cy, 0, ...(options.fine ? [] : [6, 5]))], ...face]
 }
 // A bird's bill, thick at the face, reaching out by `long` and hooking down by `drop`.
 export function bill(y, w, h, long, drop, colour, z = 0) {
@@ -253,12 +255,12 @@ export const limbs = (y, w, h, wood, claw = null) =>
       : []),
   ])
 // A small creature or person tucked between bigger ones: a head, shoulders and folded arms.
-export const small = (y, w, h, o = {}) => {
-  const wood = o.wood ?? P.grey,
-    paint = wood === P.grey ? OLD : P,
-    fy = o.flip ? y : y + h * 0.44,
+export const small = (y, w, h, options = {}) => {
+  const wood = options.wood ?? PAINT.grey,
+    paint = wood === PAINT.grey ? OLD : PAINT,
+    fy = options.flip ? y : y + h * 0.44,
     fh = h * 0.56,
-    by = o.flip ? y + fh + h * 0.2 : y + h * 0.24
+    by = options.flip ? y + fh + h * 0.2 : y + h * 0.24
   return [
     [wood, cushion(w * 1.05, h * 0.5, w * 0.16, 0, by, 0, 5, 3)],
     ...both(s => [[wood, dome(w * 0.26, h * 0.4, w * 0.24, s * w * 0.36, by, 0, 5, 3)]]),

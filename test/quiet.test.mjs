@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { LANDMARKS } from '../public/walk/art/landmarks-data.js'
 import { KEEP, quiet, room, WORKS } from '../public/walk/art/quiet.js'
+import { projector } from '../public/walk/engine/maths.js'
 import { buildings, read } from './helpers/campus.mjs'
 import { ITEMS } from '../public/walk/play/items-logic.js'
 import { ROUNDS } from '../public/walk/play/security.js'
@@ -10,7 +11,7 @@ import { pack, refuse, unpack } from '../public/walk/play/marker-logic.js'
 
 const spots = read('ubcv.spots'),
   world = read('ubcv.world'),
-  project = (lng, lat) => [(lng - world.origin[0]) * world.scale[0], (world.origin[1] - lat) * world.scale[1]],
+  project = projector(world),
   works = [
     ...LANDMARKS.filter(l => l.nation).map(l => [l.x, l.z, l.name]),
     ...spots.leaveAloneAt.map(at => [...project(...at), 'a place on the leaveAloneAt list']),

@@ -255,7 +255,7 @@ export default function make(game) {
   const next = (list, v) => list[(list.indexOf(v) + 1) % list.length]
 
   function build() {
-    const b = (text, run, on) => {
+    const makeButton = (text, run, on) => {
       const node = el('button', {
         type: 'button',
         onclick: () => {
@@ -321,25 +321,25 @@ export default function make(game) {
       readout,
       row(
         'You',
-        b(
+        makeButton(
           'Fly (B)',
           () => fly(),
           () => flying,
         ),
-        b(
+        makeButton(
           () => `Speed ×${cheat.speed ?? 1}`,
           () => {
             cheat.speed = next(SPEEDS, cheat.speed ?? 1)
           },
         ),
-        b(
+        makeButton(
           'Super jump',
           () => {
             cheat.jump = cheat.jump ? undefined : 3.2
           },
           () => Boolean(cheat.jump),
         ),
-        b(
+        makeButton(
           'Can’t be knocked over',
           () => {
             cheat.god = !cheat.god
@@ -347,33 +347,35 @@ export default function make(game) {
           () => Boolean(cheat.god),
         ),
       ),
-      row('Go to', find, hits, b('Where I’m looking', blink), b('Copy this spot', copy)),
+      row('Go to', find, hits, makeButton('Where I’m looking', blink), makeButton('Copy this spot', copy)),
       row(
         'Clones',
-        b('Clone me (K)', () => clone()),
-        b('10 strangers', () => clone(10, false)),
-        b('50 strangers', () => clone(50, false)),
-        b(
+        makeButton('Clone me (K)', () => clone()),
+        makeButton('10 strangers', () => clone(10, false)),
+        makeButton('50 strangers', () => clone(50, false)),
+        makeButton(
           () => `They ${act}`,
           () => {
             act = next(ACTS, act)
             for (const c of clones) c.act = act
           },
         ),
-        b('Knock everyone over', () => blast()),
-        b(() => `Clear ${clones.length}`, clear),
+        makeButton('Knock everyone over', () => blast()),
+        makeButton(() => `Clear ${clones.length}`, clear),
       ),
       row(
         'World',
-        b(
+        makeButton(
           () => ((cheat.time ?? 1) === 1 ? 'Normal speed' : `Slow motion ×${cheat.time}`),
           () => {
             cheat.time = next(TIMES, cheat.time ?? 1)
           },
         ),
-        b('Class change', () => (game.clock?.skip ? game.clock.skip() : game.toast('No students on this campus'))),
-        b('Wireframe', wire, () => wires),
-        b(
+        makeButton('Class change', () =>
+          game.clock?.skip ? game.clock.skip() : game.toast('No students on this campus'),
+        ),
+        makeButton('Wireframe', wire, () => wires),
+        makeButton(
           'Shadows',
           () => {
             // Turning castShadow off would build every material again, which froze the game for seconds.
@@ -386,14 +388,14 @@ export default function make(game) {
       row(
         'Picture',
         fov,
-        b('Hide everything on screen', () => {
+        makeButton('Hide everything on screen', () => {
           toggle(false)
           document.body.classList.add('bare')
           game.toast('')
           clearTimeout(timer)
         }),
-        b('Save a picture', shot),
-        b('Time one frame', measure),
+        makeButton('Save a picture', shot),
+        makeButton('Time one frame', measure),
       ),
       el('p', { textContent: 'Press ` to open or close this panel. Press Esc first to free the mouse.' }),
     )

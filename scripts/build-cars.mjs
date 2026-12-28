@@ -4,25 +4,22 @@
 // Roads, lanes, speed limits, crossings, stop signs and car parks: OpenStreetMap (ODbL: credit is required).
 // Lanes are then set by how wide the road really is in UBC's own ground plan, so cars drive on the road you see.
 // Which stalls have a car in them is made up.
-import { readFile, writeFile } from 'node:fs/promises'
+import { writeFile } from 'node:fs/promises'
 import { readBuildings } from '../public/walk/buildings/campus.js'
 import { onMap, room as fromEdge } from '../public/walk/ground/edge-logic.js'
 import { Roads } from '../public/walk/travel/cars-logic.js'
-import { inRing, onto } from '../public/walk/engine/lines.js'
+import { crosses, inRing, onto } from '../public/walk/engine/lines.js'
+import { addTo, eachSquare, projector } from '../public/walk/engine/maths.js'
+import { campusFile, onGround, readCampus, readJSON } from './shared.mjs'
 
-const folder = new URL('../public/campuses/', import.meta.url),
-  read = async n => JSON.parse(await readFile(new URL(`${n}.json`, folder), 'utf8'))
 if (!process.argv[2])
   throw new Error('Save the answer to the query at the top of build-beach.mjs first, then name the file.')
 const [campus, world, scan, roofs, extras, roads] = await Promise.all(
-  ['ubcv', 'ubcv.world', 'ubcv.scan', 'ubcv.roofs', 'ubcv.extras', 'ubcv.roads'].map(read),
+  ['ubcv', 'ubcv.world', 'ubcv.scan', 'ubcv.roofs', 'ubcv.extras', 'ubcv.roads'].map(readCampus),
 )
-const {
-  origin: [lng, lat],
-  scale: [mx, mz],
-} = world
-const { elements } = JSON.parse(await readFile(process.argv[2], 'utf8')),
-  at = p => [(p.lon - lng) * mx, (lat - p.lat) * mz],
+const { elements } = await readJSON(process.argv[2]),
+  project = projector(world),
+  at = p => project(p.lon, p.lat),
   dm = v => Math.round(v * 10) / 10,
   long = l => l.slice(1).reduce((s, p, i) => s + Math.hypot(p[0] - l[i][0], p[1] - l[i][1]), 0)
 
@@ -41,29 +38,20 @@ function surface(shapes) {
         box[1] = Math.max(box[1], a[0])
         box[2] = Math.min(box[2], a[1])
         box[3] = Math.max(box[3], a[1])
-        for (let k = Math.floor(Math.min(a[1], b[1]) / BAND); k <= Math.max(a[1], b[1]) / BAND; k++) {
-          if (!bands.has(k)) bands.set(k, [])
-          bands.get(k).push([a, b])
-        }
+        for (let k = Math.floor(Math.min(a[1], b[1]) / BAND); k <= Math.max(a[1], b[1]) / BAND; k++)
+          addTo(bands, k, [a, b])
       }
     return { bands, box }
   })
   // Which shapes are anywhere near each 32 m square.
   const near = new Map(),
     square = v => Math.floor(v / 32)
-  for (const shape of list)
-    for (let i = square(shape.box[0]); i <= square(shape.box[1]); i++)
-      for (let j = square(shape.box[2]); j <= square(shape.box[3]); j++) {
-        const key = i * 4096 + j
-        if (!near.has(key)) near.set(key, [])
-        near.get(key).push(shape)
-      }
+  for (const shape of list) eachSquare(shape.box, 32, (i, j) => addTo(near, i * 4096 + j, shape))
   return (x, z) =>
     (near.get(square(x) * 4096 + square(z)) ?? []).some(({ bands, box }) => {
       if (x < box[0] || x > box[1] || z < box[2] || z > box[3]) return false
       let on = false
-      for (const [a, b] of bands.get(Math.floor(z / BAND)) ?? [])
-        if (a[1] > z !== b[1] > z && x < ((b[0] - a[0]) * (z - a[1])) / (b[1] - a[1]) + a[0]) on = !on
+      for (const [a, b] of bands.get(Math.floor(z / BAND)) ?? []) if (crosses(...a, ...b, x, z)) on = !on
       return on
     })
 }
@@ -84,8 +72,7 @@ function resample(line, step) {
 
 /* ---------- Roads into a net ---------- */
 const DRIVE = /^(primary|secondary|tertiary|residential|unclassified|living_street)(_link)?$/,
-  SHUT = /^(no|private|permit|psv|bus)$/,
-  inland = ([x, z]) => x > -1480 && x < 2570 && z > -1280 && z < 2770
+  SHUT = /^(no|private|permit|psv|bus)$/
 const ways = elements.filter(
   e =>
     e.type === 'way' &&
@@ -115,7 +102,7 @@ for (const w of ways) {
   }
 }
 edges = edges.filter(e => {
-  if (!e.line.every(inland) || long(e.line) < 0.5) return false
+  if (!e.line.every(onGround) || long(e.line) < 0.5) return false
   // Leave out the few roads on the map that are not there on UBC's plan, or cars would drive over a lawn.
   const pts = resample(e.line, 3),
     around = [0, 1.5, 3, 4.5].flatMap(d => [0, 1, 2, 3].map(k => [d * Math.cos(k * 1.57), d * Math.sin(k * 1.57)]))
@@ -256,10 +243,8 @@ for (let turn = 0; turn < 8; turn++) {
   for (const l of lanes)
     l.p.forEach((p, i) => {
       const [a, b] = [l.p[Math.max(0, i - 1)], l.p[Math.min(l.p.length - 1, i + 1)]],
-        h = Math.atan2(b[0] - a[0], b[1] - a[1]),
-        key = cell(...p)
-      if (!spots.has(key)) spots.set(key, [])
-      spots.get(key).push({ l, i, x: p[0], z: p[1], h })
+        h = Math.atan2(b[0] - a[0], b[1] - a[1])
+      addTo(spots, cell(...p), { l, i, x: p[0], z: p[1], h })
     })
   for (const l of lanes) l.push = l.p.map(() => 0)
   for (const [key, list] of spots) {
@@ -351,8 +336,7 @@ function park(ring, x, z, yaw, chance) {
   )
     return
   if (passing.some(l => along(l.p, x, z).d < 3.2)) return
-  if (!near.has(key(0, 0))) near.set(key(0, 0), [])
-  near.get(key(0, 0)).push([x, z, yaw])
+  addTo(near, key(0, 0), [x, z, yaw])
   if (dice(x, z) < chance)
     spots.push([dm(x), dm(z), Math.round(yaw * 100) / 100, Math.floor(dice(z, x) * 4), Math.floor(dice(x + 3, z) * 10)])
 }
@@ -361,7 +345,7 @@ const lots = elements.filter(
 )
 for (const e of lots) {
   const ring = e.geometry.map(at)
-  if (ring.length < 4 || !ring.every(inland)) continue
+  if (ring.length < 4 || !ring.every(onGround)) continue
   // Only the lanes that pass this car park matter to it.
   const [xs, zs] = [0, 1].map(c => ring.map(p => p[c])),
     box = [Math.min(...xs) - 70, Math.max(...xs) + 70, Math.min(...zs) - 70, Math.max(...zs) + 70],
@@ -429,7 +413,7 @@ const cars = { credit: '© OpenStreetMap contributors, ODbL', lanes: out, juncti
 // Where to wait at each end of a lane takes a while to work out, so do it here and not while someone waits for the game.
 const net = new Roads(cars)
 net.lanes.forEach((l, k) => cars.lanes[k].push(net.hold(l), net.clear(l)))
-await writeFile(new URL('ubcv.cars.json', folder), JSON.stringify(cars))
+await writeFile(campusFile('ubcv.cars.json'), JSON.stringify(cars))
 let on = 0,
   all = 0
 for (const l of lanes)

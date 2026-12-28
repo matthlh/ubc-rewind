@@ -2,8 +2,8 @@
 // These are plain stand-ins at the right size and place, not copies: the surface detail is left out on purpose. Sizes come
 // from the pages in landmarks-data.js. Where a work hangs on a wall, y = 0 is still the ground below it.
 import * as THREE from 'three'
-import { C, TAU, ball, between, box, lathe, rand, sweep, tube } from './landmarks-kit.js'
-import { P, both, cut, dome } from './landmarks-carve.js'
+import { COLOURS, TAU, ball, between, box, lathe, rand, sweep, tube } from './landmarks-kit.js'
+import { PAINT, both, cut, dome } from './landmarks-carve.js'
 
 const copper = [0.34, 0.14, 0.07],
   aluminium = [0.42, 0.43, 0.43],
@@ -18,12 +18,12 @@ function northTower() {
       [-2.02, 1.82],
       [2, 1.82],
     ],
-    out = corners.map(([x, z]) => [C.steel, tube(0.11, 0.13, 11.3, x, 0, z, 8), 1])
+    out = corners.map(([x, z]) => [COLOURS.steel, tube(0.11, 0.13, 11.3, x, 0, z, 8), 1])
   corners.forEach((a, i) => {
     const b = corners[(i + 1) % 3]
     for (let y = 1.4; y < 11.4; y += 2.45) {
-      out.push([C.steel, between([a[0], y, a[1]], [b[0], y, b[1]], 0.06, 0.06, 6), 1])
-      if (y < 11) out.push([C.steel, between([a[0], y, a[1]], [b[0], y + 2.45, b[1]], 0.04, 0.04, 5), 1])
+      out.push([COLOURS.steel, between([a[0], y, a[1]], [b[0], y, b[1]], 0.06, 0.06, 6), 1])
+      if (y < 11) out.push([COLOURS.steel, between([a[0], y, a[1]], [b[0], y + 2.45, b[1]], 0.04, 0.04, 5), 1])
     }
   })
   return out
@@ -32,7 +32,7 @@ function northTower() {
 // Five women hold up the world. It is a cage, with a dove inside.
 function womenRise() {
   const metal = [0.13, 0.1, 0.08],
-    out = [[C.granite, tube(1.15, 1.2, 0.3, 0, 0, 0, 20)]]
+    out = [[COLOURS.granite, tube(1.15, 1.2, 0.3, 0, 0, 0, 20)]]
   for (let i = 0; i < 5; i++) {
     const a = (i / 5) * TAU,
       one = [
@@ -61,11 +61,11 @@ function womenRise() {
   ])
     out.push([metal, ring(r, 0.022, 2.44 + y), 1])
   out.push(
-    [P.white, new THREE.SphereGeometry(0.5, 8, 6).scale(0.2, 0.2, 0.42).translate(0, 2.42, 0)],
-    [P.white, new THREE.SphereGeometry(0.08, 7, 5).translate(0, 2.52, 0.22)],
+    [PAINT.white, new THREE.SphereGeometry(0.5, 8, 6).scale(0.2, 0.2, 0.42).translate(0, 2.42, 0)],
+    [PAINT.white, new THREE.SphereGeometry(0.08, 7, 5).translate(0, 2.52, 0.22)],
     ...both(s => [
       [
-        P.white,
+        PAINT.white,
         cut(
           [
             [0.04, 0],
@@ -108,7 +108,7 @@ const hypanthium = () => [
 
 // Curved benches round a small pedestal. Speak at the middle and the sound comes back to you.
 function echoChamber() {
-  const out = [[C.concrete, tube(0.42, 0.5, 0.75, 0, 0, 0, 20)]]
+  const out = [[COLOURS.concrete, tube(0.42, 0.5, 0.75, 0, 0, 0, 20)]]
   for (let i = 0; i < 6; i++) {
     const shape = new THREE.Shape(),
       a = (i / 6) * TAU + 0.12,
@@ -116,7 +116,7 @@ function echoChamber() {
     shape.absarc(0, 0, 3.1, a, b, false)
     shape.absarc(0, 0, 2.6, b, a, true)
     out.push([
-      C.concrete,
+      COLOURS.concrete,
       new THREE.ExtrudeGeometry(shape, { depth: 0.46, bevelEnabled: false, curveSegments: 7 }).rotateX(-Math.PI / 2),
     ])
   }
@@ -128,7 +128,7 @@ function labyrinth() {
   const line = [0.11, 0.105, 0.095],
     R = 4.875 / Math.cos(Math.PI / 8), // 9.75 m from flat side to flat side
     eight = (r, n = 8) => new THREE.CylinderGeometry(r, r, 1.6, n).rotateY(Math.PI / 8),
-    out = [[C.concrete, eight(R).translate(0, -0.72, 0)]]
+    out = [[COLOURS.concrete, eight(R).translate(0, -0.72, 0)]]
   for (let i = 0; i < 8; i++) {
     const r = R - 0.08 - i * 0.5
     out.push([
@@ -158,11 +158,11 @@ function labyrinth() {
 
 // A bronze portrait bust on a block of white granite.
 const mackenzie = () => [
-  [C.marble, box(0.8, 1.2, 0.5)],
-  [C.bronze, box(0.4, 0.26, 0.02, 0, 0.68, 0.25), 1],
+  [COLOURS.marble, box(0.8, 1.2, 0.5)],
+  [COLOURS.bronze, box(0.4, 0.26, 0.02, 0, 0.68, 0.25), 1],
   // Shoulders in a jacket.
   [
-    C.bronze,
+    COLOURS.bronze,
     lathe(
       [
         [0.24, 0],
@@ -182,7 +182,7 @@ const mackenzie = () => [
   ],
   ...both(s => [
     [
-      C.bronze,
+      COLOURS.bronze,
       cut(
         [
           [0.01, 0.06],
@@ -198,13 +198,13 @@ const mackenzie = () => [
     ],
   ]),
   // Neck, head, jaw, nose, brow, ears and hair.
-  [C.bronze, tube(0.075, 0.09, 0.16, 0, 1.56, 0, 10), 1],
-  [C.bronze, ball(0.125, 0, 1.75, 0.01, 0.86, 1.04, 1), 1],
-  [C.bronze, ball(0.082, 0, 1.675, 0.028, 0.98, 0.72, 1), 1],
-  [C.bronze, between([0, 1.775, 0.128], [0, 1.72, 0.155], 0.012, 0.02, 6), 1],
-  [C.bronze, box(0.14, 0.018, 0.03, 0, 1.775, 0.105), 1],
-  ...both(s => [[C.bronze, ball(0.026, s * 0.108, 1.735, 0.005, 0.5, 1.3, 0.9), 1]]),
-  [C.bronze.map(v => v * 0.7), ball(0.128, 0, 1.768, -0.018, 0.9, 0.88, 0.98), 1],
+  [COLOURS.bronze, tube(0.075, 0.09, 0.16, 0, 1.56, 0, 10), 1],
+  [COLOURS.bronze, ball(0.125, 0, 1.75, 0.01, 0.86, 1.04, 1), 1],
+  [COLOURS.bronze, ball(0.082, 0, 1.675, 0.028, 0.98, 0.72, 1), 1],
+  [COLOURS.bronze, between([0, 1.775, 0.128], [0, 1.72, 0.155], 0.012, 0.02, 6), 1],
+  [COLOURS.bronze, box(0.14, 0.018, 0.03, 0, 1.775, 0.105), 1],
+  ...both(s => [[COLOURS.bronze, ball(0.026, s * 0.108, 1.735, 0.005, 0.5, 1.3, 0.9), 1]]),
+  [COLOURS.bronze.map(v => v * 0.7), ball(0.128, 0, 1.768, -0.018, 0.9, 0.88, 0.98), 1],
 ]
 
 // Two cast slabs, each built up from stacked blocks and hollows.
@@ -246,7 +246,7 @@ function ceramic() {
 
 // A freestanding brick wall with six-sided shapes pressed out of it.
 function brickWall() {
-  const brick = C.brick.map(v => v * 0.6),
+  const brick = COLOURS.brick.map(v => v * 0.6),
     out = [[brick, box(15.72, 4.22, 0.5)]],
     paler = brick.map(v => v * 1.2),
     deeper = brick.map(v => v * 0.72)
@@ -328,7 +328,7 @@ function mosaic() {
       [0.09, 0.09, 0.1],
       [0.42, 0.2, 0.06],
     ],
-    out = [[C.dark, box(8.7, 6.1, 0.12, 0, 1, 0.06)]]
+    out = [[COLOURS.dark, box(8.7, 6.1, 0.12, 0, 1, 0.06)]]
   for (let row = 0; row < 6; row++)
     for (let i = 0; i < 9; i++) {
       const n = i + row * 9,
@@ -374,7 +374,7 @@ function lionAndMark() {
       ),
     ),
     [
-      C.bronze,
+      COLOURS.bronze,
       tube(0.6, 0.6, 0.14, 0, 0, 0, 14)
         .rotateX(Math.PI / 2)
         .translate(0.62, 4.15, 0),
@@ -388,10 +388,10 @@ function lionAndMark() {
       1,
     ],
     [gold, dome(0.3, 0.26, 0.1, 0.68, 4, 0.18, 8, 4), 1],
-    [C.bronze, box(0.32, 0.05, 0.04, 0.67, 4.24, 0.19), 1],
+    [COLOURS.bronze, box(0.32, 0.05, 0.04, 0.67, 4.24, 0.19), 1],
     // The wing, in overlapping plates.
     ...[0, 1, 2, 3, 4].map(i => [
-      i % 2 ? C.bronze : gold,
+      i % 2 ? COLOURS.bronze : gold,
       cut(
         [
           [-0.16, 0],
@@ -432,7 +432,7 @@ function lionAndMark() {
         [1.02, 2.6],
         [1.12, 1.6],
       ],
-      C.bronze,
+      COLOURS.bronze,
       0.03,
     ),
     [
@@ -442,7 +442,7 @@ function lionAndMark() {
         .translate(1.4, 5.3, 0.03),
       1,
     ],
-    [C.bronze, dome(0.32, 0.46, 0.12, 1.4, 5.24, 0.1), 1],
+    [COLOURS.bronze, dome(0.32, 0.46, 0.12, 1.4, 5.24, 0.1), 1],
     [gold, tube(0.09, 0.09, 0.62, 1.12, 3.75, 0.17, 10), 1],
     [gold, between([1.6, 3.95, 0.17], [1.76, 4.65, 0.17], 0.015, 0.06, 5), 1],
   ]
@@ -454,13 +454,13 @@ const monkeyAndMan = () =>
     const x = s * 1.75,
       y = 4.4
     return [
-      [C.old, box(0.305, 0.305, 0.08, x, y, 0.02)],
-      [C.old, dome(0.24, 0.2, 0.13, x, y + 0.1, 0.06, 8, 4)],
-      [C.old, dome(0.13, 0.13, 0.15, x, y + 0.225, 0.06, 8, 4)],
-      [C.marble.map(v => v * 0.7), box(0.15, 0.08, 0.03, x, y + 0.05, 0.18)],
+      [COLOURS.old, box(0.305, 0.305, 0.08, x, y, 0.02)],
+      [COLOURS.old, dome(0.24, 0.2, 0.13, x, y + 0.1, 0.06, 8, 4)],
+      [COLOURS.old, dome(0.13, 0.13, 0.15, x, y + 0.225, 0.06, 8, 4)],
+      [COLOURS.marble.map(v => v * 0.7), box(0.15, 0.08, 0.03, x, y + 0.05, 0.18)],
       s < 0
-        ? [C.old, dome(0.07, 0.05, 0.05, x, y + 0.205, 0.19, 5, 3)]
-        : [C.old, dome(0.09, 0.09, 0.05, x, y + 0.17, 0.17, 5, 3)],
+        ? [COLOURS.old, dome(0.07, 0.05, 0.05, x, y + 0.205, 0.19, 5, 3)]
+        : [COLOURS.old, dome(0.09, 0.09, 0.05, x, y + 0.17, 0.17, 5, 3)],
     ]
   })
 
@@ -507,7 +507,7 @@ function stadiumBirds() {
     curve = new THREE.CatmullRomCurve3(arc),
     lean = 0.2,
     tall = 24.4,
-    grey = C.old,
+    grey = COLOURS.old,
     out = []
   for (let i = 0; i < 12; i++) {
     const u = 0.03 + (i / 11) * 0.94,

@@ -1,5 +1,5 @@
 // The shapes of hats and outfits, drawn into the same mesh as the person wearing them. What there is and how to get it is in costumes.js.
-// m is a Shape from limbs-shape.js (tube, sweep, ball, egg). S names the colour slots, B the bones. Feet at the origin, facing -z.
+// shape is a Shape from limbs-shape.js (tube, sweep, ball, egg). SLOT names the colour slots, BONE the bones. Feet at the origin, facing -z.
 import { lerp, smooth } from '../engine/maths.js'
 
 // The skull these sit on, before buildHead sets it down on the shoulders.
@@ -17,10 +17,10 @@ const ring = (y, t, more = 0, front = 0, back = 0) => {
   return [0, y, 0, a + more, b + more + front, b + more + back]
 }
 // The top of a head, padded by t, from height y0 up.
-const dome = (m, on, y0, t, look, rows = 9) => {
+const dome = (shape, on, y0, t, look, rows = 9) => {
   const top = MID + HIGH + t,
     from = Math.asin((y0 - MID) / (HIGH + t))
-  m.tube(
+  shape.tube(
     Array.from({ length: rows + 1 }, (_, i) =>
       ring(MID + (HIGH + t) * Math.sin(lerp(from, Math.PI / 2, i / rows)) - (i === rows ? 0.0004 : 0), t),
     ),
@@ -30,16 +30,16 @@ const dome = (m, on, y0, t, look, rows = 9) => {
   return top
 }
 // Everything drawn inside `draw` leans back by `angle`, turning about the middle of the head at height y.
-const lean = (m, angle, y, draw) => {
-  const from = m.at.length,
+const lean = (shape, angle, y, draw) => {
+  const from = shape.at.length,
     c = Math.cos(angle),
     s = Math.sin(angle)
   draw()
-  for (let i = from; i < m.at.length; i += 3) {
-    const h = m.at[i + 1] - y,
-      z = m.at[i + 2]
-    m.at[i + 1] = y + h * c - z * s
-    m.at[i + 2] = z * c + h * s
+  for (let i = from; i < shape.at.length; i += 3) {
+    const h = shape.at[i + 1] - y,
+      z = shape.at[i + 2]
+    shape.at[i + 1] = y + h * c - z * s
+    shape.at[i + 2] = z * c + h * s
   }
 }
 const outward = (x, y, z) => [x, 0, z]
@@ -48,14 +48,14 @@ const SIDES = [-1, 1]
 
 /* ---------- Hats ---------- */
 export const HAT_SHAPES = {
-  toque(m, { S, on }) {
-    const knit = { slot: S.cap }
-    dome(m, on, 1.742, 0.026, knit, 10)
+  toque(shape, { SLOT, on }) {
+    const knit = { slot: SLOT.cap }
+    dome(shape, on, 1.742, 0.026, knit, 10)
     for (const [y0, y1] of [
       [1.784, 1.797],
       [1.809, 1.82],
     ])
-      m.tube(
+      shape.tube(
         [
           ring(y0 - 0.002, 0.018),
           ring(y0, 0.0295),
@@ -64,28 +64,28 @@ export const HAT_SHAPES = {
           ring(y1 + 0.002, 0.018),
         ],
         on,
-        { slot: S.cap2, seg: 26 },
+        { slot: SLOT.cap2, seg: 26 },
       )
     // The folded edge
-    m.tube([ring(1.72, 0.012), ring(1.722, 0.028), ring(1.74, 0.033), ring(1.76, 0.034), ring(1.764, 0.024)], on, {
-      slot: S.cap,
+    shape.tube([ring(1.72, 0.012), ring(1.722, 0.028), ring(1.74, 0.033), ring(1.76, 0.034), ring(1.764, 0.024)], on, {
+      slot: SLOT.cap,
       shade: 0.82,
       seg: 26,
     })
-    m.ball(
+    shape.ball(
       (x, y, z) => {
         const r = 0.031 + Math.sin(x * 11 + 1) * Math.sin(y * 12) * Math.sin(z * 11 + 2) * 0.005
         return [x * r, 1.86 + y * r, z * r]
       },
       on,
-      { slot: S.cap2, seg: 16, rows: 10, shade: (x, y) => 0.88 + 0.12 * y },
+      { slot: SLOT.cap2, seg: 16, rows: 10, shade: (x, y) => 0.88 + 0.12 * y },
     )
   },
-  'hard-hat'(m, { S, on }) {
-    lean(m, 0.06, 1.74, () => {
-      dome(m, on, 1.742, 0.036, { slot: S.cap }, 10)
+  'hard-hat'(shape, { SLOT, on }) {
+    lean(shape, 0.06, 1.74, () => {
+      dome(shape, on, 1.742, 0.036, { slot: SLOT.cap }, 10)
       // Brim, with a short peak
-      m.tube(
+      shape.tube(
         [
           ring(1.737, 0.02),
           ring(1.738, 0.036, 0.014, 0.03, 0.002),
@@ -94,14 +94,14 @@ export const HAT_SHAPES = {
           ring(1.756, 0.03),
         ],
         on,
-        { slot: S.cap, seg: 28, shade: 0.94 },
+        { slot: SLOT.cap, seg: 28, shade: 0.94 },
       )
-      m.tube([ring(1.722, 0.014), ring(1.724, 0.02), ring(1.74, 0.02), ring(1.742, 0.014)], on, {
-        slot: S.cap2,
+      shape.tube([ring(1.722, 0.014), ring(1.724, 0.02), ring(1.74, 0.02), ring(1.742, 0.014)], on, {
+        slot: SLOT.cap2,
         seg: 20,
       })
       for (const x of [-0.03, 0, 0.03])
-        m.sweep(
+        shape.sweep(
           Array.from({ length: 9 }, (_, i) => {
             const a = lerp(-1.15, 1.15, i / 8),
               k = Math.sqrt(1 - (x / (WIDE + 0.036)) ** 2)
@@ -114,16 +114,16 @@ export const HAT_SHAPES = {
             ]
           }),
           on,
-          { slot: S.cap, seg: 6, out: (_, y, z) => [0, y - MID, z] },
+          { slot: SLOT.cap, seg: 6, out: (_, y, z) => [0, y - MID, z] },
         )
     })
   },
-  'grad-cap'(m, { S, on }) {
-    lean(m, 0.09, 1.76, () => {
-      dome(m, on, 1.738, 0.022, { slot: S.cap }, 8)
+  'grad-cap'(shape, { SLOT, on }) {
+    lean(shape, 0.09, 1.76, () => {
+      dome(shape, on, 1.738, 0.022, { slot: SLOT.cap }, 8)
       const y = 1.837,
         r = 0.158
-      m.tube(
+      shape.tube(
         [
           [0, y - 0.0045, 0, r * 0.97, r * 0.97],
           [0, y - 0.004, 0, r, r],
@@ -131,11 +131,11 @@ export const HAT_SHAPES = {
           [0, y + 0.0045, 0, r * 0.97, r * 0.97],
         ],
         on,
-        { slot: S.cap, seg: 4 },
+        { slot: SLOT.cap, seg: 4 },
       )
-      m.egg(0, y + 0.006, 0, 0.011, 0.006, 0.011, on, { slot: S.cap2, seg: 8, rows: 4 })
+      shape.egg(0, y + 0.006, 0, 0.011, 0.006, 0.011, on, { slot: SLOT.cap2, seg: 8, rows: 4 })
       // Cord out over the front right edge, then the tassel hanging from it
-      m.sweep(
+      shape.sweep(
         [
           [0, y + 0.0075, 0, 0.0028, 0.0028],
           [0.045, y + 0.0075, -0.028, 0.0028, 0.0028],
@@ -144,9 +144,9 @@ export const HAT_SHAPES = {
           [0.1, y - 0.04, -0.064, 0.0028, 0.0028],
         ],
         on,
-        { slot: S.cap2, seg: 5, out: () => [0.3, 1, 0.2] },
+        { slot: SLOT.cap2, seg: 5, out: () => [0.3, 1, 0.2] },
       )
-      m.tube(
+      shape.tube(
         [
           [0.1, y - 0.037, -0.064, 0.003, 0.003],
           [0.1, y - 0.042, -0.064, 0.0075, 0.0075],
@@ -155,15 +155,15 @@ export const HAT_SHAPES = {
           [0.1, y - 0.101, -0.064, 0.008, 0.008],
         ],
         on,
-        { slot: S.cap2, seg: 8 },
+        { slot: SLOT.cap2, seg: 8 },
       )
     })
   },
-  'rain-hat'(m, { S, on }) {
-    lean(m, 0.13, 1.75, () => {
-      dome(m, on, 1.752, 0.028, { slot: S.cap }, 9)
+  'rain-hat'(shape, { SLOT, on }) {
+    lean(shape, 0.13, 1.75, () => {
+      dome(shape, on, 1.752, 0.028, { slot: SLOT.cap }, 9)
       // Short in front, and long behind to keep rain off your neck
-      m.tube(
+      shape.tube(
         [
           ring(1.748, 0.016),
           ring(1.728, 0.028, 0.032, 0.012, 0.062),
@@ -173,12 +173,12 @@ export const HAT_SHAPES = {
           ring(1.76, 0.029),
         ],
         on,
-        { slot: S.cap, seg: 28, shade: 0.94 },
+        { slot: SLOT.cap, seg: 28, shade: 0.94 },
       )
     })
   },
-  'bucket-hat'(m, { S, on }) {
-    m.tube(
+  'bucket-hat'(shape, { SLOT, on }) {
+    shape.tube(
       [
         ring(1.742, 0.022),
         [0, 1.744, 0, 0.105, 0.126],
@@ -189,9 +189,9 @@ export const HAT_SHAPES = {
         [0, 1.841, 0, 0.004, 0.004],
       ],
       on,
-      { slot: S.cap, seg: 26 },
+      { slot: SLOT.cap, seg: 26 },
     )
-    m.tube(
+    shape.tube(
       [
         [0, 1.748, 0, 0.1, 0.12],
         [0, 1.717, 0, 0.138, 0.162],
@@ -200,9 +200,9 @@ export const HAT_SHAPES = {
         [0, 1.758, 0, 0.103, 0.124],
       ],
       on,
-      { slot: S.cap, seg: 28, shade: 0.92 },
+      { slot: SLOT.cap, seg: 28, shade: 0.92 },
     )
-    m.tube(
+    shape.tube(
       [
         [0, 1.753, 0, 0.1, 0.12],
         [0, 1.754, 0, 0.1065, 0.128],
@@ -210,31 +210,31 @@ export const HAT_SHAPES = {
         [0, 1.773, 0, 0.098, 0.118],
       ],
       on,
-      { slot: S.cap2, seg: 26 },
+      { slot: SLOT.cap2, seg: 26 },
     )
   },
-  'straw-hat'(m, { S, on }) {
-    lean(m, 0.07, 1.745, () => {
-      dome(m, on, 1.744, 0.03, { slot: S.cap, shade: (x, y) => 0.92 + 0.08 * Math.sin(y * 700) }, 10)
+  'straw-hat'(shape, { SLOT, on }) {
+    lean(shape, 0.07, 1.745, () => {
+      dome(shape, on, 1.744, 0.03, { slot: SLOT.cap, shade: (x, y) => 0.92 + 0.08 * Math.sin(y * 700) }, 10)
       const flat = [0.0, 0.028, 0.052, 0.076, 0.096]
-      m.tube(
+      shape.tube(
         [
           ...flat.map((r, i) => ring(1.741 - r * 0.05 + (i === 4 ? 0.003 : 0), 0.03, r)),
           ...flat.toReversed().map(r => ring(1.747 - r * 0.05, 0.03, r + 0.0015)),
         ],
         on,
-        { slot: S.cap, seg: 32, shade: x => 0.94 + 0.06 * Math.sin(x * 160) },
+        { slot: SLOT.cap, seg: 32, shade: x => 0.94 + 0.06 * Math.sin(x * 160) },
       )
-      m.tube([ring(1.746, 0.024), ring(1.747, 0.034), ring(1.772, 0.034), ring(1.773, 0.024)], on, {
-        slot: S.cap2,
+      shape.tube([ring(1.746, 0.024), ring(1.747, 0.034), ring(1.772, 0.034), ring(1.773, 0.024)], on, {
+        slot: SLOT.cap2,
         seg: 26,
       })
     })
   },
-  'bike-helmet'(m, { S, on }) {
-    lean(m, 0.02, 1.74, () => {
+  'bike-helmet'(shape, { SLOT, on }) {
+    lean(shape, 0.02, 1.74, () => {
       const t = 0.036
-      m.tube(
+      shape.tube(
         [
           ring(1.738, 0.018),
           ring(1.739, t, 0, 0.002, 0.012),
@@ -246,7 +246,7 @@ export const HAT_SHAPES = {
           ring(1.8486, t),
         ],
         on,
-        { slot: S.cap, seg: 28 },
+        { slot: SLOT.cap, seg: 28 },
       )
       // Vents run front to back
       for (const [x, from, to] of [
@@ -259,7 +259,7 @@ export const HAT_SHAPES = {
         [-0.068, -0.85, 0.75],
         [0.068, -0.85, 0.75],
       ])
-        m.sweep(
+        shape.sweep(
           Array.from({ length: 7 }, (_, i) => {
             const a = lerp(from, to, i / 6),
               k = Math.sqrt(1 - (x / (WIDE + t)) ** 2),
@@ -273,13 +273,13 @@ export const HAT_SHAPES = {
             ]
           }),
           on,
-          { slot: S.cap2, seg: 6, out: (_, y, z) => [x, y - MID, z] },
+          { slot: SLOT.cap2, seg: 6, out: (_, y, z) => [x, y - MID, z] },
         )
     })
     // Straps meet under the chin
     for (const s of SIDES)
       for (const z of [-0.045, 0.045])
-        m.sweep(
+        shape.sweep(
           [
             [s * 0.092, 1.745, z, 0.005, 0.0015],
             [s * 0.091, 1.7, z * 0.75, 0.005, 0.0015],
@@ -289,17 +289,17 @@ export const HAT_SHAPES = {
             [0, 1.558, -0.044, 0.005, 0.0015],
           ],
           on,
-          { slot: S.cap2, seg: 5, box: 4, out: (x, y) => [x, y < 1.6 ? -0.05 : 0, 0] },
+          { slot: SLOT.cap2, seg: 5, box: 4, out: (x, y) => [x, y < 1.6 ? -0.05 : 0, 0] },
         )
   },
-  goggles(m, { S, on }) {
-    lean(m, 0.12, 1.75, () => {
-      m.tube([ring(1.744, 0.02), ring(1.745, 0.0335), ring(1.767, 0.0335), ring(1.768, 0.02)], on, {
-        slot: S.cap2,
+  goggles(shape, { SLOT, on }) {
+    lean(shape, 0.12, 1.75, () => {
+      shape.tube([ring(1.744, 0.02), ring(1.745, 0.0335), ring(1.767, 0.0335), ring(1.768, 0.02)], on, {
+        slot: SLOT.cap2,
         seg: 26,
       })
       const across = (half, more, high, thick, look) =>
-        m.sweep(
+        shape.sweep(
           Array.from({ length: 9 }, (_, i) => {
             const a = lerp(-half, half, i / 8),
               end = Math.min(i, 8 - i),
@@ -309,12 +309,12 @@ export const HAT_SHAPES = {
           on,
           { seg: 10, box: 3, out: outward, ...look },
         )
-      across(0.88, 0.004, 0.0285, 0.011, { slot: S.cap2 })
-      across(0.78, 0.013, 0.0225, 0.0075, { slot: S.cap })
+      across(0.88, 0.004, 0.0285, 0.011, { slot: SLOT.cap2 })
+      across(0.78, 0.013, 0.0225, 0.0075, { slot: SLOT.cap })
     })
   },
-  headphones(m, { S, on }) {
-    m.sweep(
+  headphones(shape, { SLOT, on }) {
+    shape.sweep(
       Array.from({ length: 13 }, (_, i) => {
         const a = lerp(-1.62, 1.62, i / 12)
         return [
@@ -326,35 +326,35 @@ export const HAT_SHAPES = {
         ]
       }),
       on,
-      { slot: S.cap, seg: 8, box: 3, out: (x, y) => [x, y - MID, 0] },
+      { slot: SLOT.cap, seg: 8, box: 3, out: (x, y) => [x, y - MID, 0] },
     )
     for (const s of SIDES) {
-      m.egg(s * 0.094, 1.688, 0.006, 0.017, 0.041, 0.035, on, { slot: S.cap, shade: 0.75, seg: 16, rows: 10 })
-      m.ball(
+      shape.egg(s * 0.094, 1.688, 0.006, 0.017, 0.041, 0.035, on, { slot: SLOT.cap, shade: 0.75, seg: 16, rows: 10 })
+      shape.ball(
         (x, y, z) => [s * 0.109 + Math.sign(x) * Math.abs(x) ** 0.5 * 0.013, 1.688 + y * 0.036, 0.006 + z * 0.031],
         on,
-        { slot: S.cap, seg: 16, rows: 10 },
+        { slot: SLOT.cap, seg: 16, rows: 10 },
       )
-      m.ball(
+      shape.ball(
         (x, y, z) => [s * 0.1185 + Math.sign(x) * Math.abs(x) ** 0.5 * 0.005, 1.688 + y * 0.021, 0.006 + z * 0.018],
         on,
-        { slot: S.cap2, seg: 14, rows: 8 },
+        { slot: SLOT.cap2, seg: 14, rows: 8 },
       )
     }
   },
-  'flower-crown'(m, { S, on }) {
-    lean(m, 0.14, 1.765, () => {
+  'flower-crown'(shape, { SLOT, on }) {
+    lean(shape, 0.14, 1.765, () => {
       const at = (a, more = 0) => [Math.sin(a) * (0.099 + more), 1.765, -Math.cos(a) * (0.12 + more)]
-      m.sweep(
+      shape.sweep(
         Array.from({ length: 25 }, (_, i) => [...at((i / 24) * Math.PI * 2), 0.007, 0.007]),
         on,
-        { slot: S.cap, seg: 6, out: outward },
+        { slot: SLOT.cap, seg: 6, out: outward },
       )
-      if (m.detail > 0.5)
+      if (shape.detail > 0.5)
         for (let i = 0; i < 22; i++) {
           const [x, y, z] = at((i / 22) * Math.PI * 2 + 0.14, 0.003)
-          m.egg(x, y + (i % 2 ? 0.011 : -0.01), z, 0.008, 0.011, 0.008, on, {
-            slot: S.cap,
+          shape.egg(x, y + (i % 2 ? 0.011 : -0.01), z, 0.008, 0.011, 0.008, on, {
+            slot: SLOT.cap,
             shade: 0.85 + (i % 3) * 0.12,
             seg: 6,
             rows: 4,
@@ -370,30 +370,30 @@ export const HAT_SHAPES = {
           y + v + (i % 2) * 0.004,
           z + Math.sin(a) * u - Math.cos(a) * w,
         ]
-        m.ball(
+        shape.ball(
           (u, v, w) => {
             const k = big * (0.8 + 0.2 * Math.cos(Math.atan2(v, u) * 5))
             return turn(u * k, v * k, w * 0.007)
           },
           on,
           {
-            slot: i % 2 ? S.cap3 : S.cap2,
+            slot: i % 2 ? SLOT.cap3 : SLOT.cap2,
             seg: 16,
             rows: 10,
             shade: (u, v) => 0.82 + 0.18 * Math.min(1, Math.hypot(u, v)),
           },
         )
         const [cx, cy, cz] = turn(0, 0, 0.0065)
-        m.egg(cx, cy, cz, 0.0052, 0.0052, 0.0052, on, { slot: i % 2 ? S.cap2 : S.cap3, seg: 6, rows: 4 })
+        shape.egg(cx, cy, cz, 0.0052, 0.0052, 0.0052, on, { slot: i % 2 ? SLOT.cap2 : SLOT.cap3, seg: 6, rows: 4 })
       }
     })
   },
 }
 
 /* ---------- Costume heads: a hood with a face of its own above yours ---------- */
-const hood = (m, { S, on, neck, shell, line }, thick) => {
-  shell(line(0.5, 0.36, -0.72, -0.98), () => thick, { slot: S.gear })
-  m.tube(
+const hood = (shape, { SLOT, on, neck, shell, line }, thick) => {
+  shell(line(0.5, 0.36, -0.72, -0.98), () => thick, { slot: SLOT.gear })
+  shape.tube(
     [
       [0, 1.44, 0.012, 0.085, 0.07, 0.088],
       [0, 1.5, 0.014, 0.075, 0.06, 0.08],
@@ -402,15 +402,15 @@ const hood = (m, { S, on, neck, shell, line }, thick) => {
       [0, 1.66, 0.02, 0.07, 0.01, 0.078],
     ],
     neck ?? on,
-    { slot: S.gear, seg: 20 },
+    { slot: SLOT.gear, seg: 20 },
   )
 }
 // A patch of another colour on the side of the hood. at is where, as a direction from the middle of the head.
-const marking = (m, { S, on }, thick, s, at, across, up, slot, twist = 0) => {
+const marking = (shape, { SLOT, on }, thick, s, at, across, up, slot, twist = 0) => {
   const [x0, y0, z0] = at,
     a0 = Math.atan2(x0, -z0),
     e0 = Math.atan2(y0, Math.hypot(x0, z0))
-  m.ball(
+  shape.ball(
     (x, y, z) => {
       const e = e0 + y * up,
         a = a0 + (z + y * twist) * across,
@@ -422,20 +422,20 @@ const marking = (m, { S, on }, thick, s, at, across, up, slot, twist = 0) => {
       ]
     },
     on,
-    { slot: S[slot], seg: 16, rows: 12 },
+    { slot: SLOT[slot], seg: 16, rows: 12 },
   )
 }
 export const HOOD_SHAPES = {
-  goose(m, k) {
-    const { S, on } = k
-    hood(m, k, 0.024)
+  goose(shape, k) {
+    const { SLOT, on } = k
+    hood(shape, k, 0.024)
     for (const s of SIDES) {
       // The white strap under the chin and up behind each eye
-      marking(m, k, 0.026, s, [0.88, -0.5, -0.16], 0.46, 0.56, 'gear2', 0.5)
-      m.egg(s * 0.056, 1.8, -0.074, 0.0105, 0.0115, 0.0105, on, { slot: S.gear2, seg: 10, rows: 7 })
-      m.egg(s * 0.0585, 1.801, -0.08, 0.0078, 0.0088, 0.0078, on, { slot: S.dark, seg: 8, rows: 6 })
+      marking(shape, k, 0.026, s, [0.88, -0.5, -0.16], 0.46, 0.56, 'gear2', 0.5)
+      shape.egg(s * 0.056, 1.8, -0.074, 0.0105, 0.0115, 0.0105, on, { slot: SLOT.gear2, seg: 10, rows: 7 })
+      shape.egg(s * 0.0585, 1.801, -0.08, 0.0078, 0.0088, 0.0078, on, { slot: SLOT.dark, seg: 8, rows: 6 })
     }
-    m.sweep(
+    shape.sweep(
       [
         [0, 1.785, -0.08, 0.036, 0.026],
         [0, 1.777, -0.112, 0.032, 0.022],
@@ -445,25 +445,25 @@ export const HOOD_SHAPES = {
         [0, 1.744, -0.191, 0.004, 0.003],
       ],
       on,
-      { slot: S.dark, shade: 1.6, seg: 14 },
+      { slot: SLOT.dark, shade: 1.6, seg: 14 },
     )
   },
-  raccoon(m, k) {
-    const { S, on } = k
-    hood(m, k, 0.024)
+  raccoon(shape, k) {
+    const { SLOT, on } = k
+    hood(shape, k, 0.024)
     for (const s of SIDES) {
-      m.ball(
+      shape.ball(
         (x, y, z) => [s * (0.066 + y * 0.012) + x * 0.027 * (1 - 0.3 * y), 1.822 + y * 0.036, 0.0 + z * 0.014],
         on,
-        { slot: S.gear, seg: 14, rows: 9 },
+        { slot: SLOT.gear, seg: 14, rows: 9 },
       )
-      m.ball(
+      shape.ball(
         (x, y, z) => [s * (0.066 + y * 0.012) + x * 0.018 * (1 - 0.3 * y), 1.823 + y * 0.026, -0.008 + z * 0.0095],
         on,
-        { slot: S.gear3, seg: 12, rows: 8 },
+        { slot: SLOT.gear3, seg: 12, rows: 8 },
       )
       // White brow, dark mask, eye
-      m.ball(
+      shape.ball(
         (x, y, z) => [
           s * 0.04 + x * 0.031,
           1.802 + y * 0.017 - x * s * 0.007,
@@ -471,12 +471,12 @@ export const HOOD_SHAPES = {
         ],
         on,
         {
-          slot: S.gear3,
+          slot: SLOT.gear3,
           seg: 14,
           rows: 8,
         },
       )
-      m.ball(
+      shape.ball(
         (x, y, z) => [
           s * 0.043 + x * 0.034,
           1.787 + y * 0.0165 - x * s * 0.008,
@@ -484,17 +484,17 @@ export const HOOD_SHAPES = {
         ],
         on,
         {
-          slot: S.gear2,
+          slot: SLOT.gear2,
           seg: 14,
           rows: 8,
         },
       )
-      m.egg(s * 0.037, 1.79, -0.1035, 0.0068, 0.0068, 0.0045, on, { slot: S.dark, shade: 0.4, seg: 8, rows: 6 })
-      m.egg(s * 0.0355, 1.7925, -0.1075, 0.0022, 0.0022, 0.0016, on, { slot: S.white, seg: 6, rows: 4 })
+      shape.egg(s * 0.037, 1.79, -0.1035, 0.0068, 0.0068, 0.0045, on, { slot: SLOT.dark, shade: 0.4, seg: 8, rows: 6 })
+      shape.egg(s * 0.0355, 1.7925, -0.1075, 0.0022, 0.0022, 0.0016, on, { slot: SLOT.white, seg: 6, rows: 4 })
       // Fur at the cheeks
-      marking(m, k, 0.026, s, [0.86, -0.25, -0.2], 0.3, 0.42, 'gear3', 0.3)
+      marking(shape, k, 0.026, s, [0.86, -0.25, -0.2], 0.3, 0.42, 'gear3', 0.3)
     }
-    m.sweep(
+    shape.sweep(
       [
         [0, 1.782, -0.085, 0.024, 0.02],
         [0, 1.776, -0.112, 0.02, 0.0165],
@@ -502,37 +502,37 @@ export const HOOD_SHAPES = {
         [0, 1.772, -0.14, 0.006, 0.006],
       ],
       on,
-      { slot: S.gear3, seg: 12 },
+      { slot: SLOT.gear3, seg: 12 },
     )
-    m.egg(0, 1.777, -0.14, 0.0085, 0.0068, 0.0065, on, { slot: S.gear2, shade: 0.7, seg: 10, rows: 6 })
+    shape.egg(0, 1.777, -0.14, 0.0085, 0.0068, 0.0065, on, { slot: SLOT.gear2, shade: 0.7, seg: 10, rows: 6 })
   },
 }
 
 /* ---------- Outfits, over the clothes they start from ---------- */
 // Hems that reach below the knee follow the shins as well as the thighs.
-const gown = B => (x, y) => {
+const gown = BONE => (x, y) => {
   if (y > 0.98) {
     const c = smooth(0.98, 1.2, y)
-    return [B.hips, 1 - c, B.chest, c]
+    return [BONE.hips, 1 - c, BONE.chest, c]
   }
   const right = smooth(-0.13, 0.13, x),
     k = smooth(0.95, 0.52, y),
     low = y < 0.52 ? smooth(0.52, 0.2, y) * 0.6 : 0
-  if (!low) return [B.hips, 1 - k, B.thighL, k * (1 - right), B.thighR, k * right]
+  if (!low) return [BONE.hips, 1 - k, BONE.thighL, k * (1 - right), BONE.thighR, k * right]
   return [
-    B.thighL,
+    BONE.thighL,
     (1 - low) * (1 - right),
-    B.thighR,
+    BONE.thighR,
     (1 - low) * right,
-    B.shinL,
+    BONE.shinL,
     low * (1 - right),
-    B.shinR,
+    BONE.shinR,
     low * right,
   ]
 }
 // A stripe right round one arm, on top of the sleeve.
-const armband = (m, on, s, y0, y1, r, look) =>
-  m.tube(
+const armband = (shape, on, s, y0, y1, r, look) =>
+  shape.tube(
     [
       [s * 0.17, y0 - 0.002, 0, r - 0.006, r - 0.004],
       [s * 0.17, y0, 0, r, r * 1.06],
@@ -543,8 +543,8 @@ const armband = (m, on, s, y0, y1, r, look) =>
     { seg: 14, ...look },
   )
 // A flat patch lying on the front of the clothes.
-const patch = (m, on, deep, x, y0, y1, half, look, lift = 0.002) =>
-  m.sweep(
+const patch = (shape, on, deep, x, y0, y1, half, look, lift = 0.002) =>
+  shape.sweep(
     Array.from({ length: 5 }, (_, i) => {
       const y = lerp(y0, y1, i / 4)
       return [x, y, 0.004 - deep(x, y) - lift, half, 0.0045]
@@ -554,8 +554,8 @@ const patch = (m, on, deep, x, y0, y1, half, look, lift = 0.002) =>
   )
 
 // A patch of another colour lying on a round body. rings are the body's own, from y up by high and round by wide (radians).
-const belly = (m, on, rings, y0, high, wide, look) =>
-  m.ball(
+const belly = (shape, on, rings, y0, high, wide, look) =>
+  shape.ball(
     (x, y, z) => {
       const h = y0 + y * high,
         i = Math.max(
@@ -574,17 +574,17 @@ const belly = (m, on, rings, y0, high, wide, look) =>
 export const OUTFIT_SHAPES = {
   // Just a hoodie. The letters are in prints.js.
   'ubc-hoodie'() {},
-  engineer(m, { B, S, spine, arm, deep, loose, thin, wear }) {
+  engineer(shape, { BONE, SLOT, spine, arm, deep, loose, thin, wear }) {
     for (const s of SIDES) {
-      armband(m, arm(s), s, 1.268, 1.284, 0.051 * thin + loose + 0.0025, { slot: S.gear })
-      armband(m, arm(s), s, 1.238, 1.254, 0.0497 * thin + loose + 0.0025, { slot: S.gear })
-      armband(m, s < 0 ? B.foreL : B.foreR, s, 0.897, 0.907, 0.0425, { slot: S.gear })
+      armband(shape, arm(s), s, 1.268, 1.284, 0.051 * thin + loose + 0.0025, { slot: SLOT.gear })
+      armband(shape, arm(s), s, 1.238, 1.254, 0.0497 * thin + loose + 0.0025, { slot: SLOT.gear })
+      armband(shape, s < 0 ? BONE.foreL : BONE.foreR, s, 0.897, 0.907, 0.0425, { slot: SLOT.gear })
       // Pocket flaps
-      patch(m, spine, deep, s * 0.082, 1.262, 1.288, 0.038, { slot: S.top, shade: 0.78 })
+      patch(shape, spine, deep, s * 0.082, 1.262, 1.288, 0.038, { slot: SLOT.top, shade: 0.78 })
     }
     // One stripe round the waistband
     const wide = (wear[0][3] + 0.178) / 2 + 0.014
-    m.tube(
+    shape.tube(
       [
         [0, 0.9, 0.004, wide - 0.006, 0.126, 0.13],
         [0, 0.902, 0.004, wide + 0.004, 0.1365, 0.1395],
@@ -592,12 +592,12 @@ export const OUTFIT_SHAPES = {
         [0, 0.916, 0.004, wide - 0.006, 0.126, 0.13],
       ],
       spine,
-      { slot: S.gear, seg: 26 },
+      { slot: SLOT.gear, seg: 26 },
     )
   },
-  'lab-coat'(m, { S, drape, deep }) {
+  'lab-coat'(shape, { SLOT, drape, deep }) {
     // The shirt shows in the V, with a lapel down each side
-    m.sweep(
+    shape.sweep(
       [
         [0, 1.49, -0.066, 0.036, 0.004],
         [0, 1.45, 0.002 - deep(0, 1.45), 0.044, 0.005],
@@ -606,10 +606,10 @@ export const OUTFIT_SHAPES = {
         [0, 1.27, 0.002 - deep(0, 1.27), 0.003, 0.004],
       ],
       drape,
-      { slot: S.gear, seg: 8, box: 4, out: ahead },
+      { slot: SLOT.gear, seg: 8, box: 4, out: ahead },
     )
     for (const s of SIDES) {
-      m.sweep(
+      shape.sweep(
         [
           [s * 0.068, 1.495, -0.05, 0.014, 0.005],
           [s * 0.066, 1.45, 0.0 - deep(0.066, 1.45), 0.024, 0.005],
@@ -618,17 +618,17 @@ export const OUTFIT_SHAPES = {
           [s * 0.012, 1.262, 0.001 - deep(0.012, 1.262), 0.004, 0.004],
         ],
         drape,
-        { slot: S.top, shade: 0.9, seg: 8, box: 4, out: (x, y, z) => [x * 0.6, 0, z] },
+        { slot: SLOT.top, shade: 0.9, seg: 8, box: 4, out: (x, y, z) => [x * 0.6, 0, z] },
       )
-      patch(m, drape, deep, s * 0.1, 0.74, 0.88, 0.05, { slot: S.top, shade: 0.9 })
+      patch(shape, drape, deep, s * 0.1, 0.74, 0.88, 0.05, { slot: SLOT.top, shade: 0.9 })
     }
-    patch(m, drape, deep, -0.092, 1.215, 1.295, 0.034, { slot: S.top, shade: 0.9 })
+    patch(shape, drape, deep, -0.092, 1.215, 1.295, 0.034, { slot: SLOT.top, shade: 0.9 })
     for (const [x, slot, up] of [
-      [-0.104, S.gear2, 1.322],
-      [-0.09, S.gear3, 1.316],
-      [-0.077, S.gear2, 1.32],
+      [-0.104, SLOT.gear2, 1.322],
+      [-0.09, SLOT.gear3, 1.316],
+      [-0.077, SLOT.gear2, 1.32],
     ])
-      m.sweep(
+      shape.sweep(
         [
           [x, 1.27, -deep(x, 1.27) - 0.002, 0.0038, 0.0038],
           [x, up, -deep(x, up) - 0.0045, 0.0038, 0.0038],
@@ -638,11 +638,11 @@ export const OUTFIT_SHAPES = {
         { slot, seg: 6, out: ahead },
       )
   },
-  'grad-gown'(m, { B, S, arm, wear }) {
-    const on = gown(B),
+  'grad-gown'(shape, { BONE, SLOT, arm, wear }) {
+    const on = gown(BONE),
       folds = (x, y, z) =>
         0.8 + 0.2 * smooth(1.42, 1.3, y) * Math.sin(Math.atan2(x, z) * 13) + 0.2 * smooth(1.3, 1.42, y)
-    m.tube(
+    shape.tube(
       [
         [0, 0.33, 0.012, 0.236, 0.2, 0.226],
         [0, 0.322, 0.012, 0.268, 0.232, 0.258],
@@ -655,11 +655,11 @@ export const OUTFIT_SHAPES = {
         ...wear.filter(r => r[1] > 1.3).map(([x, y, z, a, f, b]) => [x, y, z, a + 0.011, f + 0.011, b + 0.011]),
       ],
       on,
-      { slot: S.top, seg: 40, shade: folds },
+      { slot: SLOT.top, seg: 40, shade: folds },
     )
     // Wide sleeves, open at the bottom
     for (const s of SIDES)
-      m.tube(
+      shape.tube(
         [
           [1.02, 0.05, 0.06, 0],
           [0.945, 0.075, 0.112, 0.022],
@@ -674,7 +674,7 @@ export const OUTFIT_SHAPES = {
           [1.477, 0.01, 0.014, 0],
         ].map(([y, a, b, z]) => [s * (0.176 - Math.max(0, y - 1.4) * 0.5), y, z, a, b]),
         arm(s),
-        { slot: S.top, seg: 18, shade: (x, y, z) => 0.86 + 0.14 * Math.sin(Math.atan2(x - s * 0.17, z) * 7) },
+        { slot: SLOT.top, seg: 18, shade: (x, y, z) => 0.86 + 0.14 * Math.sin(Math.atan2(x - s * 0.17, z) * 7) },
       )
     // The hood: a coloured band down from each shoulder to a point on the chest, and longer down the back
     const path = s => [
@@ -693,18 +693,18 @@ export const OUTFIT_SHAPES = {
     ]
     for (const s of SIDES)
       for (const [more, thick, slot] of [
-        [0.008, 0.006, S.gear2],
-        [0, 0.009, S.gear],
+        [0.008, 0.006, SLOT.gear2],
+        [0, 0.009, SLOT.gear],
       ])
-        m.sweep(
+        shape.sweep(
           path(s).map(([x, y, z, half]) => [x, y, z, half + more, thick]),
           on,
           { slot, seg: 8, box: 3, out: (x, y, z) => [x * 0.7, smooth(1.4, 1.49, y) * 0.14, z] },
         )
   },
-  'rain-gear'(m, { B, S, spine, drape, arm, leg, deep, wear, loose, thin }) {
+  'rain-gear'(shape, { BONE, SLOT, spine, drape, arm, leg, deep, wear, loose, thin }) {
     // Hood, down
-    m.sweep(
+    shape.sweep(
       [
         [0, 1.51, 0.09, 0.055, 0.026],
         [0, 1.47, 0.132, 0.105, 0.036],
@@ -719,7 +719,7 @@ export const OUTFIT_SHAPES = {
       const i = wear.findIndex(r => r[1] > y),
         k = (y - wear[i - 1][1]) / (wear[i][1] - wear[i - 1][1]),
         at = n => lerp(wear[i - 1][n], wear[i][n], k)
-      m.tube(
+      shape.tube(
         [
           [-high, more - 0.007],
           [-high + 0.002, more],
@@ -727,16 +727,16 @@ export const OUTFIT_SHAPES = {
           [high, more - 0.007],
         ].map(([up, out]) => [0, y + up, at(2), at(3) + out, at(4) + out, at(5) + out]),
         drape,
-        { slot: S.gear2, seg: 26 },
+        { slot: SLOT.gear2, seg: 26 },
       )
     }
     hoop(1.2, 0.016, 0.004)
     for (const s of SIDES) {
-      armband(m, arm(s), s, 1.185, 1.215, 0.0492 * thin + loose + 0.003, { slot: S.gear2 })
-      patch(m, drape, deep, s * 0.105, 0.86, 0.9, 0.05, { slot: S.top, shade: 0.86 })
+      armband(shape, arm(s), s, 1.185, 1.215, 0.0492 * thin + loose + 0.003, { slot: SLOT.gear2 })
+      patch(shape, drape, deep, s * 0.105, 0.86, 0.9, 0.05, { slot: SLOT.top, shade: 0.86 })
       // Rubber boots
       const x = s * 0.092
-      m.tube(
+      shape.tube(
         [
           [x, 0.35, 0.01, 0.05, 0.054],
           [x, 0.362, 0.01, 0.068, 0.073],
@@ -749,14 +749,14 @@ export const OUTFIT_SHAPES = {
         ],
         (px, y) => {
           const k = smooth(0.19, 0.09, y),
-            foot = s < 0 ? B.footL : B.footR
+            foot = s < 0 ? BONE.footL : BONE.footR
           return k > 0 ? [foot - 1, 1 - k, foot, k] : leg(s)(px, y)
         },
-        { slot: S.gear, seg: 18 },
+        { slot: SLOT.gear, seg: 18 },
       )
     }
   },
-  goose(m, { B, S, arm, spine, drape }) {
+  goose(shape, { BONE, SLOT, arm, spine, drape }) {
     // A round body, heavier low down
     const round = [
       [0, 0.63, 0.02, 0.08, 0.07, 0.08],
@@ -770,11 +770,11 @@ export const OUTFIT_SHAPES = {
       [0, 1.44, 0.008, 0.15, 0.102, 0.118],
       [0, 1.482, 0.01, 0.1, 0.074, 0.09],
     ]
-    m.tube(round, drape, { slot: S.top, seg: 28, shade: (x, y) => 0.93 + 0.07 * Math.sin(y * 95) })
+    shape.tube(round, drape, { slot: SLOT.top, seg: 28, shade: (x, y) => 0.93 + 0.07 * Math.sin(y * 95) })
     // Pale breast
-    belly(m, drape, round, 1.05, 0.3, 0.98, { slot: S.gear2 })
+    belly(shape, drape, round, 1.05, 0.3, 0.98, { slot: SLOT.gear2 })
     // Black neck, down to the shoulders
-    m.tube(
+    shape.tube(
       [
         [0, 1.4, 0.007, 0.16, 0.112, 0.126],
         [0, 1.402, 0.007, 0.178, 0.13, 0.139],
@@ -783,10 +783,10 @@ export const OUTFIT_SHAPES = {
         [0, 1.51, 0.012, 0.08, 0.066, 0.084],
       ],
       spine,
-      { slot: S.gear, seg: 26 },
+      { slot: SLOT.gear, seg: 26 },
     )
     // Tail, white underneath
-    m.sweep(
+    shape.sweep(
       [
         [0, 0.9, 0.17, 0.12, 0.05],
         [0, 0.88, 0.25, 0.105, 0.04],
@@ -794,14 +794,14 @@ export const OUTFIT_SHAPES = {
         [0, 0.88, 0.4, 0.066, 0.011],
         [0, 0.884, 0.42, 0.045, 0.004],
       ],
-      B.hips,
-      { slot: S.gear, seg: 14 },
+      BONE.hips,
+      { slot: SLOT.gear, seg: 14 },
     )
-    m.egg(0, 0.835, 0.21, 0.115, 0.06, 0.115, B.hips, { slot: S.gear2, seg: 16, rows: 10 })
+    shape.egg(0, 0.835, 0.21, 0.115, 0.06, 0.115, BONE.hips, { slot: SLOT.gear2, seg: 16, rows: 10 })
     for (const s of SIDES) {
       // Wings folded along the arms, in three rows of feathers
       const wing = (y0, y1, half, back, out, look) =>
-        m.tube(
+        shape.tube(
           Array.from({ length: 8 }, (_, i) => {
             const q = i / 7,
               y = lerp(y0, y1, q),
@@ -809,19 +809,19 @@ export const OUTFIT_SHAPES = {
             return [s * (out - Math.max(0, y - 1.36) * 0.75), y, back * (1 - q), 0.05 * (0.3 + 0.7 * k), half * k]
           }),
           arm(s),
-          { slot: S.top, seg: 14, ...look },
+          { slot: SLOT.top, seg: 14, ...look },
         )
-      wing(0.78, 1.2, 0.088, 0.1, 0.214, { slot: S.gear3, shade: 0.72 })
-      wing(0.88, 1.32, 0.106, 0.06, 0.219, { slot: S.gear3 })
+      wing(0.78, 1.2, 0.088, 0.1, 0.214, { slot: SLOT.gear3, shade: 0.72 })
+      wing(0.88, 1.32, 0.106, 0.06, 0.219, { slot: SLOT.gear3 })
       wing(1.02, 1.462, 0.112, 0.03, 0.222, { shade: (x, y) => 0.95 + 0.07 * Math.sin(y * 80) })
       // Webbed feet
       const x = s * 0.092,
-        foot = s < 0 ? B.footL : B.footR,
+        foot = s < 0 ? BONE.footL : BONE.footR,
         step = (px, y, z) => {
           const k = smooth(-0.09, -0.14, z)
           return [foot, 1 - k, foot + 1, k]
         }
-      m.sweep(
+      shape.sweep(
         [
           [x, 0.012, 0.02, 0.035, 0.011],
           [x, 0.012, -0.06, 0.06, 0.011],
@@ -830,14 +830,14 @@ export const OUTFIT_SHAPES = {
           [x + s * 0.006, 0.006, -0.214, 0.08, 0.004],
         ],
         step,
-        { slot: S.shoe, seg: 14, box: 3, flat: true },
+        { slot: SLOT.shoe, seg: 14, box: 3, flat: true },
       )
       for (const [px, tip] of [
         [-0.072, -0.228],
         [0, -0.24],
         [0.072, -0.228],
       ])
-        m.sweep(
+        shape.sweep(
           [
             [x, 0.026, -0.04, 0.013, 0.011],
             [x + px * 0.6, 0.02, -0.13, 0.012, 0.01],
@@ -845,11 +845,11 @@ export const OUTFIT_SHAPES = {
             [x + s * 0.006 + px, 0.01, tip, 0.004, 0.004],
           ],
           step,
-          { slot: S.shoe, shade: 1.3, seg: 8, flat: true },
+          { slot: SLOT.shoe, shade: 1.3, seg: 8, flat: true },
         )
     }
   },
-  raccoon(m, { B, S, drape }) {
+  raccoon(shape, { BONE, SLOT, drape }) {
     const round = [
       [0, 0.74, 0.012, 0.09, 0.07, 0.08],
       [0, 0.76, 0.012, 0.16, 0.13, 0.145],
@@ -861,8 +861,8 @@ export const OUTFIT_SHAPES = {
       [0, 1.43, 0.008, 0.156, 0.104, 0.12],
       [0, 1.48, 0.01, 0.1, 0.074, 0.09],
     ]
-    m.tube(round, drape, { slot: S.gear, seg: 26, shade: 0.98 })
-    belly(m, drape, round, 1.08, 0.28, 0.85, { slot: S.gear3 })
+    shape.tube(round, drape, { slot: SLOT.gear, seg: 26, shade: 0.98 })
+    belly(shape, drape, round, 1.08, 0.28, 0.85, { slot: SLOT.gear3 })
     // The tail hangs off the hips and curls up at the end, in rings
     const path = [
       [0.94, 0.15, 0.045],
@@ -878,13 +878,13 @@ export const OUTFIT_SHAPES = {
     for (let i = 0; i + 1 < path.length; i++) {
       const [a, b] = [path[i], path[i + 1]],
         mid = a.map((v, n) => (v + b[n]) / 2)
-      m.sweep(
+      shape.sweep(
         [a, mid, b].map(([y, z, r], n) => [0, y, z, r * (n === 1 ? 1.05 : 0.98), r * (n === 1 ? 1.05 : 0.98)]),
-        B.hips,
-        { slot: i % 2 ? S.gear2 : S.gear, seg: 14, out: () => [0, 1, 1] },
+        BONE.hips,
+        { slot: i % 2 ? SLOT.gear2 : SLOT.gear, seg: 14, out: () => [0, 1, 1] },
       )
     }
     // Dark to the wrist, like the hands
-    for (const s of SIDES) armband(m, s < 0 ? B.foreL : B.foreR, s, 0.878, 0.965, 0.049, { slot: S.gear2 })
+    for (const s of SIDES) armband(shape, s < 0 ? BONE.foreL : BONE.foreR, s, 0.878, 0.965, 0.049, { slot: SLOT.gear2 })
   },
 }

@@ -35,13 +35,13 @@ const SHAPES = {
 // x is across from its middle and z along it, with the front at -z. 0 is past its edge.
 export function carTop(kind, x, z) {
   const { name, long, wide, high } = KINDS[kind],
-    s = SHAPES[name],
+    shape = SHAPES[name],
     f = z / long + 0.5,
     side = Math.abs(x) / (wide / 2)
   if (f < 0 || f > 1 || side > 1) return 0
-  const [a, b, c, d] = s.at,
+  const [a, b, c, d] = shape.at,
     slope = (from, to, t) => from + (to - from) * Math.max(0, Math.min(1, t)),
-    body = f < a ? slope(s.nose, s.cowl, f / a) : slope(s.cowl, s.tail, (f - a) / (d - a)),
+    body = f < a ? slope(shape.nose, shape.cowl, f / a) : slope(shape.cowl, shape.tail, (f - a) / (d - a)),
     roof = f < b ? slope(body, high, (f - a) / (b - a)) : f > c ? slope(high, body, (f - c) / (d - c)) : high
   return slope(roof, body, (side - 0.72) / 0.16)
 }
@@ -100,22 +100,22 @@ const own = (g, rgb, coat) => {
 }
 
 function build({ name, long: L, wide: W, high: H }, full) {
-  const s = SHAPES[name],
-    w = W / 2,
+  const shape = SHAPES[name],
+    halfWide = W / 2,
     z = f => (f - 0.5) * L,
     floor = 0.24,
     parts = []
   // The lower half: [along, height, half width, floor].
   const line = [
-    [0.0, s.nose - 0.08, w * 0.82, 0.34],
-    [0.014, s.nose - 0.01, w * 0.92, 0.26],
-    [0.055, s.nose + 0.05, w * 0.985, floor],
-    [s.at[0] * 0.6, (s.nose + s.cowl) / 2 + 0.05, w, floor],
-    [s.at[0], s.cowl, w, floor],
-    [0.55, s.belt, w, floor],
-    [s.at[3], s.tail, w * 0.985, floor],
-    [0.985, s.tail - 0.05, w * 0.95, 0.28],
-    [1, s.tail - 0.17, w * 0.87, 0.34],
+    [0.0, shape.nose - 0.08, halfWide * 0.82, 0.34],
+    [0.014, shape.nose - 0.01, halfWide * 0.92, 0.26],
+    [0.055, shape.nose + 0.05, halfWide * 0.985, floor],
+    [shape.at[0] * 0.6, (shape.nose + shape.cowl) / 2 + 0.05, halfWide, floor],
+    [shape.at[0], shape.cowl, halfWide, floor],
+    [0.55, shape.belt, halfWide, floor],
+    [shape.at[3], shape.tail, halfWide * 0.985, floor],
+    [0.985, shape.tail - 0.05, halfWide * 0.95, 0.28],
+    [1, shape.tail - 0.17, halfWide * 0.87, 0.34],
   ]
   const rings = line.map(([f, top, half, low]) => {
     const mid = low + (top - low) * 0.55
@@ -134,9 +134,9 @@ function build({ name, long: L, wide: W, high: H }, full) {
   })
   parts.push(skin(rings, (_, k) => (k === 0 || k === 8 || k === 9 ? [TRIM, 0.3] : [PAINT, 0.8])))
   // Glass all round, and a painted roof on top.
-  const [a, b, c, d] = s.at,
-    inset = w * 0.88,
-    up = w * 0.7,
+  const [a, b, c, d] = shape.at,
+    inset = halfWide * 0.88,
+    up = halfWide * 0.7,
     eave = H - 0.09
   const ring = (f, y, half, top = y, narrow = half) => [
     [-half, y - 0.02, z(f)],
@@ -144,14 +144,14 @@ function build({ name, long: L, wide: W, high: H }, full) {
     [narrow, top, z(f)],
     [half, y - 0.02, z(f)],
   ]
-  const belt = f => s.cowl + (s.belt - s.cowl) * Math.min(1, Math.max(0, (f - a) / (0.55 - a)))
+  const belt = f => shape.cowl + (shape.belt - shape.cowl) * Math.min(1, Math.max(0, (f - a) / (0.55 - a)))
   parts.push(
     skin(
       [
         ring(a, belt(a) - 0.01, inset, belt(a), inset * 0.98),
         ring(b, belt(b), inset, eave, up),
         ring(c, belt(c), inset, eave, up),
-        ring(d, s.tail - 0.02, inset, s.tail, inset * 0.98),
+        ring(d, shape.tail - 0.02, inset, shape.tail, inset * 0.98),
       ],
       () => [GLASS, 1],
     ),
@@ -174,7 +174,7 @@ function build({ name, long: L, wide: W, high: H }, full) {
   const box = (wide, high, deep, x, y, at, rgb, coat, tilt = 0) =>
     parts.push(own(new THREE.BoxGeometry(wide, high, deep).rotateX(tilt).translate(x, y, at), rgb, coat))
   // Wheels, each in a dark arch.
-  for (const f of s.wheels)
+  for (const f of shape.wheels)
     for (const side of [-1, 1]) {
       const drum = (r, deep, x, y, sides, rgb, coat) =>
         parts.push(
@@ -184,38 +184,39 @@ function build({ name, long: L, wide: W, high: H }, full) {
             coat,
           ),
         )
-      if (full) drum(s.r + 0.055, 0.1, w - 0.046, s.r + 0.02, 20, TRIM, 0)
-      drum(s.r, 0.22, w - 0.115, s.r, full ? 20 : 8, TYRE, 0)
+      if (full) drum(shape.r + 0.055, 0.1, halfWide - 0.046, shape.r + 0.02, 20, TRIM, 0)
+      drum(shape.r, 0.22, halfWide - 0.115, shape.r, full ? 20 : 8, TYRE, 0)
       if (full) {
-        drum(s.r * 0.66, 0.02, w - 0.002, s.r, 14, RIM, 0.7)
-        drum(s.r * 0.2, 0.03, w + 0.004, s.r, 8, TRIM, 0.3)
+        drum(shape.r * 0.66, 0.02, halfWide - 0.002, shape.r, 14, RIM, 0.7)
+        drum(shape.r * 0.2, 0.03, halfWide + 0.004, shape.r, 8, TRIM, 0.3)
       }
     }
   if (full) {
     // Pillars between the windows, mirrors, door lines and handles, a grille, and a plain plate front and back.
-    const lean = Math.atan2(inset - up, eave - s.belt)
+    const lean = Math.atan2(inset - up, eave - shape.belt)
     for (const side of [-1, 1]) {
       for (const f of name === 'van' || name === 'suv'
         ? [0.42 + (c - b) * 0.12, 0.66, 0.84]
         : [0.44 + (c - b) * 0.3, c - 0.02])
         parts.push(
           own(
-            new THREE.BoxGeometry(0.03, (eave - s.belt) / Math.cos(lean) + 0.02, 0.09)
+            new THREE.BoxGeometry(0.03, (eave - shape.belt) / Math.cos(lean) + 0.02, 0.09)
               .rotateZ(side * lean)
-              .translate((side * (inset + up)) / 2 + side * 0.004, (eave + s.belt) / 2, z(f)),
+              .translate((side * (inset + up)) / 2 + side * 0.004, (eave + shape.belt) / 2, z(f)),
             TRIM,
             0.5,
           ),
         )
-      box(0.2, 0.13, 0.09, side * (w - 0.04), s.belt + 0.01, z(a + 0.075), PAINT, 0.8)
+      box(0.2, 0.13, 0.09, side * (halfWide - 0.04), shape.belt + 0.01, z(a + 0.075), PAINT, 0.8)
       for (const f of [a + 0.09, 0.53, name === 'sedan' ? 0.72 : 0.74])
-        box(0.008, 0.5, 0.012, side * w, 0.6, z(f), TRIM, 0.1)
-      for (const f of [0.49, 0.69]) box(0.03, 0.025, 0.15, side * (w * 0.985), s.belt - 0.15, z(f), TRIM, 0.5)
+        box(0.008, 0.5, 0.012, side * halfWide, 0.6, z(f), TRIM, 0.1)
+      for (const f of [0.49, 0.69])
+        box(0.03, 0.025, 0.15, side * (halfWide * 0.985), shape.belt - 0.15, z(f), TRIM, 0.5)
     }
-    box(W * 0.5, 0.13, 0.05, 0, s.nose - 0.24, z(0.002), TRIM, 0.2)
+    box(W * 0.5, 0.13, 0.05, 0, shape.nose - 0.24, z(0.002), TRIM, 0.2)
     box(W * 0.62, 0.1, 0.05, 0, 0.42, z(0.008), TRIM, 0.2)
     box(0.31, 0.15, 0.02, 0, 0.44, z(-0.001), [0.5, 0.5, 0.5], 0.3)
-    box(0.31, 0.15, 0.02, 0, s.tail - 0.36, z(1.001), [0.5, 0.5, 0.5], 0.3)
+    box(0.31, 0.15, 0.02, 0, shape.tail - 0.36, z(1.001), [0.5, 0.5, 0.5], 0.3)
     box(W * 0.7, 0.12, 0.05, 0, 0.42, z(0.996), TRIM, 0.2)
   }
   const g = toCreasedNormals(mergeGeometries(parts), 0.6)
@@ -225,16 +226,16 @@ function build({ name, long: L, wide: W, high: H }, full) {
   const lamps = []
   for (const side of [-1, 1]) {
     lamps.push([
-      new THREE.BoxGeometry(w * 0.4, 0.12, 0.14)
+      new THREE.BoxGeometry(halfWide * 0.4, 0.12, 0.14)
         .rotateY(side * -0.32)
-        .translate(side * w * 0.68, s.nose - 0.13, z(0.019)),
+        .translate(side * halfWide * 0.68, shape.nose - 0.13, z(0.019)),
       0,
     ])
     const tall = name === 'suv' || name === 'van'
     lamps.push([
-      new THREE.BoxGeometry(tall ? 0.17 : w * 0.4, tall ? 0.34 : 0.14, 0.12)
+      new THREE.BoxGeometry(tall ? 0.17 : halfWide * 0.4, tall ? 0.34 : 0.14, 0.12)
         .rotateY(side * 0.25)
-        .translate(side * w * (tall ? 0.8 : 0.68), s.tail - (tall ? 0.26 : 0.2), z(0.984)),
+        .translate(side * halfWide * (tall ? 0.8 : 0.68), shape.tail - (tall ? 0.26 : 0.2), z(0.984)),
       1,
     ])
   }
