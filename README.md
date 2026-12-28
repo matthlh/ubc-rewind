@@ -53,7 +53,7 @@ Over 900 buildings at real size, from open maps and laser scans. [What is real a
 
 ## Bring a friend
 
-Press `Esc`, then **Friends**, then **Host a lobby**, and send them the link.
+Everyone who presses Play lands on the same campus. To bring someone to where you're standing, press `Esc`, then **Friends**, then **Copy invite link**. For friends only, press **Start a private lobby** first.
 
 **[Play now](https://ubc-rewind.vercel.app)** · [How to play](docs/MANUAL.md) · [How it’s built](docs/BUILDING.md) · [What’s next](docs/BACKLOG.md) · [What’s settled](docs/DECISIONS.md) · [Hosting](docs/HOSTING.md)
 

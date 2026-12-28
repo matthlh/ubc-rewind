@@ -34,6 +34,10 @@
     top: calc(var(--top) + 54px);
     max-width: none;
   }
+  /* Room for one line under the name, or a long one reaches the time. Who is here matters more than the year. */
+  #hud .where:has(#company:not(:empty)) #about {
+    display: none;
+  }
   /* When they don't all fit under each other, the rest start a second column to the left. */
   #hud .acts {
     inset: calc(var(--top) + 124px) var(--right) auto auto;

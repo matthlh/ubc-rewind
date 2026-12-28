@@ -30,6 +30,11 @@ export function titleOf(lobby, on, people, name) {
   if (lobby.host === lobby.id) return 'Your lobby'
   return name ? `${name}’s lobby` : 'Private lobby'
 }
+// Which kind of lobby this is and how many are in it, for under the name of the place. people counts you too.
+export function lobbyLine(lobby, people) {
+  if (!lobby?.id) return ''
+  return `${lobby.open ? 'Public' : 'Private'} lobby, ${people > 1 ? `${people} people` : 'just you'}`
+}
 // You, whoever hosts, then nearest first. all: [{ id, d }]
 export const inOrder = (all, me, host) => {
   const rank = p => (p.id === me ? 0 : p.id === host ? 1 : 2)
