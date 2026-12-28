@@ -5,7 +5,7 @@ import { Walls } from '../public/walk/buildings/campus.js'
 import { HAT_SHAPES, HOOD_SHAPES, OUTFIT_SHAPES } from '../public/walk/people/costumes-shape.js'
 import { cleanWear, COSTUMES, dressed, HATS, OUTFITS, readWear, wearOf } from '../public/walk/people/costumes.js'
 import { LANDMARKS } from '../public/walk/art/landmarks-data.js'
-import { style } from '../public/walk/people/limbs-shape.js'
+import { BONES, style } from '../public/walk/people/limbs-shape.js'
 import { makePerson } from '../public/walk/people/people.js'
 import { clear } from '../public/walk/play/spots.js'
 import { buildings, land, read } from './helpers/campus.mjs'
@@ -113,6 +113,26 @@ test('your own looks come through under a hat', () => {
   assert.equal(dressed(own, 'toque+goose').gear, undefined)
 })
 
+test('a new look turns the same body into someone else, in the same costume', () => {
+  for (const wear of ['', 'toque+goose']) {
+    const body = makePerson(3, false, wear),
+      joints = body.userData.bones
+    for (const look of [8, 12, 3]) {
+      const fresh = makePerson(look, false, wear)
+      body.userData.become(look)
+      assert.deepEqual(body.userData.style, style(look))
+      assert.equal(joints.all.scale.y, style(look).tall)
+      assert.deepEqual(
+        skins(body).map(m => m.geometry),
+        skins(fresh).map(m => m.geometry),
+      )
+      const [now, then] = [body, fresh].map(b => [...skins(b)[0].skeleton.boneMatrices.slice(BONES.length * 16)])
+      assert.deepEqual(now, then, 'the same colours')
+      body.userData.walk(1.4, 0.016)
+    }
+  }
+})
+
 test('costumes stand on open ground, away from homes, sacred places and Indigenous works', () => {
   const world = read('ubcv.world'),
     spots = read('ubcv.spots'),
@@ -172,4 +192,30 @@ test('other players see what you wear, and when you change', async t => {
   const c = await player({ look: 7 })
   await until(() => all(c, 'who').length === 2)
   assert.ok(all(c, 'who').every(m => !('wear' in m)))
+})
+
+test('other players see your new look, and so does whoever comes later', async t => {
+  const { player } = await serve(t)
+  const a = await player({ look: 5, wear: 'toque+goose' })
+  await wait(50)
+  const b = await player({ look: 6 }),
+    seen = await b.heard('who')
+  a.send({ t: 'look', look: 777 })
+  assert.deepEqual(await b.heard('look'), { t: 'look', id: seen.id, look: 777 })
+  // Too soon after the last one, and then the same again: nobody hears either.
+  a.send({ t: 'look', look: 778 })
+  await wait(350)
+  a.send({ t: 'look', look: 777 })
+  await wait(100)
+  assert.equal(b.got.filter(m => m.t === 'look').length, 1)
+  assert.equal(a.got.filter(m => m.t === 'look').length, 0)
+  const c = await player({ look: 7 })
+  await until(() => c.got.filter(m => m.t === 'who').length === 2)
+  const who = c.got.find(m => m.t === 'who' && m.id === seen.id)
+  assert.equal(who.look, 777)
+  assert.equal(who.wear, 'toque+goose')
+  // Anything that isn't a look is the first one.
+  a.send({ t: 'look', look: '<script>' })
+  await until(() => b.got.filter(m => m.t === 'look').length === 2)
+  assert.equal(b.got.filter(m => m.t === 'look')[1].look, 0)
 })

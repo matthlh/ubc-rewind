@@ -36,6 +36,7 @@ const KNOWN = {
     },
   bye: m => id(m.id) && { id: m.id },
   wear: m => id(m.id) && { id: m.id, wear: cleanWear(m.wear) },
+  look: m => id(m.id) && id(m.look) && { id: m.id, look: m.look % 100000 },
   all: m => ({
     people: list(m.people, 100).filter(
       p =>

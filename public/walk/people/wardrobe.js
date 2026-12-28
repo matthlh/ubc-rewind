@@ -1,4 +1,4 @@
-// Your wardrobe, in the Esc menu and on your phone: try on hats and outfits, see how to get the rest, and find the ones that stand around campus.
+// Your wardrobe, in the Esc menu and on your phone: get a new look, try on hats and outfits, see how to get the rest, and find the ones that stand around campus.
 // What there is lives in costumes.js. What you have done to get them is kept by achievements.js.
 import { howTo, owns } from '../play/achievements.js'
 import { COSTUMES, HATS, OUTFITS, readWear, wearOf } from './costumes.js'
@@ -15,7 +15,8 @@ export default function make(game) {
 
   /* ---------- What you have on ---------- */
   let worn = readWear(store.get(WORN, '')),
-    telling
+    telling,
+    tellingLook
   // Whatever you no longer have (cleared progress, or an edited save) stays in the wardrobe.
   for (const k of ['hat', 'outfit']) if (worn[k] && !mine(worn[k])) worn[k] = null
   const now = () => wearOf(worn.hat, worn.outfit)
@@ -32,6 +33,18 @@ export default function make(game) {
   }
   others.wear = now()
   if (others.wear) body.userData.dress(others.wear)
+  // Someone else at random, in the same costume. Looks are a number, and style() in limbs-shape.js says who that is.
+  function newLook() {
+    const old = store.get('rewind-look', 0)
+    let look = old
+    while (look === old) look = Math.floor(Math.random() * 99999)
+    store.set('rewind-look', look)
+    others.look = look
+    for (const who of [body, mirror.person]) who.userData.become(look)
+    // Pressing it many times tells everyone once, about who you settled on.
+    clearTimeout(tellingLook)
+    tellingLook = setTimeout(() => others.send({ t: 'look', look }), 500)
+  }
   const slotOf = c => (HATS.includes(c) ? 'hat' : 'outfit')
 
   /* ---------- Seeing yourself ---------- */
@@ -169,7 +182,13 @@ export default function make(game) {
       el(
         'div',
         { className: 'wardrobe' },
-        el('div', { className: 'you' }, mirror.canvas, say),
+        el(
+          'div',
+          { className: 'you' },
+          mirror.canvas,
+          el('button', { type: 'button', className: 'new-look', textContent: 'New look', onclick: newLook }),
+          say,
+        ),
         el('div', { className: 'racks' }, rack('Hats', HATS), rack('Outfits', OUTFITS)),
       ),
     )

@@ -32,6 +32,7 @@ Ideas that are not decisions yet are in [BACKLOG.md](BACKLOG.md).
 - **Only on Vercel, not on GitHub Pages too** (2026-12-27). One address is easier to share, and progress is saved for each address. The name stays UBC Rewind.
 - **The site on Vercel, the game server on Amazon** (2026-12-27). Vercel stops connections after a few minutes and forgets what is in memory, so lobbies can't live there. If the server doesn't answer, players host lobbies themselves, as before. Steps are in [HOSTING.md](HOSTING.md).
 - **On the public server, voice only in private lobbies** (2026-12-27). Without a relay, people in a voice chat can find each other's network address, which is not fair to ask of strangers.
+- **Voice in public lobbies comes later, as a feature of its own** (2026-12-27). It stays private for now. It needs a relay first, so that strangers never see each other's address. See [Voice](HOSTING.md#voice).
 
 ## How the code is laid out
 

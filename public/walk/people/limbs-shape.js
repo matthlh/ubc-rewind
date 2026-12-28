@@ -1262,8 +1262,9 @@ export const unseen = once('unseen', () =>
 /* ---------- Putting someone together ---------- */
 // look is a number, 'dummy', or a ready-made style, like the students' in students.js. wear is a costume, from costumes.js. It goes into the same two shapes, so it costs nothing extra to draw.
 export function shapePerson(root, look, ghost, wear = '') {
-  const own = look === 'dummy' ? DUMMY : typeof look === 'object' ? look : style(ghost ? 0 : look),
-    joints = {}
+  let own = look === 'dummy' ? DUMMY : typeof look === 'object' ? look : style(ghost ? 0 : look),
+    worn = wear
+  const joints = {}
   const bones = BONES.map(([name, parent, x, y, z]) => {
     const b = (joints[name] = new THREE.Bone()),
       p = BONES[B[parent]] ?? [0, 0, 0, 0, 0]
@@ -1301,7 +1302,7 @@ export function shapePerson(root, look, ghost, wear = '') {
   }
   // Puts a costume on, or '' for their own clothes. The same body keeps moving, so this can happen at any time.
   const dress = wear => {
-    s = dressed(own, wear)
+    s = dressed(own, (worn = wear))
     wears = [s.top, s.bottom, s.bag, s.slight, s.outfit, s.arms, s.scarf].join(' ')
     // Nobody sees the hair under a hood, so everyone in one can share it.
     tops = [s.hood ? '' : s.hair, s.hat, s.slight, s.gear, s.hood && s.outfit].join(' ')
@@ -1316,7 +1317,14 @@ export function shapePerson(root, look, ghost, wear = '') {
     shape()
   }
   dress(wear)
-  return { joints, body, head, plain, dress, style: own }
+  // Turns the same body into someone else, in the same costume, and gives back their style.
+  const become = look => {
+    own = style(look)
+    joints.all.scale.setScalar(own.tall)
+    dress(worn)
+    return own
+  }
+  return { joints, body, head, plain, dress, become, style: own }
 }
 // A phone that turns up in the right hand only when it is needed.
 export function phoneProp(hand) {

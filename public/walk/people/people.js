@@ -16,6 +16,7 @@ export { RIG }
 //   userData.pedal            how far round the left pedal is, in radians. 0 is straight ahead, a quarter turn is up. It goes down as you ride
 //   userData.plain(true)      a rougher shape in one piece, for people more than a few steps away. false for the full one
 //   userData.dress(wear)      puts on a costume from costumes.js, as "hat+outfit". '' for their own clothes
+//   userData.become(look)     turns them into someone else, in the same costume
 //   userData.style           their own looks: fits, colours and prints, as style() in limbs-shape.js gives them
 //   userData.crank = angle    sets the pedals yourself, for coasting. Leave it unset and they turn with speed
 //   userData.kick             how far through a push a longboarder is, from 0 to 1. 0 is both feet on the board
@@ -27,6 +28,7 @@ export function makePerson(look = 0, ghost = false, wear = '') {
   root.userData.dress = made.dress
   root.userData.style = made.style
   makeMotion(root, made)
+  root.userData.become = look => root.userData.restyle((root.userData.style = made.become(look)))
   return root
 }
 // Close up you get the full shape, and further off the rough one. d2 is metres away, squared.
@@ -168,6 +170,11 @@ export class Others {
       const p = this.people.get(m.id)
       p?.body.userData.dress(m.wear)
       if (p) p.wear = m.wear
+    }
+    if (m.t === 'look') {
+      const p = this.people.get(m.id)
+      p?.body.userData.become(m.look)
+      if (p) p.look = m.look
     }
     if (m.t === 'room') this.id = m.id
     if (m.t === 'pings')
