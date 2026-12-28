@@ -707,9 +707,9 @@ export default function make(game) {
   // Someone new hears where the ball is, once their game is ready to listen.
   let placed = 0
   others.ears.push(m => {
-    if (m.t !== 'who' || S.phase === 'idle') return
+    if (m.t !== 'who') return
     if (here()) placed = clock + 1.2
-    if (S.owner === myId()) S.asked = clock + 1.2
+    if (S.phase !== 'idle' && S.owner === myId()) S.asked = clock + 1.2
   })
   return {
     key(code) {
