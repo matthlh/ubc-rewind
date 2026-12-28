@@ -36,7 +36,7 @@ A file ending in `-logic.js` has the rules of something and draws nothing, so te
 | File | What it does |
 | --- | --- |
 | `sunlight.js`, `sharpness.js`, `herd.js` | What keeps it fast: shadows, how many pixels to draw, and many copies of one shape |
-| `graphics.js`, `graphics-logic.js` | Low, Medium and High, which one Auto picks, and the limit of 60 frames a second, or 30 on Low, on the start screen and in the menu. The numbers for each level are in `LEVELS` |
+| `graphics.js`, `graphics-logic.js` | Low, Medium and High, which one Auto picks, and the limit of 60 frames a second, or 30 on Low, on the start screen and in the menu. The numbers for each level are in `LEVELS`, and `meaning` puts them in words for Settings |
 | `maths.js`, `mask.js` | Small sums that many files need, such as going part of the way from one point to another, and asking whether a spot is on a lawn |
 | `shapes.js`, `sounds.js`, `page.js` | Simple coloured shapes, paint that lies on the ground, short sounds and page elements to build a feature from |
 | `shader.js` | A line several drawing effects share, so they know where on campus each dot is |
@@ -62,6 +62,7 @@ A file ending in `-logic.js` has the rules of something and draws nothing, so te
 | `campus.js`, `facade.js`, `roof.js` | Buildings, walls and windows, roofs, and what you bump into. `level()` in `campus.js` lays small torn pieces of scanned roof flat |
 | `handbuilt.js`, `kit.js` | Buildings modelled by hand: which ones, by UBC’s building id, and the walls, windows, glass, roofs and columns they are made from |
 | `inside*.js` | Buildings you can walk into. `inside-data.js` has the rooms, doors, furniture and labels of each one, `inside-logic.js` the walls, floors and seats, `inside-build.js` the shapes and the light, and `inside.js` the seats and the indoor camera |
+| `doors*.js` | The line you get at a door you can’t go through. `doors-logic.js` finds the door you stand at and face, and says which buildings are homes |
 | `nest.js`, `totem-house.js`, `aquatic.js`, `koerner.js`, `moa.js`, `alumni.js` | The buildings modelled by hand: the AMS Student Nest, the Totem Park house c̓əsnaʔəm leləm̓, the Aquatic Centre, Koerner Library, the Museum of Anthropology’s Great Hall and the Alumni Centre |
 
 **`art/`** Outdoor art and landmarks.
@@ -109,7 +110,7 @@ A file ending in `-logic.js` has the rules of something and draws nothing, so te
 | File | What it does |
 | --- | --- |
 | `board.js` | The Games boards and the Games app. Both stay away while no game is listed in `game.modes`, as now |
-| `achievements*.js` | Achievements. `achievements-data.js` is the list. Any feature can call `game.award(id)` or `game.count(id, n)` |
+| `achievements*.js` | Achievements. `achievements-data.js` is the list. `achievements-hints.js` says how to go about each one, and has to match what really gives it. Any feature can call `game.award(id)` or `game.count(id, n)` |
 | `items*.js`, `marker*.js` | Things to pick up and throw, and drawing on walls and the ground |
 | `carry*.js`, `security.js` | The E: starting on it, carrying it, painting it. Guards on their rounds |
 | `hoops.js`, `hoop-logic.js` | Basketball: the hoops, nets, sparkles and shot meter, and how a ball meets the board, ring and pole |

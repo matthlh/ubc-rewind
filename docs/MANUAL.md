@@ -62,7 +62,7 @@ Press `I`, or the **Phone** button on a touch screen.
 | Photos | What people left, and which buildings are still blank. Orange ones have something |
 | Leave something | Leaves a photo, clip or note right where you stand |
 | Games | Everything you can play |
-| Settings | Graphics, look speed, whether people can push you, and which version you are playing |
+| Settings | Graphics, with a line on what each level means, look speed, whether people can push you, and which version you are playing |
 
 The round map at the top left turns as you look around and shows where the 99 is. N marks north. Click the map to open it fully.
 
@@ -86,7 +86,7 @@ You start on top of the engineers’ cairn. `Space` climbs back up.
 
 ## Rides
 
-Bikes, scooters and longboards wait at bike racks. Press `E` to get on or off.
+Bikes, scooters and longboards wait at bike racks. Press `E` to get on or off. A small white arrow points at the nearest one within 25 m, until you have tried each kind.
 
 | Key | What it does |
 | --- | --- |
@@ -109,7 +109,7 @@ The **99** runs its real route to the bus loop. When it stops, walk up to the fr
 - **Knock people over.** They’ll get back up, though they won’t be happy about it.
 - **High five someone.** Press `T` next to a friend or a student and pick **High five**, **Dap** or **Rock paper scissors**. They press `E` to join in. Press `E` at the last moment to pull your hand away.
 - **Talk to students.** They say where they are going and what is on today, and point you to spots you have not found. Friends talk to each other too.
-- **Go inside.** The Abdul Ladha Science Student Centre on East Mall is open. Walk in through either open door, find room 104, and press `E` by a chair to sit down. The whiteboards work with the marker.
+- **Go inside.** The Abdul Ladha Science Student Centre on East Mall is open. Walk in through either open door, find room 104, and press `E` by a chair to sit down. The whiteboards work with the marker. The other buildings can’t be entered. Stop at one of their doors and the game says so.
 - **Ride on a car roof.** Jump on while it waits, then hold on.
 - **Find every spot.** There are 79 around campus.
 - **Pin a Reddit post.** Each board shows r/UBC posts about that spot. To pin one, copy the post’s address and paste it into the board.
@@ -117,7 +117,7 @@ The **99** runs its real route to the bus loop. When it stops, walk up to the fr
 - **Look at the art.** Press `E` beside a sculpture or pole to read who made it and where the facts come from.
 - **Change how you look.** Press `Esc`, then **Wardrobe**, then **New look** until you see someone you like. The game remembers.
 - **Dress up.** There are [10 hats and 7 outfits](costumes.png). Some stand around campus and some come with achievements. Press `Esc`, then **Wardrobe**, to see what is left and where to look.
-- **Earn achievements.** Ride the 99, visit every faculty, walk 20 km. Three are secret.
+- **Earn achievements.** Ride the 99, visit every faculty, walk 20 km. Three are secret. Press `O` to see how to go about the ones you have left, and roughly how far away they are.
 - **Walk down to Wreck Beach.** Trails 3, 4, 6 and 7 all reach the sand.
 - **Leave your mark.** Stand by a wall, press `I`, then **Leave something**. Your photo stays on that wall.
 
