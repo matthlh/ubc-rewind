@@ -39,7 +39,7 @@ export function readBuildings(campus, world, scan = null, tones = null) {
       .filter(poly => poly.length)
     // A building modelled by hand says where its ground floor is. Its upper floors can reach out over you.
     const hand = HANDBUILT[p.id],
-      base = hand && [[hand.base.map(([u, v]) => new THREE.Vector2(...hand.place(u, v)))]]
+      base = hand?.base && [[hand.base.map(([u, v]) => new THREE.Vector2(...hand.place(u, v)))]]
     const walls = (base ?? polys).flatMap(edges)
     const all = polys.flat(2),
       box = [
@@ -59,7 +59,7 @@ export function readBuildings(campus, world, scan = null, tones = null) {
           ),
         )
       : polys.map(poly => part(0, 0, floor + p.height, poly))
-    if (!hand) level(parts)
+    if (!hand || hand.rest) level(parts)
     parts.forEach((q, i) => {
       q.tone = tones?.[p.id]?.[i]?.map(v => v / 1000) ?? null
     })
@@ -315,9 +315,10 @@ export async function buildCampus({
     b.style = styleFor(b)
     if (b.hand) {
       const kit = new Kit({ wall, roof, shade, glass: clear, land, b, place: b.hand.place })
-      kit.grounded(b.hand.base)
+      if (b.hand.base) kit.grounded(b.hand.base)
       b.hand.build(kit)
-      continue
+      if (!b.hand.rest) continue
+      b.parts = b.parts.filter(b.hand.rest)
     }
     // One you can go into has its own walls and doors.
     if (b.indoors) {

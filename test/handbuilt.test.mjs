@@ -15,6 +15,12 @@ const world = campus.read('ubcv.world'),
 test('every hand-built building is one on the map, and its ground floor is inside its outline', () => {
   for (const b of houses) {
     assert.ok(b, 'there is no such building')
+    if (b.hand.rest) {
+      // Partly by hand: the scan still draws most of it.
+      const kept = b.parts.filter(b.hand.rest)
+      assert.equal(b.parts.length - kept.length, 1, b.name)
+      continue
+    }
     for (const [ring] of b.base)
       for (const v of ring) {
         const near = Math.min(...b.polys[0].map((r, i) => (i ? 9 : edge(r, v))))
