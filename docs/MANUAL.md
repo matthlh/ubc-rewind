@@ -62,7 +62,7 @@ Press `I`, or the **Phone** button on a touch screen.
 | Photos | What people left, and which buildings are still blank. Orange ones have something |
 | Leave something | Leaves a photo, clip or note right where you stand |
 | Games | Everything you can play |
-| Settings | Graphics, look speed, and whether people can push you |
+| Settings | Graphics, look speed, whether people can push you, and which version you are playing |
 
 The round map at the top left turns with you and shows the 99. The N on its ring is north. Click it to open the big one.
 

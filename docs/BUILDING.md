@@ -6,7 +6,7 @@ To play, read the [game manual](MANUAL.md). This page is for anyone who wants to
 
 The game comes in two parts, and they can live in different places:
 
-- **The site** is plain files, built by `scripts/build-site.mjs`. Every push to `main` puts it on Vercel, at https://ubc-rewind.vercel.app, once the tests pass.
+- **The site** is plain files, built by `scripts/build-site.mjs`. Every push to `main` puts it on Vercel, at https://ubc-rewind.vercel.app, once the tests pass. The bottom of **Settings** says which version you are playing: when it was built, and the start of its commit. The build fills it in.
 - **The game server** in `server/` keeps the public lobbies. It is not online yet. Without it, players host private lobbies themselves.
 
 [HOSTING.md](HOSTING.md) has how each one is set up.

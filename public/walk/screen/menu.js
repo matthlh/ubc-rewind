@@ -80,6 +80,8 @@ export default function menu(game) {
       range,
     )
   }
+  // Put there by scripts/build-site.mjs. A copy running on your own computer has none.
+  const version = document.querySelector('meta[name=rewind-version]')?.content
   ;(game.apps ??= []).push({
     id: 'settings',
     name: 'Settings',
@@ -92,6 +94,7 @@ export default function menu(game) {
           ...(game.settings ?? []).map(s => (s.choices ? choice(s) : toggle(s))),
           speed(),
         ),
+        version ? el('p', { className: 'version', textContent: `Version: ${version}` }) : '',
       ),
   })
 
