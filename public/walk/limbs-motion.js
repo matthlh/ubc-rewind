@@ -327,7 +327,6 @@ export function makeMotion(root, { joints: J, style: { seed, tall, bag, colors }
     gait(pace)
     const w = smooth(0.08, 0.55, pace),
       run = smooth(1.9, 3.2, pace),
-      fast = pace / 7.2,
       look = ud.first,
       reachy = ud.first * ud.hands * w,
       breath = Math.sin(t * 1.55),

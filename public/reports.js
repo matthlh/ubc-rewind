@@ -1,10 +1,7 @@
 // The page for reading reports, at /reports.html. The secret stays in this tab's memory and is never saved.
+import { el } from './walk/page.js'
+
 const $ = id => document.getElementById(id)
-const el = (tag, props = {}, ...kids) => {
-  const n = Object.assign(document.createElement(tag), props)
-  n.append(...kids.filter(Boolean))
-  return n
-}
 const WHY = {
   harassment: 'Bothering or threatening someone',
   hate: 'Hate or slurs',

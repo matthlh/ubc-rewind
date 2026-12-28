@@ -1,7 +1,7 @@
 // Your wardrobe, in the Esc menu and on your phone: try on hats and outfits, see how to get the rest, and find the ones that stand around campus.
 // What there is lives in costumes.js. What you have done to get them is kept by achievements.js.
 import { howTo, owns } from './achievements.js'
-import { cleanWear, COSTUMES, HATS, OUTFITS, readWear, wearOf } from './costumes.js'
+import { COSTUMES, HATS, OUTFITS, readWear, wearOf } from './costumes.js'
 import { makePerson } from './people.js'
 import { compass } from './spots.js'
 

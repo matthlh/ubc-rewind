@@ -5,6 +5,7 @@ import { ALONE, api, MEET } from '../api.js'
 import { avatar } from './avatar.js'
 import { length } from './maths.js'
 import { tabList } from './tab-list.js'
+import { put } from './page.js'
 
 export const REASONS = [
   ['harassment', 'Bothering or threatening someone'],
@@ -150,7 +151,6 @@ export default function make(game) {
       return { li, face, about, acts }
     }
     // Only what changed is touched, so a button does not vanish from under a finger or lose the keyboard.
-    const put = (node, text) => node.textContent === text || (node.textContent = text)
     let drawn = ''
     function refresh() {
       const { hosting } = lobby,

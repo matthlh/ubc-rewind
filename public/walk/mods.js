@@ -10,7 +10,11 @@
 //   fresh()          you are in a lobby, maybe a new one. Forget what other players did. What is different here comes next.
 //
 // game has: THREE scene camera renderer canvas uniforms id campus world street land walls buildings me body state keys others
-//   posters phone calm store project unproject toast el $ busy glide(dt) nearestBuilding(at, yaw) mods
+//   posters phone calm store project unproject toast el $ busy glide(dt) nearestBuilding(at, yaw) mods landmarks herds
+//   tell(k, [numbers], to) tells everyone in your lobby that you did something, or one of them. They get it in hear(id, m)
+//   resume()               gives the mouse back to looking around, once nothing is open over the walk
+//   arrive(spot)           puts you somewhere: a building's id, or '@lng,lat,turn' as wayTo() in map-places.js writes it
+//   setYear(year)          which photos and notes are up
 //   indoors(x, z)          set by inside.js: the building you, or a spot, are inside of, or null. lid(x, z) is the ceiling's height
 //   button(text, act)      a touch button, only shown on phones
 //   card(title, ...nodes)  opens a dialog
@@ -35,7 +39,8 @@
 //                          With choices() too, a list of [value, name], it is a list to pick from instead
 //   guide                  set by guide.js: on, and toggle(), for showing a new player around
 //   memories               photos and notes: list(), leave(fields, file), mine(m), takeDown(m)
-//   clock                  set by crowd.js: t is minutes on a Vancouver clock, ahead how many of them are skipped, skip() what N does
+//   clock                  set by crowd.js: t is minutes on a Vancouver clock, ahead how many of them are skipped, skip() what N does.
+//                          minutes is t since midnight, day the day of the week, wave the class change that is on now
 //   cheat                  set by dev.js: speed, jump and time multiply yours, god means nothing knocks you over
 //   ragdoll                null until shove.js sets it: ragdoll(body, { vx, vy, vz }, onUp). Makes a makePerson body fall over,
 //                          then stand up where it landed; onUp(x, z) runs when it is standing again. Always call as game.ragdoll?.()
@@ -55,6 +60,13 @@
 //   lumps                  things a ball bounces off, set by carry.js: { x, z, low, high, base, top }, round, low and high radius
 //   hands                  set by items.js: item is what you hold or null, drop() puts it down, home() sends it back
 //   struck(vx, vz, power)  set by shove.js: something hit you
+//   cairn                  set by carry.js: the engineers' E, with x, z and turn. up is true while you help carry it
+//   hoops                  set by hoops.js: what a thrown basketball needs from the nearest hoop
+//   volley                 set by volley.js: the game on the volleyball court
+//   drew(x, z)             set by security.js: someone drew on something here, and a guard may come
+//   squirrel people crowdStats pen takeShove   for looking at things in the browser's console: __walk.game. No feature uses them
+//   achievements progress  set by achievements.js: its page for the menu, and how far along each one is
+//   mouse                  how fast the mouse turns you, 1 for normal
 //   emote(name)            set by limbs.js: strike a pose
 //   pair(kind)             set by pairs.js: hold a hand out for a high five, a dap or rock paper scissors. False if you can't
 //   ride                   set by rides.js. kind: 'bike', 'scooter', 'board' or null, whatever you are riding now.

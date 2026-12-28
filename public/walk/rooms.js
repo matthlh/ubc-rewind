@@ -5,6 +5,7 @@ import { cleanWear } from './costumes.js'
 import { Ping } from './ping.js'
 import { SHARED } from './props.js'
 import { clean, isClean, line as text } from './words.js'
+import { apart as gap } from './maths.js'
 
 export const PULSE = 100 // ms between rounds of positions
 export const WHY = ['harassment', 'hate', 'sexual', 'spam', 'voice', 'other'] // what someone can be reported for
@@ -31,7 +32,6 @@ const name = v => {
   const n = text(v, 24)
   return isClean(n) ? n : ''
 }
-const gap = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
 
 // lobbies: a Lobbies. safety: a Safety from reports.mjs, or a Keeper from keeper.js. props: a Props.
 // voice: an async function that gives { servers, hidden }, or null for no voice. With voice.friends, only private lobbies have it.

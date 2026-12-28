@@ -4,41 +4,14 @@
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { DRIES } from './carry-logic.js'
+import { lerp, seeded } from './maths.js'
+import { ball, box, build, painted, solid, tube } from './shapes.js'
+import { clunk, note, whoosh } from './sounds.js'
 
-/* ---------- Shapes ---------- */
-export const painted = (g, colour) => {
-  const c = new THREE.Color(colour),
-    n = g.attributes.position.count,
-    a = new Float32Array(n * 3)
-  for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], i * 3)
-  g.setAttribute('color', new THREE.BufferAttribute(a, 3))
-  return g.index ? g.toNonIndexed() : g
-}
-export const box = (w, h, d, x, y, z, c, tilt = 0) => {
-  const g = new THREE.BoxGeometry(w, h, d)
-  if (tilt) g.rotateX(tilt)
-  return painted(g.translate(x, y, z), c)
-}
-export const tube = (r0, r1, h, x, y, z, c, sides = 14) =>
-  painted(new THREE.CylinderGeometry(r1, r0, h, sides).translate(x, y + h / 2, z), c)
-export const ball = (r, sx, sy, sz, x, y, z, c) =>
-  painted(new THREE.SphereGeometry(r, 18, 12).scale(sx, sy, sz).translate(x, y, z), c)
 const DARK = 0x23282b,
   STEEL = 0x9aa0a4,
-  WOOD = 0x8a6844,
-  NAVY = 0x1d3448
-let solidLook
-const solid = () =>
-  (solidLook ??= new THREE.MeshStandardMaterial({
-    vertexColors: true,
-    roughness: 0.62,
-    metalness: 0.05,
-    side: THREE.DoubleSide,
-  }))
-export const build = (...parts) =>
-  Object.assign(new THREE.Mesh(mergeGeometries(parts), solid()), { castShadow: true, receiveShadow: true })
-export const lerp = (a, b, k) => a + (b - a) * k,
-  ease = k => k * k * (3 - 2 * k),
+  WOOD = 0x8a6844
+const ease = k => k * k * (3 - 2 * k),
   pick = (list, n) => list[n % list.length]
 
 // Something with words on it. draw(g, w, h) paints it, and redraw() paints it again.
@@ -75,11 +48,6 @@ const place = (o, x, y, z, rx = 0, ry = 0) => {
   o.rotation.set(rx, ry, 0)
   return o
 }
-export const seeded = n => {
-  const v = Math.sin(n * 127.1) * 43758.5453
-  return v - Math.floor(v)
-}
-
 /* ---------- Pin boards ---------- */
 let boardShape
 export const board = () =>
@@ -142,59 +110,9 @@ export const boardFace = (name, count) =>
     0.03,
   )
 
-/* ---------- Sounds, made on the spot ---------- */
-let audio
-function sound() {
-  try {
-    audio ??= new AudioContext()
-    if (audio.state === 'suspended') audio.resume()
-    return audio
-  } catch {
-    return null
-  }
-}
-export function note(from, to, len, { type = 'sine', loud = 0.06, wait = 0 } = {}) {
-  const a = sound()
-  if (!a) return
-  const o = a.createOscillator(),
-    g = a.createGain(),
-    t = a.currentTime + wait
-  o.type = type
-  o.frequency.setValueAtTime(from, t)
-  o.frequency.exponentialRampToValueAtTime(to, t + len)
-  g.gain.setValueAtTime(0.0001, t)
-  g.gain.exponentialRampToValueAtTime(loud, t + 0.012)
-  g.gain.exponentialRampToValueAtTime(0.0001, t + len)
-  o.connect(g).connect(a.destination)
-  o.start(t)
-  o.stop(t + len + 0.05)
-}
-export function whoosh(len, pitch, loud = 0.09, wait = 0) {
-  const a = sound()
-  if (!a) return
-  const b = a.createBuffer(1, a.sampleRate * len, a.sampleRate),
-    d = b.getChannelData(0),
-    s = a.createBufferSource(),
-    f = a.createBiquadFilter(),
-    g = a.createGain(),
-    t = a.currentTime + wait
-  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1
-  f.type = 'bandpass'
-  f.frequency.setValueAtTime(pitch, t)
-  f.Q.value = 0.8
-  g.gain.setValueAtTime(0.0001, t)
-  g.gain.linearRampToValueAtTime(loud, t + len * 0.3)
-  g.gain.linearRampToValueAtTime(0.0001, t + len)
-  s.buffer = b
-  s.connect(f).connect(g).connect(a.destination)
-  s.start(t)
-}
+/* ---------- Sounds ---------- */
 const beep = (n = 1) => {
   for (let i = 0; i < n; i++) note(880, 870, 0.09, { type: 'square', loud: 0.018, wait: i * 0.14 })
-}
-export const clunk = () => {
-  note(140, 55, 0.16, { type: 'triangle', loud: 0.14 })
-  whoosh(0.08, 900, 0.1)
 }
 const squawk = () => {
   for (let i = 0; i < 3; i++) {

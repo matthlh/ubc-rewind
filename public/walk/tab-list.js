@@ -4,6 +4,7 @@ import { ALONE } from '../api.js'
 import { avatar } from './avatar.js'
 import { length } from './maths.js'
 import { picture } from './phone.js'
+import { put } from './page.js'
 
 const REDRAW = 500, // ms
   ASK = 2000, // ms between asking for everyone's ping
@@ -54,7 +55,6 @@ export function tabList(game) {
     turn = 0,
     next = 0,
     ask = 0
-  const put = (node, text) => node.textContent === text || (node.textContent = text)
 
   const personOf = id => (id === ME ? me : others.people.get(id))
   const spotOf = id => (id === ME ? { x: me.pos.x, z: me.pos.z, r: me.yaw } : others.people.get(id)?.to)

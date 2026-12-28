@@ -9,16 +9,9 @@ import { still } from './herd.js'
 import { chunks } from './land.js'
 import { mask } from './mask.js'
 import { rimAt } from './plaza-logic.js'
+import { pairs, seeded as rand } from './maths.js'
+import { painted } from './shapes.js'
 
-const pairs = flat => {
-  const out = []
-  for (let i = 0; i + 1 < flat.length; i += 2) out.push([flat[i], flat[i + 1]])
-  return out
-}
-const rand = n => {
-  const v = Math.sin(n * 127.1) * 43758.5453
-  return v - Math.floor(v)
-}
 // Is this spot on one of these shapes, [kind, outer ring, ...holes]? Their edges are kept in strips 16 m tall, so only
 // the few level with the spot are looked at.
 const STRIP = 16
@@ -85,14 +78,6 @@ export function pavers(world, street) {
 }
 
 /* ---------- Shapes ---------- */
-const painted = (g, colour) => {
-  const c = new THREE.Color(colour),
-    n = g.attributes.position.count,
-    a = new Float32Array(n * 3)
-  for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], i * 3)
-  g.setAttribute('color', new THREE.BufferAttribute(a, 3))
-  return g.index ? g.toNonIndexed() : g
-}
 const box = (w, h, d, x, y, z, colour) => painted(new THREE.BoxGeometry(w, h, d).translate(x, y, z), colour)
 const tube = (r0, r1, h, x, y, z, colour, sides = 8) =>
   painted(new THREE.CylinderGeometry(r1, r0, h, sides).translate(x, y + h / 2, z), colour)

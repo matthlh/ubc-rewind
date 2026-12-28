@@ -7,6 +7,7 @@ import { Tree } from '/vendor/ez-tree/ez-tree.es.js'
 import { MATTE } from './grass.js'
 import { still } from './herd.js'
 import { blank, ORDER } from './land.js'
+import { seeded as rand } from './maths.js'
 
 // Kinds match treeKind() in scripts/build-campus.mjs.
 const KINDS = [
@@ -15,10 +16,6 @@ const KINDS = [
   { preset: 'Pine Medium', height: 19, tint: [0.62, 0.78, 0.62], leaves: 1 },
   { preset: 'Aspen Medium', height: 11, tint: [0.95, 1, 0.6], leaves: 1 },
 ]
-const rand = n => {
-  const v = Math.sin(n * 127.1) * 43758.5453
-  return v - Math.floor(v)
-}
 const ready = async t => {
   for (let i = 0; t && !(t.image?.complete && t.image.naturalWidth) && i < 200; i++)
     await new Promise(r => setTimeout(r, 25))

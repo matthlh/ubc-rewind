@@ -1,6 +1,7 @@
 // Every place with a name: buildings, art and landmarks. What the map writes down, finds and takes you to.
 import { inside } from './campus.js'
 import { LANDMARKS } from './landmarks-data.js'
+import { within } from './maths.js'
 
 let shared
 export function placesOf(game) {
@@ -82,7 +83,6 @@ export function placeAt(places, x, z, near = 0) {
   }
   return best ?? places.find(p => p.b && within(p.b.box, x, z) && inside(p.b, x, z)) ?? null
 }
-const within = ([x0, x1, z0, z1], x, z) => x >= x0 && x <= x1 && z >= z0 && z <= z1
 
 // The address game.arrive() takes. Art, and spots people made, are met from the front, a few steps back and looking at it.
 export function wayTo(p, unproject) {

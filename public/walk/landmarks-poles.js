@@ -539,7 +539,6 @@ const legs = (y, w, h) =>
     P.grey.map(v => v * 1.4),
   )
 const cub = (y, w, h, o) => small(y, w * 0.42, h, o)
-const watch = (y, w, h) => watchman(y, w * 0.5, h, P.grey)
 // Watchmen sit side by side and look three ways.
 const threeWatchmen = (y, r, h) =>
   [-0.95, 0, 0.95].flatMap(a =>

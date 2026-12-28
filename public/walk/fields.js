@@ -2,12 +2,8 @@
 // scripts/scan-extras.py. The lines follow each sport's usual sizes, shrunk to fit, since nobody maps the paint.
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { pairs } from './maths.js'
 
-const pairs = flat => {
-  const out = []
-  for (let i = 0; i + 1 < flat.length; i += 2) out.push([flat[i], flat[i + 1]])
-  return out
-}
 const arc = (x, y, r, from, to) => {
   const n = Math.max(4, Math.ceil((Math.abs(to - from) * r) / 1.2))
   return Array.from({ length: n + 1 }, (_, i) => {

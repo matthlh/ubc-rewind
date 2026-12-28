@@ -68,7 +68,12 @@ test('bad submissions are refused, and leave nothing behind', async t => {
 
 test('files outside the public folders are not served', async t => {
   const { base, port } = await serve(t)
-  for (const p of ['/..%2fpackage.json', '/media/..%2frewind.db', '/vendor/three/..%2f..%2f..%2fserver/index.mjs', '/%'])
+  for (const p of [
+    '/..%2fpackage.json',
+    '/media/..%2frewind.db',
+    '/vendor/three/..%2f..%2f..%2fserver/index.mjs',
+    '/%',
+  ])
     assert.notEqual((await fetch(base + p)).status, 200, p)
   // Nonsense is the sender's mistake, not ours.
   const said = await new Promise(done => {

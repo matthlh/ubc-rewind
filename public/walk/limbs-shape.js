@@ -227,10 +227,6 @@ const cache = new Map(),
   }
 
 /* ---------- Clothes ---------- */
-const TOPS = ['hoodie', 'jacket', 'tee', 'coat'],
-  BOTTOMS = ['trousers', 'slim', 'shorts', 'skirt'],
-  HAIRS = ['short', 'crop', 'bob', 'long', 'tail', 'bun', 'curls'],
-  HATS = ['', 'beanie', 'cap']
 const spine = (x, y) => {
   const k = smooth(0.98, 1.2, y)
   return [B.hips, 1 - k, B.chest, k]

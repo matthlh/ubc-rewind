@@ -1,14 +1,11 @@
 // Grass blades around your feet.
 import * as THREE from 'three'
 import { mask } from './mask.js'
+import { seeded as rand } from './maths.js'
 
 // Leaves and grass scatter light. Without this the sky glints off them like plastic.
 export const MATTE = 'material.specularColor = material.specularColorBlended = vec3(.012); material.specularF90 = .06;'
 
-const rand = n => {
-  const v = Math.sin(n * 127.1) * 43758.5453
-  return v - Math.floor(v)
-}
 // Seven blades leaning different ways, five points each.
 function tuft() {
   const position = [],

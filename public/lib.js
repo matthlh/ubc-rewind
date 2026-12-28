@@ -19,22 +19,6 @@ export const MAX_UPLOAD = 60 * 1024 * 1024
 
 export const ringsOf = g => (g.type === 'Polygon' ? [g.coordinates] : g.coordinates)
 
-export function bounds(geometry) {
-  const b = [Infinity, Infinity, -Infinity, -Infinity]
-  for (const poly of ringsOf(geometry))
-    for (const [x, y] of poly[0]) {
-      b[0] = Math.min(b[0], x)
-      b[1] = Math.min(b[1], y)
-      b[2] = Math.max(b[2], x)
-      b[3] = Math.max(b[3], y)
-    }
-  return b
-}
-export const centre = geometry => {
-  const [w, s, e, n] = bounds(geometry)
-  return [(w + e) / 2, (s + n) / 2]
-}
-
 export function contains(geometry, [x, y]) {
   return ringsOf(geometry).some(poly => {
     let inside = false

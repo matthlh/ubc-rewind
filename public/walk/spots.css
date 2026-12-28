@@ -77,19 +77,8 @@
   .spots-count {
     display: none;
   }
-  .spots-say p {
-    font-size: 0.95rem;
-  }
   .spots-list button {
     min-height: 44px;
-  }
-  .spots-turn .primary {
-    min-height: 48px;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .spots-say p {
-    animation: none;
   }
 }
 

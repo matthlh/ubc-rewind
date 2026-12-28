@@ -1,10 +1,10 @@
 // Buildings you can walk into: where the floor is, what stops you and where you can sit. inside-data.js has the tables.
 // No drawing here, so tests can run it.
 import { INSIDES } from './inside-data.js'
+import { within } from './maths.js'
 
 const RAMP = 1.5, // metres of paving outside a door that climb from the ground to the floor
   EDGE = 0.45 // and how much of it slopes at the sides
-const within = ([x0, x1, z0, z1], x, z) => x >= x0 && x <= x1 && z >= z0 && z <= z1
 const smooth = t => {
   const k = Math.max(0, Math.min(1, t))
   return k * k * (3 - 2 * k)

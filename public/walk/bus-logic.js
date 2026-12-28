@@ -1,4 +1,6 @@
 // How the 99 drives: along its real route, slower in corners, stopping where it really stops. No drawing here, so tests can run it.
+import { wrap } from './maths.js'
+
 export const LENGTH = 18.2,
   JOINT = 10.4
 const CRUISE = 9.4,
@@ -11,8 +13,7 @@ const CRUISE = 9.4,
   STOP_AND_LIGHTS = 42,
   AWAY = 12
 
-const headingOf = (dx, dz) => Math.atan2(-dx, -dz),
-  wrap = a => Math.atan2(Math.sin(a), Math.cos(a))
+const headingOf = (dx, dz) => Math.atan2(-dx, -dz)
 
 // A polyline you can walk along by distance.
 export class Line {

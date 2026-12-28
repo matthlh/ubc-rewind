@@ -274,9 +274,6 @@ export function campusMap(game, { pick, over, people = true, marks = true, above
       stale = true
       if (p && move) look(p.x, p.z, Math.max(at.scale, p.mark ? 2.4 : 1.5))
     },
-    whole() {
-      look((all[0] + all[1]) / 2, (all[2] + all[3]) / 2, least() * 1.6)
-    },
   }
   // It starts once it is on the page.
   requestAnimationFrame(() => requestAnimationFrame(frame))

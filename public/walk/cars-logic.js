@@ -1,6 +1,7 @@
 // How cars drive: in their own lane on the right, one at a time through a junction, stopping for people, the 99 and each
 // other. Only the ones near you exist. No drawing here, so tests can run it.
 import { Line } from './bus-logic.js'
+import { apart as away, wrap } from './maths.js'
 
 export const KINDS = [
   { name: 'hatchback', long: 4.05, wide: 1.76, high: 1.5 },
@@ -16,8 +17,6 @@ const PULL = 2,
   LOOK = 48,
   STEP = 1.5,
   EDGE = 1.5
-const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)),
-  away = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
 
 /* ---------- Roads ---------- */
 export class Roads {

@@ -3,7 +3,7 @@
 import * as THREE from 'three'
 import { label, makePerson, stroll } from './people.js'
 import { lerp, wrap } from './maths.js'
-import { note } from './toys.js'
+import { note } from './sounds.js'
 
 // Rounds walked there and back, along real paths: past the E, along Main Mall and the Nest, and by Orchard Commons.
 export const ROUNDS = [

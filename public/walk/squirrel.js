@@ -5,7 +5,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { Ways } from './carry-logic.js'
 import { chance, clamp, lerp, smooth, wrap } from './maths.js'
 import { LAWN, Squirrel } from './squirrel-logic.js'
-import { note } from './toys.js'
+import { note } from './sounds.js'
 
 const SIZE = 1.18, // a little bigger than life, or you would never see it in the grass
   SEE = 75, // metres

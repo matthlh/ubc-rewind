@@ -1,6 +1,6 @@
 // Pushing people over, and falling over. Nobody gets hurt.
 import * as THREE from 'three'
-import { clamp, length, smooth, wrap } from './maths.js'
+import { clamp, smooth, wrap } from './maths.js'
 
 const STEP = 1 / 120,
   LOOPS = 8,

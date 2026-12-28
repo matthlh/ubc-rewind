@@ -6,7 +6,8 @@ import { closest, inside } from './campus.js'
 import { AWAY, Flight, Hands, hits, ITEMS, KINDS, loose, meets, throwSpeed } from './items-logic.js'
 import { INKS } from './marker-logic.js'
 import { clamp } from './maths.js'
-import { ball, box, build, note, painted, tube, whoosh } from './toys.js'
+import { ball, box, build, painted, tube } from './shapes.js'
+import { note, whoosh } from './sounds.js'
 
 const SEE = 55, // metres
   CLOSE = 1.9,

@@ -5,7 +5,9 @@ import { HOME, need, onTop, PACE, passes, place, PLACES, stands, start, STAY, TA
 import { clamp, wrap } from './maths.js'
 import { makePerson, stroll } from './people.js'
 import { clear } from './spots.js'
-import { ball, box, build, clunk, FACULTIES, note, painted, whoosh } from './toys.js'
+import { ball, box, build, painted } from './shapes.js'
+import { clunk, note, whoosh } from './sounds.js'
+import { FACULTIES } from './toys.js'
 
 const LIFT = 0.42, // metres it hangs off the ground while carried
   HOLD = 0.38, // seconds of holding E for the paint

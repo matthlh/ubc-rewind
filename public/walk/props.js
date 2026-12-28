@@ -2,13 +2,13 @@
 // the walls, and where the E is. Nothing here is written to disk. rooms.js passes on what people do, and asks this first.
 import { AWAY, couldBe, FASTEST, ITEMS } from './items-logic.js'
 import { Ink, LASTS, long, MOST, refuse, unpack } from './marker-logic.js'
-import { DRIES, HOME, need, PACE, passes, PLACES, stands, STAY, Ways } from './carry-logic.js'
+import { DRIES, HOME, need, PACE, passes, PLACES, stands, STAY } from './carry-logic.js'
+import { apart as far } from './maths.js'
 
 const FORGET = 600 // seconds an empty group is kept, so a dropped connection does not wipe everything
 const COATS = 40 // more paint than there is
 // What people do to the things everyone shares.
 export const SHARED = new Set(['grab', 'throw', 'catch', 'kick', 'rest', 'home', 'lift', 'heave', 'e', 'paint'])
-const far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
 const said = (id, k, n) => ({ t: 'do', id, k, n, to: 0 })
 
 export class Props {

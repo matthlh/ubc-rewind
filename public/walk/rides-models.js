@@ -22,8 +22,7 @@ const LAMP = [0xf5f2e6, 0.12, 0.1, 0],
   AMBER = [0xe58a1c, 0.35, 0.05, 0]
 
 const v3 = (x, y, z) => new THREE.Vector3(x, y, z),
-  UP = v3(0, 1, 0),
-  X = v3(1, 0, 0)
+  UP = v3(0, 1, 0)
 function finish(g, [colour, rough, metal, paint]) {
   const n = g.attributes.position.count,
     c = new THREE.Color(colour),
@@ -465,7 +464,6 @@ function bikeParts(fine) {
 function scooterParts(fine) {
   const s = fine ? 16 : 6,
     foot = [0, 0.17, -0.485],
-    head = [0, 1, -0.36],
     up = v3(0, 0.83, 0.125).normalize()
   const slab = (y0, y1, w, z0, z1, f, cut = 0.05) =>
     skin(

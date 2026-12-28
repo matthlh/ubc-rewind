@@ -2,9 +2,9 @@
 // The rooms themselves are tables in inside-data.js.
 import { breathe, tired } from './breathe.js'
 import { still } from './herd.js'
-import { seeded } from './toys.js'
 import { buildInside, SHEET } from './inside-build.js'
 import { PIECES } from './inside-logic.js'
+import { seeded } from './maths.js'
 
 const NEAR = 45, // metres from the middle of a building where its windows start to go dark
   FAR = 75 // and where they are, so nothing inside is drawn

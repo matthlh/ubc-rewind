@@ -1,11 +1,9 @@
 // Small shape helpers for the landmarks. Lengths are in metres. Shapes stand on y = 0 and face +z.
 import * as THREE from 'three'
+import { seeded } from './maths.js'
 
 export const TAU = Math.PI * 2
-export const rand = n => {
-  const s = Math.sin(n * 127.1 + 311.7) * 43758.5453
-  return s - Math.floor(s)
-}
+export const rand = n => seeded(n, 311.7)
 export const C = {
   rust: [0.17, 0.068, 0.034],
   concrete: [0.42, 0.41, 0.38],

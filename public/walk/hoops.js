@@ -4,7 +4,8 @@ import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { aim, ARM, BOARD, bounce, BY_E, follow, hoopAt, NET, POLE, RIM, RING, shot, THICK, WIRE } from './hoop-logic.js'
 import { clamp, lerp, TAU } from './maths.js'
-import { box, build, note, painted, tube, whoosh } from './toys.js'
+import { box, build, painted, tube } from './shapes.js'
+import { note, whoosh } from './sounds.js'
 
 const SEE = 220, // metres
   STEEL = 0x8d9499,

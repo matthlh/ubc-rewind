@@ -2,7 +2,7 @@
 // next one comes. Off unless you ask for it. How full the bar is comes from guide-logic.js.
 import { keyCap, onKeys } from './bindings.js'
 import { nearing, walker } from './guide-logic.js'
-import { note } from './toys.js'
+import { note } from './sounds.js'
 
 const NEAR = 60,
   E = [132, 365],

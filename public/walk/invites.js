@@ -1,8 +1,16 @@
 // What an invite link says, and what to tell someone who opened one. Small, because the start screen needs it at once.
 import { ALONE, MEET } from '../api.js'
 
+// What comes after the # in a link. A broken one counts as none.
+export function address(hash = location.hash) {
+  try {
+    return decodeURIComponent(hash.slice(1))
+  } catch {
+    return ''
+  }
+}
 // The lobby in a link such as #ubcv/@-123.25,49.26/~h-abc.
-export const roomOf = hash => /\/~([phb]-[\w-]+)$/.exec(decodeURIComponent(hash))?.[1] ?? ''
+export const roomOf = hash => /\/~([phb]-[\w-]+)$/.exec(address(hash))?.[1] ?? ''
 
 // The key to the lobby this window hosts, kept through a reload so friends find it again.
 export const kept = () => {

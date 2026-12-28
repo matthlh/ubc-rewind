@@ -1,6 +1,7 @@
 // What opens over the walk: cards, what people left, invites and talking. The phone has its own file, phone.js.
 import { mediaUrl } from '../api.js'
 import { makeMemories } from './memories.js'
+import { address } from './invites.js'
 
 export function makePanels(game) {
   const { $, el, id, me, state, keys, others, unproject, toast } = game,
@@ -68,7 +69,7 @@ export function makePanels(game) {
   /* ---------- Invites, talking ---------- */
   // An invite opened in this same tab.
   addEventListener('hashchange', () => {
-    const [c, spot] = decodeURIComponent(location.hash.slice(1)).split('/')
+    const [c, spot] = address().split('/')
     if (c !== id) location.reload()
     else if (spot) {
       game.setYear(THIS_YEAR)

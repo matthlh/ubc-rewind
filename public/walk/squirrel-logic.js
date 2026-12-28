@@ -1,6 +1,6 @@
 // What the squirrel by the engineers' E does: pokes about on the grass, watches you walk up, and runs up a tree if anybody
 // runs at it. No drawing here. See squirrel.js
-import { clamp, wrap } from './maths.js'
+import { apart as far, clamp, wrap } from './maths.js'
 
 export const LAWN = { x: 132.2, z: 364.9, near: 2, far: 8.5 } // the grass round the E: metres from its middle
 export const STARTLE = { pace: 3.6, near: 7.5 } // someone going this fast (m/s) this close sends it up a tree
@@ -13,7 +13,6 @@ const HOP = 1.5, // m/s, pottering
 // The trunk of a drawn tree of the first kind in trees.js, h metres tall, y metres up. Measured from its model.
 export const trunk = (h, y) => h * Math.max(0.006, 0.0251 - (y / h) * 0.0322) * 0.94
 
-const far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
 export const facing = (dx, dz) => Math.atan2(-dx, -dz)
 
 export class Squirrel {

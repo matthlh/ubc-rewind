@@ -1,12 +1,9 @@
 // Roofs: what they are made of, the edges that hang over, and the boxes on top.
 // Colours are measured from space (scripts/scan-roofs.py). The material and the equipment are worked out from shape, use and colour.
-import * as THREE from 'three'
+import { seeded } from './maths.js'
 
 export const KIND = { plain: 0, gravel: 1, felt: 2, membrane: 3, shingle: 4, metal: 5, planted: 6, parking: 7 }
-const rand = n => {
-  const s = Math.sin(n * 127.1 + 311.7) * 43758.5453
-  return s - Math.floor(s)
-}
+const rand = n => seeded(n, 311.7)
 
 // The way most of the walls run, so seams and boxes sit square to the building.
 export function heading(walls) {

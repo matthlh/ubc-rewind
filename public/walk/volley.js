@@ -9,7 +9,7 @@ import * as THREE from 'three'
 import { KEYS } from './bindings.js'
 import { clamp, lerp, wrap } from './maths.js'
 import { makePerson, stroll } from './people.js'
-import { note, whoosh } from './toys.js'
+import { note, whoosh } from './sounds.js'
 import { drawCourt } from './volley-court.js'
 import * as V from './volley-logic.js'
 

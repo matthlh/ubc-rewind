@@ -231,7 +231,6 @@ export function spike(from, to, speed, spin = 0.8, room = 0.1) {
 /* ---------- Your touches ---------- */
 export const KINDS = ['', 'serve', 'toss', 'bump', 'set', 'spike', 'tip', 'block', 'body']
 export const REACH = { bump: 0.8, set: 2.05, spike: 2.45 } // metres from your feet to the ball as you play it
-export const EARLY = 0.6 // seconds before the ball gets there that a press still counts
 // What a press means, from where the ball is now. up: how far your feet are off the ground. first: nobody on your side
 // has touched it yet. Gives 'spike', 'set' or 'bump'.
 export function choose(ball, up, first = false) {

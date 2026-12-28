@@ -21,8 +21,7 @@ const CELL = 8,
 /* ---------- Walls and posts, in squares, for quick lookups ---------- */
 export class Solid {
   constructor(walls) {
-    const size = walls.size ?? 12,
-      w = [],
+    const w = [],
       t = [],
       seen = new Set()
     for (const c of walls.cells.values()) {

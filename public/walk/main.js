@@ -24,8 +24,10 @@ import { dressStreets, offRoads, offStairs, pavers } from './street.js'
 import { farSun, NearSun, takeFarSun } from './sunlight.js'
 import { plantTrees } from './trees.js'
 import { makeYou } from './you.js'
-import { ALONE, api, MEET, SERVER } from '../api.js'
-import { CAMPUSES, REWIND } from '/lib.js'
+import { api, SERVER } from '../api.js'
+import { CAMPUSES, REWIND } from '../lib.js'
+import { el } from './page.js'
+import { address } from './invites.js'
 
 const $ = id => document.getElementById(id)
 const THIS_YEAR = new Date().getFullYear(),
@@ -70,7 +72,7 @@ scene.add(sun, sun.target)
 scene.add(new THREE.HemisphereLight(0xe6ecf2, 0x9a8c74, 0.8))
 
 /* ---------- Load ---------- */
-const [campusId, spotId] = decodeURIComponent(location.hash.slice(1)).split('/')
+const [campusId, spotId] = address().split('/')
 const id = (CAMPUSES.find(c => c.id === campusId) ?? CAMPUSES[0]).id
 const herds = new Herds(scene, camera)
 // The big pictures start on their way at once, beside everything else. If one fails, whoever is waiting for it says so.
@@ -266,11 +268,6 @@ $('slider').oninput = e => {
 }
 
 /* ---------- What every part of the walk shares. See mods.js ---------- */
-const el = (tag, props = {}, ...kids) => {
-  const n = Object.assign(document.createElement(tag), props)
-  n.append(...kids.filter(Boolean))
-  return n
-}
 let company = 0
 const others = new Others(scene, {
   land,

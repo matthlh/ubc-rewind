@@ -2,7 +2,7 @@
 import * as THREE from 'three'
 import { COURT, NET, R, toWorld } from './volley-logic.js'
 import { clamp } from './maths.js'
-import { box, build, tube } from './toys.js'
+import { box, build, tube } from './shapes.js'
 
 const GOLD = '#e8b53a',
   BLUE = '#1f4f8f'

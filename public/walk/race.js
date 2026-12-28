@@ -27,7 +27,8 @@ import {
   YAW,
 } from './race-logic.js'
 import { makeVehicle } from './rides-models.js'
-import { box, build, note } from './toys.js'
+import { box, build } from './shapes.js'
+import { note } from './sounds.js'
 
 const BEST = 'rewind-race-mall',
   ORANGE = 0xff7a1a,
