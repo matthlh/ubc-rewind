@@ -11,6 +11,19 @@
     /* Just right of the round map, and just right of the thumb pad. */
     --beside: calc(var(--left) + var(--map) + 12px);
     --clear: calc(var(--left) + 136px);
+    --offer: 26%;
+  }
+  /* The line for E goes above the card for new players, with room for two lines. guide.js says how tall the card is. */
+  #hud:has(.guide:not([hidden])) {
+    --offer: max(26%, calc(var(--bottom) + var(--guide, 0px) + 76px));
+  }
+  /* Notices go along the top: achievements first, the rest under them. */
+  #hud .earned {
+    top: var(--top);
+  }
+  body > #toast {
+    top: calc(max(12px, env(safe-area-inset-top)) + 96px);
+    bottom: auto;
   }
   #hud .minimap {
     inset: var(--top) auto auto var(--left);
@@ -54,7 +67,27 @@
     left: var(--clear);
   }
 }
+/* Upright, the card and the buttons share the right side, so the buttons end above it and the line for E keeps left of them. */
+@media (max-width: 760px) and (min-height: 521px) {
+  #hud:has(.guide:not([hidden])) .acts {
+    max-height: calc(100dvh - var(--top) - 124px - var(--bottom) - var(--guide, 0px) - 8px);
+  }
+  #hud:has(.guide:not([hidden])) .prompt {
+    left: calc(50% - 50px);
+    max-width: calc(100vw - 124px);
+  }
+}
 @media (pointer: coarse) and (max-height: 520px) {
+  /* Low and wide, so there is still a view above it. */
+  #hud .guide {
+    max-width: 360px;
+  }
+  #hud .guide small {
+    display: none;
+  }
+  #hud:has(.guide:not([hidden])) {
+    --offer: max(26%, calc(var(--bottom) + var(--guide, 0px) + 52px));
+  }
   #hud .where {
     right: calc(var(--right) + 110px);
   }

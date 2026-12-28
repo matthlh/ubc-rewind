@@ -245,6 +245,11 @@ textarea {
 .hud > * {
   position: fixed;
 }
+/* The top of the line for E, up from the bottom of the screen. What people say goes above it and notices go below, so it
+   moves up on a low window. touch.css has its own. */
+.hud {
+  --offer: max(26%, 212px);
+}
 .where {
   color: #fff;
   text-shadow:
@@ -310,7 +315,7 @@ textarea {
 }
 .prompt {
   left: 50%;
-  top: 74%;
+  top: calc(100% - var(--offer));
   transform: translateX(-50%);
   border: 0;
   border-radius: 10px;
@@ -518,6 +523,7 @@ dialog label.check {
   width: max-content;
   max-width: 90vw;
   z-index: 9;
+  pointer-events: none;
 }
 .toast:empty {
   display: none;
