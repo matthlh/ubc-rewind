@@ -57,6 +57,11 @@ UNIT
   systemctl daemon-reload
 fi
 
-docker compose up -d --build
+# Starting has failed once because a port was busy for a moment, so it gets a few tries.
+for try in 1 2 3 4 5; do
+  if docker compose up -d --build; then break; fi
+  [ "$try" -lt 5 ] || exit 1
+  sleep 5
+done
 [ ! -d /run/systemd/system ] || systemctl enable --now rewind-update.timer
 echo "UBC Rewind is starting at https://$(sed -n 's/^SITE=//p' .env)"
