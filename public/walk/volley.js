@@ -1,10 +1,11 @@
-// Volleyball on the grass of Main Mall, just south of the engineers' E. Six a side: whoever is there, and the rest are made up
-// of players the game moves. The rules, the flight and what a touch does are in volley-logic.js, who stands and goes where is
+// Volleyball on Main Mall, just south of the engineers' E. Six a side as indoors, or two as on the beach: whoever is there, and
+// as many players the game moves as you want. The rules, the flight and what a touch does are in volley-logic.js, who stands and goes where is
 // in volley-team.js, and the court is drawn in volley-court.js.
 //
 // One message, 'volley', carries the whole state each time somebody touches the ball. Whoever touched it last looks after
 // it until the next touch: they say what the players without a person do, and when a point is over. Everyone works out the
-// flight for themselves. A second one, 'court', says which spot on the team you have and the tempo you want sets at.
+// flight for themselves. A second one, 'court', says which spot on the team you have and the tempo you want sets at. A third,
+// 'teams', says which game it is and how many play on each side, when somebody changes that.
 import * as THREE from 'three'
 import { keyCap, KEYS } from './bindings.js'
 import { clamp, lerp, wrap } from './maths.js'
@@ -21,6 +22,7 @@ const SEE = 170, // metres. The court is drawn from this far
   FULL = 0.9, // seconds of holding for all of the meter
   STRETCH = 2.1, // metres from the ball a press still carries you to it
   CALLS = ['Digit1', 'Digit2', 'Digit3'], // the keys for a quick, a medium and a high set
+  TEAMS = 'Digit4', // the key to change the game and the teams
   // The two teams, in plain shirts so that you can tell them apart.
   SHIRTS = [0x2c5a94, 0xe3dccb],
   kit = (look, side) => {
@@ -55,7 +57,12 @@ export default function make(game) {
 
   let clock = 0,
     court = null
-  const START = { u: -COURT.long - 0.7, w: 0.7 }, // where the ball lies: behind the back line on the side of the E
+  const START = {
+      get u() {
+        return -COURT.long - 0.7
+      },
+      w: 0.7,
+    }, // where the ball lies: behind the back line on the side of the E
     S = {}
   function reset() {
     Object.assign(S, {
@@ -74,7 +81,9 @@ export default function make(game) {
   const bots = T.makeBots(LOOKS),
     places = new Map() // what the others say about themselves
   let role = null, // your spot on the team, as an index into ROLES
-    tempo = 3
+    tempo = 3,
+    teams = { game: 0, sizes: [6, 6], n: 0, by: 0 }, // n: 0 until somebody changes it, and by: who did
+    mode = 0 // the game the court is drawn for
   function gather() {
     humans = []
     const mine = V.toCourt(me.pos.x, me.pos.z)
@@ -82,6 +91,7 @@ export default function make(game) {
       if (role === null) {
         role = T.nearestRole({ ...mine, side: sideOf(mine.u) }, true)
         tellPlace()
+        tellTeams()
       }
       humans.push({ id: key(myId()), n: myId(), me: true, side: sideOf(mine.u), ...mine, up: me.up, role, tempo })
     } else role = null
@@ -92,7 +102,7 @@ export default function make(game) {
       if (inReach(at))
         humans.push({ id: key(n), n, side: sideOf(at.u), ...at, up: p.body.userData.up ?? 0, ...places.get(n) })
     }
-    folk = T.lineup(humans, bots, humans.length > 0 && S.phase !== 'idle')
+    folk = T.lineup(humans, bots, humans.length > 0 && S.phase !== 'idle', teams.sizes)
   }
   const myself = () => folk.find(p => p.me)
   // Between rallies you take the spot you go and stand in, and whoever had it steps off.
@@ -114,6 +124,37 @@ export default function make(game) {
     tempo = n
     learnt('tempo')
     tellPlace()
+  }
+  /* ---------- Which game, and how many ---------- */
+  const tellTeams = to => teams.n && game.tell('teams', V.packTeams(teams), to),
+    peopleOn = s => humans.filter(h => h.side === s).length
+  // What somebody chose, you or a friend.
+  function setTeams(next) {
+    teams = next
+    if (next.game !== mode) {
+      mode = next.game
+      T.playGame(mode)
+      court?.lay()
+      // A new game starts from nothing, with the ball behind the line.
+      press = wind = plan = null
+      body.userData.holding = game.hands?.item ? body.userData.holding : 0
+      for (const p of others.people.values()) p.body.userData.holding = 0
+      for (const b of bots) b.serving = 0
+      role = null
+      const { seq } = S
+      reset()
+      S.seq = seq
+      S.since = clock
+    }
+    showTeams()
+  }
+  function chooseTeams(what) {
+    setTeams({ ...teams, ...what, n: (teams.n % 9999) + 1, by: myId() })
+    tellTeams()
+  }
+  const chooseGame = n => n !== teams.game && chooseTeams({ game: n, sizes: [V.GAMES[n].team, V.GAMES[n].team] })
+  function moreBots(s, by) {
+    chooseTeams({ sizes: V.resize(teams.sizes, s, by, peopleOn(s), V.GAMES[teams.game].team) })
   }
   const here = () => humans.some(h => h.me)
   // Who says what the bots do and when a point is over.
@@ -147,6 +188,7 @@ export default function make(game) {
   /* ---------- Touching it ---------- */
   function strike(kind, go, side, id, who = 0) {
     const { why, ...rally } = V.touched(S.rally, side, id, kind)
+    if (alone(side)) rally.last = null
     S.ball.put(go)
     if (S.phase === 'held') S.counts = kind === 'serve'
     S.rally = rally
@@ -154,6 +196,8 @@ export default function make(game) {
     felt(kind)
     if (why) point(1 - side, why)
   }
+  // With nobody to pass to, you may play it again yourself.
+  const alone = side => folk.filter(p => p.side === side).length < 2
   function felt(kind) {
     const loud = clamp(1 - Math.hypot(me.pos.x - COURT.x, me.pos.z - COURT.z) / 45)
     if (loud <= 0) return
@@ -181,6 +225,8 @@ export default function make(game) {
   // The next serve: to a person if there is one on that side, taking turns.
   function nextServe() {
     if (V.won(S.score)) S.score = [0, 0]
+    // A side with nobody on it does not serve.
+    if (!folk.some(p => p.side === S.first)) S.first = 1 - S.first
     const side = S.first,
       people = humans.filter(h => h.side === side).sort((a, b) => a.n - b.n)
     S.rally = { ...V.rally(), side }
@@ -398,7 +444,7 @@ export default function make(game) {
     if (S.phase === 'held' && S.who) {
       const b = bots[S.who - 1]
       if (!b.on) return nextServe()
-      if (!b.serving && clock - S.since > 1.6 && Math.hypot(b.u - sign(b.side) * 9.6, b.w - 1.2) < 0.4) {
+      if (!b.serving && clock - S.since > 1.6 && Math.hypot(b.u - T.serveSpot(b.side).u, b.w - 1.2) < 0.4) {
         b.serving = clock + 0.36
         strikeBot(b, 'serve', 0.8)
       }
@@ -552,7 +598,14 @@ export default function make(game) {
     line = el('div'),
     tempos = V.TEMPO.slice(1).map((t, i) => el('span', {}, ...(phone ? [t.name] : [keyCap(CALLS[i]), ` ${t.name}`]))),
     calls = el('div', { className: 'tempo' }, ...tempos),
-    chip = el('div', { className: 'volley', hidden: true }, score, calls, line),
+    now = el('span'),
+    which = el(
+      'div',
+      { className: 'which' },
+      now,
+      ...(phone ? [] : [el('span', { className: 'swap' }, keyCap(TEAMS), ' change')]),
+    ),
+    chip = el('div', { className: 'volley', hidden: true }, score, which, calls, line),
     fill = el('i'),
     meter = el('div', { className: 'power shot', hidden: true }, fill)
   $('hud').append(chip, meter)
@@ -571,7 +624,8 @@ export default function make(game) {
         return hint('serve', `Hold ${phone ? 'Hit' : 'the mouse button'}, and let go in the white marks to serve`)
       return hint('serve', `Serve from behind the back line, or ${tap} to toss it up`)
     }
-    if (S.phase === 'held') return `You are the ${T.ROLES[myself()?.role ?? role ?? 5].name.toLowerCase()}`
+    if (S.phase === 'held')
+      return `You are the ${(T.ROLES[myself()?.role ?? role] ?? T.ROLES.at(-1)).name.toLowerCase()}`
     if (S.phase === 'live' && plan?.give?.to.me)
       return plan.give.tempo === 1
         ? hint('quick', 'Quick one to you. Run in, and jump as it is set')
@@ -588,11 +642,17 @@ export default function make(game) {
   }
   let shownText = '',
     shownLine = '',
-    shownTempo = 0
+    shownTempo = 0,
+    shownGame = ''
   function hud() {
-    const show = here() && S.phase !== 'idle' && !game.busy()
+    const show = here() && !game.busy(),
+      on = S.phase !== 'idle'
     if (chip.hidden === show) chip.hidden = !show
     if (show) {
+      if (score.hidden === on) for (const part of [score, calls, line]) part.hidden = !on
+      const count = [side(), 1 - side()].map(s => folk.filter(p => p.side === s).length),
+        what = on ? `${count.join(' v ')} ${V.GAMES[mode].name.split(' ').at(-1)}` : `Volleyball: ${V.GAMES[mode].name}`
+      if (what !== shownGame) now.textContent = shownGame = what
       const s = side(),
         a = String(S.score[s]),
         b = String(S.score[1 - s]),
@@ -606,15 +666,17 @@ export default function make(game) {
         tempos.forEach((t, i) => t.classList.toggle('on', i + 1 === tempo))
         if (pace) pace.textContent = V.TEMPO[tempo].name
       }
-      const now = words()
-      if (now !== shownLine) line.textContent = shownLine = now
+      const says = words()
+      if (says !== shownLine) line.textContent = shownLine = says
     }
     const charging = !!press?.hold
     if (meter.hidden === charging) meter.hidden = !charging
     if (charging) fill.style.transform = `scaleX(${clamp((clock - press.at) / FULL).toFixed(3)})`
     if (pad) {
-      const on = here() && S.phase !== 'idle' && !game.hands?.item
-      if (pad.hidden === on) pad.hidden = !on
+      const at = here() && !game.hands?.item
+      if (pad.hidden === at) pad.hidden = !at
+      // Before the game there is only something to choose.
+      if (pad.classList.contains('idle') === on) pad.classList.toggle('idle', !on)
     }
   }
   function marker() {
@@ -641,9 +703,12 @@ export default function make(game) {
     pace.dataset.act = 'tempo'
     pace.setAttribute('aria-label', 'How high sets go')
     const hit = game.button('Hit', () => {}),
-      jump = game.button('Jump', () => {})
+      jump = game.button('Jump', () => {}),
+      sides = game.button('Teams', () => options())
     hit.dataset.act = 'hit'
-    pad = el('div', { className: 'volley-pad', hidden: true }, pace, jump, hit)
+    sides.dataset.act = 'teams'
+    sides.setAttribute('aria-label', 'Change the game and the teams')
+    pad = el('div', { className: 'volley-pad', hidden: true }, sides, pace, jump, hit)
     $('hud').append(pad)
     hit.addEventListener('pointerdown', e => {
       hit.setPointerCapture(e.pointerId)
@@ -662,6 +727,60 @@ export default function make(game) {
   addEventListener('blur', () => {
     press = null
   })
+  // The card where you change it. It stays right while it is open, whoever changes something.
+  const setup = el('div', { className: 'volley-teams' })
+  function showTeams() {
+    if (!setup.isConnected) return
+    const focus = document.activeElement?.dataset?.what,
+      mine = here() ? side() : 0,
+      { team } = V.GAMES[teams.game],
+      row = (s, name) => {
+        const people = peopleOn(s),
+          count = clamp(teams.sizes[s] - people, 0, team),
+          step = (by, sign, says) =>
+            el('button', {
+              ...{ type: 'button', textContent: sign, ariaLabel: `${says}: ${name.toLowerCase()}` },
+              disabled: V.resize(teams.sizes, s, by, people, team)[s] === people + count,
+              onclick: () => moreBots(s, by),
+            })
+        const less = step(-1, '−', 'One bot fewer'),
+          more = step(1, '+', 'One bot more')
+        less.dataset.what = `less${s}`
+        more.dataset.what = `more${s}`
+        return el(
+          'div',
+          { className: 'bots' },
+          el('span', { textContent: name }),
+          less,
+          el('output', { textContent: `${count} ${count === 1 ? 'bot' : 'bots'}` }),
+          more,
+        )
+      }
+    setup.replaceChildren(
+      el(
+        'div',
+        { className: 'games', role: 'group', ariaLabel: 'Which game' },
+        ...V.GAMES.map((g, i) => {
+          const b = el('button', { type: 'button', textContent: g.name, onclick: () => chooseGame(i) })
+          b.setAttribute('aria-pressed', i === teams.game)
+          b.dataset.what = `game${i}`
+          return b
+        }),
+      ),
+      row(mine, 'Your side'),
+      row(1 - mine, 'Other side'),
+    )
+    if (focus) setup.querySelector(`[data-what="${focus}"]`)?.focus()
+  }
+  function options() {
+    game.card(
+      'Volleyball teams',
+      setup,
+      el('p', { className: 'hint', textContent: 'Changes count for everyone at the court. A new game starts at 0–0.' }),
+      el('button', { type: 'button', className: 'quiet', textContent: 'How to play', onclick: rules }),
+    )
+    showTeams()
+  }
   function rules() {
     const press1 = phone ? 'Tap Hit' : 'Click',
       hold = phone ? 'Hold Hit' : 'Hold the button',
@@ -673,7 +792,10 @@ export default function make(game) {
           'Tempo',
           `${phone ? 'The top button changes' : `Press ${CALLS.map(c => game.keyName(c)).join(', ')} for`} quick, medium or high sets, by you and to you. The block has no time to get to a quick one, but the pass has to be near the net and you have to jump as it is set`,
         ],
-        ['Your spot', 'Stand in it before the serve: setter, left, middle or right at the net, or the back'],
+        [
+          'Your spot',
+          'Stand in it before the serve: setter, left, middle or right at the net, or the back. With two a side, left or right',
+        ],
         ['Hit', `${leap}, then ${tap}. Look down to hit it shorter`],
         ['Block', `${leap} at the net, facing it, as they hit`],
         ['Serve', `Behind the back line, hold and let go in the white marks. Let go in the air for a jump serve`],
@@ -683,7 +805,7 @@ export default function make(game) {
     game.card(
       'Volleyball',
       el('p', {
-        textContent: `Six a side. The ring on the grass is where the ball will be, and it turns gold when it is time. Pass to the setter, set to a hitter, hit it over. Three touches a side, and nobody twice in a row. First to ${V.BEST}, by two.`,
+        textContent: `Two a side on sand, or six as in a gym${phone ? '' : `: press ${game.keyName(TEAMS)} to change that, or how many bots play`}. The ring on the ground is where the ball will be, and it turns gold when it is time. Pass to the setter, set to a hitter, hit it over. Three touches a side, and nobody twice in a row. First to ${V.BEST}, by two.`,
       }),
       el(
         'dl',
@@ -695,7 +817,13 @@ export default function make(game) {
   game.hotkeys?.push([KEYS.find(k => k[0] === 'KeyE')[1], 'Click', 'At the volleyball net: pass, set, hit or serve'])
   // For checking, and for anything that wants to know how the game is going.
   game.volley = {
-    ...{ S, bots, down, up },
+    ...{ S, bots, down, up, chooseGame, moreBots },
+    get teams() {
+      return teams
+    },
+    get folk() {
+      return folk
+    },
     get plan() {
       return plan
     },
@@ -713,6 +841,10 @@ export default function make(game) {
   })
   return {
     key(code) {
+      if (code === TEAMS && here()) {
+        options()
+        return true
+      }
       const n = CALLS.indexOf(code) + 1
       if (n && here() && S.phase !== 'idle') {
         callTempo(n)
@@ -741,12 +873,19 @@ export default function make(game) {
           },
         }
       const pole = Math.hypot(u, Math.abs(w) - NET.pole)
-      return pole < 1.7 && S.phase !== 'live' ? { text: 'How to play volleyball', d: pole, act: rules } : null
+      return pole < 1.7 && S.phase !== 'live'
+        ? { text: 'Volleyball: teams and how to play', d: pole, act: options }
+        : null
     },
     hear(id, m) {
       if (m.k === 'court') {
         const at = V.unpackPlace(m.n)
         if (at) places.set(id % 10000, at)
+        return
+      }
+      if (m.k === 'teams') {
+        const next = V.unpackTeams(m.n)
+        if (next && (!teams.n || V.newer(next.n, id % 10000, teams.n, teams.by))) setTeams({ ...next, by: id % 10000 })
         return
       }
       if (m.k !== 'volley') return
@@ -759,7 +898,13 @@ export default function make(game) {
       Object.assign(S, rest, { owner: from, since: clock })
       S.ball.put(ball)
       const netted = false
-      S.rally = { side, touches, last: ['toss', 'block'].includes(n.kind) ? null : who, kind: n.kind, netted }
+      S.rally = {
+        side,
+        touches,
+        last: ['toss', 'block'].includes(n.kind) || alone(side) ? null : who,
+        kind: n.kind,
+        netted,
+      }
       if (press && !press.hold) press = null
       changed()
       if (n.phase === 'live') {
@@ -802,6 +947,7 @@ export default function make(game) {
       if (placed && clock > placed) {
         placed = 0
         tellPlace()
+        tellTeams()
       }
       if (S.asked && clock > S.asked) {
         S.asked = 0
@@ -829,7 +975,7 @@ export default function make(game) {
       // Nobody walks through the game, not even where somebody walked before.
       if (playing) for (const g of others.ghosts ?? []) if (inReach(spotOf(g.body.position))) g.body.visible = false
       for (const b of bots) {
-        if (b.body) b.body.visible = far < AWAKE + 20
+        if (b.body) b.body.visible = far < AWAKE + 20 && b.in
         moveBot(b, dt, far < AWAKE)
       }
       court.net.update(dt)
@@ -841,6 +987,7 @@ export default function make(game) {
       view(false)
       press = wind = plan = null
       places.clear()
+      setTeams({ game: 0, sizes: [6, 6], n: 0, by: 0 })
       body.userData.holding = game.hands?.item ? body.userData.holding : 0
       reset()
     },

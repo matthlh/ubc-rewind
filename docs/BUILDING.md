@@ -51,7 +51,7 @@ Every push to `main` runs the tests, builds plain files with `scripts/build-page
 | `public/walk/quiet.js` | Where nobody can draw or put anything: near Indigenous works. Add every new work here too |
 | `public/walk/rides*.js` | Bikes, scooters and longboards |
 | `public/walk/hoops.js`, `hoop-logic.js` | Basketball: the hoops, nets, sparkles and shot meter, and how a ball meets the board, ring and pole |
-| `public/walk/volley*.js`, `volley.css` | Volleyball: `volley-logic.js` has the flight, net, blocks, set tempos, rules, score and messages, `volley-team.js` has the six spots a side and how the players without a person choose and move, `volley-court.js` draws the court, and `volley.js` is playing it |
+| `public/walk/volley*.js`, `volley.css` | Volleyball: `volley-logic.js` has the flight, net, blocks, set tempos, rules, score and messages, `volley-team.js` has the spots a side, six indoors and two on the beach, and how the players without a person choose and move, `volley-court.js` draws the court, and `volley.js` is playing it |
 | `public/walk/squirrel.js`, `squirrel-logic.js` | The squirrel by the E: what it looks like and petting it, and what it does and when it runs |
 | `public/walk/bus.js`, `bus-logic.js` | The 99: how it drives, and riding it |
 | `public/walk/race.js`, `race-logic.js` | The Main Mall race: its course, checkpoints, your ghost, and racing friends |
@@ -126,7 +126,7 @@ Lanes, speed limits, crossings, stop signs and car parks come from OpenStreetMap
 
 **Real, from open data:** ground heights, building footprints and most roof shapes, paths, roads, doors, the 99’s route and stops, field positions, most tree positions, where landmarks stand.
 
-**Guessed:** the bus’s look, its speed and how long it waits, most walls and windows, going by age and use. About 65 looks in `NAMED` in `facade.js` were matched by eye to photos. One look covers a whole building, so where a real one has a different front, like the wood columns on the Doug Mitchell arena or the blue braces on Neville Scarfe, ours does not. Also guessed: the colours and windows of the houses east of campus, 260 trees that hide the end of the scanned ground in the north, lamp and bench designs, shrubs, building signs, class start times, and how many students are about.
+**Guessed:** the bus’s look, its speed and how long it waits, most walls and windows, going by age and use. About 80 looks in `NAMED` in `facade.js` were matched by eye to photos. The last 17 are simple on purpose: one wall, its colour and one kind of window. The Saltwater residences are all white, though some of the real ones are dark grey or rust. One look covers a whole building, so where a real one has a different front, like the wood columns on the Doug Mitchell arena or the blue braces on Neville Scarfe, ours does not. Also guessed: the colours and windows of the houses east of campus, 260 trees that hide the end of the scanned ground in the north, lamp and bench designs, shrubs, building signs, class start times, and how many students are about.
 
 **Simplified:** outdoor art. Shapes and sizes follow the makers, museums and galleries linked on each card, but they are models, not copies. Works by Indigenous artists show who and what each figure is, in plain carved shapes, and leave out painted and engraved designs we could not follow closely. Nobody from these Nations has checked them yet. If one is wrong or should not be here, take it out.
 
@@ -155,7 +155,7 @@ They have no more detail than that on purpose, to keep the game fast. Together t
 
 **The Main Mall race:** made up for the game. Its course, checkpoints, painted lines and sign are not real. Ride speeds are tuned for feel, not measured.
 
-**Ball games:** the campus basketball courts are real, from OpenStreetMap, and the hoops on them are guessed. The hoop by the E and the volleyball court are made up, and so are the players on it.
+**Ball games:** the campus basketball courts are real, from OpenStreetMap, and the hoops on them are guessed. The hoop by the E and the volleyball court are made up, and so are the players on it. So are its two floors, the gym mat and the sand: the real spot is lawn. The ground is cut away under it (`matCorners` in `volley-logic.js`), or it would come up through the court.
 
 **The squirrel:** this one, and its home by the E, are made up. The trees it climbs are surveyed. [Eastern grey squirrels](https://bcinvasives.ca/invasives/eastern-grey-squirrel/) came to Vancouver through Stanley Park, and they can be [grey or black](https://spca.bc.ca/wp-content/uploads/best-practices-squirrels.pdf). Each player sees their own.
 
@@ -176,7 +176,7 @@ They have no more detail than that on purpose, to keep the game fast. Together t
 
 ## The feedback form
 
-**Send feedback** is in the `Esc` menu once `FEEDBACK_FORM` in `public/lib.js` has a form's link. Without a link it stays hidden. All but the last question are answered with a tap, because few people will type. The game fills in where you are standing, as the nearest building and its map position, and players can change it.
+**Report a bug** is at the top of the screen, on `B` and in the `Esc` menu once `FEEDBACK_FORM` in `public/lib.js` has a form's link. Without a link all three stay hidden. The form takes any feedback, not only bugs. All but the last question are answered with a tap, because few people will type. The game fills in where you are standing, as the nearest building and its map position, and players can change it.
 
 ## The photo form
 

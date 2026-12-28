@@ -3,7 +3,18 @@
 // and y is up from the grass. Side 0 is the one nearer the E, where u is below 0. Who stands where is in volley-team.js.
 import { clamp, lerp } from './maths.js'
 
-export const COURT = { x: 150, z: 395, turn: 0.5, long: 9, wide: 4.5, front: 3 } // 18 by 9 m, as for six a side, with a line 3 m from the net
+// The two games you can switch between, with the real sizes of each court. front: the line 3 m from the net. bounce: how much of
+// its speed the ball keeps off the ground. wing: how far out the outside hitters hit from. set: where a pass should go.
+export const GAMES = [
+  { name: '6 v 6 indoor', team: 6, long: 9, wide: 4.5, front: 3, bounce: 0.55, wing: 3.4, set: { d: 1.3, l: -0.9 } },
+  { name: '2 v 2 beach', team: 2, long: 8, wide: 4, front: 0, bounce: 0.2, wing: 2.3, set: { d: 1.5, l: 0 } },
+]
+export const COURT = { x: 150, z: 395, turn: 0.5, ...GAMES[0] } // the one that is being played
+export const SETTER = { ...COURT.set } // near the net, and with six a little right of the middle
+export function playGame(n) {
+  Object.assign(COURT, GAMES[n])
+  Object.assign(SETTER, COURT.set)
+}
 export const NET = { top: 2.43, low: 1.43, half: 4.75, pole: 5.25, thick: 0.05 }
 export const R = 0.105,
   STEP = 1 / 120,
@@ -19,6 +30,16 @@ export const toCourt = (x, z) => {
   return { u: dx * sin + dz * cos, w: dx * cos - dz * sin }
 }
 export const toWorld = (u, w) => [COURT.x + u * sin + w * cos, COURT.z + u * cos - w * sin]
+// The mat or the sand is the same size for both games: its half length and half width, past the lines of the bigger one.
+export const MAT = { long: GAMES[0].long + 2.5, wide: GAMES[0].wide + 1.6 }
+// Its corners. The ground is cut away under it, a little inside the edge, and no grass grows there.
+export const matCorners = (inset = 0) =>
+  [
+    [-1, -1],
+    [1, -1],
+    [1, 1],
+    [-1, 1],
+  ].map(([u, w]) => toWorld(u * (MAT.long - inset), w * (MAT.wide - inset)))
 export const sideOf = u => (u < 0 ? 0 : 1)
 export const sign = side => (side ? 1 : -1)
 // As a team sees it: d metres back from the net, and l metres to the left as they face it. left() turns w into that l.
@@ -93,7 +114,7 @@ export class Ball {
     this.spin = 0
     this.vu *= 0.7
     this.vw *= 0.7
-    this.vy = into * 0.55 // grass
+    this.vy = into * COURT.bounce
     if (this.vy < 0.6) {
       this.vy = 0
       this.down = true
@@ -257,7 +278,7 @@ function across(from, face, deep) {
   const s = -sign(sideOf(from.u)),
     go = Math.max(0.25, face[0] * s),
     w = from.w + (face[1] / go) * (deep + Math.abs(from.u))
-  return { u: s * deep, w: clamp(w, -4, 4) }
+  return { u: s * deep, w: clamp(w, 0.5 - COURT.wide, COURT.wide - 0.5) }
 }
 
 // Tempo is how long the one hitting has. A quick set is hardly above the net, and they are already in the air for it. A high
@@ -269,7 +290,6 @@ export const TEMPO = [
   { name: 'High', top: 5.3, takes: 1.57 },
 ]
 export const ZONES = ['left', 'middle', 'right']
-export const SETTER = { d: 1.3, l: -0.9 } // where a pass should go: near the net, a little right of the middle
 const QUICK = 3.2 // metres from the net. From further back than this a quick set is not on
 // Which hitter you are looking at, as a zone.
 export function zoneOf(face, side) {
@@ -279,7 +299,13 @@ export function zoneOf(face, side) {
 export const canQuick = from => Math.abs(from.u) <= QUICK
 // Where a set to a zone is hit. from: where it is set. mate: whoever is there, if it matters where they are.
 export function hitAt(side, zone, from, mate) {
-  const l = mate ? left(side, mate.w) : zone === 'left' ? 3.4 : zone === 'right' ? -3.4 : left(side, from.w) + 1.1 // just in front of the setter
+  const l = mate
+    ? left(side, mate.w)
+    : zone === 'left'
+      ? COURT.wing
+      : zone === 'right'
+        ? -COURT.wing
+        : left(side, from.w) + 1.1 // just in front of the setter
   return spot(
     side,
     zone === 'middle' ? 0.8 : 0.95,
@@ -464,4 +490,21 @@ export function unpackPlace(n) {
   if (!Array.isArray(n) || n.length !== 2 || !n.every(Number.isInteger)) return null
   const [role, tempo] = n
   return role >= 0 && role < 6 && tempo >= 1 && tempo <= 3 ? { role, tempo } : null
+}
+
+// Which game it is, an index into GAMES, and how many play on each side, people included: the game moves whoever is missing.
+// n counts the changes, so that the newest one wins.
+export const packTeams = ({ game, sizes, n }) => [game, ...sizes, n]
+export function unpackTeams(v) {
+  if (!Array.isArray(v) || v.length !== 4 || !v.every(Number.isInteger)) return null
+  const [game, a, b, n] = v,
+    { team } = GAMES[game] ?? {}
+  return team && Math.min(a, b) >= 0 && Math.max(a, b) <= team && n > 0 && n < 10000 ? { game, sizes: [a, b], n } : null
+}
+// One more or one fewer player moved by the game on a side with some people on it. Gives the new sizes.
+export function resize(sizes, side, by, people, team) {
+  const next = [...sizes],
+    bots = clamp(sizes[side] - people, 0, team)
+  next[side] = clamp(people + bots + by, Math.min(people, team), team)
+  return next
 }

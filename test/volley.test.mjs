@@ -406,3 +406,52 @@ test('the court lies on open, level grass, and the E can still be carried past i
   close(back.u, 3.2, 1e-9)
   close(back.w, -1.1, 1e-9)
 })
+
+test('two a side on the beach: a smaller court, two spots, and rallies that are played out', () => {
+  T.playGame(1)
+  try {
+    assert.ok(V.inside(7.9, 3.9) && !V.inside(8.3, 0) && !V.inside(0, 4.3))
+    const bots = T.makeBots(),
+      folk = T.lineup([{ id: 'p1', n: 1, side: 0, role: 4 }], bots, true)
+    assert.equal(folk.length, 4, 'you, one with you and two over there')
+    assert.equal(new Set(folk.filter(p => p.side === 0).map(p => p.role)).size, 2)
+    for (const kind of ['left', 'right']) assert.ok(Math.abs(V.hitAt(0, kind, { u: -1, w: 0 }).w) < COURT.wide)
+  } finally {
+    T.playGame(0)
+  }
+  assert.equal(COURT.long, 9, 'and back to six')
+  assert.equal(T.ROLES.length, 6)
+})
+test('bots come and go one at a time, and never push a person off', () => {
+  const count = (sizes, people = []) => {
+    const folk = T.lineup(people, T.makeBots(), true, sizes)
+    return [0, 1].map(s => folk.filter(p => p.side === s).length)
+  }
+  assert.deepEqual(count([6, 6]), [6, 6])
+  assert.deepEqual(count([3, 0]), [3, 0])
+  assert.deepEqual(count([1, 6], [{ id: 'p1', n: 1, side: 0 }, { id: 'p2', n: 2, side: 0 }]), [2, 6]) // prettier-ignore
+  assert.deepEqual(V.resize([6, 6], 0, -1, 1, 6), [5, 6])
+  assert.deepEqual(V.resize([6, 6], 1, 1, 0, 6), [6, 6], 'no more than a full team')
+  assert.deepEqual(V.resize([1, 6], 0, -1, 1, 6), [1, 6], 'a person is not a bot')
+  assert.deepEqual(V.resize([1, 6], 0, 1, 3, 6), [4, 6], 'one more than the people who are there')
+  // A small team spreads out, so nobody stands in the same place.
+  const four = T.lineup([], T.makeBots(), true, [4, 6]).filter(p => p.side === 0)
+  assert.equal(new Set(four.map(p => String(p.base))).size, 4)
+})
+test('the choice of game and teams reaches friends, and nonsense does not', () => {
+  const teams = { game: 1, sizes: [2, 1], n: 7 }
+  assert.deepEqual(V.unpackTeams(V.packTeams(teams)), teams)
+  const send = n => fair()(JSON.stringify({ t: 'do', id: 3, k: 'teams', n }))
+  assert.ok(send([1, 2, 1, 7]))
+  for (const bad of [
+    [2, 2, 2, 1],
+    [1, 6, 2, 1],
+    [0, -1, 6, 1],
+    [0, 6, 6, 0],
+    [0, 6.5, 6, 1],
+    [0, 6, 6],
+    ['__proto__', 1, 1, 1],
+  ])
+    // prettier-ignore
+    assert.ok(!send(bad), JSON.stringify(bad))
+})

@@ -1,6 +1,6 @@
-// What the volleyball court looks like: lines on the grass, the net, the ball, and the ring where the ball will come down.
+// What the volleyball court looks like: the ground and its lines, the net, the ball, and the ring where the ball will come down.
 import * as THREE from 'three'
-import { COURT, NET, R, toWorld } from './volley-logic.js'
+import { COURT, MAT, matCorners, NET, R, toWorld } from './volley-logic.js'
 import { clamp } from './maths.js'
 import { box, build, tube } from './toys.js'
 
@@ -15,7 +15,7 @@ const picture = (w, h, draw) => {
   return t
 }
 
-// White webbing pegged to the grass, following it.
+// The lines, following the ground.
 function lines(land) {
   const at = [],
     index = [],
@@ -29,7 +29,7 @@ function lines(land) {
           w = w0 + ((w1 - w0) * i) / n
         for (const s of [1, -1]) {
           const [x, z] = toWorld(u + pu * s, w + pw * s)
-          at.push(x - COURT.x, land.at(x, z) + 0.035, z - COURT.z)
+          at.push(x - COURT.x, land.at(x, z) + 0.05, z - COURT.z)
         }
         if (i) {
           const k = at.length / 3 - 4
@@ -42,7 +42,7 @@ function lines(land) {
   strip(-long, wide, long, wide)
   strip(-long, -wide, -long, wide)
   strip(long, -wide, long, wide)
-  for (const s of [-1, 1]) strip(s * COURT.front, -wide, s * COURT.front, wide)
+  if (COURT.front) for (const s of [-1, 1]) strip(s * COURT.front, -wide, s * COURT.front, wide)
   const g = new THREE.BufferGeometry()
   g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3))
   g.setIndex(index)
@@ -50,6 +50,74 @@ function lines(land) {
   const mesh = new THREE.Mesh(
     g,
     new THREE.MeshStandardMaterial({ color: 0xf4f2ea, roughness: 0.9, side: THREE.DoubleSide }),
+  )
+  mesh.receiveShadow = true
+  mesh.position.set(COURT.x, 0, COURT.z)
+  return mesh
+}
+
+// What is under it, following the ground: sand for the beach, and the orange and blue mat of a gym for indoors.
+function surface(land, beach) {
+  const at = [],
+    colors = [],
+    index = [],
+    c = new THREE.Color(),
+    // Straight edges where the colour changes, so no half-coloured squares.
+    cuts = (inner, outer) => {
+      const list = []
+      for (const [from, to] of [
+        [-outer, -inner],
+        [-inner, inner],
+        [inner, outer],
+      ]) {
+        const n = Math.ceil((to - from) / 0.75)
+        for (let i = 0; i < n; i++) list.push([from + ((to - from) * i) / n, from + ((to - from) * (i + 1)) / n])
+      }
+      return list
+    }
+  for (const [u0, u1] of cuts(COURT.long, MAT.long))
+    for (const [w0, w1] of cuts(COURT.wide, MAT.wide)) {
+      const k = at.length / 3,
+        inside = Math.abs(u0 + u1) < COURT.long * 2 && Math.abs(w0 + w1) < COURT.wide * 2
+      for (const [u, w] of [
+        [u0, w0],
+        [u0, w1],
+        [u1, w0],
+        [u1, w1],
+      ]) {
+        const [x, z] = toWorld(u, w)
+        at.push(x - COURT.x, land.at(x, z) + 0.03, z - COURT.z)
+        c.set(beach ? 0xd8c294 : inside ? 0xc9743c : 0x2f5f86)
+        // Sand is never one flat colour.
+        if (beach) c.multiplyScalar(0.94 + 0.09 * Math.sin(u * 5.1 + w * 2.3) * Math.sin(w * 4.7 - u * 1.9))
+        colors.push(c.r, c.g, c.b)
+      }
+      index.push(k, k + 1, k + 2, k + 1, k + 3, k + 2)
+    }
+  // Its sides go down into the ground, so there is no gap to look through.
+  c.set(beach ? 0xb39f74 : 0x24496a)
+  matCorners().forEach((a, i, all) => {
+    const b = all[(i + 1) % 4],
+      n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.75)
+    for (let j = 0; j <= n; j++) {
+      const x = a[0] + ((b[0] - a[0]) * j) / n,
+        z = a[1] + ((b[1] - a[1]) * j) / n,
+        k = at.length / 3
+      for (const y of [0.03, -0.5]) {
+        at.push(x - COURT.x, land.at(x, z) + y, z - COURT.z)
+        colors.push(c.r, c.g, c.b)
+      }
+      if (j < n) index.push(k, k + 1, k + 2, k + 1, k + 3, k + 2)
+    }
+  })
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3))
+  g.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3))
+  g.setIndex(index)
+  g.computeVertexNormals()
+  const mesh = new THREE.Mesh(
+    g,
+    new THREE.MeshStandardMaterial({ vertexColors: true, roughness: beach ? 1 : 0.7, side: THREE.DoubleSide }),
   )
   mesh.receiveShadow = true
   mesh.position.set(COURT.x, 0, COURT.z)
@@ -190,14 +258,26 @@ function rings() {
 
 export function drawCourt(land, floor) {
   const group = new THREE.Group(),
-    under = s => {
+    foot = s => {
       const [x, z] = toWorld(0, s * NET.pole)
       return land.at(x, z) - floor - 0.05
     },
-    mesh = net({ [-1]: under(-1), 1: under(1) })
+    mesh = net({ [-1]: foot(-1), 1: foot(1) })
   mesh.group.position.set(COURT.x, floor, COURT.z)
   mesh.group.rotation.y = COURT.turn
-  const parts = { group, net: mesh, ball: ball(), ring: rings() }
-  group.add(lines(land), mesh.group, parts.ball, parts.ring.group)
+  const parts = { group, net: mesh, ball: ball(), ring: rings(), lay }
+  let under = []
+  // Draws the court for the game that is being played.
+  function lay() {
+    for (const m of under) {
+      m.removeFromParent()
+      m.geometry.dispose()
+      m.material.dispose()
+    }
+    under = [surface(land, !COURT.front), lines(land)]
+    group.add(...under)
+  }
+  lay()
+  group.add(mesh.group, parts.ball, parts.ring.group)
   return parts
 }

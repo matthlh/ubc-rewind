@@ -47,6 +47,56 @@
   font-weight: 700;
   color: var(--stamp);
 }
+.volley .which {
+  font-size: 0.76rem;
+  opacity: 0.8;
+}
+.volley .which kbd {
+  margin-left: 6px;
+}
+@media (max-width: 760px) {
+  .volley .which .swap {
+    display: none;
+  }
+}
+/* The card for the game and the teams. */
+.volley-teams {
+  display: grid;
+  gap: 12px;
+}
+.volley-teams .games {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.volley-teams button {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: #18232914;
+  color: var(--ink);
+  font-weight: 700;
+}
+.volley-teams button:disabled {
+  opacity: 0.35;
+}
+.volley-teams .games button[aria-pressed='true'] {
+  background: var(--stamp);
+}
+.volley-teams .bots {
+  display: grid;
+  grid-template-columns: 1fr 44px 4.5em 44px;
+  gap: 8px;
+  align-items: center;
+}
+.volley-teams .bots button {
+  font-size: 1.2rem;
+}
+.volley-teams output {
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
 /* Under the right thumb, on phones. */
 .hud .volley-pad {
   right: 14px;
@@ -70,7 +120,8 @@
 .volley-pad button[data-act='hit'] {
   background: var(--stamp);
 }
-/* Beside Hit, so the pad is no taller and stays clear of the buttons above it. */
+/* Beside Hit and Jump, so the pad is no taller and stays clear of the buttons above it. */
+.volley-pad button[data-act='teams'],
 .volley-pad button[data-act='tempo'] {
   position: absolute;
   right: 84px;
@@ -78,6 +129,16 @@
   height: 44px;
   border-radius: 22px;
   font-size: 0.8rem;
+}
+.volley-pad button[data-act='teams'] {
+  bottom: 98px;
+}
+/* Before a game there is only something to choose. */
+.volley-pad.idle button:not([data-act='teams']) {
+  display: none;
+}
+.volley-pad.idle button[data-act='teams'] {
+  position: static;
 }
 .volley-how {
   display: grid;

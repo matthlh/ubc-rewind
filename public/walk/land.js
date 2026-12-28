@@ -423,7 +423,18 @@ function surface({ position, normal, index }) {
   return g
 }
 
-export async function layLand({ scene, renderer, land, layers, trees, uniforms, anisotropy, small, photos }) {
+export async function layLand({
+  scene,
+  renderer,
+  land,
+  layers,
+  trees,
+  uniforms,
+  anisotropy,
+  small,
+  photos,
+  holes = [],
+}) {
   // The paths to the stairs are packed gravel, and nobody else's map has them.
   const gravel = (land.beach?.trails ?? []).flatMap(({ line, wide }) =>
     line.slice(1).flatMap((b, i) => {
@@ -576,12 +587,7 @@ export async function layLand({ scene, renderer, land, layers, trees, uniforms, 
   if (land.flat) {
     geometry = new THREE.PlaneGeometry(SIZE, SIZE).rotateX(-Math.PI / 2).translate(X0 + SIZE / 2, 0, Z0 + SIZE / 2)
   } else {
-    geometry = surface(
-      cutGround(
-        await meshed,
-        (land.floors ?? []).flatMap(f => f.holes()),
-      ),
-    )
+    geometry = surface(cutGround(await meshed, [...(land.floors ?? []).flatMap(f => f.holes()), ...holes]))
   }
   await breathe()
   for (const part of land.flat ? [geometry] : chunks(geometry, 256)) {

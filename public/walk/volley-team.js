@@ -1,14 +1,14 @@
-// Volleyball: the six on each side. Who takes which spot, who goes for the ball, who the setter gives it to and at what tempo,
+// Volleyball: the players on each side, six indoors or two on the beach. Who takes which spot, who goes for the ball, who the setter gives it to and at what tempo,
 // who blocks, and how the players without a person move and play. No drawing here.
 import { chance, clamp, mix } from './maths.js'
 import * as V from './volley-logic.js'
 
-const { left, sign, spot } = V
+const { COURT, left, sign, spot } = V
 export const SIX = 6
 export const RUN = 4.8 // m/s, how fast they get to the ball
 // Everyone keeps one job for the whole rally, as teams do once the ball is served. Spots are [metres from the net, metres to
 // the left]. take: when the other side serves. wait: while the ball is over there. ready: once we have passed it.
-export const ROLES = [
+const SIXES = [
   { name: 'Setter', take: [1.6, -1], wait: [4.8, -3], ready: [V.SETTER.d, V.SETTER.l] },
   { name: 'Left hitter', zone: 'left', take: [5.8, 3], wait: [1, 2.8], ready: [3.7, 3.6] },
   { name: 'Middle', zone: 'middle', take: [2.4, 1], wait: [1, 0], ready: [2.7, 0.8] },
@@ -16,7 +16,28 @@ export const ROLES = [
   { name: 'Back middle', take: [6.8, 0], wait: [7.2, 0.2], ready: [6, 0] },
   { name: 'Back', take: [5.8, -3], wait: [5.4, 3.1], ready: [5.4, 2.2] },
 ]
-const BACK = 5
+// On the beach either of the two passes, the other one sets, and the first one hits it.
+const PAIR = [
+  { name: 'Left player', zone: 'left', take: [5, 2], wait: [4.6, 1.8], ready: [3.4, 2.3] },
+  { name: 'Right player', zone: 'right', take: [5, -2], wait: [4.6, -1.8], ready: [3.4, -2.3] },
+]
+export let ROLES = SIXES
+let FILL = [0, 1, 4, 3, 2, 5] // which spots are filled first when a team is not full
+export function playGame(n) {
+  V.playGame(n)
+  ROLES = n ? PAIR : SIXES
+  FILL = n ? [0, 1] : [0, 1, 4, 3, 2, 5]
+}
+// A team of four or fewer on the big court spreads out instead, from left to right.
+const FEW = [
+  [],
+  [[5, 0]],
+  ...[
+    [[5.2, 2.1], [5.2, -2.1]],
+    [[5.6, 2.6], [3, 0], [5.6, -2.6]],
+    [[3.2, 2.8], [6.2, 1.6], [6.2, -1.6], [3.2, -2.8]],
+  ], // prettier-ignore
+]
 const far = (a, b) => Math.hypot(a.u - b.u, a.w - b.w)
 
 export const makeBots = looks =>
@@ -40,17 +61,31 @@ export function nearestRole(p, serving) {
 }
 // people: [{ id, n, side, role }], where role is the job they say they have. Two who want the same one: the lower n keeps it and
 // the other gets the next free one. Bots have the rest. Gives everyone who is playing.
-export function lineup(people, bots, busy) {
-  const folk = []
+// sizes: how many play on each side, people included. in: they belong to the team, even while nobody is playing.
+export function lineup(people, bots, busy, sizes = [COURT.team, COURT.team]) {
+  const folk = [],
+    many = ROLES.length
   for (const side of [0, 1]) {
     const taken = new Set()
     for (const p of people.filter(q => q.side === side).sort((a, b) => a.n - b.n)) {
-      let role = p.role ?? BACK
-      for (let i = 0; i < SIX && taken.has(role); i++) role = (role + 1) % SIX
+      let role = (p.role ?? many - 1) % many
+      for (let i = 0; i < many && taken.has(role); i++) role = (role + 1) % many
       taken.add(role)
       folk.push(Object.assign(p, { role }))
     }
-    for (const b of bots) if (b.side === side && (b.on = busy && !taken.has(b.role))) folk.push(b)
+    const free = FILL.filter(r => !taken.has(r)).slice(
+      0,
+      Math.max(0, sizes[side] - folk.filter(p => p.side === side).length),
+    )
+    for (const b of bots) {
+      if (b.side !== side) continue
+      b.in = free.includes(b.role)
+      if ((b.on = busy && b.in)) folk.push(b)
+    }
+    const team = folk.filter(p => p.side === side),
+      few = many > 2 && team.length <= 4
+    team.sort((a, b) => ROLES[b.role].take[1] - ROLES[a.role].take[1])
+    team.forEach((p, i) => (p.base = few ? FEW[team.length][i] : null))
   }
   return folk
 }
@@ -111,9 +146,16 @@ export function blockers(plan, folk, seq, skill) {
     side = 1 - plan.side,
     front = folk
       .filter(p => p.side === side && p.bot && ROLES[p.role].zone)
-      .sort((a, b) => Math.abs(a.w - plan.w) - Math.abs(b.w - plan.w)),
+      // On the beach they take turns, or the same one would get every ball.
+      .sort((a, b) =>
+        ROLES.length === 2
+          ? seq % 2
+            ? a.role - b.role
+            : b.role - a.role
+          : Math.abs(a.w - plan.w) - Math.abs(b.w - plan.w),
+      ),
     out = []
-  for (const b of front.slice(0, plan.t > 0.95 ? 2 : 1)) {
+  for (const b of front.slice(0, plan.t > 0.95 && ROLES.length > 2 ? 2 : 1)) {
     const good = skill(b),
       // The second one stands next to the first, on the side they came from.
       to = plan.w + (out.length ? (Math.sign(b.w - plan.w) || 1) * 0.82 : 0) + (roll() - 0.5) * 1.1 * (1 - good),
@@ -158,25 +200,29 @@ export function think(S, folk, clock, skill) {
 }
 
 /* ---------- Where they go ---------- */
+export const serveSpot = side => ({ u: sign(side) * (COURT.long + 0.6), w: 1.2 })
 // S: { phase, who, first, rally }. Gives { u, w }, and go: it is theirs, or block: they are going up, if jump.
 export function stand(b, S, plan, clock, skill) {
   const { side } = b,
     s = sign(side),
     job = ROLES[b.role]
   if (!b.on) return aside(side, b.role)
-  if (S.phase === 'held' && S.who === b.slot) return { u: s * 9.6, w: 1.2 }
+  if (S.phase === 'held' && S.who === b.slot) return serveSpot(side)
   const serving = S.phase === 'held' ? S.rally.side === side : S.rally.kind === 'serve' && S.rally.side === side,
-    waiting = spot(side, ...job.wait)
-  if (S.phase !== 'live') return serving || S.phase === 'dead' ? waiting : spot(side, ...job.take)
+    waiting = spot(side, ...(b.base ?? job.wait)),
+    taking = spot(side, ...(b.base ?? job.take))
+  if (S.phase !== 'live') return serving || S.phase === 'dead' ? waiting : taking
   if (!plan) return waiting
   if (plan.side !== side) {
     const up = plan.block.find(x => x.b === b)
     if (up) return { u: s * 0.55, w: up.w, block: true, jump: up.jump }
+    // The one who is not blocking on the beach has the rest of the court, behind and beside the block.
+    if (plan.n === 2 && ROLES.length === 2) return spot(side, 5, clamp(-left(side, plan.w) * 0.5, -2, 2))
     // Front row, not blocking: off the net, for the tips.
     if (plan.n === 2 && job.zone) return spot(side, 3, clamp(left(side, plan.w) * 0.5 + job.wait[1] * 0.5, -3.6, 3.6))
     return waiting
   }
-  const base = S.rally.kind === 'serve' && S.rally.side !== side ? spot(side, ...job.take) : waiting,
+  const base = S.rally.kind === 'serve' && S.rally.side !== side ? taking : waiting,
     slow = 0.3 - skill(b) * 0.15
   // Nobody moves the moment a ball is hit at them.
   if (plan.n === 0 && clock < plan.from + slow) return base
@@ -263,7 +309,8 @@ export function touch(b, ball, plan, rally, folk, good, any = Math.random) {
     deep = kind === 'tip' ? 2.6 : 6
   let aim = 0,
     most = -1
-  for (let w = -3.4; w <= 3.5; w += 1.7) {
+  const side = COURT.wide - 1.1
+  for (let w = -side; w <= side + 0.1; w += side / 2) {
     const room = Math.min(...foes.map(p => Math.hypot(Math.abs(p.u) - deep, p.w - w)), 9) + any() * 3 * (1.2 - good)
     if (room > most) {
       most = room
