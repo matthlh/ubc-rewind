@@ -23,6 +23,7 @@ jobs:
           fetch-depth: 0
       - name: Set it up from this branch
         run: |
+          sudo ss -ltnup
           git switch -q -C check
           sudo git config --system --add safe.directory '*'
           sudo env REPO="$PWD" BRANCH=check SITE=localhost SITES=https://play.example ./scripts/setup-server.sh
@@ -40,4 +41,6 @@ jobs:
           sudo /opt/ubc-rewind/scripts/update-server.sh | tee /dev/stderr | grep -q 'Now running'
           curl -fsSk --retry 20 --retry-delay 2 --retry-all-errors https://localhost/lib.js | grep -q '^// new'
       - if: failure()
-        run: cd /opt/ubc-rewind && sudo docker compose logs
+        run: |
+          sudo ss -ltnup
+          cd /opt/ubc-rewind && sudo docker compose ps -a && sudo docker compose logs
