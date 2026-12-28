@@ -156,7 +156,7 @@ export default function minimap(game) {
     update(dt, now) {
       if (!state.started || !size || game.busy()) return
       // Further out when you are quick, so there is time to read what is coming.
-      const want = STILL + (FAST - STILL) * Math.min(1, Math.max(0, me.speed - 3) / 9)
+      const want = STILL + (FAST - STILL) * Math.min(1, Math.max(0, me.speed - 4.5) / 13)
       reach += (want - reach) * (1 - Math.exp(-dt * 1.2))
       if (now - drawn < 30) return
       if (now - chosen > 700) {

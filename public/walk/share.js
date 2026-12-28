@@ -2,7 +2,7 @@
 // push would never reach anyone. Every feature's others.send goes through here.
 const GAP = 105 // ms
 // Only the newest of these matters, so a waiting one is replaced.
-const NEWEST = new Set(['heave', 'e', 'chase', 'race-at', 'race-call'])
+const NEWEST = new Set(['heave', 'e', 'chase'])
 
 export default function make(game) {
   const { others } = game,

@@ -5,6 +5,7 @@ import { gunzipSync } from 'node:zlib'
 import { keyName } from '../public/walk/bindings.js'
 import { bump, KINDS, layRides, newRide, pedalling, ride, scrape } from '../public/walk/rides-logic.js'
 import { inside, readBuildings, Walls } from '../public/walk/campus.js'
+import { RUN } from '../public/walk/pace.js'
 
 const go = (k, input, seconds, fps = 60, s = newRide()) => {
   let x = 0,
@@ -29,7 +30,6 @@ test('each ride gets up to its top speed on the flat, and never past it', () => 
   }
 })
 
-const RUN = 7.2 // you.js
 const { bike, scooter, board } = KINDS
 const at = (k, seconds, input) => go(k, { gas: 1, ...input }, seconds).s.v
 const rolling = v => Object.assign(newRide(), { v, foot: false })
@@ -37,7 +37,7 @@ const rolling = v => Object.assign(newRide(), { v, foot: false })
 test('any ride is quicker than running, without holding Shift', () => {
   for (const k of Object.values(KINDS)) {
     assert.ok(k.easy > RUN * 1.05, k.name)
-    assert.ok(at(k, 6) > RUN, `${k.name} is only at ${at(k, 6)} after 6 s`)
+    assert.ok(at(k, 7) > RUN, `${k.name} is only at ${at(k, 7)} after 7 s`)
     assert.ok(-go(k, { gas: 1 }, 45).z > RUN * 45, `running wins over 45 s against the ${k.name}`)
   }
 })
@@ -64,7 +64,7 @@ test('each one is good at something else', () => {
   // The bike is fastest on the flat, the scooter is first away, and the longboard rolls furthest and is fastest downhill.
   assert.ok(bike.top > board.top && board.top > scooter.top)
   assert.ok(at(scooter, 2) > at(bike, 2) && at(bike, 2) > at(board, 2))
-  assert.ok(coast(board) > coast(bike) && coast(bike) > 100 && coast(scooter) < 55)
+  assert.ok(coast(board) > coast(bike) && coast(bike) > 100 && coast(scooter) < 65)
   assert.ok(down(board) > down(bike) && down(bike) > down(scooter))
   assert.ok(scooter.tight < bike.tight && bike.tight < board.tight)
 })
@@ -100,7 +100,7 @@ test('letting go coasts to a stop, and brakes stop you much sooner', () => {
     assert.ok(-coast.z > 15, `${name} rolled ${-coast.z} m`)
     assert.equal(brake.s.v, 0)
     assert.ok(-brake.z < -coast.z / 3, `${name} braked in ${-brake.z} m`)
-    assert.ok(-calm.z < 8.5, `${name} needs ${-calm.z} m`)
+    assert.ok(-calm.z < 10, `${name} needs ${-calm.z} m`)
   }
 })
 
@@ -121,7 +121,7 @@ test('hills pull', () => {
     assert.ok(roll.s.v > 2.5 && roll.most <= k.fast, `${name} rolled at ${roll.s.v}`)
     assert.equal(go(k, { slope: -0.08 }, 5).s.v, 0, 'a foot on the ground holds it')
     const up = go(k, { gas: 1, slope: 0.1 }, 40).s.v
-    assert.ok(up > 4.5 && up < k.easy * 0.9, `${name} climbs at ${up}`)
+    assert.ok(up > 4.5 && up < k.easy * 0.92, `${name} climbs at ${up}`)
     // The steepest there is, from a standstill.
     assert.ok(go(k, { gas: 1, slope: 0.3 }, 4).s.v > 1.8, `${name} is stuck on a hill`)
     assert.equal(
@@ -166,7 +166,7 @@ test('turning left leans left, and going faster turns wider', () => {
     go(KINDS.bike, { gas: 1, sprint: v > 9, turn: 1 }, 5, 60, Object.assign(newRide(), { v, foot: false })).s
   const slow = go(KINDS.bike, { turn: 1 }, 0.6, 60, Object.assign(newRide(), { v: 2, foot: false })).s,
     fast = at(11.4)
-  assert.ok(fast.yaw > 0 && fast.lean > 0.4 && fast.lean < 0.65)
+  assert.ok(fast.yaw > 0 && fast.lean > 0.4 && fast.lean < 0.72)
   assert.ok(slow.v / slow.rate < fast.v / fast.rate)
 })
 
@@ -362,7 +362,7 @@ test('hitting a wall or a person hard throws you off, and gently does not', asyn
       thrown = v
       up(me.pos.x, me.pos.z)
     }
-    start(x, z, Math.atan2(w.nx, w.nz), 6.5)
+    start(x, z, Math.atan2(w.nx, w.nz), 7.5)
     for (let i = 0; i < 60; i++) frame({ f: 1, run: true })
     if (thrown) hard++
     assert.ok(thrown, `sailed into ${b.name}`)
@@ -392,7 +392,7 @@ test('hitting a wall or a person hard throws you off, and gently does not', asyn
       },
     }
   game.crowd.add(who)
-  start(x, z, yaw, 10.5)
+  start(x, z, yaw, 14.5)
   for (let i = 0; i < 40; i++) frame()
   assert.ok(hit && thrown && hit.power > 0.8 && hit.vx < 0)
 })

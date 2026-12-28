@@ -67,17 +67,4 @@
     -webkit-line-clamp: 1;
     overflow: hidden;
   }
-  /* A race takes the place of the time, which is away until it is over. */
-  .hud .race-chip {
-    left: auto;
-    right: 12px;
-    top: 92px;
-    translate: none;
-    max-width: calc(100vw - var(--map) - 36px);
-  }
-}
-@media (pointer: coarse) and (min-width: 700px) {
-  .hud .race-chip {
-    top: 12px;
-  }
 }

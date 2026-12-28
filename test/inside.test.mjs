@@ -6,6 +6,7 @@ import { Walls } from '../public/walk/campus.js'
 import { footing } from '../public/walk/edge-logic.js'
 import { buildInside } from '../public/walk/inside-build.js'
 import { Flight } from '../public/walk/items-logic.js'
+import { RUN, WALK } from '../public/walk/pace.js'
 import { makePerson } from '../public/walk/people.js'
 import { measure, Rag, startPoints } from '../public/walk/shove.js'
 import { INSIDES } from '../public/walk/inside-data.js'
@@ -21,7 +22,7 @@ const walls = new Walls(buildings, []),
   R = 0.38 // how wide you are, as in you.js
 
 // Walks from spot to spot in the plan, the way you.js does it. Gives where it ended up, in the plan.
-function walk(path, { pace = 2.6 } = {}) {
+function walk(path, { pace = WALK } = {}) {
   const [x, z] = inn.out(...path[0]),
     pos = { x, z }
   for (const goal of path.slice(1)) {
@@ -60,7 +61,7 @@ test('you can walk from the street into room 104 and back, by either door', () =
     assert.equal(room(back), null)
   }
   // Running too.
-  reached(walk(TO_104, { pace: 7.2 }), IN_104, 'at a run')
+  reached(walk(TO_104, { pace: RUN }), IN_104, 'at a run')
 })
 
 test('room 104 is labelled 104, beside its door', () => {

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { LAWN, Squirrel, STARTLE, trunk } from '../public/walk/squirrel-logic.js'
+import { JOG, WALK } from '../public/walk/pace.js'
 
 const seeded = n => () => ((n = (n * 16807) % 2147483647) - 1) / 2147483646
 const trees = [
@@ -34,13 +35,13 @@ test('left alone, it stays on the grass, keeps off the stone, and does a bit of 
 test('it lets you walk right up to it, and pet it', () => {
   for (let seed = 1; seed < 12; seed++) {
     const s = make(seed),
-      me = { x: s.x + 6, z: s.z, speed: 2.6, yaw: 0 }
+      me = { x: s.x + 6, z: s.z, speed: WALK, yaw: 0 }
     let tame = false
     for (let i = 0; i < 1200 && !tame; i++) {
       const dx = s.x - me.x,
         dz = s.z - me.z,
         d = Math.hypot(dx, dz)
-      me.speed = d > 1 ? 2.6 : 0
+      me.speed = d > 1 ? WALK : 0
       me.x += ((dx / d) * me.speed) / 60
       me.z += ((dz / d) * me.speed) / 60
       s.step(1 / 60, [me])
@@ -60,7 +61,7 @@ test('it lets you walk right up to it, and pet it', () => {
 test('a runner sends it up a tree, clear of the ground, and it comes back when it is quiet', () => {
   for (let seed = 1; seed < 12; seed++) {
     const s = make(seed),
-      from = { x: s.x + STARTLE.near - 1, z: s.z, speed: 7 }
+      from = { x: s.x + STARTLE.near - 1, z: s.z, speed: JOG }
     run(s, 0.1, [from])
     assert.equal(s.mode, 'dash')
     run(s, 6, [{ ...from, speed: 0 }])
@@ -74,7 +75,7 @@ test('a runner sends it up a tree, clear of the ground, and it comes back when i
 })
 test('someone running past far away does not bother it, and a stopped game does nothing', () => {
   const s = make(3)
-  run(s, 5, [{ x: s.x + 20, z: s.z, speed: 7 }], () => assert.equal(s.tree, null))
+  run(s, 5, [{ x: s.x + 20, z: s.z, speed: JOG }], () => assert.equal(s.tree, null))
   const { x, z, mode } = s
   s.step(0, [])
   assert.deepEqual([s.x, s.z, s.mode], [x, z, mode])

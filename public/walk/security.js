@@ -46,7 +46,7 @@ export const ROUNDS = [
   ],
 ]
 const STROLL = 1.15, // m/s
-  RUN = 5.2, // slower than you can run
+  RUN = 7.8, // slower than you can run
   SIGHT = 18,
   GIVE_UP = 16, // seconds
   WALK_OFF = 8, // seconds, at 3 m/s
@@ -264,7 +264,7 @@ export default function make(game) {
     if (g.by && g.by !== 'me') {
       // Somebody else is being chased, and tells us where.
       if (clock - g.heard > 2.5) return done(g)
-      if (g.goal) towards(g, ...g.goal, 8, dt)
+      if (g.goal) towards(g, ...g.goal, 12, dt)
     } else if (g.mode === 'rounds') Object.assign(g, on)
     else if (g.mode === 'notice') {
       g.yaw += wrap(Math.atan2(g.x - me.pos.x, g.z - me.pos.z) - g.yaw) * (1 - Math.exp(-dt * 8))
@@ -291,7 +291,7 @@ export default function make(game) {
       g.yaw = heading
     } else if (towards(g, on.x, on.z, Math.hypot(g.x - me.pos.x, g.z - me.pos.z) > 45 ? 12 : 2.8, dt) < 0.6 || g.t > 60)
       mode(g, 'rounds')
-    g.speed = lerp(g.speed, Math.min(8, Math.hypot(g.x - was[0], g.z - was[1]) / Math.max(dt, 0.001)), 0.2)
+    g.speed = lerp(g.speed, Math.min(12, Math.hypot(g.x - was[0], g.z - was[1]) / Math.max(dt, 0.001)), 0.2)
     if (g.by === 'me' && clock - told > 0.25) say(g)
   }
 

@@ -18,11 +18,13 @@ Every push to `main` runs the tests, builds plain files with `scripts/build-page
 | --- | --- |
 | `public/walk/main.js` | The walk: loading everything in order, then every frame |
 | `public/walk/you.js`, `controls.js`, `panels.js` | Moving and the camera, keys and thumbs, and every card that opens over the walk |
+| `public/walk/pace.js` | How fast you walk and run. Both are much quicker than real life, because campus is its real size. Rides are set to beat running |
 | `public/walk/touch.css` | Where everything sits on a phone or tablet: map and thumb pad on the left, buttons on the right. It is loaded last, so it wins over each feature's own file |
+| `public/preview.jpg` | The picture a shared link shows, 1200 by 630. The tags for it are at the top of `public/index.html` |
 | `public/walk/mods.js` | The list of features, and what each one can plug into. Start here to add your own |
 | `public/walk/phone*.js`, `leave.js`, `memories.js` | The phone and its apps, and what people leave on campus |
 | `public/walk/map-*.js`, `minimap.js` | The flat map, drawn from the campus files: its squares, places, marks and touch, and the round one in the corner |
-| `public/walk/board.js` | The Games boards and the Games app |
+| `public/walk/board.js` | The Games boards and the Games app. Both stay away while no game is listed in `game.modes`, as now |
 | `public/walk/land.js`, `trees.js`, `grass.js`, `sky.js` | Ground, sea, mountains, trees, grass and sky |
 | `public/walk/sunlight.js`, `sharpness.js`, `herd.js` | What keeps it fast: shadows, how many pixels to draw, and many copies of one shape |
 | `public/walk/graphics.js`, `graphics-logic.js` | Low, Medium and High, which one Auto picks, and the limit of 60 frames a second, or 30 on Low, on the start screen and in the menu. The numbers for each level are in `LEVELS` |
@@ -54,7 +56,6 @@ Every push to `main` runs the tests, builds plain files with `scripts/build-page
 | `public/walk/volley*.js`, `volley.css` | Volleyball: `volley-logic.js` has the flight, net, blocks, rules, score and message, `volley-court.js` draws the court, and `volley.js` is playing it |
 | `public/walk/squirrel.js`, `squirrel-logic.js` | The squirrel by the E: what it looks like and petting it, and what it does and when it runs |
 | `public/walk/bus.js`, `bus-logic.js` | The 99: how it drives, and riding it |
-| `public/walk/race.js`, `race-logic.js` | The Main Mall race: its course, checkpoints, your ghost, and racing friends |
 | `public/walk/cars*.js` | Cars: `cars-logic.js` drives them, `cars-models.js` builds them, `cars.js` puts them in the world |
 | `public/walk/edge.js`, `edge-logic.js` | Where the map ends, and how it turns you back |
 | `public/walk/beach.js` | Wreck Beach: sand, trails, stairs, logs and the old searchlight towers |
@@ -153,7 +154,7 @@ They have no more detail than that on purpose, to keep the game fast. Together t
 
 **Inside the Abdul Ladha Science Student Centre:** rooms 103, 104 and 105 are real first-floor meeting rooms, and [the Science Undergraduate Society lists](https://sus.ubc.ca/alssc/meeting-rooms/) the chairs, screens and whiteboards in them. The desks, printer and lift are real too ([SUS](https://sus.ubc.ca/alssc/about/)), and the look inside and out follows [the architect’s photos](https://jdarch.ca/project/abdul-ladha-science-student-centre/). Guessed: which corner each room is in, every size, where the furniture, printer, lift and stairs stand, the closed rooms at the back, the north and west sides, and the belt across the stairs. To correct any of it, change `inside-data.js`.
 
-**The Main Mall race:** made up for the game. Its course, checkpoints, painted lines and sign are not real. Ride speeds are tuned for feel, not measured.
+**Rides:** their speeds, like walking and running, are tuned for feel, not measured.
 
 **Ball games:** the campus basketball courts are real, from OpenStreetMap, and the hoops on them are guessed. The hoop by the E and the volleyball court are made up, and so are the players on it.
 

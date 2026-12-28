@@ -37,6 +37,7 @@
 - A way for alumni to come back and look around
 - Daily "where on campus is this?" photo guess
 - Storm the Wall as its own game mode, with obstacles and a relay team
+- The Great Trek: UBC's real run each October, called the Fall Classic before. It would take the place of the made-up Main Mall race, which was removed on 2026-12-27. Follow the real 5 km course, with students running it too. [RUNVAN's 2026 map](https://runvan.org/wp-content/uploads/2026/09/GT.M.Maps-Course-8.5x11-ALL-2026-2400px-scaled.jpg) goes up East Mall, along Crescent Road, down NW Marine Drive to a turnaround and back, then down and up Main Mall to the finish by the Nest. Check the turns in the middle of campus on the map before building it
 
 ## Maybe
 
