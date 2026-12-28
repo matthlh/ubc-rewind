@@ -1,13 +1,17 @@
 // Trees where UBC's survey says they are, at their measured heights.
 // The closest ones are full 3D. The rest are pictures of those same trees, taken when the page loads.
+import { again } from '../engine/again.js'
 import * as THREE from 'three'
 import { LEVELS } from '../engine/graphics-logic.js'
 import { breathe } from '../engine/breathe.js'
-import { Tree } from '/vendor/ez-tree/ez-tree.es.js'
 import { MATTE } from './grass.js'
 import { still } from '../engine/herd.js'
 import { blank, ORDER } from './land.js'
 import { seeded as rand } from '../engine/maths.js'
+
+// Nearly 2 MB, and only needed once the ground and buildings are up. So it comes by itself, and nothing else waits for it.
+let library = null
+export const treeLibrary = () => (library ??= again(() => import('/vendor/ez-tree/ez-tree.es.js')))
 
 // Kinds match treeKind() in scripts/build-campus.mjs.
 const KINDS = [
@@ -28,6 +32,7 @@ const WIND = `
     transformed.xz += sway * .0035 * uSway * max(0., transformed.y); }`
 
 async function grow(kind, uniforms, phone) {
+  const { Tree } = await treeLibrary()
   const tree = new Tree()
   tree.loadPreset(kind.preset)
   const o = tree.options

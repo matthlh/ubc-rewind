@@ -193,6 +193,55 @@ textarea {
   }
 }
 
+/* You, before there is a campus to stand on. first-look.js puts it beside the card, or above it on a narrow screen. */
+#first-look {
+  position: fixed;
+  cursor: grab;
+  touch-action: none;
+  outline: 0;
+  opacity: 0;
+  transition: opacity 0.5s;
+}
+#first-look.on {
+  opacity: 1;
+}
+.looks {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+.looks span {
+  flex: 1;
+  font-weight: 600;
+  font-size: 0.94rem;
+}
+.looks button {
+  border: 1px solid #9fafb5;
+  border-radius: 8px;
+  background: #fff;
+  padding: 8px 14px;
+  font-weight: 600;
+}
+.looks button:hover:enabled {
+  border-color: var(--ink);
+}
+.looks button:disabled {
+  color: #7d8d94;
+  cursor: default;
+}
+@media (pointer: coarse) {
+  .looks button {
+    min-height: 44px;
+  }
+}
+/* Above the card there is only room for the E or for this. The wardrobe has New look as well. */
+@media (max-width: 760px) and (orientation: portrait) {
+  body:not(.loading) .looks {
+    display: none;
+  }
+}
+
 .hud > * {
   position: fixed;
 }
@@ -212,7 +261,7 @@ textarea {
 .where span {
   font-size: 0.92rem;
 }
-/* Report a bug, top right on every screen. Phone and Menu are for screens without a keyboard: everyone else has a key for each. */
+/* Suggestions and bugs, top right on every screen. Phone and Menu are for screens without a keyboard: everyone else has a key for each. */
 .actions {
   display: flex;
   top: 16px;
@@ -221,7 +270,7 @@ textarea {
 }
 .actions #phone-button,
 .actions #menu-button,
-#bug-button .short {
+#feedback-button .short {
   display: none;
 }
 .actions button {
@@ -232,7 +281,7 @@ textarea {
   background: var(--paper);
   white-space: nowrap;
 }
-#bug-button {
+#feedback-button {
   background: var(--stamp);
 }
 .dot {
@@ -486,10 +535,10 @@ dialog label.check {
   }
   .actions #phone-button,
   .actions #menu-button,
-  #bug-button .short {
+  #feedback-button .short {
     display: inline;
   }
-  #bug-button span:not(.short) {
+  #feedback-button span:not(.short) {
     display: none;
   }
   .actions {

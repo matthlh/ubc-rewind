@@ -19,12 +19,14 @@ import { makePerson, Others } from './people/people.js'
 import { Posters } from './screen/posters.js'
 import { Sharpness } from './engine/sharpness.js'
 import { makeSky, skyPhotos } from './ground/sky.js'
-import { failed, loading, ready } from './start.js'
+import { loading, ready } from './start.js'
 import { store } from './engine/store.js'
+import { fetchAgain } from './engine/again.js'
 import { dressStreets, offRoads, offStairs, pavers } from './ground/street.js'
 import { farSun, NearSun, takeFarSun } from './engine/sunlight.js'
-import { plantTrees } from './ground/trees.js'
+import { plantTrees, treeLibrary } from './ground/trees.js'
 import { makeYou } from './people/you.js'
+import { firstLook } from './people/look.js'
 import { api, SERVER } from '../api.js'
 import { CAMPUSES, REWIND } from '../lib.js'
 import { el } from './engine/page.js'
@@ -76,11 +78,8 @@ scene.add(new THREE.HemisphereLight(0xe6ecf2, 0x9a8c74, 0.8))
 const [campusId, spotId] = address().split('/')
 const id = (CAMPUSES.find(c => c.id === campusId) ?? CAMPUSES[0]).id
 const herds = new Herds(scene, camera)
-// The big pictures start on their way at once, beside everything else. If one fails, whoever is waiting for it says so.
-const photos = { sky: skyPhotos(), ground: groundPhotos(small), walls: wallPhotos(small) }
-for (const p of Object.values(photos)) p.catch(() => {})
 const get = async url => {
-  const r = await fetch(url)
+  const r = await fetchAgain(url)
   if (!r.ok) throw new Error(url)
   return r.json()
 }
@@ -98,12 +97,17 @@ const files = [
   document.fonts.load('16px Hanken'),
   document.fonts.load('16px Stamp'),
 ]
+// The campus and the sky go first, since nothing can start without them. The rest follows in the order it is needed, while the
+// work on what is here goes on. All at once, they would only slow each other down. If one fails, whoever is waiting for it stops, and start.js says so.
+const first = Promise.all(files),
+  photos = { sky: skyPhotos() }
+photos.ground = first.then(() => groundPhotos(small))
+photos.walls = photos.ground.then(() => wallPhotos(small))
+photos.trees = photos.walls.then(treeLibrary)
+for (const p of Object.values(photos)) p.catch(() => {})
 loading(0.03, 'Fetching the campus')
 for (const f of files) f.then?.(() => loading(0.03 + (0.32 * ++landed) / files.length)).catch(() => {})
-const [campus, world, scan, tones, street, land, extras, roads] = await Promise.all(files).catch(e => {
-  failed()
-  throw e
-})
+const [campus, world, scan, tones, street, land, extras, roads] = await first
 const project = (lng, lat) => [(lng - world.origin[0]) * world.scale[0], (world.origin[1] - lat) * world.scale[1]]
 const unproject = (x, z) => [world.origin[0] + x / world.scale[0], world.origin[1] - z / world.scale[1]]
 loading(0.36, 'Hanging the sky')
@@ -247,6 +251,11 @@ if (look === null) store.set('rewind-look', (look = Math.floor(Math.random() * 9
 const body = makePerson(look)
 body.visible = false
 scene.add(body)
+// The start screen can still change who you are.
+firstLook.changed = next => {
+  look = others.look = next
+  body.userData.become(next)
+}
 
 /* ---------- Year ---------- */
 const state = {

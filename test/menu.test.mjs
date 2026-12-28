@@ -69,3 +69,10 @@ test('the feedback form is left empty or is a full web address', () => {
 test('the photo form is left empty or is a full web address', () => {
   if (PHOTO_FORM) assert.equal(new URL(PHOTO_FORM).protocol, 'https:')
 })
+
+// Browsers block new tabs without a word, and a button that does nothing looks broken.
+test('a form that could not open in a new tab is offered as a link', () => {
+  for (const [f, src] of Object.entries(code))
+    assert.doesNotMatch(src, /window\.open\([^)]*noopener/, `${f} can't tell if its tab opened`)
+  assert.match(code['menu.js'], /className: 'primary form-link'/)
+})

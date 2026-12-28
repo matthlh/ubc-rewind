@@ -151,7 +151,8 @@ export default function make(game) {
       return { li, face, about, acts }
     }
     // Only what changed is touched, so a button does not vanish from under a finger or lose the keyboard.
-    let drawn = ''
+    let drawn = '',
+      room // The one the list of other lobbies was made for. None yet
     function refresh() {
       const { hosting } = lobby,
         joined = Boolean(others.ws && lobby.id),
@@ -170,6 +171,11 @@ export default function make(game) {
           joined ? rest.after(more) : root.prepend(more)
         }
         invite.refresh()
+        // Starting a lobby leaves this page open, so what it offers has to follow you into the new one.
+        if (!MEET && lobby.room !== room) {
+          room = lobby.room
+          lobbies()
+        }
         top.replaceChildren(
           el('h3', { textContent: 'Who is here' }),
           el('p', {
@@ -294,7 +300,7 @@ export default function make(game) {
                   (!mine || !others.people.size || confirm('Close the lobby? Everyone in it will be disconnected.')) &&
                   leave(lobby.leave)(),
               )
-            : button('Host a lobby', leave(lobby.start), 'primary'),
+            : button('Host a lobby', lobby.start, 'primary'),
         ),
       )
     }
@@ -335,12 +341,11 @@ export default function make(game) {
               'Join a public lobby',
               leave(() => lobby.go()),
             ),
-          button('Start a private lobby', leave(lobby.start)),
+          button('Start a private lobby', lobby.start),
         ),
       )
     }
     refresh()
-    if (!MEET) lobbies()
     lobby.changed.add(refresh)
     const timer = setInterval(() => (root.isConnected ? refresh() : done()), 1000)
     const done = () => {

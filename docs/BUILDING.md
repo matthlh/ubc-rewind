@@ -40,6 +40,7 @@ A file ending in `-logic.js` has the rules of something and draws nothing, so te
 | `maths.js`, `mask.js` | Small sums, and asking whether a spot is on a lawn |
 | `shapes.js`, `sounds.js`, `page.js` | Simple coloured shapes, short sounds and page elements to build a feature from |
 | `store.js` | What this browser remembers between visits |
+| `again.js` | Trying a download again when it drops |
 | `breathe.js`, `lines.js` | Letting the page breathe while campus is built, and shapes on the map |
 
 **`ground/`** The land and what grows or stands on it.
@@ -77,7 +78,8 @@ A file ending in `-logic.js` has the rules of something and draws nothing, so te
 | `you.js` | Moving, and the camera |
 | `pace.js` | How fast you walk and run. Both are much quicker than real life, because campus is its real size. Rides are set to beat running |
 | `crouch.js` | Crouching. It sits beside the poses, so you can throw or wave while low |
-| `people.js`, `limbs*.js` | Other players, bodies, walking and gestures |
+| `people.js`, `person.js`, `limbs*.js` | Other players, bodies, walking and gestures. `person.js` is one body by itself, so the start screen can use it early |
+| `first-look.js`, `look.js` | You on the start screen while campus loads, with **New look**. `look.js` is how it and the campus talk to each other |
 | `costumes*.js`, `wardrobe.js` | Hats and outfits: the list and how you get each one, their shapes, trying them on, and **New look** |
 | `shove.js` | Pushing and falling over |
 | `emotes.js` | The emote wheel |
@@ -255,7 +257,7 @@ They have no more detail than that on purpose, to keep the game fast. Together t
 
 ## The feedback form
 
-**Report a bug** is at the top of the screen, on `B` and in the `Esc` menu once `FEEDBACK_FORM` in `public/lib.js` has a form's link. Without a link all three stay hidden. The form takes any feedback, not only bugs. All but the last question are answered with a tap, because few people will type. The game fills in where you are standing, as the nearest building and its map position, and players can change it.
+**Suggestions** is at the top of the screen, on `B` and in the `Esc` menu once `FEEDBACK_FORM` in `public/lib.js` has a form's link. Without a link all three stay hidden. If the browser blocks the new tab, the game shows a link to press instead. The form takes any feedback, not only bugs. All but the last question are answered with a tap, because few people will type. The game fills in where you are standing, as the nearest building and its map position, and players can change it.
 
 ## The photo form
 

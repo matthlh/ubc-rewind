@@ -55,11 +55,13 @@ export function loading(done, what) {
   $('percent').textContent = `${Math.round(far * 100)}%`
   if (what) $('loading').textContent = what
 }
-export function failed() {
+function failed() {
   $('load').hidden = true
   $('go').disabled = true
   $('go').textContent = 'Campus did not load. Reload to try again.'
 }
+// The page starts main.js by itself. This only asks how that went, so a bar that stopped is never all you see.
+import('./main.js').catch(() => go || failed())
 // Everything is there. enter starts the walk.
 export function ready(enter) {
   loading(1)

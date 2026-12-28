@@ -43,10 +43,12 @@
       { "imports": { "three": "/vendor/three/build/three.module.js", "three/addons/": "/vendor/three/examples/jsm/" } }
     </script>
     <script type="module" src="/walk/start.js"></script>
+    <script type="module" src="/walk/people/first-look.js" async></script>
     <script type="module" src="/walk/main.js"></script>
   </head>
   <body class="intro loading">
     <canvas id="view" aria-label="3D view of campus" tabindex="-1"></canvas>
+    <canvas id="first-look" role="img" aria-label="You"></canvas>
 
     <main id="start">
       <h1>UBC Rewind</h1>
@@ -54,6 +56,11 @@
       <form id="enter">
         <label for="name">Your name, so friends can spot you</label>
         <input id="name" maxlength="24" autocomplete="nickname" placeholder="Optional" />
+        <div class="looks" id="looks" hidden>
+          <span>Your look</span>
+          <button type="button" id="look-back" disabled>Back</button>
+          <button type="button" id="look-new">New look</button>
+        </div>
         <label class="check"><input id="shown" type="checkbox" /> Show me around first</label>
         <button class="primary" id="go">Start when it’s ready</button>
         <div
@@ -85,8 +92,8 @@
     <div class="hud" id="hud" hidden>
       <div class="where"><strong id="place">UBC</strong><span id="about"></span></div>
       <div class="actions">
-        <button id="bug-button" aria-label="Report a bug" hidden>
-          <span>Report a bug</span><span class="short">Bug</span> <kbd data-key="KeyB">B</kbd>
+        <button id="feedback-button" aria-label="Suggest something or report a bug" hidden>
+          <span>Suggestions</span><span class="short">Ideas</span> <kbd data-key="KeyB">B</kbd>
         </button>
         <button id="phone-button">Phone</button>
         <button id="menu-button">Menu</button>
