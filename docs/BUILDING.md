@@ -138,7 +138,8 @@ A file ending in `-logic.js` has the rules of something and draws nothing, so te
 | `map-*.js`, `minimap.js` | The flat map, drawn from the campus files: its squares, places, marks and touch, and the round one in the corner |
 | `guide.js`, `guide-logic.js` | Showing a new player around, and how full the bar is for each step |
 | `phone.js`, `phone.css` | The phone: its case, home screen and dock (`DOCK`), and opening apps |
-| `start-view*.js` | The picture behind the start screen: you, standing on the E |
+| `start-view*.js` | The picture behind the start screen: you, standing on the E. Then the short move into your own eyes, left out for anyone who asks for less motion |
+| `mouse-hint.js` | The line that says a click takes the mouse and `Esc` gives it back, shown once on a computer |
 | `dev.js` | Developer tools |
 | `bindings.js`, `menu.js` | Which key does what, and the Esc menu |
 | `posters.js` | Photos and notes, hung on walls or standing where they were left |
