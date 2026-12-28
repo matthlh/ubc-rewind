@@ -92,7 +92,7 @@ export default function timebar(game) {
     update(dt, ms) {
       if (ms - looked < 250) return
       looked = ms
-      // A race has its own clock in this spot.
+      // A game has its score in this spot.
       const up = on && !modesOf(game).some(m => m.playing?.())
       show(bar, up)
       if (up) draw()

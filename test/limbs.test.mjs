@@ -4,6 +4,7 @@ import * as THREE from 'three'
 import { makePerson, RIG, stroll } from '../public/walk/people.js'
 import { style } from '../public/walk/limbs-shape.js'
 import { POSES } from '../public/walk/mods.js'
+import { JOG, RUN, WALK } from '../public/walk/pace.js'
 import makeLimbs from '../public/walk/limbs.js'
 
 const FRAME = 1 / 60,
@@ -83,7 +84,7 @@ test('people share shapes and materials, and clearing one away leaves the rest a
 })
 
 test('feet stay on the ground and do not slide when walking, jogging and running', () => {
-  for (const speed of [1.4, 2.6, 7.2]) {
+  for (const speed of [1.4, 2.6, WALK, JOG, RUN]) {
     const p = makePerson(3),
       b = p.userData.bones,
       dt = 1 / 240
@@ -330,8 +331,8 @@ test('looking around in first person never cuts into your own body', () => {
       mesh = body.children.find(m => m.isSkinnedMesh)
     for (const [act, speed] of [
       ['', 0],
-      ['', 2.6],
-      ['', 7.2],
+      ['', WALK],
+      ['', RUN],
       ['bike', 5],
       ['scooter', 5],
       ['board', 5],

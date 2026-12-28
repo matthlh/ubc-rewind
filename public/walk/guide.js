@@ -158,7 +158,7 @@ export default function guide(game) {
         else store.set('rewind-shown', true)
       }
       if (at < 0) return
-      // A race needs the room, and your attention.
+      // A game needs the room, and your attention.
       if (game.modes?.some(m => m.playing?.())) return stop()
       if (!STEPS[at].last && !done) {
         const n = far()

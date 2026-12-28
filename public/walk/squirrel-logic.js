@@ -3,7 +3,7 @@
 import { clamp, wrap } from './maths.js'
 
 export const LAWN = { x: 132.2, z: 364.9, near: 2, far: 8.5 } // the grass round the E: metres from its middle
-export const STARTLE = { pace: 3.6, near: 7.5 } // someone going this fast (m/s) this close sends it up a tree
+export const STARTLE = { pace: 5.4, near: 7.5 } // someone going this fast (m/s) this close sends it up a tree
 const HOP = 1.5, // m/s, pottering
   DASH = 6.2,
   CLIMB = 2.6,
@@ -103,7 +103,7 @@ export class Squirrel {
   // May someone standing here pet it now?
   tame(p, reach = 1.9) {
     if (far(this, LAWN) > LAWN.far + 2) return false // on its way back from a tree
-    return ['stand', 'sit', 'eat', 'hop'].includes(this.mode) && !this.shy && far(this, p) < reach && !(p.speed > 3)
+    return ['stand', 'sit', 'eat', 'hop'].includes(this.mode) && !this.shy && far(this, p) < reach && !(p.speed > 4.5)
   }
   // p has the way they face too, as yaw.
   pet(p) {

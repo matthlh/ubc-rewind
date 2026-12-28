@@ -271,7 +271,7 @@ export function choose(ball, up, first = false) {
 // quick: how fast it came, in m/s. pace: how fast you were moving.
 export function quality(lead, off = 0, quick = 0, pace = 0) {
   const time = lead < 0.03 ? 0.72 : 1 - clamp((lead - 0.34) / 0.3) * 0.45
-  return clamp(time - clamp((off - 0.7) / 0.9) * 0.35 - clamp((quick - 13) / 10) * 0.35 - clamp((pace - 4) / 4) * 0.15)
+  return clamp(time - clamp((off - 0.7) / 0.9) * 0.35 - clamp((quick - 13) / 10) * 0.35 - clamp((pace - 6) / 6) * 0.15)
 }
 // A point across from you, in the direction you look. face: [u, w], any length. deep: metres past the net.
 function across(from, face, deep) {

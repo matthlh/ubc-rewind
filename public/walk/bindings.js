@@ -27,7 +27,7 @@ export const KEYS = [
   ['KeyB', 'Get around', 'Report a bug'],
   ['KeyN', 'Get around', 'Skip to the next class change'],
   ['KeyL', 'Get around', 'Spots'],
-  ['KeyG', 'Get around', 'Skip the tour, or quit a race'],
+  ['KeyG', 'Get around', 'Skip the tour'],
   ['Digit1', 'Volleyball', 'Quick sets'],
   ['Digit2', 'Volleyball', 'Medium sets'],
   ['Digit3', 'Volleyball', 'High sets'],

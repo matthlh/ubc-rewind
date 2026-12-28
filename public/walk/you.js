@@ -2,6 +2,7 @@
 import * as THREE from 'three'
 import { footing, turnBack } from './edge-logic.js'
 import { HOME, TALL } from './carry-logic.js'
+import { JOG, RUN, WALK } from './pace.js'
 
 const GRAB = 1.1 // metres above your feet you can pull yourself up in a jump
 export function makeYou(game) {
@@ -52,8 +53,10 @@ export function makeYou(game) {
   function move(dt, wish) {
     const { f, s, run } = wish
     if (mods.some(m => m.move?.(dt, wish))) return
-    const upright = run ? 7.2 : phone && Math.hypot(f, s) > 0.95 ? 4.6 : 2.6,
-      pace = (upright + (1.5 - upright) * (me.low || 0)) * (game.cheat.speed ?? 1),
+    const upright = run ? RUN : phone && Math.hypot(f, s) > 0.95 ? JOG : WALK,
+      // Benches and car roofs are small, so you go slower up there, or you would run straight off the far side.
+      quick = me.on > 0 ? upright / 1.5 : upright,
+      pace = (quick + (1.5 - quick) * (me.low || 0)) * (game.cheat.speed ?? 1),
       sin = Math.sin(me.yaw),
       cos = Math.cos(me.yaw),
       k = 1 - Math.exp(-dt * 10)
@@ -114,7 +117,7 @@ export function makeYou(game) {
         me.vy -= 12 * dt
         me.up = Math.max(me.on, me.up + me.vy * dt)
         // Hop up at a walk and you land on the first thing you reach. At a run you go over it.
-        if (me.vy > 0 && me.on > from + 0.2 && Math.hypot(me.vx, me.vz) < 4) {
+        if (me.vy > 0 && me.on > from + 0.2 && Math.hypot(me.vx, me.vz) < 6) {
           me.up = me.on
           me.vx = me.vz = 0
         }
@@ -127,7 +130,7 @@ export function makeYou(game) {
   }
   function frameCamera(dt) {
     me.bob += me.speed * dt
-    const bob = calm ? 0 : Math.sin(me.bob * 3.4) * 0.022 * Math.min(1, me.speed / 2.6),
+    const bob = calm ? 0 : Math.sin(me.bob * 2.3) * 0.022 * Math.min(1, me.speed / WALK),
       eye = me.pos.y + 1.66 - 0.56 * (me.low || 0) + bob
     camera.rotation.set(me.pitch, me.yaw, 0, 'YXZ')
     if (me.third) {

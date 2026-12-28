@@ -24,8 +24,8 @@ export const ACHIEVEMENTS = [
     how: 'Ride a bike, a scooter and a longboard',
     gives: 'bike-helmet',
   },
-  { id: 'ride-99', name: 'On the 99', how: 'Ride the 99 bus' },
-  { id: 'race-mall', name: 'Down Main Mall', how: 'Finish the Main Mall race', gives: 'headphones' },
+  { id: 'ride-99', name: 'On the 99', how: 'Ride the 99 bus', gives: 'headphones' },
+  { id: 'race-mall', retired: true, name: 'Down Main Mall', how: 'Finish the Main Mall race', gives: 'headphones' },
   { id: 'beat-99', retired: true, name: 'Faster than the 99', how: 'Beat the 99 in the race', gives: 'headphones' },
 
   // Places

@@ -57,6 +57,8 @@ const W = 768,
 export default function boards(game) {
   const { scene, land, walls, buildings, me, renderer } = game
   game.modes ??= []
+  // With nothing to play there is no board and no app. A game has to come before this in mods.js to bring them back.
+  if (!modesOf(game).length) return {}
   ;(game.apps ??= []).unshift(gamesApp(game))
   if (game.id !== 'ubcv') return {}
 
