@@ -67,6 +67,7 @@ export const POSES = [
   ...['', 'bike', 'scooter', 'board', 'sit', 'wave', 'push', 'talk', 'phone', 'dance', 'cheer', 'down'],
   ...['clap', 'point', 'shrug', 'bow', 'flex', 'jacks', 'pushups', 'lie', 'throw', 'catch', 'lift'],
   ...['bump', 'set', 'spike', 'block', 'serve'], // volleyball
+  'pet',
 ]
 
 // Which keys are taken, and by what, is KEYS in bindings.js. A new one goes there, and then it can be changed like the rest.
@@ -83,6 +84,7 @@ import phone from './phone.js'
 import emotes from './emotes.js'
 import items from './items.js'
 import hoops from './hoops.js'
+import squirrel from './squirrel.js'
 import volley from './volley.js'
 import marker from './marker.js'
 import security from './security.js'
@@ -125,6 +127,7 @@ export const MODS = [
   items,
   hoops,
   volley,
+  squirrel,
   marker,
   security,
   carry,

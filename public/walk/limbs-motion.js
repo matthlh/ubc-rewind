@@ -106,7 +106,7 @@ const m1 = new THREE.Matrix4(),
 // Poses that need the right hand themselves, so whatever it holds hangs loose.
 const NO_HANDS = new Set([
   ...['bike', 'scooter', 'down', 'pushups', 'lie', 'lift', 'throw', 'catch', 'phone', 'push'],
-  ...['bump', 'set', 'spike', 'block', 'serve'],
+  ...['bump', 'set', 'spike', 'block', 'serve', 'pet'],
 ])
 const HIP = { at: V(), q: Q() },
   CHEST = { at: V(), q: Q() }
@@ -841,6 +841,19 @@ export function makeMotion(root, { joints: J, style: { seed, tall, bag } }) {
         const s = arms[i][4]
         hand(i, goal.x + s * 0.13, goal.y - 0.08, goal.z + 0.04, 0, 0.9, -0.45, -s, 0.1, -0.7, 0.3, s, -0.6, 0.2)
       }
+    },
+    // Down on one knee, stroking something small on the ground in front.
+    pet() {
+      const away = Math.sin(t * 3.6) * 0.5 + 0.5,
+        lifted = Math.max(0, -Math.cos(t * 3.6)) * 0.06
+      crouch(0.45, 0.66, 0.42)
+      level()
+      J.head.rotation.x -= 0.45
+      settle()
+      plant(0, legs[0][4] * 0.14, ANKLE, -0.3, 0, legs[0][4] * -0.1, 0, 0.3)
+      plant(1, legs[1][4] * 0.1, ANKLE + 0.09, 0.34, -1.1, 0, 0.9, 0.15)
+      hand(0, -0.15, 0.51, -0.38, 0.1, -0.35, -1, 0.1, -1, 0.2, 0.3, -0.8, -0.3, 0.3)
+      hand(1, 0.03, 0.2 + lifted, lerp(-0.56, -0.74, away), -0.1, -0.2, -1, 0, -1, 0.2, 0.25, 0.9, -0.1, 0.4)
     },
     // Volleyball, from here to serve. Low, arms straight and together, and a small lift from the legs as the ball comes.
     bump(w) {
