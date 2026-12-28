@@ -110,7 +110,7 @@ A file ending in `-logic.js` has the rules of something and draws nothing, so te
 | --- | --- |
 | `board.js` | The Games boards and the Games app. Both stay away while no game is listed in `game.modes`, as now |
 | `achievements*.js` | Achievements. `achievements-data.js` is the list. Any feature can call `game.award(id)` or `game.count(id, n)` |
-| `items*.js`, `marker*.js` | Things to pick up and throw, and drawing on walls and the ground |
+| `items*.js`, `marker*.js` | Things to pick up, throw and catch, the ring around what `E` picks up, why a catch missed, and drawing on walls and the ground |
 | `carry*.js`, `security.js` | The E: starting on it, carrying it, painting it. Guards on their rounds |
 | `hoops.js`, `hoop-logic.js` | Basketball: the hoops, nets, sparkles and shot meter, and how a ball meets the board, ring and pole |
 | `volley*.js`, `volley.css` | Volleyball: `volley-logic.js` has the flight, net, blocks, the sets you can call, timing, rules, score and messages, `volley-team.js` has the spots a side, six indoors and two on the beach, and how the players without a person choose and move, `volley-court.js` draws the court, and `volley.js` is playing it |
@@ -137,7 +137,7 @@ A file ending in `-logic.js` has the rules of something and draws nothing, so te
 | `phone*.js`, `leave.js`, `memories.js` | The phone and its apps, and what people leave on campus |
 | `record-data.js`, `record-logic.js` | The yearly photo record in the Photos app: which buildings it follows and which views of each, then what each year has and is missing, which photos to compare, and how real a model is |
 | `map-*.js`, `minimap.js` | The flat map, drawn from the campus files: its squares, places, marks and touch, and the round one in the corner |
-| `guide.js`, `guide-logic.js` | Showing a new player around, and how full the bar is for each step |
+| `guide.js`, `guide-logic.js` | Showing a new player around, what ticks off each step, and how full its bar is |
 | `phone.js`, `phone.css` | The phone: its case, home screen and dock (`DOCK`), and opening apps |
 | `start-view*.js` | The picture behind the start screen: you, standing on the E. Then the short move into your own eyes, left out for anyone who asks for less motion |
 | `mouse-hint.js` | The line that says a click takes the mouse and `Esc` gives it back, shown once on a computer |

@@ -339,7 +339,7 @@
 /* Showing a new player around. A bar fills along the bottom, and a tick covers the card when a step is done. */
 .hud .guide {
   right: 18px;
-  top: 18px;
+  top: 72px; /* under Suggestions */
   width: 300px;
   padding: 12px 16px 20px;
   border-radius: 12px;
@@ -383,6 +383,12 @@
 }
 .guide small:empty {
   display: none;
+}
+.guide .primary {
+  width: 100%;
+  min-height: 44px;
+  margin-top: 8px;
+  padding: 8px 14px;
 }
 .guide-bar {
   position: absolute;
@@ -433,10 +439,15 @@
     stroke-dashoffset: 1;
   }
 }
-/* Under the time bar, once the two would touch. */
+/* Under achievement notices too, once the two would touch. */
 @media (max-width: 1090px) {
   .hud .guide {
-    top: 72px;
+    top: 168px;
+  }
+}
+@media (max-width: 1090px) and (max-height: 560px) {
+  .guide small {
+    display: none;
   }
 }
 #start .check {
