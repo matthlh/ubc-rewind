@@ -23,6 +23,22 @@
 .volley-pad[hidden] {
   display: none;
 }
+/* How high sets go: the one you called is lit. */
+.volley .tempo {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  font-size: 0.76rem;
+  opacity: 0.9;
+}
+.volley .tempo span {
+  opacity: 0.55;
+}
+.volley .tempo .on {
+  opacity: 1;
+  font-weight: 700;
+  color: var(--stamp);
+}
 /* Under the right thumb, on phones. */
 .hud .volley-pad {
   right: 14px;
@@ -45,6 +61,11 @@
 }
 .volley-pad button[data-act='hit'] {
   background: var(--stamp);
+}
+.volley-pad button[data-act='tempo'] {
+  height: 44px;
+  border-radius: 22px;
+  font-size: 0.8rem;
 }
 .volley-how {
   display: grid;

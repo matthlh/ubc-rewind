@@ -42,6 +42,7 @@ function lines(land) {
   strip(-long, wide, long, wide)
   strip(-long, -wide, -long, wide)
   strip(long, -wide, long, wide)
+  for (const s of [-1, 1]) strip(s * COURT.front, -wide, s * COURT.front, wide)
   const g = new THREE.BufferGeometry()
   g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3))
   g.setIndex(index)

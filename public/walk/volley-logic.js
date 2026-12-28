@@ -1,10 +1,10 @@
 // Volleyball: the court, how the ball flies, what a touch does to it, and who wins a point. No drawing here.
-// Everything is in the court's own numbers: u runs along it from the net at 0 to the back lines at 8 and -8, w runs across it,
-// and y is up from the grass. Side 0 is the one nearer the E, where u is below 0.
+// Everything is in the court's own numbers: u runs along it from the net at 0 to the back lines at 9 and -9, w runs across it,
+// and y is up from the grass. Side 0 is the one nearer the E, where u is below 0. Who stands where is in volley-team.js.
 import { clamp, lerp } from './maths.js'
 
-export const COURT = { x: 150, z: 395, turn: 0.5, long: 8, wide: 4 } // 16 by 8 m, as grass and beach courts are
-export const NET = { top: 2.43, low: 1.43, half: 4.25, pole: 4.75, thick: 0.05 }
+export const COURT = { x: 150, z: 395, turn: 0.5, long: 9, wide: 4.5, front: 3 } // 18 by 9 m, as for six a side, with a line 3 m from the net
+export const NET = { top: 2.43, low: 1.43, half: 4.75, pole: 5.25, thick: 0.05 }
 export const R = 0.105,
   STEP = 1 / 120,
   FALL = 9.8
@@ -21,6 +21,9 @@ export const toCourt = (x, z) => {
 export const toWorld = (u, w) => [COURT.x + u * sin + w * cos, COURT.z + u * cos - w * sin]
 export const sideOf = u => (u < 0 ? 0 : 1)
 export const sign = side => (side ? 1 : -1)
+// As a team sees it: d metres back from the net, and l metres to the left as they face it. left() turns w into that l.
+export const spot = (side, d, l) => ({ u: sign(side) * d, w: -sign(side) * l })
+export const left = (side, w) => -sign(side) * w
 const flat = () => 0
 
 /* ---------- Flight ---------- */
@@ -219,7 +222,7 @@ export function spike(from, to, speed, spin = 0.8, room = 0.1) {
     clears = v => v.over !== null && v.over > NET.top + R + room
   let best = null
   for (let v = speed; v > 6; v *= 0.93) {
-    for (let deep = Math.abs(to.u); deep <= Math.max(Math.abs(to.u), 7.4) + 1e-6; deep += 0.8) {
+    for (let deep = Math.abs(to.u); deep <= Math.max(Math.abs(to.u), 8.4) + 1e-6; deep += 0.8) {
       const go = drive(from, { u: s * deep, w: to.w }, v, spin)
       best ??= go
       if (clears(go)) return go
@@ -254,19 +257,47 @@ function across(from, face, deep) {
   const s = -sign(sideOf(from.u)),
     go = Math.max(0.25, face[0] * s),
     w = from.w + (face[1] / go) * (deep + Math.abs(from.u))
-  return { u: s * deep, w: clamp(w, -3.5, 3.5) }
+  return { u: s * deep, w: clamp(w, -4, 4) }
+}
+
+// Tempo is how long the one hitting has. A quick set is hardly above the net, and they are already in the air for it. A high
+// one gives everybody time, the block too. top: how high it goes, in metres. takes: seconds until it is hit, about.
+export const TEMPO = [
+  null,
+  { name: 'Quick', top: 2.98, takes: 0.63 },
+  { name: 'Medium', top: 3.9, takes: 1.1 },
+  { name: 'High', top: 5.3, takes: 1.57 },
+]
+export const ZONES = ['left', 'middle', 'right']
+export const SETTER = { d: 1.3, l: -0.9 } // where a pass should go: near the net, a little right of the middle
+const QUICK = 3.2 // metres from the net. From further back than this a quick set is not on
+// Which hitter you are looking at, as a zone.
+export function zoneOf(face, side) {
+  const l = left(side, face[1]) / (Math.hypot(face[0], face[1]) || 1)
+  return l > 0.3 ? 'left' : l < -0.3 ? 'right' : 'middle'
+}
+export const canQuick = from => Math.abs(from.u) <= QUICK
+// Where a set to a zone is hit. from: where it is set. mate: whoever is there, if it matters where they are.
+export function hitAt(side, zone, from, mate) {
+  const l = mate ? left(side, mate.w) : zone === 'left' ? 3.4 : zone === 'right' ? -3.4 : left(side, from.w) + 1.1 // just in front of the setter
+  return spot(
+    side,
+    zone === 'middle' ? 0.8 : 0.95,
+    clamp(l, zone === 'middle' && !mate ? -1.6 : -3.9, zone === 'middle' && !mate ? 1.8 : 3.9),
+  )
 }
 // from: { u, y, w } where it is touched. face: the way you look, as [u, w]. o: { q, held, last, pitch, wild } where held is
-// that you kept the button down, last that it has to go over now, and wild two numbers from -1 to 1 for what goes wrong.
+// that you kept the button down, last that it has to go over now, and wild two numbers from -1 to 1 for what goes wrong. n is how
+// many touches your side has had: the first goes to the setter, and the second to a hitter at a tempo. zone and mate say which.
 export function play(kind, from, face, o = {}) {
-  const { q = 1, held = false, last = false, pitch = 0, wild = [0, 0] } = o,
+  const { q = 1, held = false, last = false, pitch = 0, wild = [0, 0], n = 0, tempo = 3, zone, mate } = o,
     side = sideOf(from.u),
     s = sign(side),
     long = Math.hypot(face[0], face[1]) || 1,
     [fu, fw] = [face[0] / long, face[1] / long],
     miss = (1 - q) * 2.6
   if (kind === 'spike' || kind === 'tip') {
-    const to = across(from, [fu, fw], kind === 'tip' ? 2.6 : lerp(6.3, 3.4, clamp((-pitch - 0.12) / 0.5)))
+    const to = across(from, [fu, fw], kind === 'tip' ? 2.6 : lerp(7, 3.4, clamp((-pitch - 0.12) / 0.5)))
     to.w += wild[1] * miss * 0.8
     to.u += -s * wild[0] * miss * 0.7
     if (kind === 'tip') return loft(from, to, Math.max(from.y, NET.top) + 0.75)
@@ -274,31 +305,33 @@ export function play(kind, from, face, o = {}) {
     return spike(from, to, lerp(12, 17, q) + 3.5 * high * q, 0.85, lerp(-0.12, 0.09, clamp(q * 1.6)))
   }
   if (held || last) {
-    const to = across(from, [fu, fw], held && !last ? 5.8 : 5)
+    const to = across(from, [fu, fw], held && !last ? 6.6 : 5.6)
     to.u += -s * wild[0] * miss
     to.w += wild[1] * miss
     return loft(from, to, kind === 'set' ? 3.9 : 4.4)
   }
-  // To your own side: up near the net, on the side you look towards.
-  const far = kind === 'set' ? 2.6 : 3.6,
-    net = kind === 'set' ? 0.95 : 1.7,
-    to = {
-      u: s * clamp(Math.abs(from.u + fu * far), net, 7),
-      w: clamp(from.w + fw * far, -3.4, 3.4),
-      y: kind === 'set' ? 2.5 : 2,
-    }
-  // Facing the net, it never goes further than just short of it.
-  if ((from.u + fu * far) * s < net) to.u = s * net
-  to.u = s * clamp(Math.abs(to.u) + wild[0] * miss, 0.3, 9)
+  if (n === 1) {
+    // Off the arms it is only ever a high one, and not as exact.
+    const way = zone ?? zoneOf([fu, fw], side),
+      t = kind !== 'set' ? 3 : tempo === 1 && !canQuick(from) ? 2 : tempo,
+      off = miss * (kind === 'set' ? [0, 0.55, 0.75, 1][t] : 1.25),
+      to = { ...hitAt(side, way, from, mate), y: 2.7 }
+    to.u = s * clamp(Math.abs(to.u) + wild[0] * off, 0.3, 9)
+    to.w += wild[1] * off
+    return loft(from, to, TEMPO[t].top + wild[1] * off * 0.15)
+  }
+  // Up to the setter, and a little towards where you look.
+  const to = { ...spot(side, SETTER.d, SETTER.l + left(side, fw) * 1.2), y: 2.2 }
+  to.u = s * clamp(Math.abs(to.u) + wild[0] * miss, 0.3, 10)
   to.w += wild[1] * miss
-  return loft(from, to, kind === 'set' ? 4.7 : 4.5)
+  return loft(from, to, 4.9)
 }
 // power: 0 to 1. About half lands it well in. In the air it is a jump serve: faster, with topspin.
-export const serveDeep = power => lerp(-1.5, 11, power)
+export const serveDeep = power => lerp(-1.5, 12.5, power)
 export function serve(from, face, power, jump = false) {
   const deep = serveDeep(power),
     s = -sign(sideOf(from.u)),
-    w = clamp(from.w + (face[1] / Math.max(0.25, face[0] * s)) * (Math.abs(from.u) + deep), -4.6, 4.6),
+    w = clamp(from.w + (face[1] / Math.max(0.25, face[0] * s)) * (Math.abs(from.u) + deep), -5.1, 5.1),
     to = { u: s * deep, w }
   if (jump && deep > 2) return spike(from, to, 17.5, 0.9, 0.12)
   return loft(from, to, lerp(3.1, 4.4, clamp(power * 1.2)))
@@ -363,23 +396,7 @@ export function landed(r, u, w) {
 }
 export const won = ([a, b]) => Math.max(a, b) >= BEST && Math.abs(a - b) >= 2
 
-/* ---------- Who goes for it ---------- */
-// people: [{ id, side, u, w, bot }]. spot: where it comes down. Gives the one who should play it, or null. A person is left
-// anything near them, and a bot covers what they can't get to.
-export function taker(people, side, spot, last) {
-  let best = null,
-    least = Infinity
-  for (const p of people) {
-    if (p.side !== side || p.id === last) continue
-    const d = Math.hypot(p.u - spot.u, p.w - spot.w),
-      cost = p.bot ? d : d > 5.5 ? d + 2 : d - 1.2
-    if (cost < least) {
-      least = cost
-      best = p
-    }
-  }
-  return best
-}
+/* ---------- Playing it by themselves ---------- */
 // How a bot would play the ball, with n touches gone on its side: { kind, y } and where and when, or null.
 export function chance(ball, side, n) {
   const s = sign(side),
@@ -387,8 +404,9 @@ export function chance(ball, side, n) {
   for (const go of tries) {
     if (!go) continue
     const f = fall(ball, go[1])
-    if (!f || f.t < (go[0] === 'spike' ? 0.42 : 0.12)) continue
-    if (go[0] === 'spike' && (f.u * s < 0.35 || f.u * s > 3.2 || Math.abs(f.w) > 4.3)) continue
+    if (!f || f.t < (go[0] === 'spike' ? 0.36 : 0.12)) continue
+    if (go[0] === 'spike' && (f.u * s < 0.35 || f.u * s > 3.2 || Math.abs(f.w) > 4.8)) continue
+    if (go[0] !== 'spike' && f.u * s < 0.1) continue // the net is in the way by then
     if (go[0] === 'set' && f.top < 2.7) continue
     return { kind: go[0], y: go[1], ...f }
   }
@@ -397,19 +415,20 @@ export function chance(ball, side, n) {
 
 /* ---------- Over the line ---------- */
 // Six numbers, each two in one: a signed part up to 4999, and a part after the point up to 9999.
+export const BOTS = 12
 export const PHASES = ['idle', 'held', 'live', 'dead']
 const join = (p, q) => clamp(Math.round(p), -4999, 4998) + clamp(Math.round(q), 0, 9999) / 1e4
 const part = v => {
   const p = Math.floor(v + 5e-5)
   return [p, Math.round((v - p) * 1e4)]
 }
-// m: { ball, phase, kind, who, by, side, touches, first, counts, why, score, seq }. who: 0 for the sender or by, 1 to 4 for a
+// m: { ball, phase, kind, who, by, side, touches, first, counts, why, score, seq }. who: 0 for the sender or by, 1 to 12 for a
 // bot. by: which player holds or touched it. first: who served, 0 or 1.
 export const pack = m => [
   join(m.ball.vu * 100, m.ball.u * 100 + 5000),
   join(m.ball.vy * 100, m.ball.y * 100 + 1000),
   join(m.ball.vw * 100, m.ball.w * 100 + 5000),
-  join(m.ball.spin * 1000, KINDS.indexOf(m.kind) * 1000 + m.who * 100 + m.touches * 10 + m.why),
+  join(m.ball.spin * 1000, ((KINDS.indexOf(m.kind) * (BOTS + 1) + m.who) * 5 + m.touches) * WHY.length + m.why),
   join(m.score[0] * 100 + m.score[1], m.seq % 10000),
   join(PHASES.indexOf(m.phase) * 1000 + m.side * 100 + m.first * 10 + (m.counts ? 1 : 0), m.by % 10000),
 ]
@@ -417,17 +436,17 @@ export const pack = m => [
 export function unpack(n) {
   if (!Array.isArray(n) || n.length !== 6 || !n.every(v => Number.isFinite(v) && Math.abs(v) < 5000)) return null
   const [[vu, u], [vy, y], [vw, w], [spin, what], [points, seq], [state, by]] = n.map(part),
-    kind = KINDS[Math.floor(what / 1000)],
-    who = Math.floor(what / 100) % 10,
-    touches = Math.floor(what / 10) % 10,
-    why = what % 10,
+    why = what % WHY.length,
+    touches = Math.floor(what / WHY.length) % 5,
+    hand = Math.floor(what / WHY.length / 5),
+    who = hand % (BOTS + 1),
+    kind = KINDS[Math.floor(hand / (BOTS + 1))],
     phase = PHASES[Math.floor(state / 1000)],
     side = Math.floor(state / 100) % 10,
     first = Math.floor(state / 10) % 10,
     score = [Math.floor(points / 100), points % 100],
     ball = new Ball(u / 100 - 50, y / 100 - 10, w / 100 - 50, vu / 100, vy / 100, vw / 100, spin / 1000)
-  if (kind === undefined || !phase || state < 0 || points < 0 || who > 4 || touches > 4 || why >= WHY.length)
-    return null
+  if (kind === undefined || !phase || state < 0 || points < 0) return null
   if (side > 1 || first > 1 || state % 10 > 1 || Math.max(...score) > 40 || Math.abs(ball.spin) > 1) return null
   if (Math.abs(ball.u) > 30 || Math.abs(ball.w) > 30 || ball.y < -3 || ball.y > 30 || ball.speed > 40) return null
   return { ball, phase, kind, who, by, side, touches, first, counts: state % 10 === 1, why, score, seq }
@@ -436,4 +455,13 @@ export function unpack(n) {
 export function newer(seq, from, mine, owner) {
   const ahead = (((seq - mine) % 10000) + 10000) % 10000
   return ahead ? ahead < 5000 : from < owner
+}
+
+// What each player says about themselves, when it changes: the spot on the team they have taken (0 to 5, in the order of ROLES
+// in volley-team.js), and the tempo they want sets at.
+export const packPlace = (role, tempo) => [role, tempo]
+export function unpackPlace(n) {
+  if (!Array.isArray(n) || n.length !== 2 || !n.every(Number.isInteger)) return null
+  const [role, tempo] = n
+  return role >= 0 && role < 6 && tempo >= 1 && tempo <= 3 ? { role, tempo } : null
 }

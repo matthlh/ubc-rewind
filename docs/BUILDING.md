@@ -51,7 +51,7 @@ Every push to `main` runs the tests, builds plain files with `scripts/build-page
 | `public/walk/quiet.js` | Where nobody can draw or put anything: near Indigenous works. Add every new work here too |
 | `public/walk/rides*.js` | Bikes, scooters and longboards |
 | `public/walk/hoops.js`, `hoop-logic.js` | Basketball: the hoops, nets, sparkles and shot meter, and how a ball meets the board, ring and pole |
-| `public/walk/volley*.js`, `volley.css` | Volleyball: `volley-logic.js` has the flight, net, blocks, rules, score and message, `volley-court.js` draws the court, and `volley.js` is playing it |
+| `public/walk/volley*.js`, `volley.css` | Volleyball: `volley-logic.js` has the flight, net, blocks, set tempos, rules, score and messages, `volley-team.js` has the six spots a side and how the players without a person choose and move, `volley-court.js` draws the court, and `volley.js` is playing it |
 | `public/walk/squirrel.js`, `squirrel-logic.js` | The squirrel by the E: what it looks like and petting it, and what it does and when it runs |
 | `public/walk/bus.js`, `bus-logic.js` | The 99: how it drives, and riding it |
 | `public/walk/race.js`, `race-logic.js` | The Main Mall race: its course, checkpoints, your ghost, and racing friends |
