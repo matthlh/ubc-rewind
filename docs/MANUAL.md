@@ -5,7 +5,7 @@ This guide covers the controls and activities in [UBC Rewind](https://ubc-rewind
 ## Start
 
 1. Open the game and press **Start walking**. Tick the box under it for a short tour. While campus loads, press **New look** until you see someone you like.
-2. Click the game to look around with your mouse. Press `Esc` to open the menu and find the controls and settings.
+2. Move your mouse to look around. If nothing turns, click the game once. `Esc` gives you the mouse back and opens the menu, with the controls and settings.
 3. When you see an **orange marker**, walk up to it and press `E`.
 
 ## Controls
@@ -159,5 +159,5 @@ To start with cheats on, add them to the address: `?dev&fly&speed=5&clones=20`
 ## Stuck?
 
 - **Slow, or is your computer getting hot?** Press `Esc`, then **Settings**, and set **Graphics** to **Low**. Closing other tabs helps too. On **Auto**, the game picks for you and turns itself down if it can’t keep up. A day later it tries a level higher again.
-- **Mouse won’t look around?** Click the picture.
+- **Mouse won’t look around?** Click the game once. `Esc` gives you the mouse back.
 - **Fell in the sea or got wedged?** Press `M`, tap a building and press **Go there**.

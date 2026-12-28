@@ -15,17 +15,20 @@ const relabel = () => {
 // New players are shown around, unless they say no. guide.js does the showing.
 $('shown').checked = !store.get('rewind-shown', false)
 $('name').value ||= store.get('rewind-name', '')
+const hook = 'Carry off the E, ride the 99 and walk down to Wreck Beach',
+  photos = PHOTO_FORM ? 'Photos you send us help make campus look right.' : '',
+  kept = 'Notes you leave are saved in this browser.'
+const pitch = (...lines) => {
+  $('pitch').textContent = lines.filter(Boolean).join(' ')
+}
 if (ALONE) {
   $('name').hidden = document.querySelector('label[for=name]').hidden = true
-  $('pitch').textContent =
-    'Walk around campus. This version is just you, and notes you leave are saved in this browser.'
-} else if (MEET)
-  $('pitch').textContent =
-    'Walk around campus by yourself, or host a lobby and send friends the link. Notes you leave are saved in this browser.'
-else if (SOLO)
-  $('pitch').textContent = 'Walk around campus with whoever is here. Notes you leave are saved in this browser.'
+  pitch(`${hook}.`, photos, 'This version is just you, and notes you leave are saved in this browser.')
+} else if (MEET) pitch(`${hook}. Go by yourself, or host a lobby and send friends the link.`, photos, kept)
+else if (SOLO) pitch(`${hook} with whoever is here.`, photos, kept)
+else pitch(`${hook} with friends.`, photos)
 // Said at once, so nobody who presses Start early joins a friend without having seen what that means.
-if (invited()) $('pitch').textContent = invited()
+if (invited()) pitch(invited())
 $('enter').onsubmit = e => {
   e.preventDefault()
   store.set('rewind-name', $('name').value.trim())
