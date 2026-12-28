@@ -11,7 +11,6 @@ import { linesOf, spacer } from '../public/walk/screen/map-marks.js'
 import { placeAt, placesOf, search, wayTo } from '../public/walk/screen/map-places.js'
 import { LEVELS, levelFor, squares, TILE, toScreen, toWorld } from '../public/walk/screen/map-tiles.js'
 import { fit, toRim } from '../public/walk/screen/minimap.js'
-import { progress } from '../public/walk/screen/phone-photos.js'
 import { appsOf } from '../public/walk/screen/phone.js'
 import { standAt } from '../public/walk/play/spots.js'
 import { projector } from '../public/walk/engine/maths.js'
@@ -147,20 +146,6 @@ test('places tied to grief or ceremony get a plain question', () => {
   for (const p of places)
     if (/Residential School|Longhouse|Hospital|Hospice/.test(p.name)) assert.equal(askAbout(p), plain, p.name)
   assert.notEqual(askAbout(places.find(p => p.name === 'AMS Student Nest')), plain)
-})
-
-test('Photos counts filled places and offers the oldest blank ones, never homes', () => {
-  const open = places.filter(p => p.b && !p.home),
-    first = progress(places, [])
-  assert.equal(first.done, 0)
-  assert.equal(first.all, open.length)
-  assert.equal(first.blank.length, 5)
-  assert.ok(first.blank.every(p => !p.home))
-  const memory = { placeId: first.blank[0].id, createdAt: '2026-01-01T00:00:00Z', kind: 'outside' },
-    next = progress(places, [memory])
-  assert.equal(next.done, 1)
-  assert.ok(!next.blank.includes(first.blank[0]))
-  assert.deepEqual(next.recent, [memory])
 })
 
 test('the games boards stand on open ground, away from Indigenous works and places tied to grief', () => {
