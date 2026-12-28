@@ -13,7 +13,8 @@ export function farSun(small) {
     depth = new THREE.DepthTexture(size, size, THREE.UnsignedIntType)
   depth.compareFunction = THREE.LessEqualCompare
   depth.minFilter = depth.magFilter = THREE.LinearFilter
-  const target = new THREE.WebGLRenderTarget(size, size, { depthTexture: depth })
+  // Nothing reads the colour, so keep it as small as it goes.
+  const target = new THREE.WebGLRenderTarget(size, size, { depthTexture: depth, format: THREE.RedFormat })
   return {
     target,
     uFar: { value: depth },

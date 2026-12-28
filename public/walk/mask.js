@@ -1,5 +1,6 @@
 // A picture of some of the campus from above, one point a metre, to ask "is this spot on a lawn?" quickly.
-const HALF = 1700
+const HALF = 1700,
+  STRIP = 200 // drawn this many rows at a time: a phone has no room for all of it at once
 
 function fill(ctx, shapes) {
   for (const rings of shapes) {
@@ -14,18 +15,31 @@ function fill(ctx, shapes) {
 // shapes and holes are lists of rings, [x, z, x, z, ...].  spots are circles to leave out, [x, z, radius].
 export function mask(shapes, holes = [], spots = []) {
   const wide = HALF * 2,
-    canvas = Object.assign(document.createElement('canvas'), { width: wide, height: wide }),
-    ctx = canvas.getContext('2d', { willReadFrequently: true })
-  fill(ctx, shapes)
-  ctx.globalCompositeOperation = 'destination-out'
-  fill(ctx, holes)
-  for (const [x, z, r] of spots) {
-    ctx.beginPath()
-    ctx.arc(x + HALF, z + HALF, r, 0, 7)
-    ctx.fill()
+    canvas = Object.assign(document.createElement('canvas'), { width: wide, height: STRIP }),
+    ctx = canvas.getContext('2d', { willReadFrequently: true }),
+    on = new Uint8Array(Math.ceil((wide * wide) / 8)) // one bit a point
+  for (let top = 0; top < wide; top += STRIP) {
+    ctx.setTransform(1, 0, 0, 1, 0, 0)
+    ctx.clearRect(0, 0, wide, STRIP)
+    ctx.translate(0, -top)
+    ctx.globalCompositeOperation = 'source-over'
+    fill(ctx, shapes)
+    ctx.globalCompositeOperation = 'destination-out'
+    fill(ctx, holes)
+    for (const [x, z, r] of spots) {
+      ctx.beginPath()
+      ctx.arc(x + HALF, z + HALF, r, 0, 7)
+      ctx.fill()
+    }
+    const rgba = ctx.getImageData(0, 0, wide, STRIP).data
+    for (let i = 0, k = top * wide; i < wide * STRIP; i++, k++) if (rgba[i * 4 + 3] >= 250) on[k >> 3] |= 1 << (k & 7)
   }
-  const rgba = ctx.getImageData(0, 0, wide, wide).data,
-    on = new Uint8Array(wide * wide)
-  for (let i = 0; i < on.length; i++) on[i] = rgba[i * 4 + 3] >= 250 ? 1 : 0
-  return (x, z) => on[Math.floor(z + HALF) * wide + Math.floor(x + HALF)] === 1
+  // Safari holds on to a canvas until it is told it is empty.
+  canvas.width = canvas.height = 0
+  return (x, z) => {
+    const i = Math.floor(x + HALF),
+      j = Math.floor(z + HALF),
+      k = j * wide + i
+    return i >= 0 && j >= 0 && i < wide && j < wide && Boolean(on[k >> 3] & (1 << (k & 7)))
+  }
 }

@@ -18,6 +18,7 @@ Every push to `main` runs the tests, builds plain files with `scripts/build-page
 | --- | --- |
 | `public/walk/main.js` | The walk: loading everything in order, then every frame |
 | `public/walk/you.js`, `controls.js`, `panels.js` | Moving and the camera, keys and thumbs, and every card that opens over the walk |
+| `public/walk/touch.css` | Where everything sits on a phone or tablet: map and thumb pad on the left, buttons on the right. It is loaded last, so it wins over each feature's own file |
 | `public/walk/mods.js` | The list of features, and what each one can plug into. Start here to add your own |
 | `public/walk/phone*.js`, `leave.js`, `memories.js` | The phone and its apps, and what people leave on campus |
 | `public/walk/map-*.js`, `minimap.js` | The flat map, drawn from the campus files: its squares, places, marks and touch, and the round one in the corner |
@@ -78,6 +79,15 @@ To add a feature, make a file in `public/walk/` that exports `make(game)`, then 
 To pin a Reddit post for everyone, add its address to `posts` for that place in `ubcv.spots.json`. The game shows it through Reddit’s own embed, so the author keeps the credit, and a deleted post disappears here too.
 
 Run `npm test` before you push, and `npm run format` to tidy the code.
+
+## Memory on phones
+
+A phone closes and reloads a page that uses too much memory, without saying why. In desktop Safari's engine set up like a phone, the game used about 2.5 GB, and now uses about 1.2 GB, with a peak near 1.6 GB while loading (2026-12-27). What keeps it there:
+
+- `sendOnce` in `land.js` lets go of a shape's points once the graphics chip has them. Use it for big shapes that never change and that nothing reads later.
+- Phones and **Low** load the ground and wall photos at half size.
+- Big pictures are drawn in small pieces and copied into place, because smooth edges take four times the memory while drawing.
+- `mask.js` draws a strip at a time and keeps one bit for each square metre.
 
 ## Where the map ends
 

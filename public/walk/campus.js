@@ -2,7 +2,7 @@
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { breathe, tired } from './breathe.js'
-import { chunks } from './land.js'
+import { chunks, empty, sendOnce } from './land.js'
 import { farLight } from './sunlight.js'
 import { facadeMaterial, styleFor, SINK_V } from './facade.js'
 import { HANDBUILT } from './handbuilt.js'
@@ -220,6 +220,29 @@ function edges(poly) {
   return out
 }
 
+// A list of numbers that grows. An ordinary list takes twice the room, and there are 25 million numbers in the roofs.
+class Numbers {
+  constructor() {
+    this.room = new Float32Array(1 << 14)
+    this.length = 0
+  }
+  push(...values) {
+    const end = this.length + values.length
+    if (end > this.room.length) {
+      const more = new Float32Array(Math.max(end, Math.ceil(this.room.length * 1.5)))
+      more.set(this.room)
+      empty(this.room.buffer)
+      this.room = more
+    }
+    for (let i = 0; i < values.length; i++) this.room[this.length + i] = values[i]
+    this.length = end
+  }
+  get all() {
+    return this.room.subarray(0, this.length)
+  }
+}
+const lists = names => Object.fromEntries(names.split(' ').map(name => [name, new Numbers()]))
+
 export async function buildCampus({
   scene,
   renderer,
@@ -242,22 +265,10 @@ export async function buildCampus({
   }
 
   /* ---- walls, roofs, edges ---- */
-  const wall = {
-    position: [],
-    normal: [],
-    aM: [],
-    aWall: [],
-    aWin: [],
-    aLook: [],
-    aTint: [],
-    aGlass: [],
-    aAccent: [],
-    aYear: [],
-    aTop: [],
-  }
-  const roof = { position: [], normal: [], uv: [], color: [], aRoof: [], aYear: [], aTop: [] }
-  const shade = { position: [], alpha: [], aYear: [] }
-  const clear = { position: [], normal: [], aYear: [], aTop: [] }
+  const wall = lists('position normal aM aWall aWin aLook aTint aGlass aAccent aYear aTop')
+  const roof = lists('position normal uv color aRoof aYear aTop')
+  const shade = lists('position alpha aYear')
+  const clear = lists('position normal aYear aTop')
   const quad = (to, corners) => {
     for (const i of [0, 1, 2, 0, 2, 3]) to.push(...corners[i])
   }
@@ -507,7 +518,9 @@ export async function buildCampus({
     const g = new THREE.BufferGeometry()
     for (const k in o) {
       if (tired()) await breathe()
-      g.setAttribute(k, new THREE.Float32BufferAttribute(o[k], sizes[k]))
+      g.setAttribute(k, new THREE.BufferAttribute(o[k].all, sizes[k]))
+      // Code that stays around would keep it.
+      o[k] = null
     }
     return g
   }
@@ -576,7 +589,7 @@ export async function buildCampus({
   // Glass you can see through, on the hand-built ones only.
   if (clear.position.length) {
     const mesh = new THREE.Mesh(
-      await geometry(clear, { position: 3, normal: 3, aYear: 1, aTop: 1 }),
+      sendOnce(await geometry(clear, { position: 3, normal: 3, aYear: 1, aTop: 1 })),
       sinking(
         new THREE.MeshStandardMaterial({
           color: 0x9fc0c4,
@@ -593,7 +606,7 @@ export async function buildCampus({
   }
 
   const shadeMesh = new THREE.Mesh(
-    await geometry(shade, { position: 3, alpha: 1, aYear: 1 }),
+    sendOnce(await geometry(shade, { position: 3, alpha: 1, aYear: 1 })),
     new THREE.ShaderMaterial({
       transparent: true,
       depthWrite: false,

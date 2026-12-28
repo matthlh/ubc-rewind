@@ -6,7 +6,7 @@ import { breathe } from './breathe.js'
 import { Tree } from '/vendor/ez-tree/ez-tree.es.js'
 import { MATTE } from './grass.js'
 import { still } from './herd.js'
-import { ORDER } from './land.js'
+import { blank, ORDER } from './land.js'
 
 // Kinds match treeKind() in scripts/build-campus.mjs.
 const KINDS = [
@@ -177,21 +177,16 @@ function straighter(g, branches) {
 // Take a flat picture of each kind, side by side.
 function photograph(renderer, kinds) {
   const size = 1024,
-    target = new THREE.WebGLRenderTarget(size * kinds.length, size, {
-      type: THREE.HalfFloatType,
-      generateMipmaps: true,
-      minFilter: THREE.LinearMipmapLinearFilter,
-      anisotropy: 4,
-    })
+    look = { colorSpace: THREE.SRGBColorSpace },
+    target = new THREE.WebGLRenderTarget(size, size, look),
+    all = blank(renderer, size * kinds.length, size, { ...look, anisotropy: 4 })
   const tone = renderer.toneMapping,
     old = renderer.getClearColor(new THREE.Color()),
     oldAlpha = renderer.getClearAlpha(),
     auto = renderer.autoClear
   renderer.toneMapping = THREE.NoToneMapping
-  renderer.setRenderTarget(target)
   renderer.setClearColor(new THREE.Color().setRGB(0.05, 0.07, 0.025), 0)
-  renderer.clear()
-  renderer.autoClear = false
+  renderer.autoClear = true
   kinds.forEach((k, i) => {
     const scene = new THREE.Scene(),
       shot = new THREE.MeshBasicMaterial({
@@ -215,17 +210,18 @@ function photograph(renderer, kinds) {
     const w = Math.max(0.5, k.width),
       camera = new THREE.OrthographicCamera(-w, w, 1.01, 0, -5, 5)
     k.half = w
-    target.viewport.set(i * size, 0, size, size)
-    target.scissor.set(i * size, 0, size, size)
-    target.scissorTest = true
     renderer.setRenderTarget(target)
     renderer.render(scene, camera)
+    // The smaller versions are made once, after the last one.
+    all.mipmapsAutoUpdate = i === kinds.length - 1
+    renderer.copyTextureToTexture(target.texture, all, null, new THREE.Vector2(i * size, 0))
   })
   renderer.setRenderTarget(null)
   renderer.setClearColor(old, oldAlpha)
   renderer.toneMapping = tone
   renderer.autoClear = auto
-  return target.texture
+  target.dispose()
+  return all
 }
 
 export async function plantTrees({ scene, herds, renderer, uniforms, world, campus, land, phone, detail, progress }) {

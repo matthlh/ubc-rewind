@@ -74,7 +74,7 @@ const [campusId, spotId] = decodeURIComponent(location.hash.slice(1)).split('/')
 const id = (CAMPUSES.find(c => c.id === campusId) ?? CAMPUSES[0]).id
 const herds = new Herds(scene, camera)
 // The big pictures start on their way at once, beside everything else. If one fails, whoever is waiting for it says so.
-const photos = { sky: skyPhotos(), ground: groundPhotos(), walls: wallPhotos() }
+const photos = { sky: skyPhotos(), ground: groundPhotos(small), walls: wallPhotos(small) }
 for (const p of Object.values(photos)) p.catch(() => {})
 const get = async url => {
   const r = await fetch(url)

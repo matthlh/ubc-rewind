@@ -73,7 +73,7 @@ You can change any of these: press `Esc`, then **Keybinds**. Click a key and pre
 | `G` | Quit a race, or skip the tour |
 | `Esc` | Menu: invite friends, people, keys, wardrobe and settings. Send a photo or feedback here too |
 
-**Playing on a phone or tablet:** left thumb walks, right thumb looks. Everything else is a button, and **Menu** has the rest.
+**Playing on a phone or tablet:** left thumb walks, right thumb looks. The faint circle at the bottom left is for walking, but anywhere on the left side works. Everything else is a button, and **Menu** has the rest.
 
 ## Your phone
 
