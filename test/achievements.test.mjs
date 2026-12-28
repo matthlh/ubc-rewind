@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { ACHIEVEMENTS, FACULTIES, PLACES } from '../public/walk/play/achievements-data.js'
+import { ACHIEVEMENTS, BEACH, BUS_STOP, FACULTIES, PLACES } from '../public/walk/play/achievements-data.js'
+import { HINTS } from '../public/walk/play/achievements-hints.js'
 import { howTo, owns, Progress } from '../public/walk/play/achievements.js'
 import { COSTUMES } from '../public/walk/people/costumes.js'
 import { LANDMARKS } from '../public/walk/art/landmarks-data.js'
-import { buildings, read } from './helpers/campus.mjs'
+import { onSand } from '../public/walk/ground/edge.js'
+import { buildings, land, read } from './helpers/campus.mjs'
 
 // Saves the way a browser does, as text.
 function shop(start = {}) {
@@ -151,4 +153,22 @@ test('costumes unlock by achievement or by being found', () => {
   for (const c of COSTUMES) assert.ok(howTo(c).length > 5, c.id)
   // Without achievements running, only the free ones are yours.
   assert.ok(owns(undefined, costume('toque')) && !owns(undefined, costume('goose')))
+})
+
+test('everything still to do has a hint, and nothing secret or gone gives itself away', () => {
+  const wanted = ACHIEVEMENTS.filter(a => !a.secret && !a.retired).map(a => a.id)
+  assert.deepEqual(Object.keys(HINTS).sort(), wanted.sort())
+  for (const [id, hint] of Object.entries(HINTS))
+    for (const phone of [true, false]) {
+      const text = hint({ phone, key: code => code.replace('Key', ''), rides: ['bike', 'longboard'] })
+      assert.match(text, /^[A-Z].*\.$/, id)
+      assert.doesNotMatch(text, /undefined|!/, id)
+      if (phone) assert.doesNotMatch(text, /[Pp]ress |Hold /, id)
+    }
+})
+
+test('the way to the beach and to the 99 ends in the right place', () => {
+  assert.ok(onSand(land(), BEACH.x, BEACH.z), 'on the sand')
+  const near = read('ubcv.bus').out.stops.map(([x, z]) => Math.hypot(x - BUS_STOP.x, z - BUS_STOP.z))
+  assert.ok(Math.min(...near) < 5)
 })
