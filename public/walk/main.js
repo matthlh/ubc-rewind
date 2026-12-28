@@ -299,6 +299,7 @@ const game = {
   walls,
   buildings,
   landmarks,
+  courts: fields.hoops ?? [],
   me,
   body,
   state,

@@ -3,7 +3,7 @@ import { unseen } from './limbs-shape.js'
 
 const LASTS = { wave: 2.6, cheer: 3.4, clap: 4, point: 3, shrug: 1.85, bow: 1.85, flex: 5 },
   STILL = new Set(['bow']),
-  SEATED = new Set(['bike', 'scooter', 'board', 'sit', 'pushups', 'lie'])
+  SEATED = new Set(['bike', 'scooter', 'board', 'sit', 'pushups', 'lie', 'pet'])
 // How far your eyes sit ahead of your neck: back a little on a bike so you can see your hands, forward on a board so your shoulder stays out of the way.
 const EYES = { bike: -0.02, board: 0.15 }
 

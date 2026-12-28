@@ -203,6 +203,7 @@ export function layFields({ scene, land, walls, fields, lanes = [] }) {
     paint = { position: [], color: [] },
     posts = [],
     nets = [],
+    hoops = [], // [x, z, which way it faces], under the middle of the ring
     covers = []
   // Cut big triangles up so the surface follows the ground.
   const lay = (a, b, c, up, colour, deep = 0) => {
@@ -385,14 +386,9 @@ export function layFields({ scene, land, walls, fields, lanes = [] }) {
       for (const e of L > 20 ? [-1, 1] : [1]) {
         const edge = Math.min(L / 2 - 0.4, 14.3),
           foot = at([e * (edge + 0.7), 0]),
-          face = at([e * (edge - 1.2), 0]),
-          rim = at([e * (edge - 1.6), 0]),
-          y = land.at(...foot)
-        pole(...foot, 3.5, 0.08)
-        bar(foot[0], y + 3.4, foot[1], face[0], y + 3.4, face[1], 0.05)
-        posts.push(new THREE.BoxGeometry(0.05, 1.05, 1.8).rotateY(-turn).translate(face[0], y + 3.45, face[1]))
-        posts.push(new THREE.TorusGeometry(0.23, 0.015, 5, 16).rotateX(Math.PI / 2).translate(rim[0], y + 3.05, rim[1]))
-        walls.block(foot[0], foot[1], 0.18)
+          rim = at([e * (edge - 1.6), 0])
+        // hoops.js draws them, and hoop-logic.js has what a ball does there.
+        hoops.push([...rim, Math.atan2(rim[0] - foot[0], rim[1] - foot[1])])
       }
     if (sport === 'tennis') {
       const [a, b] = [
@@ -511,5 +507,5 @@ export function layFields({ scene, land, walls, fields, lanes = [] }) {
       ),
     )
   }
-  return { covers }
+  return { covers, hoops }
 }

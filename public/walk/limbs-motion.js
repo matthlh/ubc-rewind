@@ -106,6 +106,7 @@ const m1 = new THREE.Matrix4(),
 // Poses that need the right hand themselves, so whatever it holds hangs loose.
 const NO_HANDS = new Set([
   ...['bike', 'scooter', 'down', 'pushups', 'lie', 'lift', 'throw', 'catch', 'phone', 'push', 'pair'],
+  ...['bump', 'set', 'spike', 'block', 'serve', 'pet'],
 ])
 const HIP = { at: V(), q: Q() },
   CHEST = { at: V(), q: Q() }
@@ -409,6 +410,40 @@ export function makeMotion(root, { joints: J, style: { seed, tall, bag, colors }
     J.chest.rotation.set(-chest, 0, 0)
   }
   const level = () => J.head.rotation.set(-J.hips.rotation.x - J.chest.rotation.x + ud.tilt * 0.6, 0, 0)
+
+  // One arm hitting a ball overhead. It meets the ball about 0.16 s in, and is down by the hip at 0.45.
+  function whip(e) {
+    const back = 1 - smooth(0.05, 0.16, e),
+      down = smooth(0.17, 0.42, e),
+      gone = smooth(0.38, 0.55, e)
+    J.chest.rotation.y += -0.5 * back + 0.35 * (1 - back) * (1 - gone)
+    J.chest.rotation.x += 0.16 * back - 0.3 * down * (1 - gone)
+    J.head.rotation.y -= -0.4 * back + 0.25 * (1 - back) * (1 - gone)
+    settle()
+    over(1 - gone, i => {
+      if (!i) return hand(0, lerp(-0.14, -0.2, down), lerp(1.86, 1.05, 1 - back), -0.34, 0, 1, -0.5, 0, 0, -1, 0.2)
+      const y = lerp(lerp(2.04, 1.76, back), 1.02, down)
+      hand(
+        1,
+        lerp(lerp(0.14, 0.34, back), -0.04, down),
+        y,
+        lerp(lerp(-0.26, 0.16, back), -0.42, down),
+        ...swat(back, down),
+      )
+    })
+  }
+  const swat = (back, down) => [
+    0,
+    lerp(1, -0.8, down),
+    lerp(-0.1, -0.7, down),
+    0,
+    -0.4,
+    lerp(-1, -0.2, back),
+    0.1,
+    1,
+    0.1,
+    0.35,
+  ]
 
   const POSE = {
     bike(w, dt, speed) {
@@ -877,6 +912,74 @@ export function makeMotion(root, { joints: J, style: { seed, tall, bag, colors }
         })
       }
     },
+    // Down on one knee, stroking something small on the ground in front.
+    pet() {
+      const away = Math.sin(t * 3.6) * 0.5 + 0.5,
+        lifted = Math.max(0, -Math.cos(t * 3.6)) * 0.06
+      crouch(0.45, 0.66, 0.42)
+      level()
+      J.head.rotation.x -= 0.45
+      settle()
+      plant(0, legs[0][4] * 0.14, ANKLE, -0.3, 0, legs[0][4] * -0.1, 0, 0.3)
+      plant(1, legs[1][4] * 0.1, ANKLE + 0.09, 0.34, -1.1, 0, 0.9, 0.15)
+      hand(0, -0.15, 0.51, -0.38, 0.1, -0.35, -1, 0.1, -1, 0.2, 0.3, -0.8, -0.3, 0.3)
+      hand(1, 0.03, 0.2 + lifted, lerp(-0.56, -0.74, away), -0.1, -0.2, -1, 0, -1, 0.2, 0.25, 0.9, -0.1, 0.4)
+    },
+    // Volleyball, from here to serve. Low, arms straight and together, and a small lift from the legs as the ball comes.
+    bump(w) {
+      const up = smooth(0, 0.14, since) * (1 - smooth(0.16, 0.4, since))
+      if (w < 0.5 && !air) {
+        crouch(0.79 + up * 0.06, 0.3, 0.12)
+        settle()
+        for (let i = 0; i < 2; i++) plant(i, legs[i][4] * 0.19, ANKLE, i ? 0.1 : -0.12, 0, legs[i][4] * -0.2, 0, 0.25)
+      } else {
+        J.chest.rotation.x -= 0.2
+        settle()
+      }
+      level()
+      for (let i = 0; i < 2; i++) {
+        const s = arms[i][4]
+        hand(i, s * 0.045, 0.86 + up * 0.16, -0.62, s * -0.1, -0.45, -1, -s, 0.35, 0, 0.7, s * 0.5, -0.9, 0)
+      }
+    },
+    set(w) {
+      // Hands in a window over the forehead, then up through the ball.
+      const out = smooth(0.02, 0.16, since) * (1 - smooth(0.3, 0.55, since))
+      if (w < 0.5 && !air) {
+        crouch(0.87 + out * 0.05, 0.02, -0.06)
+        settle()
+        for (let i = 0; i < 2; i++) plant(i, legs[i][4] * 0.13, ANKLE, i ? -0.12 : 0.1, 0, legs[i][4] * -0.15)
+      } else settle()
+      level()
+      J.head.rotation.x += 0.35
+      for (let i = 0; i < 2; i++) {
+        const s = arms[i][4]
+        hand(i, s * 0.12, lerp(1.74, 1.93, out), -0.2, s * -0.35, 1, -0.05, s * -0.2, 0.5, -0.8, 0.4, s, -0.25, -0.2)
+      }
+    },
+    spike() {
+      // Drawn back like a bow, then over the top and down across.
+      whip(since)
+    },
+    block() {
+      J.head.rotation.x += 0.15
+      settle()
+      for (let i = 0; i < 2; i++) {
+        const s = arms[i][4]
+        hand(i, s * 0.17, 2, -0.2, s * 0.12, 1, -0.12, 0, -0.1, -1, 0.05, s, -0.2, -0.2)
+      }
+    },
+    serve() {
+      // The left hand tosses it, and the right one hits it.
+      const give = smooth(0.02, 0.24, since),
+        gone = smooth(0.3, 0.5, since)
+      whip(since - 0.22)
+      settle()
+      over(
+        1 - gone,
+        i => i || hand(0, -0.1, lerp(1.08, 1.92, give), lerp(-0.42, -0.34, give), 0, 0.3, -1, 0, 1, 0.3, 0.2),
+      )
+    },
     lift() {
       // Both arms out in front, palms on something big, leaning into it.
       const heave = Math.sin(t * 3.1) * 0.012
@@ -928,11 +1031,16 @@ export function makeMotion(root, { joints: J, style: { seed, tall, bag, colors }
       }
     },
   }
-  const HOLD = { push: 0.52, throw: 0.5, shrug: 1.9, bow: 1.9 },
+  const HOLD = { push: 0.52, throw: 0.5, shrug: 1.9, bow: 1.9, spike: 0.56, serve: 0.8 },
     EASE = {
       push: 0.07,
       throw: 0.06,
       catch: 0.12,
+      bump: 0.1,
+      set: 0.1,
+      spike: 0.05,
+      block: 0.1,
+      serve: 0.1,
       lie: 0.5,
       pushups: 0.45,
       down: 0.4,
