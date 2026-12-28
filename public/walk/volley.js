@@ -815,6 +815,8 @@ export default function make(game) {
     },
     update(dt) {
       clock += dt
+      // The meter waits while you are in the air: fill it, then jump and let go.
+      if (press?.hold && me.up > 0.05) press.at += dt
       const far = Math.hypot(me.pos.x - COURT.x, me.pos.z - COURT.z)
       if (far < SEE && !court) scene.add((court = drawCourt(land, floor)).group)
       if (!court) return
