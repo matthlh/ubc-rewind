@@ -2,7 +2,7 @@
 
 ## First
 
-- **Photo quests.** The main way to progress. "Nobody has shown this room yet."
+- **Photo quests.** The main way to make progress. A quest could send you to a room nobody has photographed yet.
 
 ## Yes
 
@@ -21,30 +21,30 @@
 - Voice notes you hear as you walk past
 - Spots made by players, with voting
 - Time capsules that open at graduation
-- Type in your timetable and walk your real day
-- First-year tour, told by students
+- Enter your timetable and walk your usual route between classes
+- A first-year tour told by students
 - Outfits, faculty jackets and pets
 
 ## Backlog
 
 - Scavenger hunt, for orientation and for clubs
 - Wash the campus together, a bit each day
-- Rewind as a mystery: go back to earlier years for clues to something happening now
+- A mystery that takes you back to earlier years to look for clues
 - Club events: baking, badminton, intramurals
 - Classes: iClickers, studying at IKB, the CBTF
 - Murder mystery and zombie rounds
 - Mods made by players
 - A way for alumni to come back and look around
-- Daily "where on campus is this?" photo guess
+- A daily photo challenge: guess where on campus it was taken
 - Storm the Wall as its own game mode, with obstacles and a relay team
 - The Great Trek: UBC's real run each October, called the Fall Classic before. It would take the place of the made-up Main Mall race, which was removed on 2026-12-27. Follow the real 5 km course, with students running it too. [RUNVAN's 2026 map](https://runvan.org/wp-content/uploads/2026/09/GT.M.Maps-Course-8.5x11-ALL-2026-2400px-scaled.jpg) goes up East Mall, along Crescent Road, down NW Marine Drive to a turnaround and back, then down and up Main Mall to the finish by the Nest. Check the turns in the middle of campus on the map before building it
 
 ## Maybe
 
-- Hide and seek. Needs enough players, or students who can hide and seek by themselves
+- Hide and seek, if enough players join or students can fill in
 - Snowball fights on snow days
-- Late for class: cross campus in 10 minutes
-- Longboard downhill to Wreck Beach
+- Late for class: get across campus in 10 minutes
+- Ride a longboard downhill to Wreck Beach
 - Capture the E: two teams, one cairn
 
 ## Needs a server first

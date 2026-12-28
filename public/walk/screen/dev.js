@@ -108,7 +108,7 @@ export default function make(game) {
     for (let t = 2; t < 1500; t += Math.max(0.5, t * 0.01))
       if (from.y + d.y * t <= land.at(from.x + d.x * t, from.z + d.z * t))
         return put(from.x + d.x * t, from.z + d.z * t)
-    game.toast('Point at the ground')
+    game.toast('Aim at the ground first')
   }
 
   function clone(n = 1, same = true) {
@@ -295,7 +295,7 @@ export default function make(game) {
         put(...game.project(...at))
         find.value = ''
       } else if (p) go(p)
-      else game.toast('Nothing by that name')
+      else game.toast('No places match that name.')
     }
     const fov = el('input', {
       type: 'range',
@@ -395,7 +395,7 @@ export default function make(game) {
         b('Save a picture', shot),
         b('Time one frame', measure),
       ),
-      el('p', { textContent: '` opens and closes this. Press Esc first to free the mouse.' }),
+      el('p', { textContent: 'Press ` to open or close this panel. Press Esc first to free the mouse.' }),
     )
     // Typing here must not walk you around.
     panel.addEventListener('keydown', e => {

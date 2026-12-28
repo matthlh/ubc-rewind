@@ -246,7 +246,7 @@ export default function make(game) {
     waiting.splice(waiting.indexOf(near), 1)
     near = null
     put({ ...worn, [slotOf(c)]: c })
-    game.toast(`Found: ${c.name}. ${phone ? 'It’s in your wardrobe' : 'Your wardrobe is in the Esc menu'}`)
+    game.toast(`You found ${c.name}. ${phone ? 'It’s in your wardrobe' : 'Your wardrobe is in the Esc menu'}`)
   }
   function look() {
     near = null

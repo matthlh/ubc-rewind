@@ -21,7 +21,7 @@ export const modesOf = game => {
 export function gameList(game) {
   const { el } = game,
     all = modesOf(game)
-  if (!all.length) return el('p', { className: 'hint', textContent: 'No games here yet.' })
+  if (!all.length) return el('p', { className: 'hint', textContent: 'There are no games here yet.' })
   return el(
     'ul',
     { className: 'games' },

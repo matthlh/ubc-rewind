@@ -1,16 +1,16 @@
 # How to play
 
-Everything you can do in [UBC Rewind](https://ubc-rewind.vercel.app), and every key.
+This guide covers the controls and activities in [UBC Rewind](https://ubc-rewind.vercel.app).
 
 ## Start
 
 1. Open the game and press **Start walking**. Tick the box under it for a short tour. While campus loads, press **New look** until you see someone you like.
-2. Click the screen to look around with your mouse. Press `Esc` for the menu, with every key and the settings.
-3. Look for **orange markers**. Walk up and press `E`.
+2. Click the game to look around with your mouse. Press `Esc` to open the menu and find the controls and settings.
+3. When you see an **orange marker**, walk up to it and press `E`.
 
 ## Controls
 
-You can change any of these: press `Esc`, then **Keybinds**. Click a key and press the new one.
+To change a key, press `Esc`, open **Keybinds** and click the key you want to change. Then press its replacement.
 
 **Moving**
 
@@ -64,14 +64,14 @@ Press `I`, or the **Phone** button on a touch screen.
 | Games | Everything you can play |
 | Settings | Graphics, look speed, whether people can push you, and which version you are playing |
 
-The round map at the top left turns with you and shows the 99. The N on its ring is north. Click it to open the big one.
+The round map at the top left turns as you look around and shows where the 99 is. N marks north. Click the map to open it fully.
 
 ## Things to pick up
 
-Balls, discs, backpacks, notebooks, coffee cups, cones and markers lie around campus. `E` picks one up. After a while it is back where it was.
+Look around campus for balls, discs, backpacks, notebooks, coffee cups, cones and markers. Press `E` to pick one up. After a while, it returns to where you found it.
 
 - **Throw.** Balls bounce, roll downhill and knock people over.
-- **Catch.** Press `E` or click as something flies to you. A little early is fine, much too early is not. Jump for the high ones. Then throw it straight back.
+- **Catch.** Press `E` or click as something flies to you. Press a little before it reaches you. If you press too early, you’ll miss it. Jump for the high ones. Then throw it straight back.
 - **Draw.** A marker works on walls and on the ground. It runs dry, then slowly fills up again. Drawings fade after 4 minutes. Nobody can draw within 25 m of Indigenous works.
 - **Security.** Draw where a guard can see you and they take the marker and walk you away. You can outrun them.
 
@@ -105,14 +105,14 @@ The **99** runs its real route to the bus loop. When it stops, walk up to the fr
 - **Play basketball.** There is a hoop by the E. Pick up a basketball, look at the hoop, hold the left button and let go at about half. It bounces off the board and the ring.
 - **Play volleyball, six a side indoors or two a side on the beach.** The court is on Main Mall, behind the hoop. Press `P` there, or tap **Setup**, to pick your position, to choose Beginner or Advanced, to change the game, and to add or drop bots on each side. The thin ring on the ground is where to stand. `E` picks up the ball and `Q` puts it down. To serve, stand behind the back line and click: that is an easy one that always goes in. Or hold the button for a moment to toss the ball up, jump when the ring on the ground turns gold, and click as the ball comes down. The better your timing, the harder it is to pass, and a badly timed one can miss. Click to pass a low ball to the setter. Click under a high one to set it. In Beginner the timing is easy and the game picks who hits. In Advanced your timing counts for more, and you pick who you set with `1` left, `2` middle, `3` right or `4` pipe, whichever way you face, so you can set behind you. Press the same one again for a high set, or in the middle for a 51, 31 or 61. When you hit, that is the set you want. Jump and click to hit. Jump at the net just before they hit to block: well timed, the ball goes straight down, and early or late it bounces up or flies out off your hands. On the beach one of you blocks and the other stays back, so be at the net if you want to block, and your partner goes up when you are not. Hold the button to send the ball over. Press `E` at a net pole for the rules.
 - **Pet the squirrel.** A black squirrel lives by the E. Walk up slowly and press `E`. Run at it and it goes up a tree.
-- **Survive a class change.** Students flood the paths when classes let out, like 2:50. Then it clears.
-- **Knock people over.** They get up. They are not happy.
+- **Survive a class change.** The paths fill up when classes let out, around 2:50 for example. The crowd thins out afterward.
+- **Knock people over.** They’ll get back up, though they won’t be happy about it.
 - **High five someone.** Press `T` next to a friend or a student and pick **High five**, **Dap** or **Rock paper scissors**. They press `E` to join in. Press `E` at the last moment to pull your hand away.
 - **Talk to students.** They say where they are going and what is on today, and point you to spots you have not found. Friends talk to each other too.
 - **Go inside.** The Abdul Ladha Science Student Centre on East Mall is open. Walk in through either open door, find room 104, and press `E` by a chair to sit down. The whiteboards work with the marker.
 - **Ride on a car roof.** Jump on while it waits, then hold on.
 - **Find every spot.** There are 79 around campus.
-- **Pin a Reddit post.** Each board takes real r/UBC posts about that place. Copy a post’s address and paste it in.
+- **Pin a Reddit post.** Each board shows r/UBC posts about that spot. To pin one, copy the post’s address and paste it into the board.
 - **Paint the Engineers’ Cairn.** The engineers will paint it back.
 - **Look at the art.** Press `E` beside a sculpture or pole to read who made it and where the facts come from.
 - **Change how you look.** Press `Esc`, then **Wardrobe**, then **New look** until you see someone you like. The game remembers.

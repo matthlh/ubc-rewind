@@ -164,7 +164,7 @@ export default function makePhone(game) {
       if (typeof done === 'function') tidy = done
     } catch (e) {
       console.error(`The app ${id} did not open`, e)
-      page.replaceChildren(el('p', { className: 'phone-note', textContent: 'This app did not open. Try again.' }))
+      page.replaceChildren(el('p', { className: 'phone-note', textContent: 'Couldn’t open this app. Try again.' }))
     }
   }
   function close() {

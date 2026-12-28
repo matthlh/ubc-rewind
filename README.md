@@ -1,6 +1,6 @@
 # UBC Rewind
 
-**Walk around the real UBC campus with your friends, in a browser.** Free, nothing to install.
+**Explore a 3D version of UBC Vancouver with your friends.** Play free in your browser, with nothing to install.
 
 ### [▶ Play now](https://ubc-rewind.vercel.app)
 
@@ -49,11 +49,11 @@
 
 ![Main Mall from above, the clock tower, Koerner Library, University Boulevard, the Nest and the Chan Centre](docs/pictures/places.webp)
 
-Over 900 buildings at real size, from open maps and laser scans. [What is real and what is guessed](docs/BUILDING.md#what-is-real-and-what-is-guessed). Unofficial.
+Explore over 900 buildings at real size, built from open maps and laser scans. [What is real and what is guessed](docs/BUILDING.md#what-is-real-and-what-is-guessed). Unofficial.
 
 ## Bring a friend
 
-Press `Esc`, then **Friends**, then **Host a lobby**, and send them the link.
+Press `Esc`, open **Friends** and select **Host a lobby**. Copy the invite link and send it to your friends.
 
 **[Play now](https://ubc-rewind.vercel.app)** · [How to play](docs/MANUAL.md) · [How it’s built](docs/BUILDING.md) · [What’s next](docs/BACKLOG.md) · [What’s settled](docs/DECISIONS.md) · [Hosting](docs/HOSTING.md)
 

@@ -63,7 +63,7 @@ export const mapApp = game => ({
                 }),
               ),
             )
-          : [el('li', { textContent: 'No place by that name.' })]),
+          : [el('li', { textContent: 'No places match that name.' })]),
       )
     }
     box.onfocus = () => box.select()
