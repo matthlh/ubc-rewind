@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { LAWN, Squirrel, STARTLE, trunk } from '../public/walk/squirrel-logic.js'
-import { JOG, WALK } from '../public/walk/pace.js'
+import { LAWN, Squirrel, STARTLE, trunk } from '../public/walk/play/squirrel-logic.js'
+import { JOG, WALK } from '../public/walk/people/pace.js'
 
 const seeded = n => () => ((n = (n * 16807) % 2147483647) - 1) / 2147483646
 const trees = [

@@ -2,9 +2,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import { DatabaseSync } from 'node:sqlite'
-import { voiceSettings } from '../relay.mjs'
-import { needed, Safety, separate } from '../reports.mjs'
-import { clean, isClean, line } from '../public/walk/words.js'
+import { voiceSettings } from '../server/relay.mjs'
+import { needed, Safety, separate } from '../server/reports.mjs'
+import { clean, isClean, line } from '../public/walk/online/words.js'
 import { serve, until, wait } from './helpers/server.mjs'
 
 const MIN = 60e3

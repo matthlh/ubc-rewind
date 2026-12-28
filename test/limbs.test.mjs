@@ -1,11 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as THREE from 'three'
-import { makePerson, RIG, stroll } from '../public/walk/people.js'
-import { style } from '../public/walk/limbs-shape.js'
+import { makePerson, RIG, stroll } from '../public/walk/people/people.js'
+import { style } from '../public/walk/people/limbs-shape.js'
 import { POSES } from '../public/walk/mods.js'
-import { JOG, RUN, WALK } from '../public/walk/pace.js'
-import makeLimbs from '../public/walk/limbs.js'
+import { JOG, RUN, WALK } from '../public/walk/people/pace.js'
+import makeLimbs from '../public/walk/people/limbs.js'
 
 const FRAME = 1 / 60,
   at = (bone, x = 0, y = 0, z = 0) => bone.localToWorld(new THREE.Vector3(x, y, z))

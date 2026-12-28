@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { HOME } from '../public/walk/carry-logic.js'
-import { LANDMARKS } from '../public/walk/landmarks-data.js'
-import { known, line } from '../public/walk/letters.js'
-import * as P from '../public/walk/plaza-logic.js'
+import { HOME } from '../public/walk/play/carry-logic.js'
+import { LANDMARKS } from '../public/walk/art/landmarks-data.js'
+import { known, line } from '../public/walk/art/letters.js'
+import * as P from '../public/walk/art/plaza-logic.js'
 import { land, read } from './helpers/campus.mjs'
 
 const world = read('ubcv.world'),

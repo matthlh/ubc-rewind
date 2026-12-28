@@ -3,9 +3,9 @@ import { randomUUID } from 'node:crypto'
 import { createServer } from 'node:http'
 import { pathToFileURL } from 'node:url'
 import { WebSocketServer } from 'ws'
-import { addressOf } from '../live.mjs'
-import { isCode } from '../public/walk/codes.js'
-import { voiceSettings } from '../relay.mjs'
+import { addressOf } from '../server/live.mjs'
+import { isCode } from '../public/walk/online/codes.js'
+import { voiceSettings } from '../server/relay.mjs'
 import { allowed, heard, netOf, ROOM } from './room.mjs'
 
 // sites: see allowed in room.mjs. ways: from relay.mjs. header: see live.mjs.

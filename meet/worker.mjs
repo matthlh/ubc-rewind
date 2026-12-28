@@ -1,8 +1,8 @@
 // The introductions on Cloudflare Workers. Each lobby is one Durable Object, which sleeps, and costs nothing, while nobody is
 // joining. Settings are in wrangler.jsonc. How to put it online is in docs/HOSTING.md.
 import { DurableObject } from 'cloudflare:workers'
-import { isCode } from '../public/walk/codes.js'
-import { voiceSettings } from '../relay.mjs'
+import { isCode } from '../public/walk/online/codes.js'
+import { voiceSettings } from '../server/relay.mjs'
 import { allowed, heard, netOf, ROOM } from './room.mjs'
 
 let ways // shared by everyone this copy of the worker looks after, so a relay login is not asked for each time

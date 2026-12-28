@@ -3,10 +3,10 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
 import * as THREE from 'three'
-import { inside, readBuildings, Walls } from '../public/walk/campus.js'
-import { Land } from '../public/walk/land.js'
-import { JOG, RUN, WALK } from '../public/walk/pace.js'
-import { makePerson } from '../public/walk/people.js'
+import { inside, readBuildings, Walls } from '../public/walk/buildings/campus.js'
+import { Land } from '../public/walk/ground/land.js'
+import { JOG, RUN, WALK } from '../public/walk/people/pace.js'
+import { makePerson } from '../public/walk/people/people.js'
 import make, {
   cleanPush,
   Guard,
@@ -17,7 +17,7 @@ import make, {
   startPoints,
   takeShove,
   wear,
-} from '../public/walk/shove.js'
+} from '../public/walk/people/shove.js'
 
 const flat = { at: () => 10 },
   hill = { at: (x, z) => 100 - x * 0.45 + Math.sin(z) * 0.2 }

@@ -4,8 +4,8 @@ import { mkdtemp, rm, readFile, readdir } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, dirname, resolve } from 'node:path'
-import { build } from '../scripts/build-pages.mjs'
-import { lightTrees, TREE_PHOTOS, TREES, VENDOR } from '../site.mjs'
+import { build } from '../scripts/build-site.mjs'
+import { lightTrees, TREE_PHOTOS, TREES, VENDOR } from '../server/site.mjs'
 import { readForm } from '../public/api.js'
 
 test('the plain-files build has every file it asks for, one folder down', async () => {
@@ -26,11 +26,10 @@ test('the plain-files build has every file it asks for, one folder down', async 
     const html = await readFile(join(out, 'index.html'), 'utf8')
     assert.match(html, /rewind-solo/)
     assert.match(html, /script-src 'self' 'sha256-/)
-    assert.ok(existsSync(join(out, '.nojekyll')))
     for (const f of ['reports.html', 'reports.js']) assert.ok(!existsSync(join(out, f)), `${f} needs a server`)
     const early = html.indexOf('modulepreload')
     assert.ok(early > html.indexOf('</script>', html.indexOf('importmap')), 'preloads have to follow the import map')
-    assert.match(html, /modulepreload" href="\/ubc-rewind\/walk\/roof\.js"/)
+    assert.match(html, /modulepreload" href="\/ubc-rewind\/walk\/buildings\/roof\.js"/)
   } finally {
     await rm(out, { recursive: true })
   }
@@ -44,7 +43,7 @@ test('the tree library keeps the photos the walk uses and drops the rest', async
   assert.equal(photos.filter(p => p[3].length > 1000).length, 9)
   assert.ok(light.length < code.length * 0.65, `${light.length} of ${code.length}`)
   // Every kind of tree in the walk must still have its leaves and bark.
-  const walk = await readFile(new URL('../public/walk/trees.js', import.meta.url), 'utf8'),
+  const walk = await readFile(new URL('../public/walk/ground/trees.js', import.meta.url), 'utf8'),
     presets = [...walk.matchAll(/preset: '([^']+)'/g)].map(m => m[1])
   assert.ok(presets.length)
   const part = name => {

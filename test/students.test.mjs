@@ -1,11 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as THREE from 'three'
-import { Far, ROWS } from '../public/walk/crowd-far.js'
-import { BONES, style } from '../public/walk/limbs-shape.js'
-import { makePerson } from '../public/walk/people.js'
-import { design, FACULTIES, PLACES, PRINT_SLOTS, writePrints } from '../public/walk/prints.js'
-import { student } from '../public/walk/students.js'
+import { Far, ROWS } from '../public/walk/crowd/crowd-far.js'
+import { BONES, style } from '../public/walk/people/limbs-shape.js'
+import { makePerson } from '../public/walk/people/people.js'
+import { design, FACULTIES, PLACES, PRINT_SLOTS, writePrints } from '../public/walk/people/prints.js'
+import { student } from '../public/walk/crowd/students.js'
 
 const crowd = Array.from({ length: ROWS }, (_, i) => student(i)),
   skins = p => p.children.filter(m => m.isSkinnedMesh && m.visible)

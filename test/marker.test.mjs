@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { FULL, Ink, INKS, LASTS, long, MOST, pack, REFILL, refuse, unpack } from '../public/walk/marker-logic.js'
-import { ITEMS } from '../public/walk/items-logic.js'
-import { Props } from '../props.mjs'
+import { FULL, Ink, INKS, LASTS, long, MOST, pack, REFILL, refuse, unpack } from '../public/walk/play/marker-logic.js'
+import { ITEMS } from '../public/walk/play/items-logic.js'
+import { Props } from '../server/props.mjs'
 
 test('a piece of line survives being sent as six numbers', () => {
   const spots = [

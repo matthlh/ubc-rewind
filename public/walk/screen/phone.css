@@ -1,0 +1,863 @@
+/* Your phone: a black edge, a glass front, and a camera cut into it. The blues are the ones UBC uses, but it is nobody's real app.
+   A wide app turns it on its side. */
+#phone {
+  --navy: #002145;
+  --blue: #0055b7;
+  --pale: #97d4e9;
+  --edge: 9px;
+  --round: 52px;
+  position: fixed;
+  inset: auto 30px 18px auto;
+  width: 356px;
+  height: min(748px, calc(100dvh - 36px));
+  max-width: none;
+  max-height: none;
+  border-radius: var(--round);
+  background: none;
+  overflow: visible;
+  outline: 0;
+}
+#phone::backdrop {
+  background: none;
+}
+#phone.wide {
+  --long: min(calc(100vw - 52px), 1320px, calc((100dvh - 44px) * 1.95));
+  inset: 0;
+  margin: auto;
+  width: var(--long);
+  height: min(calc(100dvh - 44px), max(calc(var(--long) / 1.95), 560px));
+}
+#phone[open] {
+  animation: raise 0.22s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+@keyframes raise {
+  from {
+    transform: translateY(60px);
+    opacity: 0;
+  }
+}
+.phone-case {
+  position: relative;
+  height: 100%;
+  padding: var(--edge);
+  border-radius: var(--round);
+  background: #07090b;
+  box-shadow:
+    inset 0 0 0 2px #79858d,
+    inset 0 0 0 3px #20282d,
+    0 18px 50px #0008;
+}
+/* The buttons on its sides. */
+.phone-case::before,
+.phone-case::after {
+  content: '';
+  position: absolute;
+  width: 4px;
+  background: #59646b;
+}
+.phone-case::before {
+  left: -3px;
+  top: 142px;
+  height: 116px;
+  border-radius: 3px 0 0 3px;
+  background: linear-gradient(#59646b 46%, #0000 46% 54%, #59646b 54%);
+}
+.phone-case::after {
+  right: -3px;
+  top: 168px;
+  height: 76px;
+  border-radius: 0 3px 3px 0;
+}
+.wide .phone-case::before {
+  left: auto;
+  right: 142px;
+  top: -3px;
+  width: 116px;
+  height: 4px;
+  border-radius: 3px 3px 0 0;
+  background: linear-gradient(90deg, #59646b 46%, #0000 46% 54%, #59646b 54%);
+}
+.wide .phone-case::after {
+  right: 168px;
+  top: auto;
+  bottom: -3px;
+  width: 76px;
+  height: 4px;
+  border-radius: 0 0 3px 3px;
+}
+.phone-camera {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--edge) + 11px);
+  width: 92px;
+  height: 26px;
+  margin-left: -46px;
+  border-radius: 13px;
+  background: radial-gradient(circle at 76px 50%, #24425f 0 2px, #101a23 3px 6px, #000 7px);
+  pointer-events: none;
+}
+.wide .phone-camera {
+  left: auto;
+  right: calc(var(--edge) + 11px);
+  top: 50%;
+  width: 26px;
+  height: 92px;
+  margin: -46px 0 0;
+  background: radial-gradient(circle at 50% 76px, #24425f 0 2px, #101a23 3px 6px, #000 7px);
+}
+.phone-glass {
+  position: relative;
+  height: 100%;
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  border-radius: calc(var(--round) - var(--edge));
+  background: var(--navy);
+  color: #fff;
+  overflow: hidden;
+}
+.phone-status {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  height: 46px;
+  padding: 2px 26px 0 30px;
+  font-size: 0.94rem;
+  font-variant-numeric: tabular-nums;
+}
+.phone-status b {
+  font-weight: 700;
+}
+.phone-status span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.phone-status svg {
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3.2;
+  stroke-linecap: round;
+}
+.phone-status .phone-battery {
+  width: 25px;
+  height: 25px;
+  stroke-width: 1.4;
+}
+/* On its side there is no room for it beside the camera, as on most phones. */
+.wide .phone-status {
+  display: none;
+}
+.wide .phone-glass {
+  grid-template-rows: auto minmax(0, 1fr);
+}
+#phone header {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 10px;
+  min-height: 42px;
+  padding: 0 16px 4px;
+}
+#phone.wide header {
+  padding: 3px 26px 3px 22px;
+}
+#phone h2 {
+  grid-column: 2;
+  font-size: 1.06rem;
+  letter-spacing: 0;
+  outline: 0;
+}
+.phone-back,
+.phone-away {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  padding: 3px 5px;
+  font-weight: 600;
+  font-size: 0.94rem;
+  color: #fff;
+}
+.phone-back:hover,
+.phone-away:hover {
+  color: var(--pale);
+}
+.phone-back {
+  justify-self: start;
+  gap: 1px;
+}
+.phone-back svg {
+  width: 21px;
+  height: 21px;
+  margin-left: -6px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.phone-away {
+  grid-column: 3;
+  justify-self: end;
+}
+.phone-screen {
+  min-height: 0;
+  background: var(--paper);
+  color: var(--ink);
+  overflow: hidden;
+}
+.phone-page {
+  position: relative;
+  height: 100%;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 18px 18px 34px;
+  animation: into 0.16s ease-out;
+}
+@keyframes into {
+  from {
+    transform: scale(0.95);
+    opacity: 0;
+  }
+}
+/* The bar along the bottom: back to the home screen, and from there it puts the phone away. */
+.phone-bar {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  z-index: 3;
+  width: 170px;
+  height: 22px;
+  margin-left: -85px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  padding: 0;
+}
+.phone-bar::before {
+  content: '';
+  position: absolute;
+  inset: auto 18px 8px;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--ink);
+  box-shadow: 0 0 0 1px #ffffff59;
+}
+.phone-bar:hover::before {
+  background: var(--blue);
+}
+.phone-bar:focus-visible {
+  outline-offset: -3px;
+}
+.phone-note {
+  color: var(--soft);
+}
+.phone-page h3 {
+  margin: 0;
+  font-size: 1.12rem;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+/* It would lie half under the phone. */
+body:has(#phone[open]) .guide {
+  visibility: hidden;
+}
+
+/* Home screen. Behind it, hills across the water in the same blues. */
+.home .phone-glass {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 420' preserveAspectRatio='none'%3E%3Cpath fill='%232b7fc0' d='M0 148l6-7l6-3l7-2l6 3l6-2l7 1l6-4l6 3l6-2l6-4l7-3l6 1l6-6l7-6l6-15l6-8l6 2l6 8l7 10l6 4l6-1l7-7l6 3l6-1l6-3l6 4l7 1l6 0l6 3l7 4l6 9l6 6l6-2l6-2l7 1l6-1l6 0l7-2l6-9l6-7l6-5l6-4l7-4l6 2l6-9l7-6l6-9l6-3l6-3l6 3l7-7l6 1l6 8l7 11l6 5l6 0l6-2l6 4l7 3l6 11l6 0l7 7l6 3l6 4V420H0z'/%3E%3Cpath fill='%2314599f' d='M0 217l6 3l6 2l7-2l6 1l6-5l7-6l6-2l6-1l6-3l6 2l7-6l6-4l6-2l7-6l6-5l6-9l6-3l6 2l7-5l6-6l6 5l7 2l6-1l6 3l6 6l6 7l7 4l6 7l6-1l7 3l6 6l6 4l6 0l6-2l7-4l6-1l6 4l7 0l6-4l6-1l6-1l6-6l7-7l6-5l6-8l7-7l6-5l6 0l6 2l6 5l7 0l6-1l6 2l7-1l6 3l6 0l6 4l6 4l7 3l6 3l6 5l7 0l6 2l6 7V420H0z'/%3E%3Cpath fill='%2308396f' d='M0 276l6 0l6-1l7-1l6 2l6 1l7-2l6-4l6-2l6-5l6-5l7-4l6-3l6 0l7-2l6-3l6-3l6 2l6 0l7 0l6-3l6 3l7 4l6 2l6-1l6 0l6 1l7 5l6 3l6-1l7 3l6 2l6 4l6-4l6-3l7-3l6 0l6-3l7-3l6-3l6-2l6 2l6 0l7-3l6-2l6-3l7-1l6-2l6-4l6 2l6 4l7 3l6 4l6 2l7 1l6 0l6-2l6 1l6 0l7 4l6 4l6 0l7 3l6 1l6 1V420H0z'/%3E%3Cpath fill='%23002145' d='M0 306h400v114H0z'/%3E%3C/svg%3E")
+      bottom / 100% 62% no-repeat,
+    linear-gradient(#002f69, #0055b7 38%, #3d9ed3 68%);
+}
+.home .phone-screen {
+  background: none;
+  color: #fff;
+}
+.home .phone-bar::before {
+  background: #fff;
+  box-shadow: none;
+}
+/* The name of the home screen is for screen readers. */
+#phone.home h2 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.home .phone-page {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 22px;
+  padding: 0 14px 30px;
+}
+.phone-now {
+  padding: 15px 18px 16px;
+  border-radius: 24px;
+  background: var(--paper);
+  color: var(--navy);
+}
+.phone-now strong {
+  display: block;
+  font-size: 2.8rem;
+  line-height: 1;
+  letter-spacing: -0.045em;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+.phone-now span {
+  display: block;
+  margin: 5px 0 11px;
+  padding-bottom: 11px;
+  border-bottom: 1px solid #c9d6df;
+  font-weight: 600;
+}
+.phone-now p {
+  font-size: 0.92rem;
+  line-height: 1.4;
+}
+.phone-apps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px 2px;
+  align-content: start;
+}
+.phone-apps button {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  justify-items: center;
+  border: 0;
+  border-radius: 16px;
+  background: none;
+  padding: 4px 0;
+  color: #fff;
+  font-weight: 600;
+  font-size: 0.75rem;
+  line-height: 1.15;
+  text-align: center;
+  text-shadow: 0 1px 3px #002145b3;
+}
+.phone-apps button:focus-visible {
+  outline-color: #fff;
+  outline-offset: 0;
+}
+.phone-apps i {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  border-radius: 17px;
+  background: #fff;
+  color: var(--blue);
+  font-style: normal;
+  font-weight: 800;
+  font-size: 1.7rem;
+  box-shadow: 0 2px 7px #00214540;
+  transition: transform 0.12s;
+}
+.phone-apps button:hover i {
+  transform: scale(1.06);
+}
+.phone-apps button:active i {
+  transform: scale(0.94);
+}
+.phone-apps svg {
+  display: block;
+  width: 34px;
+  height: 34px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.phone-apps .app-map {
+  background: var(--stamp);
+  color: #1d0d00;
+}
+.phone-apps .app-games {
+  background: var(--navy);
+  color: #fff;
+}
+.phone-apps .app-people {
+  background: var(--blue);
+  color: #fff;
+}
+.phone-apps .app-wardrobe,
+.phone-apps .app-leave {
+  background: var(--pale);
+  color: var(--navy);
+}
+.phone-apps .app-settings {
+  background: #dfe7ec;
+  color: var(--navy);
+}
+.phone-dock {
+  margin: 0 -4px;
+  padding: 10px 6px 8px;
+  border-radius: 28px;
+  background: #ffffff2e;
+}
+
+/* Map, shared by Map and Photos */
+.map-view {
+  position: absolute;
+  inset: 0;
+}
+.map-view canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+}
+.map-view canvas:active {
+  cursor: grabbing;
+}
+.map-view canvas:focus-visible {
+  outline-offset: -4px;
+}
+.map-tools {
+  position: absolute;
+  right: 22px;
+  bottom: 40px;
+  display: grid;
+  gap: 6px;
+}
+.map-tools button {
+  min-width: 46px;
+  min-height: 44px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--ink);
+  color: #fff;
+  font-weight: 700;
+}
+.map-tools button:not(:last-child) {
+  font-size: 1.3rem;
+  line-height: 1;
+}
+.map-credit {
+  position: absolute;
+  right: 34px;
+  bottom: 8px;
+  font-size: 0.72rem;
+  color: #3b4a51;
+  text-shadow: 0 0 3px #fff;
+}
+.map-credit a {
+  color: inherit;
+}
+.map-search {
+  position: absolute;
+  left: 14px;
+  top: 14px;
+  width: min(340px, calc(100% - 28px));
+}
+#phone .map-search input {
+  border-radius: 12px;
+  padding: 12px 14px;
+  border-color: #6d7f87;
+}
+.map-found,
+.photos-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.map-found {
+  margin-top: 6px;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 4px 18px #18232933;
+  overflow: auto;
+  max-height: 46vh;
+}
+.map-found button,
+.map-found li:not(:has(button)) {
+  display: block;
+  width: 100%;
+  border: 0;
+  background: none;
+  padding: 11px 14px;
+  text-align: left;
+  font-weight: 600;
+}
+.map-found button:hover,
+.map-found button:focus {
+  background: #ffe6d1;
+  outline: 0;
+}
+.map-sheet {
+  position: absolute;
+  left: 20px;
+  bottom: 22px;
+  width: min(420px, calc(100% - 100px));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 14px 14px 18px;
+  border-radius: 14px;
+  background: var(--paper);
+  box-shadow: 0 4px 18px #18232940;
+}
+.map-sheet button {
+  flex: none;
+}
+
+/* Photos */
+.photos-app {
+  padding: 0;
+}
+.photos-panel {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 360px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  padding: 18px;
+  background: var(--paper);
+  box-shadow: 0 0 18px #18232933;
+}
+.photos-lead {
+  font-size: 1.04rem;
+}
+.photos-panel h3:not(:first-child) {
+  margin-top: 8px;
+}
+.photos-meter {
+  height: 10px;
+  border-radius: 5px;
+  background: #d9dfe1;
+  overflow: hidden;
+}
+.photos-meter i {
+  display: block;
+  height: 100%;
+  min-width: 4px;
+  background: var(--stamp);
+}
+.photos-list button {
+  display: grid;
+  grid-template-columns: 48px 1fr;
+  gap: 8px;
+  width: 100%;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  padding: 8px;
+  margin-left: -8px;
+  text-align: left;
+}
+.photos-list button:hover {
+  background: #e4eaeb;
+}
+.photos-list b {
+  font-variant-numeric: tabular-nums;
+}
+.photos-panel .quiet {
+  justify-self: start;
+}
+.photos-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: 12px;
+}
+.photos-panel .photos-head h3 {
+  margin: 0;
+  font-size: 1.36rem;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+.photos-go,
+.photos-blank button,
+.leave button.quiet {
+  flex: none;
+}
+.photos-go,
+.photos-blank button {
+  border: 1.5px solid var(--ink);
+  border-radius: 9px;
+  background: none;
+  padding: 7px 12px;
+  font-weight: 700;
+}
+.photos-go:hover,
+.photos-blank button:hover {
+  background: var(--ink);
+  color: #fff;
+}
+.photos-blank {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  color: var(--soft);
+}
+.photos-blank button {
+  color: var(--ink);
+}
+.photos-panel figure {
+  margin: 0;
+}
+.photos-panel figure img,
+.photos-panel figure video {
+  display: block;
+  width: 100%;
+  max-height: 340px;
+  object-fit: contain;
+  border-radius: 9px;
+  background: #dde5e7;
+}
+.photos-panel figcaption {
+  display: grid;
+  gap: 2px;
+  margin-top: 6px;
+  overflow-wrap: anywhere;
+}
+.photos-compare > div {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  border-radius: 9px;
+  overflow: hidden;
+}
+.photos-compare img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.photos-compare input {
+  width: 100%;
+  margin-top: 8px;
+  accent-color: var(--stamp);
+}
+.photos-compare p {
+  display: flex;
+  justify-content: space-between;
+}
+
+/* Leave something */
+#phone .leave {
+  display: grid;
+  gap: 12px;
+  padding: 0;
+}
+.leave > label:not(.drop, .check),
+.leave .pair label {
+  display: grid;
+  gap: 5px;
+}
+.leave input,
+.leave textarea {
+  font-weight: 400;
+}
+.leave-where {
+  font-weight: 600;
+}
+.leave-kinds {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.leave-kinds legend {
+  padding: 0 0 6px;
+  font-weight: 600;
+  font-size: 0.94rem;
+}
+#phone .leave-kinds label {
+  position: relative;
+}
+.leave-kinds input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.leave-kinds span {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  min-height: 42px;
+  border: 1.5px solid #9fafb5;
+  border-radius: 9px;
+  text-align: center;
+  line-height: 1.15;
+}
+.leave-kinds :checked + span {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: #fff;
+}
+.leave-kinds :focus-visible + span {
+  outline: 3px solid var(--stamp);
+  outline-offset: 2px;
+}
+.leave .drop.over {
+  background: #ffe6d1;
+}
+.leave .drop input {
+  height: 100%;
+  width: 100%;
+}
+.leave .drop > span {
+  padding: 0 16px;
+}
+.leave-preview video {
+  display: block;
+  max-width: 100%;
+  max-height: 190px;
+}
+.leave button.quiet {
+  justify-self: start;
+  text-align: left;
+}
+
+/* Games, on the phone and on the boards' card */
+.games {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 18px;
+}
+.games li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 14px;
+}
+.games h3 {
+  margin: 0;
+  font-size: 1.12rem;
+}
+.games p {
+  margin-top: 3px;
+  color: var(--soft);
+}
+
+/* On a real phone it fills the glass, which has its own camera, clock and bar. */
+@media (pointer: coarse), (max-width: 760px) {
+  #phone,
+  #phone.wide {
+    --edge: 0px;
+    --round: 0px;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .phone-case {
+    background: var(--navy);
+    box-shadow: none;
+  }
+  .phone-case::before,
+  .phone-case::after,
+  .phone-camera,
+  .phone-status,
+  .phone-bar {
+    display: none;
+  }
+  .phone-glass {
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .phone-back,
+  .phone-away {
+    min-height: 44px;
+    min-width: 60px;
+  }
+  .phone-away {
+    justify-content: flex-end;
+  }
+  #phone header,
+  #phone.wide header {
+    padding: 2px 14px;
+  }
+  .phone-page:not(.map-app, .photos-app) {
+    padding-bottom: max(18px, env(safe-area-inset-bottom));
+  }
+  .phone-apps {
+    font-size: 0.8rem;
+  }
+  .map-tools {
+    right: 14px;
+  }
+  .map-credit {
+    right: 14px;
+  }
+  .map-tools {
+    bottom: 118px;
+  }
+  .map-sheet {
+    left: 10px;
+    bottom: max(34px, env(safe-area-inset-bottom));
+    width: calc(100% - 20px);
+  }
+}
+@media (max-width: 760px) and (orientation: portrait) {
+  .photos-panel {
+    top: 46%;
+    width: 100%;
+    border-radius: 18px 18px 0 0;
+  }
+  .photos-app .map-tools {
+    bottom: calc(54% + 34px);
+  }
+  .photos-app .map-credit {
+    bottom: calc(54% + 8px);
+  }
+}
+/* Low and wide: the time on the left, the apps beside it. */
+@media (max-height: 500px) {
+  .home .phone-page {
+    grid-template: 1fr auto / minmax(0, 270px) minmax(0, 420px);
+    justify-content: center;
+    align-content: center;
+    gap: 12px 28px;
+  }
+  .phone-now {
+    grid-row: span 2;
+    align-self: center;
+  }
+  .phone-apps i {
+    width: 54px;
+    height: 54px;
+  }
+  .photos-panel {
+    width: min(360px, 48%);
+  }
+  .photos-app .map-tools,
+  .map-tools {
+    bottom: 34px;
+  }
+  .map-sheet {
+    width: min(420px, calc(100% - 100px));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #phone[open],
+  .phone-page {
+    animation: none;
+  }
+  .phone-apps i {
+    transition: none;
+  }
+}

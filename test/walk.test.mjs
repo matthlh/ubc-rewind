@@ -1,9 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { inside, readBuildings, Walls } from '../public/walk/campus.js'
-import { Land } from '../public/walk/land.js'
-import { equipment, heading, KIND, roofing } from '../public/walk/roof.js'
-import { offRoads, offStairs } from '../public/walk/street.js'
+import { inside, readBuildings, Walls } from '../public/walk/buildings/campus.js'
+import { Land } from '../public/walk/ground/land.js'
+import { equipment, heading, KIND, roofing } from '../public/walk/buildings/roof.js'
+import { offRoads, offStairs } from '../public/walk/ground/street.js'
 import * as campus from './helpers/campus.mjs'
 
 const { read } = campus

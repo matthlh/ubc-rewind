@@ -1,9 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as THREE from 'three'
-import { closest, inside, level, Walls } from '../public/walk/campus.js'
-import { HANDBUILT } from '../public/walk/handbuilt.js'
-import { Kit } from '../public/walk/kit.js'
+import { closest, inside, level, Walls } from '../public/walk/buildings/campus.js'
+import { HANDBUILT } from '../public/walk/buildings/handbuilt.js'
+import { Kit } from '../public/walk/buildings/kit.js'
 import * as campus from './helpers/campus.mjs'
 
 const world = campus.read('ubcv.world'),

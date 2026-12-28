@@ -1,12 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { LANDMARKS } from '../public/walk/landmarks-data.js'
+import { LANDMARKS } from '../public/walk/art/landmarks-data.js'
 import { readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
-import { closest, inside, readBuildings, Walls } from '../public/walk/campus.js'
-import { Land } from '../public/walk/land.js'
-import { clear, compass, doorOf, embedOf, postOf, searchFor, standAt } from '../public/walk/spots.js'
-import { TOYS } from '../public/walk/toys.js'
+import { closest, inside, readBuildings, Walls } from '../public/walk/buildings/campus.js'
+import { Land } from '../public/walk/ground/land.js'
+import { clear, compass, doorOf, embedOf, postOf, searchFor, standAt } from '../public/walk/play/spots.js'
+import { TOYS } from '../public/walk/play/toys.js'
 
 const read = name => JSON.parse(readFileSync(new URL(`../public/campuses/${name}.json`, import.meta.url)))
 const data = read('ubcv.spots'),

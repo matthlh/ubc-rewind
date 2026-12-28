@@ -5,7 +5,7 @@
     {
       "name": "ubc-rewind-test",
       "runtimeExecutable": "env",
-      "runtimeArgs": ["PORT=4180", "DATA_DIR=/tmp/ubc-rewind-test-data", "node", "server.mjs"],
+      "runtimeArgs": ["PORT=4180", "DATA_DIR=/tmp/ubc-rewind-test-data", "node", "server/index.mjs"],
       "port": 4180
     }
   ]

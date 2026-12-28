@@ -1,0 +1,46 @@
+# Runs on every pull request: the tests, and the server the way Amazon runs it.
+name: Check
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: node scripts/build-site.mjs
+  server:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Set it up from this branch
+        run: |
+          sudo ss -ltnup
+          git switch -q -C check
+          sudo git config --system --add safe.directory '*'
+          sudo env REPO="$PWD" BRANCH=check SITE=localhost SITES=https://play.example ./scripts/setup-server.sh
+      - name: Ask it how it is, from a page at another address
+        run: |
+          ask() { curl -fsSk --retry 20 --retry-delay 2 --retry-all-errors "$@"; }
+          ask https://localhost/api/health
+          ask -D - -o /dev/null -H 'Origin: https://play.example' https://localhost/api/lobbies | tee /dev/stderr | grep -qi '^access-control-allow-origin: https://play.example'
+      - name: Update it to a new version
+        run: |
+          git -c user.name=check -c user.email=check@example.com commit -q --allow-empty -m 'Nothing changed'
+          sudo /opt/ubc-rewind/scripts/update-server.sh
+          echo '// new' >> public/lib.js
+          git -c user.name=check -c user.email=check@example.com commit -qam 'Something changed'
+          sudo /opt/ubc-rewind/scripts/update-server.sh | tee /dev/stderr | grep -q 'Now running'
+          curl -fsSk --retry 20 --retry-delay 2 --retry-all-errors https://localhost/lib.js | grep -q '^// new'
+      - if: failure()
+        run: |
+          sudo ss -ltnup
+          cd /opt/ubc-rewind && sudo docker compose ps -a && sudo docker compose logs

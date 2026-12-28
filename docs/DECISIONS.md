@@ -24,4 +24,14 @@ Ideas that are not decisions yet are in [BACKLOG.md](BACKLOG.md).
 
 - **No made-up jokes or fake quotes** (2026-12-26), on signs, on boards or from students. Real r/UBC posts are funnier, and people wrote them to be read. They show in Reddit's own embed, so the author keeps the credit.
 - **Indigenous works are accurate and respectful** (2026-12-26). No jokes on or about them, and every fact has a source. Nobody can draw or put things down near them. If we are not sure about something, leave it out and say so.
-- **The README is a game manual** (2026-12-26). It tells people how to play. Technical notes go in [BUILDING.md](BUILDING.md).
+- **The README is a demo** (2026-12-27). It is the first thing other people see, so it is short and shows why to press Play. The full manual moved to [MANUAL.md](MANUAL.md). Technical notes go in [BUILDING.md](BUILDING.md).
+
+## Where it runs
+
+- **Only on Vercel, not on GitHub Pages too** (2026-12-27). One address is easier to share, and progress is saved for each address. The name stays UBC Rewind.
+- **The site on Vercel, the game server on Amazon** (2026-12-27). Vercel stops connections after a few minutes and forgets what is in memory, so lobbies can't live there. If the server doesn't answer, players host lobbies themselves, as before. Steps are in [HOSTING.md](HOSTING.md).
+- **On the public server, voice only in private lobbies** (2026-12-27). Without a relay, people in a voice chat can find each other's network address, which is not fair to ask of strangers.
+
+## How the code is laid out
+
+- **One folder for each subject in `public/walk/`** (2026-12-27), so a person or a Claude finds what they need without reading everything. A branch from before the move can run `node scripts/move-files.mjs` after merging `main`, to put its new files in place.

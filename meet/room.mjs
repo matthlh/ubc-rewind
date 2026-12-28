@@ -3,7 +3,7 @@
 //
 // Nothing is saved. worker.mjs runs this on Cloudflare, and node.mjs on any computer.
 //   host:   { t: 'host', key }     friend: { t: 'join', s: offer }     host: { t: 'answer', to, s } or { t: 'no', to, why }
-import { codeOf, hash, homeOf } from '../public/walk/codes.js'
+import { codeOf, hash, homeOf } from '../public/walk/online/codes.js'
 
 export const ROOM = 40 // connections to one lobby's introductions at once
 const WAITING = 20 // friends being introduced at once

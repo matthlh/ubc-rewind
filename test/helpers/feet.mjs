@@ -1,10 +1,10 @@
 // Somebody walking around the real campus without a browser: the same steps, walls, slopes and edge as glide in you.js.
 import * as THREE from 'three'
-import { dressBeach } from '../../public/walk/beach.js'
-import { Walls } from '../../public/walk/campus.js'
-import { footing, turnBack } from '../../public/walk/edge-logic.js'
-import { LANDMARKS } from '../../public/walk/landmarks-data.js'
-import { offRoads, offStairs } from '../../public/walk/street.js'
+import { dressBeach } from '../../public/walk/ground/beach.js'
+import { Walls } from '../../public/walk/buildings/campus.js'
+import { footing, turnBack } from '../../public/walk/ground/edge-logic.js'
+import { LANDMARKS } from '../../public/walk/art/landmarks-data.js'
+import { offRoads, offStairs } from '../../public/walk/ground/street.js'
 import { buildings, land as ground, read } from './campus.mjs'
 
 export function campus() {

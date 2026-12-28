@@ -1,13 +1,14 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
-import { KEYS } from '../public/walk/bindings.js'
-import { extrasOf } from '../public/walk/menu.js'
+import { basename } from 'node:path'
+import { KEYS } from '../public/walk/screen/bindings.js'
+import { extrasOf } from '../public/walk/screen/menu.js'
 import { FEEDBACK_FORM, feedbackFrom, PHOTO_FORM } from '../public/lib.js'
 
 const dir = new URL('../public/walk/', import.meta.url),
-  files = readdirSync(dir).filter(f => f.endsWith('.js')),
-  code = Object.fromEntries(files.map(f => [f, readFileSync(new URL(f, dir), 'utf8')]))
+  files = readdirSync(dir, { recursive: true }).filter(f => f.endsWith('.js')),
+  code = Object.fromEntries(files.map(f => [basename(f), readFileSync(new URL(f, dir), 'utf8')]))
 
 test('what features add is listed once, and never beside a key that is already there to change', () => {
   const { fixed, ride } = extrasOf([
