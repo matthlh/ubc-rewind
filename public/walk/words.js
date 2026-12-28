@@ -1,11 +1,15 @@
-// A basic filter for names and chat. It stops slurs and telling people to kill themselves, and leaves ordinary swearing
-// alone. It will never catch everything: muting, blocking and reporting are what people should rely on.
+// A basic filter for names and chat. It stops slurs, telling people to kill themselves and the names of well-known killers,
+// and leaves ordinary swearing alone. It will never catch everything: muting, blocking and reporting are what people should
+// rely on.
 
 // Written in ROT13, so nobody has to read these to work on the game. A * at the end also matches longer words.
 const LIST =
   'avttre* avttn* snttbg* snt sntf xvxr* puvax puvaxf puvaxl tbbx tbbxf fcvp fcvpf jrgonpx* cnxv cnxvf envturnq* ' +
   'gbjryurnq* genaal genaavrf genaavr furznyr* ergneq ergneqf ergneqrq fdhnj fdhnjf erqfxva* ' +
-  'cenvevravttre* xlf xvyylbhefrys xvyylbhefrys* xvyyhefrys'
+  'cenvevravttre* xlf xvyylbhefrys xvyylbhefrys* xvyyhefrys ' +
+  // people known for killing others
+  'uvgyre* ryyvbgebqtre* znepyrcvar* nyrxzvanffvna* oervivx* qlynaaebbs* ' +
+  'oeragbagneenag* qlynaxyrobyq* nqnzynamn* eboregcvpxgba*'
 const clear = LIST.replace(/[a-z]/g, c => String.fromCharCode(((c.charCodeAt(0) - 97 + 13) % 26) + 97))
 // What people type instead of a letter.
 const LIKE = { a: 'a@4', b: 'b8', e: 'e3', g: 'g69', i: 'i1!|l', l: 'l1|', o: 'o0', s: 's5$z', t: 't7+' }
