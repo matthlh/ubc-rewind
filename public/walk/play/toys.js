@@ -581,8 +581,7 @@ function gull({ group, at, me, scene, land, calm }) {
   bird.position.copy(home)
   bird.visible = false
   let act = 'sit',
-    t = 0,
-    n = 0
+    t = 0
   const fold = (k, flap) => {
     for (const w of wings) {
       const q = 1 - k

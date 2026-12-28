@@ -869,7 +869,6 @@ export default function make(game) {
     bumped = 0,
     nudge = 0,
     peak = -Infinity,
-    seat = 0,
     told = 0
   const eye = new THREE.Vector3(),
     aim = new THREE.Vector3(),
@@ -1198,7 +1197,6 @@ export default function make(game) {
   function trip(vx, vz) {
     const l = Math.hypot(vx, vz) || 1,
       v = clamp(l, 0.8, 2.4)
-    seat = 0.5
     nudge = Math.max(nudge, 0.8)
     stumbles.set(mine, { vx: (vx / l) * v, vz: (vz / l) * v, t: 0, mine: true })
   }

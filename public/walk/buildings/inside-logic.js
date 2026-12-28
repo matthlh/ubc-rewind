@@ -140,7 +140,7 @@ export class Indoors {
     if (this.covers(x, z)) return this.y
     let k = 0
     for (const e of this.exits) {
-      const [x0, x1, z0, z1] = e.gap,
+      const [, x1, z0, z1] = e.gap,
         far = x - x1
       if (far < 0 || far > RAMP) continue
       const aside = Math.max(z0 - z, z - z1, 0)

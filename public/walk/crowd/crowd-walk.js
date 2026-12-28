@@ -25,7 +25,7 @@ export class Solid {
       t = [],
       seen = new Set()
     for (const c of walls.cells.values()) {
-      for (const { w: s, b } of c.walls)
+      for (const { w: s } of c.walls)
         if (!seen.has(s)) {
           seen.add(s)
           w.push([

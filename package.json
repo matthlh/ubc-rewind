@@ -10,6 +10,7 @@
     "test": "node --test --test-timeout=60000 --test-force-exit \"test/*.test.mjs\"",
     "build:campus": "node scripts/build-campus.mjs",
     "build:site": "node scripts/build-site.mjs",
+    "lint": "oxlint .",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },
@@ -25,6 +26,9 @@
     "ws": "^8.23.4"
   },
   "devDependencies": {
-    "prettier": "^3.10.3"
+    "@cloudflare/oxlint-config": "^0.4.0",
+    "oxlint": "^1.100.0",
+    "prettier": "^3.10.3",
+    "tsrs": "^7.1.0"
   }
 }
