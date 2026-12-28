@@ -2,50 +2,71 @@
 
 **Walk around the real UBC campus with your friends, in a browser.** Free, nothing to install.
 
-### [Play now](https://ubc-rewind.vercel.app)
+### [▶ Play now](https://ubc-rewind.vercel.app)
 
-![Riding a bike down Main Mall as students walk past](docs/main-mall.jpg)
+[![Six moments playing at once: flying up Main Mall, a goose in a crowd, a goose on a car roof, costumes on bikes and scooters, a raccoon shooting hoops, and a dance party](docs/pictures/hero.webp)](https://ubc-rewind.vercel.app)
 
-UBC Rewind is a 3D copy of UBC’s Vancouver campus at its real size. You are a student loose on it. Get around, get in the way, and pin up what happened. It works on computers, phones and tablets.
+## Get in the way
 
-## Try this first
+<table>
+<tr>
+<td width="50%"><img src="docs/pictures/push.webp" width="100%" alt="A goose pushes over a student who is looking at their phone"><br>Push people over</td>
+<td width="50%"><img src="docs/pictures/bowl.webp" width="100%" alt="A goose on a bike rides through a group of students"><br>Ride through the crowd</td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/pictures/carry.webp" width="100%" alt="Students carry the engineers' E across the grass with a goose dancing on top"><br>Carry off the E</td>
+<td width="50%"><img src="docs/pictures/chase.webp" width="100%" alt="A security guard walks a raccoon away"><br>Get caught drawing on things</td>
+</tr>
+</table>
 
-1. **Climb down from the E** and pick up a ball. Throw it at someone.
-2. **Grab a bike** and ride down Main Mall.
-3. **Take the 99** to the bus loop.
-4. **Walk to Wreck Beach**, down the real trails.
-5. **Bring a friend.** Press `Esc`, then **Friends** and **Host a lobby**, and send them the link.
+![A goose flexing on top of the E, geese on longboards, push-ups outside Koerner Library, someone flat on the ground, a goose on a car roof, and a dance on Wreck Beach](docs/pictures/moments.webp)
 
-`W` `A` `S` `D` walks, the mouse looks, `E` uses things, and `Esc` has the rest. [How to play](docs/MANUAL.md) has every key.
+## Hang out
 
-![The Engineers' Cairn on Main Mall](docs/engineers-e.jpg)
+<table>
+<tr>
+<td width="50%"><img src="docs/pictures/five.webp" width="100%" alt="An engineer and a goose high five"><br>High five anyone</td>
+<td width="50%"><img src="docs/pictures/volley.webp" width="100%" alt="A volleyball rally on Main Mall"><br>Play volleyball</td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/pictures/marker.webp" width="100%" alt="A hand draws a red smiley on the paving"><br>Draw on campus</td>
+<td width="50%"><img src="docs/pictures/bus.webp" width="100%" alt="The 99 B-Line pulls past someone waiting"><br>Catch the 99</td>
+</tr>
+</table>
 
-## What’s in it
+![Shooting hoops, petting a squirrel, sitting in a row on Main Mall, the campus map on your phone, volleyball, and a dance party](docs/pictures/things-to-do.webp)
 
-| Feature | What you get |
-| --- | --- |
-| **The whole campus** | More than 900 buildings, Wesbrook Village, UBC Farm, Wreck Beach and the streets next to campus |
-| **A campus that keeps time** | Students and cars follow the real time in Vancouver. Paths fill up when classes let out |
-| **Ways around** | Walk, ride a bike, scooter or longboard, or take the 99 |
-| **A phone** | A map you can search, photos people left, and games |
-| **Things to mess with** | Balls to throw, markers to draw with, people to push over, and the engineers’ E to carry off |
-| **Hats, costumes and achievements** | 10 hats, 7 outfits and more than 30 achievements |
-| **Art and landmarks** | More than 40 have a card that says what they are and where the facts come from |
-| **Campus stories** | Boards with real r/UBC posts, and photos, clips and notes you leave yourself |
-| **Friends** | Lobbies, chat, and voice you only hear up close. [How to play together](docs/MANUAL.md#play-with-friends) |
+## Be a goose
 
-![University Boulevard from above, with the mountains behind](docs/university-boulevard.jpg)
+<table>
+<tr>
+<td width="50%"><img src="docs/pictures/outfits.webp" width="100%" alt="One dancer changing through hats and costumes"><br>Dress up</td>
+<td width="50%"><img src="docs/pictures/convoy.webp" width="100%" alt="A raccoon on a scooter, a goose on a longboard and a graduate on a bike ride down Main Mall"><br>Ride out together</td>
+</tr>
+</table>
 
-## Is it real?
+## See the whole campus
 
-Buildings, ground, paths and trees come from open maps and laser scans. Walls and windows are mostly educated guesses. [What is real and what is guessed](docs/BUILDING.md#what-is-real-and-what-is-guessed) has the details. It is unofficial.
+![Main Mall from above, the clock tower, Koerner Library, University Boulevard, the Nest and the Chan Centre](docs/pictures/places.webp)
 
-## Not in the game yet
+Over 900 buildings at real size, from open maps and laser scans. [What is real and what is guessed](docs/BUILDING.md#what-is-real-and-what-is-guessed). Unofficial.
+
+## Bring a friend
+
+Press `Esc`, then **Friends**, then **Host a lobby**, and send them the link.
+
+**[Play now](https://ubc-rewind.vercel.app)** · [How to play](docs/MANUAL.md) · [How it’s built](docs/BUILDING.md) · [What’s next](docs/BACKLOG.md) · [What’s settled](docs/DECISIONS.md) · [Hosting](docs/HOSTING.md)
+
+<details>
+<summary>Not in the game yet</summary>
 
 - You can only go inside one building so far, and only its ground floor.
 - It is always daytime, and the weather never changes.
 
-## Run it yourself
+</details>
+
+<details>
+<summary>Run it yourself</summary>
 
 You need [Node 24](https://nodejs.org) or newer. Run this, then open http://localhost:4173:
 
@@ -56,20 +77,12 @@ npm start
 
 It is plain JavaScript and [three.js](https://threejs.org), with no build step.
 
-## Help build it
+</details>
 
-Anyone can. Start with these:
-
-- [How it’s built](docs/BUILDING.md), with a map of every file
-- [What’s coming next](docs/BACKLOG.md)
-- [What is settled, and why](docs/DECISIONS.md)
-- [Putting it online](docs/HOSTING.md)
-
-## Licence
+<details>
+<summary>Licence and credits</summary>
 
 The code is under the [MIT License](LICENSE): use it, change it and share it, as long as you keep the notice. The map data, textures and sky are not ours to license. They keep the terms listed under Credits.
-
-## Credits
 
 Map data from [UBC Campus + Community Planning](https://github.com/UBCGeodata/ubc-geospatial-opendata), public domain (PDDL). 3D with three.js, trees grown with EZ-Tree. Textures and sky from [Poly Haven](https://polyhaven.com), CC0.
 
@@ -80,3 +93,5 @@ Ground and mountain heights contain information licensed under the Open Governme
 Roof colours, and which trees are still standing, contain modified Copernicus Sentinel data (2024 to 2026).
 
 Sizes and dates of outdoor art come from the [Belkin Art Gallery](https://belkin.ubc.ca/collections/) and [UBC Campus + Community Planning](https://planning.ubc.ca/news/6-pieces-public-art-21st-century). The history of the engineers' E comes from [UBC Magazine](https://magazine.alumni.ubc.ca/node/1460).
+
+</details>
