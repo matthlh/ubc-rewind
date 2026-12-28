@@ -28,6 +28,7 @@ Ideas that are not decisions yet are in [BACKLOG.md](BACKLOG.md).
 - **You pick who to set with a key, never by where you look** (2026-12-27). Looking somewhere used to choose the hitter, which made it impossible to set behind you. The keys are left, middle, right and pipe, and a second press of the same one changes the set. There is no C ball.
 - **Beginner and Advanced** (2026-12-27). Beginner is what everyone starts with: one height of set, easy timing, and the game picks who you set. Advanced has the calls and asks for better timing. Each player chooses for themselves, so friends can mix.
 - **You pick your position, and nobody rotates** (2026-12-27). Rotating was too much to follow. Each side always plays a 5-1 with the setter in the back row, so there are three hitters at the net and the pipe behind them. You pick on a small picture of the court, and a ring on the ground shows where to stand.
+- **A click is an easy serve, and holding tosses the ball up to hit** (2026-12-27). This replaces the power meter. The easy one always goes in, so a beginner can start a rally. The jump serve wins more points and can miss. If you toss it up and do not hit it, you get another go, which is kinder than the real rule of one toss.
 
 ## How it is written
 
