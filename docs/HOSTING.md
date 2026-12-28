@@ -1,10 +1,12 @@
 # Putting UBC Rewind online
 
-The live site is plain files. There are two ways to play together. The first is set up, at `rewind-meet.ubc-rewind.workers.dev`. No server has been bought.
+The site is plain files, on [GitHub Pages](https://matthlh.github.io/ubc-rewind/) and on Vercel. The game server is a separate program, and is not online yet.
+
+There are two ways to play together. The first is set up, at `rewind-meet.ubc-rewind.workers.dev`. With both, the game tries the server first, and falls back to players hosting when it doesn't answer.
 
 | | Players host | A server |
 | --- | --- | --- |
-| Costs | Nothing | From $6 a month |
+| Costs | Nothing | From $6 a month, or up to 6 months free on [Amazon](#the-server-on-amazon) |
 | Lobbies | Private, 10 people, by link | Public ones too, 100 people |
 | Open | While the host has the game open | Always |
 | Reports and removals | No. The host can mute and kick | Yes |
@@ -49,11 +51,74 @@ MEET_URL=ws://localhost:4174 node scripts/build-pages.mjs
 
 **Not tested:** two people on different home networks, and a full lobby of 10.
 
-The rest of this page is about a server.
+## The site on Vercel
 
-## Which one
+The Vercel project `ubc-rewind` is linked to this repository. Every push to `main` publishes, and every pull request gets its own preview, which only the owner can open. `vercel.json` says how to build it: if a test fails, nothing is published.
 
-**Pick: a DigitalOcean Droplet in San Francisco (SFO3).** $6 a month for 100 people at once. For 500, the $12 size, about $20 with the extra data. Add 20% for weekly backups.
+| Variable | What it does |
+| --- | --- |
+| `MEET_URL` | Set. Lets players host lobbies |
+| `SERVER_URL` | Not set yet. The game server's address, such as `wss://1.2.3.4.sslip.io` |
+
+After changing one, open **Deployments** and redeploy the latest.
+
+**Before sending people to the Vercel address:** add it to `SITES` in `meet/wrangler.jsonc` and deploy that again, or nobody there can host a lobby. Progress and notes are saved for each address, so players start fresh at a new one.
+
+The free Hobby plan is for personal projects that make no money. A first visit loads about 16 MB.
+
+**Why the game server is not on Vercel too:** its functions [stop after 5 minutes](https://vercel.com/docs/functions/limitations.md) on the free plan, which would drop everyone, and lobbies live in one program's memory.
+
+## The server on Amazon
+
+One small computer (EC2) that sets itself up, gets its own HTTPS address, and updates itself from `main` when nobody is playing. If people are always playing, it updates at 4 in the morning.
+
+**What it costs.** [A new account](https://aws.amazon.com/free/free-tier-faqs/) gets $100 in credit, and up to $100 more for trying things. The free plan ends after 6 months, or when the credit runs out. Then Amazon closes the account unless you upgrade to paying, which is about $10 a month for this: $6 for the computer and [$3.60 for its address](https://aws.amazon.com/vpc/pricing/). Accounts from before have no free offer left. Prices were checked on 27 December 2026.
+
+**Is it big enough for 50 people?** It should be. With 50 fake players on a fast laptop, the server used 65 MB of memory and 3% of one core. Amazon's computer is slower, and this has not been tried there. The first [100 GB of data a month](https://aws.amazon.com/ec2/pricing/on-demand/) is free, which is about 180 hours of 50 people playing.
+
+1. Make an [AWS account](https://aws.amazon.com/free/) and pick the free plan. At the top right, pick the region **US West (Oregon)**, the closest cheap one to Vancouver.
+2. Open **EC2**, then **Launch instance**. Name it `ubc-rewind`, and pick:
+   - **Ubuntu Server 24.04 LTS**
+   - Type **t3.micro**
+   - A new key pair, or none. The **Connect** button works without one
+   - Under network settings: allow **SSH**, **HTTPS** and **HTTP** from the internet
+   - 16 GB of storage
+3. Open **Advanced details**. In **User data** at the bottom, paste this:
+
+   ```bash
+   #!/bin/bash
+   curl -fsSL https://raw.githubusercontent.com/matthlh/ubc-rewind/main/scripts/setup-server.sh |
+     SITES="https://matthlh.github.io https://ubc-rewind.vercel.app" bash
+   ```
+
+4. Press **Launch instance**. Then, in **Elastic IPs**, allocate one and associate it with the computer, so its address never changes. If the setup had already begun, the server moves itself to the new address within ten minutes.
+5. After about five minutes, open `https://` + the address + `.sslip.io/api/health`, such as `https://1.2.3.4.sslip.io/api/health`. It should say `"ok":true`.
+6. On Vercel, set `SERVER_URL` to `wss://1.2.3.4.sslip.io` and redeploy. For GitHub Pages, add the same name under the repository's **Actions** variables and run **Publish** again.
+7. In **Billing**, make a budget that emails you, so nothing is a surprise.
+
+**Reading reports:** press **Connect** on the computer's page and run this to see the password for `/reports.html`:
+
+```bash
+sudo grep ADMIN_SECRET /opt/ubc-rewind/.env
+```
+
+**If it doesn't answer**, this shows what the setup did:
+
+```bash
+sudo tail -50 /var/log/cloud-init-output.log
+```
+
+`sslip.io` is a free service that turns an address into a name. Many people share it, so a certificate can be refused on a busy week. With your own domain, point it at the Elastic IP and put `SITE="play.example.com"` beside `SITES` in step 3.
+
+**Voice** is on in private lobbies only. **Photos and notes** are off, until there is a way to check them.
+
+**Not tested:** a real Amazon computer. Every pull request runs the same script on the same version of Ubuntu, asks the server how it is, and updates it.
+
+The rest of this page is about other places to run the server, and running it well.
+
+## Other places for a server
+
+**When the free months end, pick a DigitalOcean Droplet in San Francisco (SFO3).** $6 a month for 100 people at once. For 500, the $12 size, about $20 with the extra data. Add 20% for weekly backups.
 
 The game is one small program that keeps lobbies in memory and saves to one file. It needs a machine that stays on, a disk that stays put, and cheap data. A small rented computer is all three. The catch is that you look after it: updates, and restarting it if something breaks.
 
@@ -77,7 +142,7 @@ Left out: Vercel, Netlify and GitHub Pages, which are not made for a program tha
 
 First visits add data too, about 16 MB each. A thousand new people is 16 GB.
 
-## Setting it up
+## Setting one up by hand
 
 You need a domain name, from any seller, usually $10 to $20 a year.
 
@@ -101,8 +166,6 @@ To update, run `git pull`, then the same command again. Everyone drops off for a
 
 To see what it is saying, run `docker compose logs -f game`.
 
-The files `Dockerfile`, `compose.yaml` and `.env.example` have not been run in Docker yet. The same steps were run by hand and worked.
-
 ## Settings
 
 | Setting | What it does | If left out |
@@ -115,7 +178,9 @@ The files `Dockerfile`, `compose.yaml` and `.env.example` have not been run in D
 | `ADDRESS_HEADER` | Where the program in front puts each visitor's address. `compose.yaml` sets it | The direct connection's address |
 | `PORT`, `HOST` | Where it listens. `HOST=0.0.0.0` lets other computers in | 4173, this computer only |
 | `DATA_DIR` | Where everything is saved | `data/` |
+| `SITES` | Pages at other addresses that may use this server, with spaces between | Only its own pages |
 | `VOICE=off` | No voice | Voice is on |
+| `VOICE=friends` | Voice only in private lobbies | Voice is on |
 | `CLOUDFLARE_TURN_KEY`, `CLOUDFLARE_TURN_TOKEN` | Voice through Cloudflare's relay | No relay |
 | `TURN_URLS`, `TURN_SECRET` | Voice through your own relay, such as coturn | No relay |
 | `STUN_URLS` | Helps direct voice find a way between home networks | Mostly works only on one network |
@@ -129,9 +194,9 @@ Voice goes from browser to browser. The server never hears it, so it cannot be r
 
 **Without a relay, people can find out each other's network address (IP).** Everyone hears people nearby unless they turn that off, so anyone within about 90 metres could look it up. It shows roughly where someone lives and which company they use, and it can be used to attack their connection. The game says so once, a few seconds before anyone connects, but few people know what it means. Many networks also block direct lines, so voice would work for some people and not for others.
 
-**So use a relay for strangers.** With one, people only ever see the relay's address. Until then, keep `VOICE=off`.
+**So use a relay for strangers.** With one, people only ever see the relay's address. Until then, keep `VOICE=friends`.
 
-[Cloudflare's relay](https://developers.cloudflare.com/realtime/turn/faq/) is the easiest. Its FAQ says the first 1,000 GB a month is free, then $0.05 a GB, though its [other page](https://developers.cloudflare.com/realtime/turn/) mentions only the price. Nothing is sent while nobody is talking. One person talking sends about 4.4 KB a second to each listener, so an hour of non-stop talking to six people is under 100 MB, and 1,000 GB is over 10,000 such hours. Make a TURN key in the Cloudflare dashboard, put both values in `.env`, and take out `VOICE=off`.
+[Cloudflare's relay](https://developers.cloudflare.com/realtime/turn/faq/) is the easiest. Its FAQ says the first 1,000 GB a month is free, then $0.05 a GB, though its [other page](https://developers.cloudflare.com/realtime/turn/) mentions only the price. Nothing is sent while nobody is talking. One person talking sends about 4.4 KB a second to each listener, so an hour of non-stop talking to six people is under 100 MB, and 1,000 GB is over 10,000 such hours. Make a TURN key in the Cloudflare dashboard, put both values in `.env`, and take out `VOICE=friends`.
 
 ## Reports
 

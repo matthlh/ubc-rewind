@@ -9,6 +9,7 @@ More than one person works on this, each with their own Claude. Claudes don't sh
 - [docs/DECISIONS.md](docs/DECISIONS.md): what is settled and what is still open. Read it before suggesting or building a feature.
 - [docs/BUILDING.md](docs/BUILDING.md): what each file does, and what on campus is real or guessed.
 - [docs/BACKLOG.md](docs/BACKLOG.md): ideas, sorted by how sure we are.
+- [docs/HOSTING.md](docs/HOSTING.md): where the site and the game server live.
 - The top of `public/walk/mods.js`: everything a feature can plug into.
 
 ## Commands
@@ -29,14 +30,14 @@ Needs Node 24 or newer.
 - Keep the screen quiet. Extras go in the `Esc` menu or the phone.
 - Rewind is paused. Leave `REWIND` off and don't build on it.
 - Say what is real and what is guessed in `docs/BUILDING.md`.
-- The README is a game manual for players. Technical notes go in `docs/`.
+- The README is a demo for people who have never seen the game: keep it short. How to play goes in `docs/MANUAL.md`, technical notes in the rest of `docs/`.
 
 ## Code
 
 - A new feature is its own file, in the folder of `public/walk/` it belongs to, that exports `make(game)`, added to the list in `mods.js`.
 - If you add a message between players, or a field to one, add it to `public/walk/online/fair.js` too. Otherwise friends in a lobby hosted by a player never get it.
 - Rules that can be tested without drawing anything go in their own `-logic.js` file, with tests in `test/`.
-- Change `README.md` when players would notice, and `docs/BUILDING.md` when files or facts change.
+- Change `docs/MANUAL.md` when players would notice, and `docs/BUILDING.md` when files or facts change.
 
 ## Sending changes
 

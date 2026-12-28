@@ -8,7 +8,7 @@
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Meeting"] }],
   "vars": {
     // The sites whose pages may use this, with commas between.
-    "SITES": "https://matthlh.github.io",
+    "SITES": "https://matthlh.github.io, https://ubc-rewind.vercel.app",
     // Helps two home networks find a way to each other. For a relay as well, see docs/HOSTING.md.
     "STUN_URLS": "stun:stun.cloudflare.com:3478",
   },

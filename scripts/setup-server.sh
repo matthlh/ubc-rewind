@@ -8,9 +8,10 @@ set -euo pipefail
 REPO=${REPO:-https://github.com/matthlh/ubc-rewind.git}
 BRANCH=${BRANCH:-main}
 HOME_DIR=${HOME_DIR:-/opt/ubc-rewind}
-SITES=${SITES:-https://matthlh.github.io}
+SITES=${SITES:-https://matthlh.github.io https://ubc-rewind.vercel.app}
 
-export DEBIAN_FRONTEND=noninteractive
+# User data runs with no home folder set.
+export HOME=${HOME:-/root} DEBIAN_FRONTEND=noninteractive
 command -v git >/dev/null || { apt-get update && apt-get install -y git; }
 docker compose version >/dev/null 2>&1 || { apt-get update && apt-get install -y docker.io docker-compose-v2; }
 

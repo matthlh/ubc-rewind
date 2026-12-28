@@ -1,10 +1,15 @@
 # How UBC Rewind is built
 
-To play, read the [game manual](../README.md). This page is for anyone who wants to change the game.
+To play, read the [game manual](MANUAL.md). This page is for anyone who wants to change the game.
 
 ## Live site and server
 
-Every push to `main` runs the tests, builds plain files with `scripts/build-pages.mjs`, and publishes them to GitHub Pages.
+The game comes in two parts, and they can live in different places:
+
+- **The site** is plain files, built by `scripts/build-pages.mjs`. Every push to `main` puts it on GitHub Pages once the tests pass, and on Vercel.
+- **The game server** in `server/` keeps the public lobbies. It is not online yet. Without it, players host private lobbies themselves.
+
+[HOSTING.md](HOSTING.md) has how each one is set up.
 
 | | Live site | `npm start` |
 | --- | --- | --- |
