@@ -1,6 +1,6 @@
 // Everyone on campus: you, people here now, and traces of people who walked here before.
 import * as THREE from 'three'
-import { api, SOLO } from '../api.js'
+import { api, SERVER } from '../api.js'
 import { shapePerson } from './limbs-shape.js'
 import { makeMotion, RIG } from './limbs-motion.js'
 import { length, wrap } from './maths.js'
@@ -90,8 +90,7 @@ export class Others {
     this.ping = null // ms to the lobby and back. Everyone else's is in people. Only asked for while someone looks
     this.hello = () => ({}) // more for the first message. lobby.js says which lobby
     // A new line to everyone else, or null to walk alone. lobby.js changes this when players host lobbies themselves.
-    this.line = () =>
-      SOLO ? null : new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/live`)
+    this.line = () => (SERVER ? new WebSocket(`${SERVER}/live`) : null)
   }
   join(campus, name, look) {
     Object.assign(this, { campus, name, look })

@@ -24,7 +24,7 @@ import { dressStreets, offRoads, offStairs, pavers } from './street.js'
 import { farSun, NearSun, takeFarSun } from './sunlight.js'
 import { plantTrees } from './trees.js'
 import { makeYou } from './you.js'
-import { ALONE, api, MEET, SOLO } from '../api.js'
+import { ALONE, api, MEET, SERVER } from '../api.js'
 import { CAMPUSES, REWIND } from '/lib.js'
 
 const $ = id => document.getElementById(id)
@@ -503,7 +503,7 @@ function tell() {
 function here() {
   if (company === null) return 'Reconnecting'
   if (company) return `${company} other${company > 1 ? 's' : ''} here now`
-  return others.ws || !SOLO ? 'Just you right now' : ''
+  return others.ws || SERVER ? 'Just you right now' : ''
 }
 others.loadGhosts(id).catch(() => {})
 // Get the graphics card ready before the first picture is drawn, or that picture holds the page up.

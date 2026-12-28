@@ -34,7 +34,7 @@ const name = v => {
 const gap = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
 
 // lobbies: a Lobbies. safety: a Safety from reports.mjs, or a Keeper from keeper.js. props: a Props.
-// voice: an async function that gives { servers, hidden }, or null for no voice.
+// voice: an async function that gives { servers, hidden }, or null for no voice. With voice.friends, only private lobbies have it.
 // only: the code of the one lobby there is, when a browser hosts it. Whatever lobby people ask for, they get that one.
 export function makeRooms({
   campuses,
@@ -143,7 +143,7 @@ export function makeRooms({
       room: lobby.code,
       open: lobby.open,
       seats: lobby.seats,
-      voice: voice && (voice.hidden ? 'relay' : 'direct'),
+      voice: voiceIn(lobby) && (voice.hidden ? 'relay' : 'direct'),
       ...(got.moved && { moved: true }),
       ...lobby.rules(),
     })
@@ -159,6 +159,7 @@ export function makeRooms({
     for (const m of props.enter(lobby, me)) send(me, m)
     return me
   }
+  const voiceIn = lobby => (voice?.friends && lobby.open ? null : voice)
   const hide = (a, b) => {
     a.hidden.add(b.id)
     b.hidden.add(a.id)
@@ -299,7 +300,7 @@ export function makeRooms({
     /* ---------- Voice. The sound goes between browsers. Only the messages that connect them come through here ---------- */
     async voice(me, m) {
       const on = m.on === true
-      if (!voice || on === me.voice || (on && Date.now() - me.toggled < 1000)) return
+      if (!voiceIn(me.lobby) || on === me.voice || (on && Date.now() - me.toggled < 1000)) return
       me.voice = on
       me.talking = false
       me.toggled = Date.now()

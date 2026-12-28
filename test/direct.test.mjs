@@ -13,7 +13,7 @@ import { fair, servers } from '../public/walk/fair.js'
 import { ITEMS } from '../public/walk/items-logic.js'
 import { keepLobby, SEATS } from '../public/walk/keeper.js'
 import { host, join } from '../public/walk/direct.js'
-import { build, meetAt } from '../scripts/build-pages.mjs'
+import { address, build } from '../scripts/build-pages.mjs'
 import { until, wait } from './helpers/server.mjs'
 
 const KEY = 'k'.repeat(32),
@@ -419,7 +419,7 @@ test('when no way through is found, the friend hears so', async t => {
 test('the plain files only learn about hosting when told where the service is', async () => {
   const out = await mkdtemp(path(tmpdir(), 'rewind-meet-'))
   try {
-    await build(out, '/', 'wss://meet.example')
+    await build(out, '/', { meet: 'wss://meet.example' })
     const html = await readFile(path(out, 'index.html'), 'utf8')
     assert.match(html, /<meta name="rewind-meet" content="wss:\/\/meet\.example">/)
     assert.match(html, /connect-src 'self' blob: data: wss:\/\/meet\.example;/)
@@ -428,7 +428,7 @@ test('the plain files only learn about hosting when told where the service is', 
   } finally {
     await rm(out, { recursive: true })
   }
-  assert.equal(meetAt(''), '')
+  assert.equal(address('MEET_URL', ''), '')
   for (const bad of ['https://a.example', 'wss://a.example/x', "wss://a'; script-src *"])
-    assert.throws(() => meetAt(bad))
+    assert.throws(() => address('MEET_URL', bad))
 })

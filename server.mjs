@@ -9,7 +9,7 @@ import { promisify } from 'node:util'
 import { gzip } from 'node:zlib'
 import { extname, join, normalize, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { goLive } from './live.mjs'
+import { goLive, welcome } from './live.mjs'
 import { MAX_UPLOAD } from './public/lib.js'
 import { voiceSettings } from './relay.mjs'
 import { Safety } from './reports.mjs'
@@ -420,6 +420,11 @@ export function createApp({
       res.writeHead(status, { 'content-type': 'application/json' }).end(JSON.stringify(value))
     try {
       const { path, query } = locate(req.url)
+      // The two things a page on another of our sites asks for. See SITES in docs/HOSTING.md.
+      if (['/api/lobbies', '/api/health'].includes(path)) {
+        res.setHeader('vary', 'origin')
+        if (welcome(req, players.sites)) res.setHeader('access-control-allow-origin', req.headers.origin)
+      }
       if (path === '/api/campuses' && req.method === 'GET') return json(200, campuses)
       if (path === '/api/memories' && req.method === 'GET')
         return await sendJson(req, res, memories(query.get('campus') ?? ''))
@@ -491,6 +496,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
     players: {
       ...(env.MAX_PLAYERS && { crowd: Number(env.MAX_PLAYERS) }),
       ...(env.MAX_PER_ADDRESS && { perLine: Number(env.MAX_PER_ADDRESS) }),
+      ...(env.SITES && { sites: env.SITES }),
       ...(env.ADDRESS_HEADER && { header: env.ADDRESS_HEADER.toLowerCase() }),
     },
   })

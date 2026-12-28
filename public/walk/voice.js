@@ -197,7 +197,10 @@ export default function make(game) {
   async function speak() {
     if (!others.ws || !lobby.id)
       return toast(MEET ? 'Host or join a lobby first, then you can talk.' : 'Join a lobby first.')
-    if (!lobby.voice) return toast('There is no voice here.')
+    if (!lobby.voice)
+      return toast(
+        lobby.open ? 'Voice is only for private lobbies. Start one to talk with friends.' : 'There is no voice here.',
+      )
     if (!hearing) return toast('To talk, turn on “Hear people nearby” in Settings.')
     if (muted()) return toast('The host has muted you.')
     clearTimeout(release)

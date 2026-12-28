@@ -1,0 +1,66 @@
+// The game's pages on one site and its server on another.
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { once } from 'node:events'
+import WebSocket from 'ws'
+import { pick } from '../public/api.js'
+import { voiceSettings } from '../relay.mjs'
+import { page } from '../scripts/build-pages.mjs'
+import { serve } from './helpers/server.mjs'
+
+const SITE = 'https://game.example',
+  SERVER = 'wss://play.example',
+  MEET = 'wss://meet.example'
+
+test('the page may talk to the server and the introduction service, and nowhere else', () => {
+  const html = page('<head><meta charset="utf-8" /></head>', '/', { meet: MEET, server: SERVER })
+  assert.match(
+    html,
+    /connect-src 'self' blob: data: wss:\/\/meet\.example wss:\/\/play\.example https:\/\/play\.example;/,
+  )
+  assert.match(html, /name="rewind-server" content="wss:\/\/play\.example"/)
+  assert.doesNotMatch(page('<meta charset="utf-8" />', '/'), /rewind-(server|meet)/)
+})
+
+test('players use the server when it answers, and host for each other when it does not', async () => {
+  const asked = [],
+    up = async url => (asked.push(url), { ok: true }),
+    down = async () => Promise.reject(new Error('no answer')),
+    both = { server: SERVER, meet: MEET }
+  assert.equal(await pick({ ...both, ask: up }), SERVER)
+  assert.deepEqual(asked, ['https://play.example/api/health'])
+  assert.equal(await pick({ ...both, ask: down }), '')
+  assert.equal(await pick({ ...both, ask: async () => ({ ok: false }) }), '')
+  assert.equal(await pick({ server: SERVER, meet: '', ask: down }), SERVER, 'nothing else to use, so keep trying')
+  assert.equal(await pick({ server: '', meet: MEET, ask: up }), '')
+  assert.equal(await pick({ ...both, hash: '#ubcv/~b-abc', ask: up }), '', 'a friend hosts this one')
+  assert.equal(await pick({ ...both, hash: '#ubcv/~h-abc', ask: up }), SERVER)
+})
+
+test('only the sites on the list can connect from elsewhere', async t => {
+  const { port, base } = await serve(t, { players: { sites: `${SITE}, https://other.example` } }),
+    from = async origin =>
+      (await fetch(`${base}/api/health`, { headers: { origin } })).headers.get('access-control-allow-origin'),
+    line = origin => once(new WebSocket(`ws://127.0.0.1:${port}/live`, { origin }), 'open')
+  assert.equal(await from(SITE), SITE)
+  assert.equal(await from('https://nasty.example'), null)
+  const [ws] = [new WebSocket(`ws://127.0.0.1:${port}/live`, { origin: SITE })]
+  await once(ws, 'open')
+  ws.close()
+  await assert.rejects(line('https://nasty.example'))
+  await assert.rejects(line('https://game.example.nasty.example'))
+  // What people leave is not for other sites to read, even the ones on the list.
+  const posts = await fetch(`${base}/api/memories?campus=ubcv`, { headers: { origin: SITE } })
+  assert.equal(posts.headers.get('access-control-allow-origin'), null)
+})
+
+test('voice for friends only: strangers in a public lobby never learn each other’s address', async t => {
+  const { player } = await serve(t, { voice: voiceSettings({ VOICE: 'friends', STUN_URLS: 'stun:a' }) }),
+    stranger = await player(),
+    friend = await player({ make: true })
+  assert.ok(!(await stranger.heard('room')).voice)
+  assert.equal((await friend.heard('room')).voice, 'direct')
+  for (const p of [stranger, friend]) p.send({ t: 'voice', on: true })
+  assert.deepEqual((await friend.heard('ice')).servers, [{ urls: ['stun:a'] }])
+  assert.equal(stranger.got.filter(m => m.t === 'ice').length, 0)
+})

@@ -1,6 +1,8 @@
 // Makes dist/: the walk as plain files, for GitHub Pages or any other web host. No server, so no other players,
 // and what you leave stays in your own browser. Usage: node scripts/build-pages.mjs [/folder-it-will-live-in/]
-// With MEET_URL=wss://... set to an introduction service (see meet/), players can host lobbies for each other.
+// With SERVER_URL=wss://... set to a running game server, everyone plays together on it.
+// With MEET_URL=wss://... set to an introduction service (see meet/), players can host lobbies for each other whenever there is
+// no server, or it does not answer.
 import { cp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
 import { dirname, extname, join, posix } from 'node:path'
@@ -21,19 +23,25 @@ export const rebase = (text, base) =>
   text.replace(/(["'`(])\/(?=(?:vendor|walk|campuses|textures)\/|walk\.css|(?:upload|lib|api)\.js|#)/g, `$1${base}`)
 
 // Only a plain address: it goes into the page's security rules.
-export function meetAt(url = '') {
+export function address(name, url = '') {
   if (url && !/^wss?:\/\/[\w.-]+(:\d+)?$/.test(url))
-    throw new Error(`MEET_URL should look like wss://name.example: ${url}`)
+    throw new Error(`${name} should look like wss://name.example: ${url}`)
   return url
 }
-export function page(html, base, meet = '') {
+// meet and server: addresses, or '' for none.
+export function page(html, base, { meet = '', server = '' } = {}) {
   const out = rebase(html, base)
   const charset = /<meta charset="utf-8"\s*\/?>/
   if (!charset.test(out)) throw new Error('No <meta charset="utf-8"> to put the security rules after')
-  return out.replace(
-    charset,
-    `<meta charset="utf-8">\n<meta http-equiv="Content-Security-Policy" content="${rules(out, meet)}">\n<meta name="rewind-solo" content="yes">${meet && `\n<meta name="rewind-meet" content="${meet}">`}`,
-  )
+  const others = [meet, server, server.replace(/^ws/, 'http')].filter(Boolean)
+  const tags = [
+    '<meta charset="utf-8">',
+    `<meta http-equiv="Content-Security-Policy" content="${rules(out, others)}">`,
+    '<meta name="rewind-solo" content="yes">',
+    meet && `<meta name="rewind-meet" content="${meet}">`,
+    server && `<meta name="rewind-server" content="${server}">`,
+  ]
+  return out.replace(charset, tags.filter(Boolean).join('\n'))
 }
 
 // Browsers only find out about an import once they have read the file that asks for it, one trip after another.
@@ -68,7 +76,7 @@ async function walk(dir) {
   return list
 }
 
-export async function build(out, base = '/', meet = '') {
+export async function build(out, base = '/', places = {}) {
   await rm(out, { recursive: true, force: true })
   await cp(join(root, 'public'), out, { recursive: true, filter: f => !/\.DS_Store$|[/\\]reports\.(html|js)$/.test(f) })
   const want = new Set()
@@ -77,7 +85,7 @@ export async function build(out, base = '/', meet = '') {
     const text = await readFile(file, 'utf8')
     for (const [, path] of text.matchAll(/["'`(]\/vendor\/([\w@./-]+\.\w+)/g)) want.add(path)
     for (const [, path] of text.matchAll(/["']three\/addons\/([\w./-]+)["']/g)) want.add(`three/examples/jsm/${path}`)
-    await writeFile(file, extname(file) === '.html' ? page(text, base, meet) : rebase(text, base))
+    await writeFile(file, extname(file) === '.html' ? page(text, base, places) : rebase(text, base))
   }
   // Only the library files the pages use, and whatever those import in turn.
   for (const path of want) {
@@ -107,7 +115,7 @@ export async function build(out, base = '/', meet = '') {
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const base = `/${(process.argv[2] ?? '').replace(/^\/|\/$/g, '')}/`.replace('//', '/')
-  console.log(
-    `dist/ is ready: ${await build(join(root, 'dist'), base, meetAt(process.env.MEET_URL))} files, for ${base}`,
-  )
+  const { MEET_URL, SERVER_URL } = process.env,
+    places = { meet: address('MEET_URL', MEET_URL), server: address('SERVER_URL', SERVER_URL) }
+  console.log(`dist/ is ready: ${await build(join(root, 'dist'), base, places)} files, for ${base}`)
 }

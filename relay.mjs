@@ -8,8 +8,12 @@ const list = v => (v ?? '').split(/[\s,]+/).filter(Boolean)
 // Gives an async function that answers { servers, hidden }. hidden means everything goes through the relay, so people
 // never see each other's network address. The function has it too, to say so before anyone turns voice on.
 const tell = (hidden, servers) => Object.assign(async () => ({ servers: await servers(), hidden }), { hidden })
-export function voiceSettings(env = process.env, { ask = fetch, now = Date.now } = {}) {
+// VOICE=friends keeps it to private lobbies, so strangers in a public one never connect to each other.
+export function voiceSettings(env = process.env, options) {
   if (env.VOICE === 'off') return null
+  return Object.assign(ways(env, options), { friends: env.VOICE === 'friends' })
+}
+function ways(env, { ask = fetch, now = Date.now } = {}) {
   const stun = list(env.STUN_URLS),
     turn = list(env.TURN_URLS),
     direct = env.VOICE_DIRECT === '1',

@@ -1,5 +1,5 @@
 // The start screen. It is a small file of its own, so it works from the first moment, long before the campus has arrived.
-import { ALONE, MEET } from '../api.js'
+import { ALONE, MEET, SOLO } from '../api.js'
 import { PHOTO_FORM } from '../lib.js'
 import { invited } from './invites.js'
 import { store } from './store.js'
@@ -22,6 +22,8 @@ if (ALONE) {
 } else if (MEET)
   $('pitch').textContent =
     'Walk around campus by yourself, or host a lobby and send friends the link. Notes you leave are saved in this browser.'
+else if (SOLO)
+  $('pitch').textContent = 'Walk around campus with whoever is here. Notes you leave are saved in this browser.'
 // Said at once, so nobody who presses Start early joins a friend without having seen what that means.
 if (invited()) $('pitch').textContent = invited()
 $('enter').onsubmit = e => {

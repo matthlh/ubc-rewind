@@ -19,9 +19,15 @@ export const addressOf = (req, header) =>
   req.socket.remoteAddress ||
   ''
 
+// Only pages from this same site, or from one of sites, may connect: a list such as "https://a.example, https://b.example".
+export function welcome({ headers: { origin, host } }, sites = '') {
+  if (!origin || !URL.canParse(origin)) return false
+  return new URL(origin).host === host || sites.split(/[\s,]+/).includes(origin)
+}
+
 // safety: a Safety from reports.mjs. voice: from relay.mjs, or null for no voice.
 export function goLive(server, { campuses, safety, voice = null, onWalk, ...options }) {
-  const { crowd = CROWD, perLine = PER_LINE, step = STEP, header, seats, fill, hello, chat } = options
+  const { crowd = CROWD, perLine = PER_LINE, step = STEP, header, sites, seats, fill, hello, chat } = options
   const wss = new WebSocketServer({ noServer: true, maxPayload: 8192 }),
     lobbies = new Lobbies({ key: safety.key, seats, fill, now: safety.now }),
     rooms = makeRooms({ campuses, lobbies, safety, props: new Props(), voice, onWalk, hello, chat }),
@@ -29,12 +35,7 @@ export function goLive(server, { campuses, safety, voice = null, onWalk, ...opti
 
   server.on('upgrade', (req, socket, head) => {
     socket.on('error', () => {})
-    // Only pages from this same site may connect.
-    let same = false
-    try {
-      same = new URL(req.headers.origin).host === req.headers.host
-    } catch {}
-    if (req.url !== '/live' || !same || wss.clients.size >= crowd) return socket.destroy()
+    if (req.url !== '/live' || !welcome(req, sites) || wss.clients.size >= crowd) return socket.destroy()
     const address = addressOf(req, header)
     if ((lines.get(address) ?? 0) >= perLine) return socket.destroy()
     wss.handleUpgrade(req, socket, head, ws => {
