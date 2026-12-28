@@ -373,7 +373,7 @@ export const toss = (from, face, power) => {
 
 // Hands over the net. b: { u, w, up }: where the one blocking stands, and how far off the ground. leap: how high a jump goes, and
 // timed: how much of that makes it a well timed block. square: how much of the hands, from the middle, sends it straight back.
-export const BLOCK = { half: 0.42, tall: 2.42, low: 0.75, near: 1.15, leap: 0.77, timed: 0.74, square: 0.72 }
+export const BLOCK = { half: 0.42, tall: 2.42, low: 0.75, near: 1.15, leap: 0.77, timed: 0.68, square: 0.84 }
 // Well timed and square to the ball, it goes straight back down. Off the outside of the hands it flies off sideways, which near the
 // line is a block-out. Too early or too late, or off the fingertips, it bounces up on the side of the one who blocked.
 export function blocked(ball, was, b) {
@@ -389,15 +389,16 @@ export function blocked(ball, was, b) {
   const edge = (ball.w - b.w) / BLOCK.half,
     fast = Math.hypot(ball.vu, ball.vy, ball.vw),
     timing = clamp(b.up / BLOCK.leap),
-    out = { y: ball.y, w: ball.w, spin: 0 }
+    out = { y: ball.y, w: ball.w, spin: 0 },
+    past = at + s * R // clear of the hands, so they touch it once
   if (Math.abs(edge) > BLOCK.square)
     return {
-      ...{ ...out, how: 'out', u: s * 0.14 },
+      ...{ ...out, how: 'out', u: past },
       ...{ vu: s * (0.8 + fast * 0.16), vy: 1.6 + fast * 0.05, vw: Math.sign(edge) * (2.4 + fast * 0.3) },
     }
   if (timing < BLOCK.timed || ball.y > top - 0.06)
     return {
-      ...{ ...out, how: 'up', u: s * 0.14 },
+      ...{ ...out, how: 'up', u: past },
       ...{ vu: s * (0.6 + fast * 0.13), vy: 3.6 + (1 - timing) * 2.4, vw: ball.vw * 0.25 + edge * 1.2 },
     }
   return {

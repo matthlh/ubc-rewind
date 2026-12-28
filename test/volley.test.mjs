@@ -162,7 +162,14 @@ test('a well timed block goes down, a badly timed one up on your own side, and o
       const was = { u: ball.u }
       ball.step()
       const out = V.blocked(ball, was, at)
-      if (out) return { how: out.how, ...fall(new Ball().put(out)) }
+      if (!out) continue
+      const after = new Ball().put(out)
+      for (let k = 0; k < 20; k++) {
+        const from = { u: after.u }
+        after.step()
+        assert.equal(V.blocked(after, from, at), null, `${out.how}: the same hands touch it once`)
+      }
+      return { how: out.how, ...fall(new Ball().put(out)) }
     }
   }
   const good = hit(0.75, 0.05),
