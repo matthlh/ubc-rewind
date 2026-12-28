@@ -21,6 +21,11 @@ Ideas that are not decisions yet are in [BACKLOG.md](BACKLOG.md).
 - **Vancouver campus only, for now** (2026-12-26). No Okanagan.
 - **A campus you walk around together, built by its community** (2026-12-25). This came ahead of a queue for reviewing posts. That queue matters again before a big public launch.
 
+## Volleyball
+
+- **A block depends on timing** (2026-12-27). Well timed, it goes straight down. Badly timed, it bounces up, and off the side of the hands it can fly out. So it is worth hitting off the block, as in a real game.
+- **On the beach one blocks and one stays back** (2026-12-27). The game used to send its players up late. Now whoever blocks is at the net before the set, and if you are at the net, your partner leaves it to you.
+
 ## How it is written
 
 - **No made-up jokes or fake quotes** (2026-12-26), on signs, on boards or from students. Real r/UBC posts are funnier, and people wrote them to be read. They show in Reddit's own embed, so the author keeps the credit.

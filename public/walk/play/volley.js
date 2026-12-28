@@ -230,6 +230,7 @@ export default function make(game) {
   }
   function call() {
     const mine = side()
+    if (mode && S.counts && here()) learnt('guard')
     said = { text: S.counts || S.why > 1 ? (V.WHY[S.why] ?? '') : '', until: clock + 1.9 }
     if (!S.counts || !here()) return
     const won = S.first === mine
@@ -663,6 +664,9 @@ export default function make(game) {
       return plan.give.tempo === 1
         ? hint('quick', 'Quick one to you. Run in, and jump as it is set')
         : hint('spike', 'It is coming to you. Get to the ring')
+    // On the beach one of you blocks and the other has the court behind.
+    if (S.phase === 'live' && plan?.guard && plan.side !== side() && myself())
+      return hint('guard', plan.guard.me ? 'You block: stay at the net' : 'Your partner blocks: stay back')
     if (S.phase !== 'live' || !plan?.who?.me) return ''
     if (plan.n === 1 && plan.kind === 'set')
       return hint(
@@ -830,7 +834,10 @@ export default function make(game) {
           'Stand in it before the serve: setter, left, middle or right at the net, or the back. With two a side, left or right',
         ],
         ['Hit', `${leap}, then ${tap}. Look down to hit it shorter`],
-        ['Block', `${leap} at the net, facing it, as they hit`],
+        [
+          'Block',
+          `${leap} at the net, facing it, just before they hit. Well timed, it goes straight down. Early or late, it bounces up, and off the side of your hands it can fly out. With two a side, one blocks and one stays back: be at the net and that is you`,
+        ],
         ['Serve', `Behind the back line, hold and let go in the white marks. Let go in the air for a jump serve`],
         ['Over', `${hold} through a pass or set to send it over the net, or through a hit to tip it`],
         ['Aim', 'Look where you want it to go'],

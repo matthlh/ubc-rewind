@@ -16,7 +16,8 @@ const SIXES = [
   { name: 'Back middle', take: [6.8, 0], wait: [7.2, 0.2], ready: [6, 0] },
   { name: 'Back', take: [5.8, -3], wait: [5.4, 3.1], ready: [5.4, 2.2] },
 ]
-// On the beach either of the two passes, the other one sets, and the first one hits it.
+// On the beach either of the two passes, the other one sets, and the first one hits it. While the other side has the ball, one of
+// them is at the net to block and the other one has the court behind.
 const PAIR = [
   { name: 'Left player', zone: 'left', take: [5, 2], wait: [4.6, 1.8], ready: [3.4, 2.3] },
   { name: 'Right player', zone: 'right', take: [5, -2], wait: [4.6, -1.8], ready: [3.4, -2.3] },
@@ -194,27 +195,38 @@ export function giving(plan, folk, seq) {
     tempo = !good ? 3 : zone === 'middle' ? 1 : zone === 'right' ? 2 : roll() < 0.5 ? 2 : 3
   return { to, zone, tempo }
 }
-// Who goes up at the net against a hit: [{ b, w, jump }]. A quick one leaves time for one blocker at most, a high one for two.
+const beach = () => ROLES.length === 2
+export const NEAR = 3.4 // metres. A person this close to the net on the beach is the one who blocks
+// The one who blocks on the beach, chosen as the ball goes over and again as the other side passes it, so that they are at the
+// net before the set. With a person there: them if they are near the net, and otherwise the one the game moves goes up for them.
+// Gives nobody when somebody is alone.
+export function guard(folk, side) {
+  const team = folk.filter(p => p.side === side),
+    person = team.filter(p => !p.bot).sort((a, b) => Math.abs(a.u) - Math.abs(b.u))[0]
+  if (team.length < 2) return null
+  if (person && Math.abs(person.u) < NEAR) return person
+  return team.find(p => p.bot && p.role === 1) ?? team.find(p => p.bot) ?? person
+}
+const SAVES = 0.5 // of the balls that a block sends straight down, how many get dug up, for a player of 0.5
+export const PULL = 2.3 // metres. A set further off the net than this is not worth a block on the beach
+// Who goes up at the net against a hit: [{ b, w, jump, lead }]. A quick one leaves time for one blocker at most, a high one for two.
+// lead: how long before the hit they jump. About 0.26 s is right, and the better they are the closer they get to it.
 export function blockers(plan, folk, seq, skill) {
   const roll = chance(mix(seq, 31)),
     side = 1 - plan.side,
-    front = folk
-      .filter(p => p.side === side && p.bot && ROLES[p.role].zone)
-      // On the beach they take turns, or the same one would get every ball.
-      .sort((a, b) =>
-        ROLES.length === 2
-          ? seq % 2
-            ? a.role - b.role
-            : b.role - a.role
-          : Math.abs(a.w - plan.w) - Math.abs(b.w - plan.w),
-      ),
+    front = beach()
+      ? [plan.guard].filter(p => p?.bot && Math.abs(plan.u) < PULL)
+      : folk
+          .filter(p => p.side === side && p.bot && ROLES[p.role].zone)
+          .sort((a, b) => Math.abs(a.w - plan.w) - Math.abs(b.w - plan.w)),
     out = []
-  for (const b of front.slice(0, plan.t > 0.95 && ROLES.length > 2 ? 2 : 1)) {
+  for (const b of front.slice(0, plan.t > 0.95 ? 2 : 1)) {
     const good = skill(b),
       // The second one stands next to the first, on the side they came from.
-      to = plan.w + (out.length ? (Math.sign(b.w - plan.w) || 1) * 0.82 : 0) + (roll() - 0.5) * 1.1 * (1 - good),
-      reads = (plan.t < 0.75 ? 0.26 : plan.t < 1.25 ? 0.42 : 0.52) * (0.55 + good * 0.75)
-    out.push({ b, w: clamp(to, -4.2, 4.2), jump: roll() < reads && Math.abs(b.w - to) / RUN + 0.12 < plan.t })
+      to = plan.w + (out.length ? (Math.sign(b.w - plan.w) || 1) * 0.82 : 0) + (roll() - 0.5) * 1.3 * (1.3 - good),
+      reads = (beach() ? 0.42 : plan.t < 0.75 ? 0.28 : plan.t < 1.25 ? 0.44 : 0.54) * (0.55 + good * 0.75),
+      lead = 0.26 + (roll() - 0.5) * 0.7 * (1.4 - good)
+    out.push({ b, lead, w: clamp(to, -4.2, 4.2), jump: roll() < reads && Math.abs(b.w - to) / RUN + 0.12 < plan.t })
   }
   return out
 }
@@ -239,8 +251,14 @@ export function think(S, folk, clock, skill) {
     give: null,
     early: null,
     block: [],
+    guard: null,
   }
+  // By the time it is hit they have their places.
+  if (beach()) plan.guard = S.guard = n === 2 && S.guard ? folk.find(p => p.id === S.guard.id) : guard(folk, 1 - side)
   plan.who = taker(folk, side, c, ours ? rally.last : null, n)
+  // Off a good block it is on the ground before most people can move.
+  if (rally.kind === 'block' && ball.vy < -2 && c.t < 0.45 && plan.who?.bot)
+    if (chance(mix(S.seq, 53))() > SAVES * (0.5 + skill(plan.who))) return null
   if (n === 1 && plan.who) {
     if (plan.who.bot) plan.give = giving(plan, folk, S.seq)
     // For a quick set the hitter runs in before it is set. If you are setting, the tempo you called tells them to.
@@ -269,9 +287,17 @@ export function stand(b, S, plan, clock, skill) {
   if (!plan) return waiting
   if (plan.side !== side) {
     const up = plan.block.find(x => x.b === b)
-    if (up) return { u: s * 0.55, w: up.w, block: true, jump: up.jump }
-    // The one who is not blocking on the beach has the rest of the court, behind and beside the block.
-    if (plan.n === 2 && ROLES.length === 2) return spot(side, 5, clamp(-left(side, plan.w) * 0.5, -2, 2))
+    if (up) return { u: s * 0.55, w: up.w, block: true, jump: up.jump, lead: up.lead }
+    if (beach()) {
+      const l = left(side, plan.w)
+      // At the net before the set, in front of the ball.
+      if (plan.guard?.id === b.id && plan.n < 2) return { ...spot(side, 0.8, clamp(l * 0.6, -2.4, 2.4)), run: true }
+      // A set too far from the net, or nobody at the net: the two of them share the court.
+      if (plan.n < 2) return spot(side, 5.2, clamp(l * -0.2, -1, 1))
+      if (!plan.guard || (plan.guard.bot && !plan.block.length)) return { ...spot(side, 4.6, job.wait[1]), run: true }
+      // The other one has the rest of the court, behind and beside the block.
+      return spot(side, 5, clamp(-l * 0.5, -2, 2))
+    }
     // Front row, not blocking: off the net, for the tips.
     if (plan.n === 2 && job.zone) return spot(side, 3, clamp(left(side, plan.w) * 0.5 + job.wait[1] * 0.5, -3.6, 3.6))
     return waiting
@@ -310,7 +336,7 @@ export function move(b, to, S, plan, clock, dt, pose) {
   }
   if (S.phase === 'live' && plan?.kind === 'spike' && b.up === 0 && b.leapt !== plan) {
     const wait = plan.at - clock
-    if ((to.go && wait < 0.34 && d < 0.8) || (to.block && to.jump && wait < 0.2)) {
+    if ((to.go && wait < 0.34 && d < 0.8) || (to.block && to.jump && wait < (to.lead ?? 0.26))) {
       b.vy = 4.3
       b.leapt = plan
       pose(b, to.block ? 'block' : 'spike', to.block ? 0.7 : 0.75)

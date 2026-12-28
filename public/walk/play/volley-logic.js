@@ -371,8 +371,11 @@ export const toss = (from, face, power) => {
   )
 }
 
-// Hands over the net. b: { u, w, up }: where the one blocking stands, and how far off the ground.
-export const BLOCK = { half: 0.42, tall: 2.42, low: 0.75, near: 1.15 }
+// Hands over the net. b: { u, w, up }: where the one blocking stands, and how far off the ground. leap: how high a jump goes, and
+// timed: how much of that makes it a well timed block. square: how much of the hands, from the middle, sends it straight back.
+export const BLOCK = { half: 0.42, tall: 2.42, low: 0.75, near: 1.15, leap: 0.77, timed: 0.74, square: 0.72 }
+// Well timed and square to the ball, it goes straight back down. Off the outside of the hands it flies off sideways, which near the
+// line is a block-out. Too early or too late, or off the fingertips, it bounces up on the side of the one who blocked.
 export function blocked(ball, was, b) {
   const s = Math.sign(b.u) || 1,
     at = s * 0.12,
@@ -385,18 +388,26 @@ export function blocked(ball, was, b) {
   if (Math.abs(ball.w - b.w) > BLOCK.half + R * 0.6 || ball.y > top + R || ball.y < top - BLOCK.low) return null
   const edge = (ball.w - b.w) / BLOCK.half,
     fast = Math.hypot(ball.vu, ball.vy, ball.vw),
-    high = (ball.y - (top - 0.1)) / R
+    timing = clamp(b.up / BLOCK.leap),
+    out = { y: ball.y, w: ball.w, spin: 0 }
+  if (Math.abs(edge) > BLOCK.square)
+    return {
+      ...{ ...out, how: 'out', u: s * 0.14 },
+      ...{ vu: s * (0.8 + fast * 0.16), vy: 1.6 + fast * 0.05, vw: Math.sign(edge) * (2.4 + fast * 0.3) },
+    }
+  if (timing < BLOCK.timed || ball.y > top - 0.06)
+    return {
+      ...{ ...out, how: 'up', u: s * 0.14 },
+      ...{ vu: s * (0.6 + fast * 0.13), vy: 3.6 + (1 - timing) * 2.4, vw: ball.vw * 0.25 + edge * 1.2 },
+    }
   return {
-    ...{ u: s * 0.02, y: ball.y, w: ball.w, spin: 0 },
-    vu: -s * (1.2 + fast * 0.33),
-    // Off the fingertips it pops up, and off the palms it goes down.
-    vy: high > 0 ? 3.2 : -1.5 - fast * 0.08,
-    vw: ball.vw * 0.3 + edge * 1.6,
+    ...{ ...out, how: 'down', u: s * 0.02 },
+    ...{ vu: -s * (1.6 + fast * 0.3), vy: -3 - fast * 0.2, vw: ball.vw * 0.3 + edge * 1.6 },
   }
 }
 
 /* ---------- Rules ---------- */
-export const WHY = ['', 'In', 'Out', 'Net', 'Under the net', 'Four touches', 'Two in a row']
+export const WHY = ['', 'In', 'Out', 'Net', 'Under the net', 'Four touches', 'Two in a row', 'Block out', 'Blocked']
 export const BEST = 15 // first to 15, by 2
 const LINE = 0.07 // the ball only has to touch the line
 export const inside = (u, w) => Math.abs(u) <= COURT.long + LINE && Math.abs(w) <= COURT.wide + LINE
@@ -416,8 +427,9 @@ export function touched(r, side, who, kind) {
 export function landed(r, u, w) {
   const at = sideOf(u)
   if (r.netted && at === r.side) return { to: 1 - r.side, why: 3 }
-  if (!inside(u, w)) return { to: 1 - r.side, why: 2 }
-  return { to: 1 - at, why: 1 }
+  const block = r.kind === 'block'
+  if (!inside(u, w)) return { to: 1 - r.side, why: block ? 7 : 2 }
+  return { to: 1 - at, why: block && at !== r.side ? 8 : 1 }
 }
 export const won = ([a, b]) => Math.max(a, b) >= BEST && Math.abs(a - b) >= 2
 
