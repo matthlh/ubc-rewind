@@ -154,6 +154,35 @@ test('a block sends it back, and only a ball that comes at the hands', () => {
   assert.equal(V.blocked(new Ball(0.1, 2.8, 0, 9, 0, 0), { u: 0 }, { ...b, up: 0 }), null, 'on the ground')
 })
 
+test('a well timed block goes down, a badly timed one up on your own side, and off the side of the hands it can go out', () => {
+  const hit = (up, off, b = 0) => {
+    const at = { u: 0.55, w: b, up },
+      ball = new Ball(-0.4, 2.42 + up - 0.25, b + off, 16, -1, 0)
+    for (let i = 0; i < 20; i++) {
+      const was = { u: ball.u }
+      ball.step()
+      const out = V.blocked(ball, was, at)
+      if (!out) continue
+      const after = new Ball().put(out)
+      for (let k = 0; k < 20; k++) {
+        const from = { u: after.u }
+        after.step()
+        assert.equal(V.blocked(after, from, at), null, `${out.how}: the same hands touch it once`)
+      }
+      return { how: out.how, ...fall(new Ball().put(out)) }
+    }
+  }
+  const good = hit(0.75, 0.05),
+    late = hit(0.35, 0.05),
+    wide = hit(0.75, 0.38, 3.6)
+  assert.ok(good.how === 'down' && good.u < 0 && good.t < 0.45, 'down on their side')
+  assert.ok(late.how === 'up' && late.u > 0 && late.top > 3 && late.t > 1, 'up, with time to play it')
+  assert.ok(wide.how === 'out' && !V.inside(wide.u, wide.w), `${wide.u}, ${wide.w}`)
+  const r = V.touched({ side: 0, touches: 3, last: 'a', kind: 'spike', netted: false }, 1, 'b', 'block')
+  assert.deepEqual(V.landed(r, wide.u, wide.w), { to: 0, why: 7 })
+  assert.deepEqual(V.landed(r, -1, 0), { to: 1, why: 8 })
+})
+
 test('touches: three a side, nobody twice in a row, and a block is free', () => {
   let r = V.touched(V.rally(), 0, 'a', 'serve')
   const go = (side, who, kind = 'bump') => (r = V.touched(r, side, who, kind)).why
@@ -298,7 +327,7 @@ test('what someone says about their spot is checked', () => {
 })
 
 // A whole rally between bots, step by step, as the game plays it.
-function rally(seed, good, people = []) {
+function rally(seed, good, people = [], seen = () => {}) {
   let i = seed * 7919,
     clock = 0,
     plan = null,
@@ -315,15 +344,20 @@ function rally(seed, good, people = []) {
     strike = (kind, go, b, give) => {
       const { why, ...r } = V.touched(S.rally, b.side, b.id, kind)
       hits.push({ kind, side: b.side, at: clock, tempo: give?.tempo, zone: give?.zone })
+      seen(
+        hits.at(-1),
+        [0, 1].map(s => folk.filter(p => p.side === s)),
+      )
       ball.put(go)
       S.rally = r
       S.seq++
       if (why) end = { to: 1 - b.side, why }
       think()
     }
-  for (const b of bots) Object.assign(b, V.spot(b.side, ...T.ROLES[b.role][b.side ? 'take' : 'wait']))
-  Object.assign(bots[4], { u: -9.6, w: 1.2 })
-  strike('serve', T.serveFrom(bots[4], 0, any), bots[4])
+  for (const b of bots) if (b.on) Object.assign(b, V.spot(b.side, ...T.ROLES[b.role][b.side ? 'take' : 'wait']))
+  const first = folk.filter(p => p.side === 0 && p.bot).at(-1)
+  Object.assign(first, { u: -COURT.long - 0.6, w: 1.2 })
+  strike('serve', T.serveFrom(first, 0, any), first)
   while (!end && clock < 120) {
     clock += 1 / 60
     for (let k = 0; k < 2 && !end; k++) {
@@ -334,10 +368,10 @@ function rally(seed, good, people = []) {
         else if (what === 'under') end ??= { to: 1 - S.rally.side, why: 4 }
         else think()
       })
-      const b = !end && bots.find(b => b.up > 0.12 && b.act === 'block' && V.blocked(ball, was, b))
+      const b = !end && bots.find(b => b.on && b.up > 0.12 && b.act === 'block' && V.blocked(ball, was, b))
       if (b) strike('block', V.blocked(ball, was, b), b)
     }
-    for (const b of bots) T.move(b, T.stand(b, S, plan, clock, skill), S, plan, clock, 1 / 60, pose)
+    for (const b of bots) if (b.on) T.move(b, T.stand(b, S, plan, clock, skill), S, plan, clock, 1 / 60, pose)
     if (end || !plan?.who?.bot || clock < plan.at) continue
     const { who, give } = plan,
       done = T.touch(who, ball, plan, S.rally, folk, good, any)
@@ -354,8 +388,8 @@ test('six bots a side pass, set and hit, and rallies end, mostly with the ball o
   const secs = mean(r => r.clock)
   assert.ok(secs > 6 && secs < 20, `${secs} s`)
   assert.ok(mean(r => r.hits.filter(h => ['spike', 'tip'].includes(h.kind)).length) > 1.8)
-  assert.ok(mean(r => (r.end.why === 1 ? 1 : 0)) > 0.7)
-  assert.ok(mean(r => (r.end.why > 3 ? 1 : 0)) < 0.06, 'few faults')
+  assert.ok(mean(r => ([1, 8].includes(r.end.why) ? 1 : 0)) > 0.7)
+  assert.ok(mean(r => ([4, 5, 6].includes(r.end.why) ? 1 : 0)) < 0.06, 'few faults')
   // Every hitter and tempo is used, and the block gets to a high one more than to a quick one.
   const hits = { 1: [0, 0], 2: [0, 0], 3: [0, 0] },
     zones = new Set()
@@ -421,6 +455,58 @@ test('two a side on the beach: a smaller court, two spots, and rallies that are 
   }
   assert.equal(COURT.long, 9, 'and back to six')
   assert.equal(T.ROLES.length, 6)
+})
+test('on the beach one blocks and one stays back, and they are at the net before the set', () => {
+  T.playGame(1)
+  try {
+    const bots = T.makeBots(),
+      folk = T.lineup([], bots, true)
+    assert.equal(T.guard(folk, 0).role, 1)
+    // With you there: near the net it is you, and further back they go up for you.
+    const me = { id: 'p1', n: 1, side: 0, role: 0, ...V.spot(0, 1, 0) },
+      us = T.lineup([me], bots, true)
+    assert.equal(T.guard(us, 0).id, 'p1')
+    Object.assign(me, V.spot(0, 6, 0))
+    assert.equal(T.guard(us, 0).bot, true)
+    assert.equal(T.guard([me], 0), null, 'alone')
+    let early = 0,
+      sets = 0
+    for (let i = 1; i <= 60; i++)
+      rally(i, 0.55, [], ({ kind, side }, all) => {
+        if (kind !== 'set' || all[1 - side].length < 2) return
+        sets++
+        const d = all[1 - side].map(b => Math.abs(b.u))
+        if (Math.min(...d) < 1.3 && Math.max(...d) > 3.5) early++
+      })
+    assert.ok(sets > 30 && early / sets > 0.7, `${early} of ${sets}`)
+    // Too far off the net, and nobody goes up.
+    const far = { side: 1, n: 2, u: 3, w: 0, t: 1.4, guard: T.guard(folk, 0) }
+    assert.deepEqual(T.blockers(far, folk, 1, () => 0.5), []) // prettier-ignore
+    assert.equal(T.blockers({ ...far, u: 1 }, folk, 1, () => 0.5).length, 1)
+  } finally {
+    T.playGame(0)
+  }
+})
+test('the better they are the more they block, and it never takes over', () => {
+  const share = good => {
+    let hits = 0,
+      touched = 0,
+      stuffed = 0
+    for (let i = 1; i <= 150; i++) {
+      const { hits: h, end } = rally(i, good)
+      h.forEach((x, k) => {
+        if (x.kind !== 'spike') return
+        hits++
+        if (h[k + 1]?.kind !== 'block') return
+        touched++
+        if (!h[k + 2] && end.why === 8) stuffed++
+      })
+    }
+    return [touched / hits, stuffed / hits]
+  }
+  const [low, high] = [share(0.42), share(0.85)]
+  assert.ok(low[0] + 0.08 < high[0] && high[0] < 0.65, `touched: ${low[0]}, ${high[0]}`)
+  for (const [, down] of [low, high]) assert.ok(down > 0.02 && down < 0.2, `straight down for a point: ${down}`)
 })
 test('bots come and go one at a time, and never push a person off', () => {
   const count = (sizes, people = []) => {
