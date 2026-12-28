@@ -253,7 +253,7 @@ export function spike(from, to, speed, spin = 0.8, room = 0.1) {
 }
 
 /* ---------- Your touches ---------- */
-export const KINDS = ['', 'serve', 'toss', 'bump', 'set', 'spike', 'tip', 'block', 'body']
+export const KINDS = ['', 'serve', 'toss', 'bump', 'set', 'spike', 'tip', 'block', 'body', 'lift']
 export const REACH = { bump: 0.8, set: 2.05, spike: 2.45 } // metres from your feet to the ball as you play it
 // What a press means, from where the ball is now. up: how far your feet are off the ground. first: nobody on your side
 // has touched it yet. Gives 'spike', 'set' or 'bump'.
@@ -394,24 +394,38 @@ export function play(kind, from, face, o = {}) {
   to.w += wild[1] * miss
   return loft(from, to, 4.9)
 }
-// power: 0 to 1. About half lands it well in. In the air it is a jump serve: faster, with topspin.
+// How a bot serves. power: 0 to 1, and about half lands it well in.
 export const serveDeep = power => lerp(-1.5, 12.5, power)
-export function serve(from, face, power, jump = false) {
+export function serve(from, face, power) {
   const deep = serveDeep(power),
     s = -sign(sideOf(from.u)),
-    w = clamp(from.w + (face[1] / Math.max(0.25, face[0] * s)) * (Math.abs(from.u) + deep), -5.1, 5.1),
-    to = { u: s * deep, w }
-  if (jump && deep > 2) return spike(from, to, 17.5, 0.9, 0.12)
-  return loft(from, to, lerp(3.1, 4.4, clamp(power * 1.2)))
+    w = clamp(from.w + (face[1] / Math.max(0.25, face[0] * s)) * (Math.abs(from.u) + deep), -5.1, 5.1)
+  return loft(from, { u: s * deep, w }, lerp(3.1, 4.4, clamp(power * 1.2)))
+}
+// A click: an easy one that always goes in, to the side you look at.
+export const easyServe = (from, face) => loft(from, across(from, face, 5.8, 0.9), 4.3)
+// Or you toss it up in front of you, high enough to run in, jump and swing at it. ahead: metres it comes down in front of you.
+export const LIFT = { ahead: 1, top: 4.6, hold: 0.25 } // hold: seconds you hold the button for it
+export function lift(from, face) {
+  const long = Math.hypot(...face) || 1,
+    [u, w] = face.map(v => (v / long) * LIFT.ahead)
+  return loft(from, { u: from.u + u, w: from.w + w, y: 2.4 }, LIFT.top)
+}
+// The swing at it. jump: you are in the air, which makes it hard, with topspin. From the ground it floats over. o: as in play.
+// Badly timed it can go long, wide or into the net. A click is there for whoever does not want that.
+export function swing(from, face, jump, { q = 1, pitch = 0, wild = [0, 0], sharp = false } = {}) {
+  const miss = (1 - q) * (sharp ? 5 : 3),
+    to = across(from, face, lerp(COURT.long - (jump ? 1.4 : 1.8), 4.4, clamp((-pitch - 0.1) / 0.4)), sharp ? -0.5 : 0.5)
+  to.u += Math.sign(to.u) * wild[0] * miss
+  to.w += wild[1] * miss * 0.7
+  if (!jump) return loft(from, to, 3.35 + (1 - q) * 0.9)
+  // Two people have more ground to cover, so on the beach it is slower.
+  return spike(from, to, lerp(14.5, COURT.front ? 22 : 16.5, q), 0.95, lerp(-0.45, 0.12, clamp(q * 1.4)))
 }
 // Up in front of you, to hit yourself.
-export const toss = (from, face, power) => {
+export const toss = (from, face) => {
   const long = Math.hypot(...face) || 1
-  return loft(
-    from,
-    { u: from.u + (face[0] / long) * 0.5, w: from.w + (face[1] / long) * 0.5, y: 2.4 },
-    3.4 + power * 1.8,
-  )
+  return loft(from, { u: from.u + (face[0] / long) * 0.5, w: from.w + (face[1] / long) * 0.5, y: 2.4 }, 4.1)
 }
 
 // Hands over the net. b: { u, w, up }: where the one blocking stands, and how far off the ground. leap: how high a jump goes, and
@@ -461,12 +475,16 @@ export const rally = () => ({ side: 0, touches: 0, last: null, kind: '', netted:
 // Someone on a side touches it. Gives the rally after, and a number from WHY if that was a fault.
 export function touched(r, side, who, kind) {
   const next = { side, touches: 1, last: who, kind, netted: false }
-  if (kind === 'serve' || kind === 'toss') return { ...next, touches: 0, last: kind === 'serve' ? who : null, why: 0 }
+  if (kind === 'serve' || kind === 'lift') return { ...next, touches: 0, why: 0 }
+  if (kind === 'toss') return { ...next, touches: 0, last: null, why: 0 }
   if (kind === 'block') return { ...next, touches: 0, last: null, why: 0 }
   if (r.side !== side || r.kind === 'serve') return { ...next, why: 0 }
   next.touches = r.touches + 1
   return { ...next, why: next.touches > 3 ? 5 : r.last !== null && r.last === who ? 6 : 0 }
 }
+// Whose touch it can be. A ball tossed up to serve is only for whoever tossed it, and a serve only for the other side.
+export const mayTouch = (r, side, who) =>
+  r.kind === 'lift' ? r.last === who : r.side !== side || (r.kind !== 'serve' && r.last !== who)
 // It came down at (u, w). Gives { to: the side that wins the point, why }.
 export function landed(r, u, w) {
   const at = sideOf(u)

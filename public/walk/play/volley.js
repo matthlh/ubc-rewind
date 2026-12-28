@@ -19,7 +19,6 @@ import * as T from './volley-team.js'
 const { Ball, COURT, fall, NET, R, sideOf, sign } = V
 const SEE = 170, // metres. The court is drawn from this far
   AWAKE = 60, // and the players without a person from this far
-  FULL = 0.9, // seconds of holding for all of the meter
   SEAT = 0.48, // metres, how high the benches are
   STRETCH = { easy: 2.1, sharp: 1.1 }, // metres from the ball a press still carries you to it
   CALLS = ['Digit1', 'Digit2', 'Digit3', 'Digit4'], // the keys for who you set, in Advanced: left, middle, right and the pipe
@@ -211,9 +210,10 @@ export default function make(game) {
   /* ---------- Touching it ---------- */
   function strike(kind, go, side, id, who = 0) {
     const { why, ...rally } = V.touched(S.rally, side, id, kind)
-    if (alone(side)) rally.last = null
+    if (alone(side) && kind !== 'lift') rally.last = null
     S.ball.put(go)
-    if (S.phase === 'held') S.counts = kind === 'serve'
+    if (kind === 'serve') S.counts = true
+    else if (S.phase === 'held') S.counts = false
     S.rally = rally
     change({ phase: 'live', kind, who })
     felt(kind)
@@ -271,7 +271,7 @@ export default function make(game) {
     side = () => sideOf(V.toCourt(me.pos.x, me.pos.z).u),
     able = () => state.started && !body.userData.limp && !game.ride?.kind && !game.hands?.item && !game.cairn?.up
   let press = null, // { at, down, kind, far }
-    wind = null, // a serve or toss on its way up from your hand
+    wind = null, // { kind, t, all }: a serve or a toss on its way up from your hand
     posed = '',
     poseFor = 0,
     said = { text: '', until: 0 },
@@ -282,14 +282,14 @@ export default function make(game) {
     poseFor = seconds
   }
   // Is it yours to play? Not if you were the last to touch it.
-  function mayPlay() {
-    const { rally } = S
-    return S.phase === 'live' && !(rally.side === side() && rally.last === key(myId()))
-  }
+  const mayPlay = () => S.phase === 'live' && V.mayTouch(S.rally, side(), key(myId())),
+    // You tossed it up to serve, and it is yours to hit.
+    lifted = () => S.phase === 'live' && S.rally.kind === 'lift' && !S.who && S.by === myId()
   function down() {
     if (press?.down || wind || !able()) return
     if (holding()) return void (press = { at: clock, down: true, hold: true })
     if (!here() || !mayPlay() || S.ball.down) return
+    if (lifted()) return void (press = { at: clock, down: true, kind: 'spike', far: 0 })
     const { rally, ball } = S,
       first = rally.side !== side() || rally.kind === 'serve',
       kind = V.choose(ball, me.up, first)
@@ -304,15 +304,18 @@ export default function make(game) {
     if (!press) return
     press.down = false
     if (!press.hold) return
-    const power = clamp((clock - press.at) / FULL),
-      at = V.toCourt(me.pos.x, me.pos.z)
     press = null
-    if (!holding()) return
-    const behind = Math.abs(at.u) > COURT.long - 0.1 && Math.abs(at.w) < COURT.wide + 1.2,
-      jump = behind && me.up > 0.12
-    wind = { t: jump ? 0.1 : behind ? 0.36 : 0.12, all: jump ? 0.1 : behind ? 0.36 : 0.12, power, jump, behind }
-    if (behind) strikePose(jump ? 'spike' : 'serve', jump ? 0.5 : 0.8)
-    else strikePose('set', 0.4)
+    if (holding()) send(behind() ? 'serve' : 'toss')
+  }
+  // Are you where you may serve from?
+  function behind() {
+    const { u, w } = V.toCourt(me.pos.x, me.pos.z)
+    return Math.abs(u) > COURT.long - 0.1 && Math.abs(w) < COURT.wide + 1.2
+  }
+  function send(kind) {
+    const all = { serve: 0.36, lift: 0.2, toss: 0.12 }[kind]
+    wind = { kind, t: all, all }
+    strikePose(kind === 'serve' ? 'serve' : 'set', kind === 'serve' ? 0.8 : 0.4)
   }
   // Where you would meet the ball: a little in front of you.
   function mineAt(ahead = 0.35) {
@@ -321,16 +324,15 @@ export default function make(game) {
     return { u: at.u + fu * ahead, w: at.w + fw * ahead, fu, fw }
   }
   function launch() {
-    const { power, jump, behind } = wind,
+    const { kind } = wind,
       { u, w, fu, fw } = mineAt(),
-      from = { u, y: me.pos.y - floor + (behind ? 2.35 : 1.7), w }
+      from = { u, y: me.pos.y - floor + (kind === 'serve' ? 2.35 : 1.7), w },
+      go = { serve: V.easyServe, lift: V.lift, toss: V.toss }[kind](from, [fu, fw])
     wind = null
     if (!holding()) return
     body.userData.holding = 0
-    if (behind) {
-      learnt('serve')
-      strike('serve', V.serve(from, [fu, fw], power, jump), sideOf(u), key(myId()))
-    } else strike('toss', V.toss(from, [fu, fw], power), sideOf(u), key(myId()))
+    if (kind === 'serve') learnt('serve')
+    strike(kind, go, sideOf(u), key(myId()))
   }
   // Every step of the ball: has a press met it, did it hit your hands at the net, or you?
   let near = Infinity
@@ -352,6 +354,7 @@ export default function make(game) {
       }
     }
     if (sideOf(ball.u) !== mine) return
+    if (lifted()) return serveIt(at, d, ball.y - feet)
     if (press?.kind) {
       if (me.up > 0.12 && ball.y > 2.1 && ball.y - feet > 1.5 && press.kind !== 'spike') {
         press.kind = 'spike'
@@ -405,7 +408,28 @@ export default function make(game) {
       )
     }
   }
+  // The ball you tossed up comes down to your hand.
+  function serveIt({ fu, fw }, d, y) {
+    const { ball } = S
+    if (press?.kind !== 'spike' || ball.vy > 0 || d > 1.25 || y < 1.5 || y > V.REACH.spike + 0.06) return
+    const lead = clock - press.at,
+      { sharp } = known,
+      q = V.quality(lead, Math.max(0, d - 0.5), 0, 0, sharp),
+      wild = [Math.random() * 2 - 1, Math.random() * 2 - 1],
+      off = V.timing(lead, sharp)
+    if (off) said = { text: off, until: clock + 0.8 }
+    press = null
+    ownHit = clock + 0.35
+    learnt('lift')
+    const go = V.swing({ u: ball.u, y: ball.y, w: ball.w }, [fu, fw], me.up > 0.12, { q, pitch: me.pitch, wild, sharp })
+    strike('serve', go, side(), key(myId()))
+  }
   function you(dt) {
+    // Held for a moment behind the line, it goes up for you to hit.
+    if (press?.hold && !wind && holding() && behind() && clock - press.at > V.LIFT.hold) {
+      press = null
+      send('lift')
+    }
     if (poseFor > 0 && (poseFor -= dt) <= 0) {
       if (me.act === posed) me.act = ''
       posed = ''
@@ -581,7 +605,11 @@ export default function make(game) {
       const k = b === body ? tossed : clamp(1 - (bots[S.who - 1].serving - clock) / 0.36),
         m = b === body ? mineAt() : { u: bots[S.who - 1].u - sign(bots[S.who - 1].side) * 0.35, w: bots[S.who - 1].w }
       at = m
-      y = b.position.y - floor + lerp(1.35, 2.35, k) + Math.sin(k * Math.PI) * 0.35
+      y =
+        b.position.y -
+        floor +
+        lerp(1.35, wind && wind.kind !== 'serve' ? 1.7 : 2.35, k) +
+        Math.sin(k * Math.PI) * (wind?.kind === 'lift' ? 0 : 0.35)
     }
     S.ball.put({ ...at, y, vu: 0, vy: 0, vw: 0, spin: 0 })
   }
@@ -662,10 +690,8 @@ export default function make(game) {
       now,
       ...(phone ? [] : [el('span', { className: 'swap' }, keyCap(TEAMS), ' change')]),
     ),
-    chip = el('div', { className: 'volley', hidden: true }, score, which, calls, line),
-    fill = el('i'),
-    meter = el('div', { className: 'power shot', hidden: true }, fill)
-  $('hud').append(chip, meter)
+    chip = el('div', { className: 'volley', hidden: true }, score, which, calls, line)
+  $('hud').append(chip)
   function learnt(what) {
     known[what] = (known[what] ?? 0) + 1
     if (known[what] <= 3) save()
@@ -674,12 +700,14 @@ export default function make(game) {
   const tap = phone ? 'tap Hit' : 'click'
   function words() {
     if (said.until > clock) return said.text
-    const { u, w } = V.toCourt(me.pos.x, me.pos.z)
     if (holding()) {
-      if (Math.abs(u) > COURT.long - 0.1 && Math.abs(w) < COURT.wide + 1.2)
-        return hint('serve', `Hold ${phone ? 'Hit' : 'the mouse button'}, and let go in the white marks to serve`)
-      return hint('serve', `Serve from behind the back line, or ${tap} to toss it up`)
+      if (!behind()) return hint('serve', `Serve from behind the back line, or ${tap} to toss it up`)
+      return (
+        hint('serve', `${tap[0].toUpperCase() + tap.slice(1)} for an easy serve`) ||
+        hint('lift', `Hold ${phone ? 'Hit' : 'the button'} to toss it up, then jump and hit it`)
+      )
     }
+    if (lifted()) return hint('lift', `Jump, then ${tap} as it comes down`)
     if (S.phase === 'held') {
       const { name, says } = T.ROLES[myself()?.role ?? role] ?? T.ROLES.at(-1)
       return phone ? `You are the ${name.toLowerCase()}` : `${name}: ${says[0].toLowerCase()}${says.slice(1)}`
@@ -728,9 +756,6 @@ export default function make(game) {
       const says = words()
       if (says !== shownLine) line.textContent = shownLine = says
     }
-    const charging = !!press?.hold
-    if (meter.hidden === charging) meter.hidden = !charging
-    if (charging) fill.style.transform = `scaleX(${clamp((clock - press.at) / FULL).toFixed(3)})`
     if (pad) {
       const at = here() && !game.hands?.item
       if (pad.hidden === at) pad.hidden = !at
@@ -755,7 +780,7 @@ export default function make(game) {
   }
   // Where you should be: before the serve, and while somebody else has the ball.
   function spotMark() {
-    const p = here() && S.phase !== 'idle' && !holding() ? myself() : null,
+    const p = here() && S.phase !== 'idle' && !holding() && !lifted() ? myself() : null,
       at = p && T.post(p, S, plan, clock, skill)
     if (!at || Math.hypot(at.u - p.u, at.w - p.w) < 0.5 || Math.abs(at.u) > COURT.long) return court.spot.hide()
     const [x, z] = V.toWorld(at.u, at.w)
@@ -764,7 +789,13 @@ export default function make(game) {
   function marker() {
     const { ring } = court,
       mine = side(),
-      give = S.phase === 'live' && !S.down && here() ? plan?.give : null
+      give = S.phase === 'live' && !S.down && here() ? plan?.give : null,
+      up = here() && !S.down && lifted() ? fall(S.ball, 2.9) : null
+    // Your own toss: gold is when to jump.
+    if (up) {
+      const [x, z] = V.toWorld(up.u, up.w)
+      return ring.show(x, land.at(x, z), z, up.t, true, up.t < 0.5)
+    }
     // It is about to be set to you: this is where to hit it.
     if (give?.to.me && plan.at > clock) {
       const at = V.hitAt(mine, give.zone, plan, give.gap === undefined ? myself() : null, give.gap),
@@ -910,7 +941,10 @@ export default function make(game) {
           'Block',
           `${leap} at the net, facing it, just before they hit. Well timed, it goes straight down. Early or late, it bounces up, and off the side of your hands it can fly out. With two a side, one blocks and one stays back: be at the net and that is you`,
         ],
-        ['Serve', `Behind the back line, hold and let go in the white marks. Let go in the air for a jump serve`],
+        [
+          'Serve',
+          `Behind the back line, ${tap} for an easy serve that always goes in. Or hold it for a moment to toss the ball up, jump when the ring turns gold, and ${tap} as it comes down. Well timed it is hard to pass, and badly timed it can miss. Without the jump it floats over. If you miss the ball, you get another go`,
+        ],
         ['Over', `${hold} through a pass or set to send it over the net, or through a hit to tip it`],
         ['Aim', 'Look where you want it to go'],
       ]
@@ -1018,7 +1052,7 @@ export default function make(game) {
       S.rally = {
         side,
         touches,
-        last: ['toss', 'block'].includes(n.kind) || alone(side) ? null : who,
+        last: ['toss', 'block'].includes(n.kind) || (alone(side) && n.kind !== 'lift') ? null : who,
         kind: n.kind,
         netted,
       }
@@ -1057,8 +1091,6 @@ export default function make(game) {
     },
     update(dt) {
       clock += dt
-      // The meter waits while you are in the air: fill it, then jump and let go.
-      if (press?.hold && me.up > 0.05) press.at += dt
       const far = Math.hypot(me.pos.x - COURT.x, me.pos.z - COURT.z)
       if (far < SEE && !court) scene.add((court = drawCourt(land, floor)).group)
       if (!court) return
@@ -1082,12 +1114,15 @@ export default function make(game) {
       }
       if (S.phase === 'held') carried()
       else flyOn(dt)
-      if (here() && S.phase !== 'idle' && boss()) {
-        if (S.phase === 'live' && S.down && clock - S.down.at > 0.35) point(S.down.to, S.down.why)
+      // Whoever has to serve has wandered off, or their tab is asleep. Anyone else at the court can put the ball down.
+      const stuck = S.phase === 'held' && !S.who && S.by !== myId() && clock - S.since > 40
+      if (here() && stuck) lay()
+      else if (here() && S.phase !== 'idle' && boss()) {
+        // Tossed up and not hit: they get it back.
+        if (S.phase === 'live' && S.down && S.rally.kind === 'lift') change({ phase: 'held', by: S.by, kind: '' })
+        else if (S.phase === 'live' && S.down && clock - S.down.at > 0.35) point(S.down.to, S.down.why)
         else if (S.phase === 'dead' && clock - S.since > (V.won(S.score) ? 4 : 1.9)) nextServe()
         else if (S.phase === 'held' && !S.who && S.by !== myId() && !humans.some(h => h.n === S.by)) lay()
-        // They have wandered off with it in their hands, and others are waiting.
-        else if (S.phase === 'held' && !S.who && humans.length > 1 && !press && clock - S.since > 40) lay()
         else botPlays()
       }
       // Everyone has gone.

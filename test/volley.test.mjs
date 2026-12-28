@@ -114,15 +114,78 @@ test('a pass goes up near the net on your side, and goes over if you hold or it 
   assert.ok(fall(V.play('bump', { u: -4, y: 0.8, w: 0 }, [-1, 0.2], { last: true })).u > 0)
 })
 
-test('half power is a good serve, too little is short and too much is long', () => {
-  const at = (p, jump) => fly(new Ball().put(V.serve({ u: -9.4, y: jump ? 2.9 : 2.35, w: 1 }, [1, -0.05], p, jump))).b
-  for (const jump of [false, true])
-    for (const p of [0.42, 0.5, 0.58, 0.66]) {
-      const b = at(p, jump)
-      assert.ok(b.u > 0 && V.inside(b.u, b.w), `${p} ${jump}: ${b.u}`)
-    }
+test('half power is a good serve for a bot, too little is short and too much is long', () => {
+  const at = p => fly(new Ball().put(V.serve({ u: -9.4, y: 2.35, w: 1 }, [1, -0.05], p))).b
+  for (const p of [0.42, 0.5, 0.58, 0.66]) assert.ok(at(p).u > 0 && V.inside(at(p).u, at(p).w), `${p}: ${at(p).u}`)
   assert.ok(at(0.05).u < 0.3)
   assert.ok(at(0.95).u > COURT.long)
+})
+
+test('an easy serve always goes in, wherever you look', () => {
+  for (const s of [-1, 1])
+    for (const w of [-5.5, 0, 5.5])
+      for (const face of [
+        [1, 0],
+        [1, 0.4],
+        [1, -0.4],
+        [0.1, 1],
+        [-1, 0],
+      ]) {
+        const { heard, b } = fly(new Ball().put(V.easyServe({ u: s * 9.5, y: 2.35, w }, [face[0] * -s, face[1]])))
+        assert.ok(b.u * -s > 3 && V.inside(b.u, b.w) && !heard.includes('net'), `${s} ${w} ${face}: ${b.u}, ${b.w}`)
+      }
+})
+
+test('you toss it up in front of you with time to jump, and timing decides where the swing goes', () => {
+  const up = V.lift({ u: -9.2, y: 1.7, w: 1 }, [2, 0]),
+    down = fall(up, 2.9)
+  close(down.u, -9.2 + V.LIFT.ahead, 0.1)
+  assert.ok(down.t > 1.1 && down.t < 1.7, `${down.t}`)
+  const at = (jump, q, sharp, i = 0) => {
+      const any = k => (mix(i, k) / 2 ** 32) * 2 - 1,
+        from = { u: -8.4, y: jump ? 2.95 : 2.4, w: 1 },
+        go = V.swing(from, [1, -0.05], jump, { q, sharp, wild: i ? [any(1), any(2)] : [0, 0] }),
+        { heard, b } = fly(new Ball().put(go))
+      return { go, in: !heard.includes('net') && b.u > 0 && V.inside(b.u, b.w) }
+    },
+    lost = (q, sharp) => Array.from({ length: 80 }, (_, i) => at(true, q, sharp, i + 1)).filter(x => !x.in).length / 80
+  for (const sharp of [false, true]) for (const jump of [false, true]) assert.ok(at(jump, 1, sharp).in, `${jump}`)
+  const speed = v => Math.hypot(v.vu, v.vy, v.vw)
+  assert.ok(speed(at(true, 1).go) > speed(at(false, 1).go) + 4, 'the jump makes it hard')
+  assert.equal(lost(1, true), 0)
+  assert.ok(lost(0.4, true) > 0.25, `${lost(0.4, true)}`)
+  assert.ok(lost(0.55, false) < lost(0.4, true))
+})
+
+test('on the beach serves fit the smaller court, and the jump serve is slower', () => {
+  const hard = () => V.swing({ u: 0.6 - COURT.long, y: 2.95, w: 1 }, [1, 0], true),
+    speed = v => Math.hypot(v.vu, v.vy, v.vw),
+    six = speed(hard())
+  T.playGame(1)
+  try {
+    const go = hard(),
+      from = { u: -COURT.long - 0.4, y: 2.35, w: 1 }
+    assert.ok(speed(go) < six - 4)
+    for (const x of [go, V.swing({ ...from, y: 2.4 }, [1, 0], false), V.easyServe(from, [1, 0])]) {
+      const { b } = fly(new Ball().put(x))
+      assert.ok(b.u > 3 && b.u < COURT.long - 0.8, `${b.u}`)
+    }
+  } finally {
+    T.playGame(0)
+  }
+})
+
+test('a tossed ball is only for whoever serves, and a serve only for the other side', () => {
+  const up = V.touched(V.rally(), 0, 'a', 'lift'),
+    away = V.touched(up, 0, 'a', 'serve')
+  assert.deepEqual([up.why, away.why, away.touches], [0, 0, 0])
+  assert.deepEqual([V.mayTouch(up, 0, 'a'), V.mayTouch(up, 0, 'b'), V.mayTouch(up, 1, 'x')], [true, false, false])
+  assert.deepEqual([V.mayTouch(away, 0, 'a'), V.mayTouch(away, 0, 'b'), V.mayTouch(away, 1, 'x')], [false, false, true])
+  const folk = T.lineup([], T.makeBots(), true),
+    think = (rally, go) => T.think({ ball: new Ball().put(go), rally, seq: 3 }, folk, 0, () => 0.5)
+  assert.equal(think(up, V.lift({ u: -9.2, y: 1.7, w: 1 }, [1, 0])), null, 'the others leave it')
+  assert.equal(think(away, V.loft({ u: -9, y: 2.4, w: 1 }, { u: -4, w: 1 }, 4)), null, 'too short: it is lost')
+  assert.equal(think(away, V.easyServe({ u: -9, y: 2.4, w: 1 }, [1, 0])).side, 1)
 })
 
 test('what a press means depends on where the ball is', () => {

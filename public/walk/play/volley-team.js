@@ -305,13 +305,14 @@ export function heed(plan, folk, seq) {
 export function think(S, folk, clock, skill) {
   const { ball, rally } = S,
     down = V.fall(ball)
-  if (!down || ball.down) return null
+  if (!down || ball.down || rally.kind === 'lift') return null
   // One that would come down over there but is too low to get past the net is still this side's to save.
   const side = V.sideOf(down.over !== null && down.over < V.NET.top ? ball.u : down.u),
-    ours = rally.side === side && rally.kind !== 'serve',
+    ours = rally.side === side,
     n = ours && rally.kind !== 'block' ? rally.touches : 0,
     c = n < 3 && V.chance(ball, side, n)
-  if (!c) return null
+  // A serve that comes down on their own side is lost already.
+  if (!c || (ours && rally.kind === 'serve')) return null
   const plan = {
     side,
     n,
@@ -346,10 +347,11 @@ export function stand(b, S, plan, clock, skill) {
     job = ROLES[b.role]
   if (!b.on) return b.rest ?? gate(b)
   if (S.phase === 'held' && S.who === b.slot) return serveSpot(side)
-  const serving = S.phase === 'held' ? S.rally.side === side : S.rally.kind === 'serve' && S.rally.side === side,
+  const before = S.phase === 'held' || S.rally.kind === 'lift', // the serve
+    serving = before && S.rally.side === side,
     waiting = spot(side, ...(b.base ?? job.wait)),
     taking = spot(side, ...(b.base ?? job.take))
-  if (S.phase !== 'live') return serving || S.phase === 'dead' ? waiting : taking
+  if (S.phase !== 'live' || before) return serving || S.phase === 'dead' ? waiting : taking
   if (!plan) return waiting
   if (plan.side !== side) {
     const up = plan.block.find(x => x.b === b)
