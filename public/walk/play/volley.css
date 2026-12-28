@@ -32,9 +32,8 @@
   justify-content: center;
   gap: 12px;
   font-size: 0.76rem;
-  opacity: 0.9;
 }
-.volley .calls span {
+.volley .calls > span {
   opacity: 0.55;
 }
 .volley .calls kbd {
@@ -45,7 +44,7 @@
   color: inherit;
   font: inherit;
 }
-.volley .calls .on {
+.volley .calls > span.on {
   opacity: 1;
   font-weight: 700;
   color: var(--stamp);

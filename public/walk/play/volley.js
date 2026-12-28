@@ -682,7 +682,7 @@ export default function make(game) {
     }
     if (S.phase === 'held') {
       const { name, says } = T.ROLES[myself()?.role ?? role] ?? T.ROLES.at(-1)
-      return `${name}: ${says[0].toLowerCase()}${says.slice(1)}`
+      return phone ? `You are the ${name.toLowerCase()}` : `${name}: ${says[0].toLowerCase()}${says.slice(1)}`
     }
     if (S.phase === 'live' && plan?.give?.to.me)
       return plan.give.tempo === 1
@@ -712,8 +712,8 @@ export default function make(game) {
     if (show) {
       if (score.hidden === on) for (const part of [score, line]) part.hidden = !on
       callsShown(on)
-      // Nothing to change in the middle of a rally.
-      if (which.hidden !== (S.phase === 'live')) which.hidden = S.phase === 'live'
+      // Nothing to change in the middle of a rally, and a phone has little room.
+      which.hidden = S.phase === 'live' || (phone && S.phase !== 'idle')
       const count = [side(), 1 - side()].map(s => folk.filter(p => p.side === s).length),
         what = on ? `${count.join(' v ')} ${V.GAMES[mode].name.split(' ').at(-1)}` : `Volleyball: ${V.GAMES[mode].name}`
       if (what !== shownGame) now.textContent = shownGame = what
