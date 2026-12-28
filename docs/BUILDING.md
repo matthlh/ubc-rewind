@@ -109,7 +109,7 @@ A file ending in `-logic.js` has the rules of something and draws nothing, so te
 | `items*.js`, `marker*.js` | Things to pick up and throw, and drawing on walls and the ground |
 | `carry*.js`, `security.js` | The E: starting on it, carrying it, painting it. Guards on their rounds |
 | `hoops.js`, `hoop-logic.js` | Basketball: the hoops, nets, sparkles and shot meter, and how a ball meets the board, ring and pole |
-| `volley*.js`, `volley.css` | Volleyball: `volley-logic.js` has the flight, net, blocks, set tempos, rules, score and messages, `volley-team.js` has the spots a side, six indoors and two on the beach, and how the players without a person choose and move, `volley-court.js` draws the court, and `volley.js` is playing it |
+| `volley*.js`, `volley.css` | Volleyball: `volley-logic.js` has the flight, net, blocks, the sets you can call, timing, rules, score and messages, `volley-team.js` has the spots a side, six indoors and two on the beach, and how the players without a person choose and move, `volley-court.js` draws the court, and `volley.js` is playing it |
 | `squirrel.js`, `squirrel-logic.js` | The squirrel by the E: what it looks like and petting it, and what it does and when it runs |
 | `spots.js`, `toys.js` | Boards for r/UBC posts, and things you can play with. The list is `public/campuses/ubcv.spots.json` |
 

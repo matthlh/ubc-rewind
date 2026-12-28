@@ -252,8 +252,22 @@ function rings() {
     group = new THREE.Group()
   group.add(inner, outer)
   group.visible = false
+  // Thin and faint: where you stand.
+  const spot = ring(0.5, 0.03)
+  spot.visible = false
+  spot.material.opacity = 0.55
   return {
     group,
+    spot: {
+      mesh: spot,
+      show(x, y, z) {
+        spot.visible = true
+        spot.position.set(x, y + 0.06, z)
+      },
+      hide() {
+        spot.visible = false
+      },
+    },
     // t: seconds until it is there. mine: it is yours to play. now: press.
     show(x, y, z, t, mine, now) {
       group.visible = true
@@ -281,6 +295,7 @@ export function drawCourt(land, floor) {
   mesh.group.position.set(COURT.x, floor, COURT.z)
   mesh.group.rotation.y = COURT.turn
   const parts = { group, net: mesh, ball: ball(), ring: rings(), lay }
+  parts.spot = parts.ring.spot
   parts.spare = parts.ball.clone() // for the two who pepper
   let under = []
   // Draws the court for the game that is being played.
@@ -294,6 +309,6 @@ export function drawCourt(land, floor) {
     group.add(...under)
   }
   lay()
-  group.add(mesh.group, parts.ball, parts.spare, parts.ring.group, ...benches(land))
+  group.add(mesh.group, parts.ball, parts.spare, parts.ring.group, parts.spot.mesh, ...benches(land))
   return parts
 }

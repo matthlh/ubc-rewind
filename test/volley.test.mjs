@@ -162,7 +162,14 @@ test('a well timed block goes down, a badly timed one up on your own side, and o
       const was = { u: ball.u }
       ball.step()
       const out = V.blocked(ball, was, at)
-      if (out) return { how: out.how, ...fall(new Ball().put(out)) }
+      if (!out) continue
+      const after = new Ball().put(out)
+      for (let k = 0; k < 20; k++) {
+        const from = { u: after.u }
+        after.step()
+        assert.equal(V.blocked(after, from, at), null, `${out.how}: the same hands touch it once`)
+      }
+      return { how: out.how, ...fall(new Ball().put(out)) }
     }
   }
   const good = hit(0.75, 0.05),
@@ -250,26 +257,62 @@ test('the newest touch wins, and two at once settle the same way for everyone', 
   assert.ok(V.newer(5, 1, 5, 9) && !V.newer(5, 9, 5, 1))
 })
 
-test('the first ball goes to the setter, and the second to the hitter you look at', () => {
+test('the first ball goes to the setter, and the second to whoever is called, whichever way you look', () => {
   for (const side of [0, 1]) {
     const s = V.sign(side),
-      pass = fall(V.play('bump', { ...V.spot(side, 6, 2), y: 0.8 }, [-s, 0], { n: 0 }), 2.2),
       from = { ...V.spot(side, V.SETTER.d, V.SETTER.l), y: V.REACH.set }
-    close(Math.abs(pass.u), V.SETTER.d, 0.1)
-    close(V.left(side, pass.w), V.SETTER.l, 0.1)
-    for (const [l, zone] of [
-      [1, 'left'],
-      [0, 'middle'],
-      [-1, 'right'],
+    for (const face of [
+      [-s, 0],
+      [s, 0],
+      [0, 1],
+      [0.3, -1],
     ]) {
-      const face = [-s, -s * l]
-      assert.equal(V.zoneOf(face, side), zone)
-      const f = fall(V.play('set', from, face, { n: 1, tempo: 2 }), 2.7),
-        at = V.hitAt(side, zone, from)
-      close(f.u, at.u, 0.1, zone)
-      close(f.w, at.w, 0.1, zone)
+      const pass = fall(V.play('bump', { ...V.spot(side, 6, 2), y: 0.8 }, face, { n: 0 }), 2.2)
+      close(Math.abs(pass.u), V.SETTER.d, 0.1)
+      close(V.left(side, pass.w), V.SETTER.l, 0.1)
+      for (const set of V.SETS.slice(1)) {
+        const f = fall(V.play('set', from, face, { n: 1, ...set }), 2.7),
+          at = V.hitAt(side, set.zone, from, null, set.gap)
+        close(f.u, at.u, 0.1, set.name)
+        close(f.w, at.w, 0.1, set.name)
+      }
     }
+    // Where they go, as the team sees it: 31 is further in front of the setter than 51, and 61 is behind them.
+    const l = name => V.left(side, V.hitAt(side, 'middle', from, null, V.SETS.find(x => x?.name === name).gap).w)
+    assert.ok(l('31') > l('51') && l('51') > V.SETTER.l && V.SETTER.l > l('61'))
+    assert.ok(Math.abs(V.hitAt(side, 'pipe', from).u) > COURT.front, 'the pipe is behind the 3 m line')
   }
+})
+
+test('a key calls a set, and the same key again the next one it has', () => {
+  const press = (now, ...keys) => V.SETS[keys.reduce(V.nextSet, now)].name
+  assert.equal(press(0, 0), 'Left')
+  assert.equal(press(0, 0, 0), 'High left')
+  assert.equal(press(0, 0, 0, 0), 'Left')
+  assert.deepEqual([press(1, 1), press(1, 1, 1), press(1, 1, 1, 1)], ['51', '31', '61'])
+  assert.equal(press(4, 3), 'Pipe')
+  assert.equal(V.SETS[V.setFor('right')].name, 'Right')
+  assert.ok(V.setFor(undefined) > 0)
+})
+
+test('Advanced asks for better timing, and a bad hit can miss', () => {
+  for (const lead of [0.05, 0.15]) assert.ok(V.quality(lead, 0, 0, 0, true) === 1 && V.quality(lead) === 1)
+  assert.ok(V.quality(0.3) === 1 && V.quality(0.3, 0, 0, 0, true) < 0.8)
+  assert.ok(V.quality(0.5, 0, 0, 0, true) < V.quality(0.5) - 0.2)
+  assert.deepEqual([V.timing(0.01), V.timing(0.2), V.timing(0.6), V.timing(0.35, true)], ['Late', '', 'Early', 'Early'])
+  const lost = (q, sharp) => {
+    let n = 0
+    for (let i = 0; i < 60; i++) {
+      const any = k => (mix(i, k) / 2 ** 32) * 2 - 1,
+        o = { q, sharp, n: 2, last: true, pitch: -0.2, wild: [any(1), any(2)] },
+        { heard, b } = fly(new Ball().put(V.play('spike', { u: -1, y: 2.9, w: 1 }, [1, 0.1], o)))
+      if (heard.includes('net') || b.u < 0 || !V.inside(b.u, b.w)) n++
+    }
+    return n / 60
+  }
+  assert.equal(lost(1, true), 0)
+  assert.ok(lost(0.35, true) > 0.2, `${lost(0.35, true)}`)
+  assert.ok(lost(0.5, false) < 0.1, `${lost(0.5, false)}`)
 })
 
 test('a quick set gives the least time and a high one the most, and from far off the net there is no quick one', () => {
@@ -293,10 +336,27 @@ test('six a side: people have the spot they say, two never share one, and bots h
     assert.deepEqual([...folk.filter(p => p.side === side).map(p => p.role)].sort(), [0, 1, 2, 3, 4, 5])
   assert.deepEqual([people[0].role, people[1].role], [1, 2])
   assert.equal(T.lineup([], bots, false).length, 0)
-  for (const [i, r] of T.ROLES.entries()) {
-    assert.equal(T.nearestRole({ side: 1, ...V.spot(1, ...r.wait) }, true), i)
-    assert.equal(T.nearestRole({ side: 0, ...V.spot(0, ...r.take) }, false), i)
-  }
+  // The setter is in the back row, with three hitters at the net and a fourth who hits the pipe.
+  const at = r => Math.abs(r.wait[0])
+  assert.equal(T.ROLES[0].name, 'Setter')
+  assert.ok(T.ROLES.every(r => !!r.back === at(r) > COURT.front))
+  assert.deepEqual([...T.ROLES.map(r => r.zone).filter(Boolean)].sort(), [...V.ZONES].sort())
+})
+
+test('the ring on the ground sends you to your spot, and to the net to block if you are a hitter there', () => {
+  const at = (role, S, plan) => {
+      const me = { id: 'p1', n: 1, me: true, side: 0, role, u: -5, w: 0 },
+        folk = T.lineup([me], T.makeBots(), true)
+      const p = T.post(folk.find(q => q.me), S, plan, 1, () => 0.5) // prettier-ignore
+      return p && { d: Math.abs(p.u), l: V.left(0, p.w) }
+    },
+    held = side => ({ phase: 'held', who: 0, rally: { side, kind: '' } }),
+    live = { phase: 'live', rally: { side: 1, kind: 'set' } },
+    hit = { side: 1, n: 2, u: 1, ...{ w: V.spot(1, 1, 3).w }, block: [] }
+  assert.deepEqual([at(1, held(1)).d, at(1, held(0)).d], [5.8, 1], 'to pass, and to block')
+  assert.deepEqual([at(5, held(1)).l, at(5, held(0)).l], [0, 3.1])
+  assert.ok(at(3, live, hit).d <= 1 && at(5, live, hit).d > 4)
+  assert.equal(at(1, live, { ...hit, side: 0, who: { id: 'p1' } }), null, 'the ball is yours')
 })
 
 test('who goes for it: the setter has the second ball, a person what is near them, and nobody goes twice', () => {
@@ -313,8 +373,8 @@ test('who goes for it: the setter has the second ball, a person what is near the
 })
 
 test('what someone says about their spot is checked', () => {
-  assert.deepEqual(V.unpackPlace(V.packPlace(5, 1)), { role: 5, tempo: 1 })
-  for (const n of [[6, 1], [0, 0], [0, 4], [1.5, 1], [1], 'x', null]) assert.equal(V.unpackPlace(n), null)
+  assert.deepEqual(V.unpackPlace(V.packPlace(5, 9)), { role: 5, call: 9 })
+  for (const n of [[6, 1], [0, -1], [0, 10], [1.5, 1], [1], 'x', null]) assert.equal(V.unpackPlace(n), null)
   const say = n => fair()(JSON.stringify({ t: 'do', id: 3, k: 'court', n }))
   assert.ok(say([2, 3]) && !say([9, 3]))
 })
@@ -394,13 +454,13 @@ test('six bots a side pass, set and hit, and rallies end, mostly with the ball o
       hits[set.tempo][0]++
       if (h[i + 1]?.kind === 'block') hits[set.tempo][1]++
     })
-  assert.equal(zones.size, 3)
+  assert.equal(zones.size, 4, 'the pipe too')
   const share = t => hits[t][1] / hits[t][0]
   assert.ok(hits[1][0] > 40 && share(1) < share(3), `${JSON.stringify(hits)}`)
 })
 
-test('a set to you comes at the tempo you called, and only a good pass allows a quick one', () => {
-  const person = { id: 'p7', n: 7, side: 0, role: 1, tempo: 1, ...V.spot(0, 3.7, 3.6) },
+test('a set to you is the one you called, and only a good pass allows a quick one', () => {
+  const person = { id: 'p7', n: 7, side: 0, role: 2, call: 4, ...V.spot(0, 2.7, 0.8) },
     folk = T.lineup([person], T.makeBots(), true),
     setter = folk.find(p => p.side === 0 && p.role === 0),
     ask = d => {
@@ -410,8 +470,24 @@ test('a set to you comes at the tempo you called, and only a good pass allows a 
       return all.filter(g => g.to === person)
     }
   assert.ok(ask(1.3).length > 25)
-  assert.ok(ask(1.3).every(g => g.tempo === 1 && g.zone === 'left'))
+  assert.ok(ask(1.3).every(g => g.tempo === 1 && g.gap === V.SETS[4].gap))
   assert.ok(ask(5).every(g => g.tempo === 2))
+})
+test('when you set, it goes to who you called, and in Beginner to somebody the game picks, at one height', () => {
+  const setter = { id: 'p7', n: 7, side: 0, role: 0, call: 0, ...V.spot(0, 1.3, -0.9) },
+    folk = T.lineup([setter], T.makeBots(), true),
+    plan = { side: 0, kind: 'set', who: setter, ...V.spot(0, 1.3, -0.9) }
+  for (const [i, set] of V.SETS.entries()) {
+    if (!set) continue
+    setter.call = i
+    const g = T.given(plan, folk, 5)
+    assert.equal(T.ROLES[g.to.role].zone, set.zone)
+    assert.deepEqual([g.tempo, g.gap], [set.tempo, set.gap])
+  }
+  setter.call = 0
+  const all = Array.from({ length: 80 }, (_, seq) => T.given(plan, folk, seq))
+  assert.ok(all.every(g => g.tempo === 2 && g.to !== setter))
+  assert.equal(new Set(all.map(g => g.zone)).size, 4)
 })
 
 test('the court lies on open, level grass, and the E can still be carried past it', () => {
