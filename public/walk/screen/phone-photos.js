@@ -1,30 +1,36 @@
-// The Photos app: every photo, clip and note people left, and which places are still blank.
+// The Photos app: the yearly photo record of campus, and every photo, clip and note people left.
 import { mediaUrl } from '../../api.js'
-import { groupByPlace, thenAndNow } from '../../lib.js'
+import { groupByPlace } from '../../lib.js'
 import { askAbout, leaveForm } from './leave.js'
 import { drawDot } from './map-marks.js'
 import { goTo } from './map-places.js'
 import { flat, INK, toScreen, trace } from './map-tiles.js'
 import { campusMap } from './map-view.js'
+import { FEATURED, HELP, VIEWS } from './record-data.js'
+import {
+  coverage,
+  coverageLine,
+  inYear,
+  modelStatus,
+  pairOf,
+  stoodIn,
+  viewNote,
+  viewsOf,
+  yearsToCompare,
+  yearsToShow,
+} from './record-logic.js'
 
 const KINDS = [
-  ['Outside', 'outside', 'No photo yet.', 'Add the first one'],
-  ['Inside', 'inside', 'Nobody has shown the inside.', 'Add a photo or clip'],
+  ['Outside', 'outside', 'No photos of the outside', 'Add a photo'],
+  ['Inside', 'inside', 'No photos of the inside', 'Add a photo or clip'],
   ['In their words', 'words', '', 'Write it down'],
 ]
-// How much of campus is filled in, the newest things, and the oldest places nobody has added to.
-export function progress(places, memories) {
-  const has = groupByPlace(memories),
-    open = places.filter(p => p.b && !p.home)
-  return {
-    all: open.length,
-    done: open.filter(p => has.has(p.id)).length,
-    recent: [...memories].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 4),
-    blank: open
-      .filter(p => !has.has(p.id) && p.b.year)
-      .sort((a, b) => a.b.year - b.b.year || b.size - a.size)
-      .slice(0, 5),
-  }
+// What a featured building still needs, in a few words.
+function needs({ photographed, missing }) {
+  if (!photographed) return 'No photo yet'
+  if (missing.length === Object.keys(VIEWS).length) return 'Has a photo that doesn’t say which view'
+  if (!missing.length) return 'Every view has a photo'
+  return `Still needs ${missing.map(k => VIEWS[k].name.toLowerCase()).join(', ')}`
 }
 
 export const photosApp = game => ({
@@ -36,9 +42,12 @@ export const photosApp = game => ({
     const { el, project, memories } = game,
       panel = el('div', { className: 'photos-panel' }),
       map = campusMap(game, { pick, over, people: false, marks: false })
+    // all is everything people left. at has only the chosen year, by place. A year of null means all years.
     let all = [],
       at = new Map(),
       pins = [],
+      year = game.state.latest,
+      open = null, // the id of the building or spot beside the map
       gone = false
     const pictures = new Map()
 
@@ -96,7 +105,9 @@ export const photosApp = game => ({
     }
 
     /* ---- Beside the map ---- */
-    const title = text => el('h3', { textContent: text }),
+    const years = el('select'),
+      title = text => el('h3', { textContent: text }),
+      hint = text => el('p', { className: 'hint', textContent: text }),
       row = (label, name, act) =>
         el(
           'li',
@@ -113,19 +124,57 @@ export const photosApp = game => ({
       panel.replaceChildren(...nodes.filter(Boolean))
       panel.scrollTop = 0
     }
+    // The years on offer, with the chosen one picked. It stays the same list, so it keeps its place under your hand.
+    function yearPicker() {
+      const option = (value, textContent) => el('option', { value, textContent })
+      years.replaceChildren(
+        ...yearsToShow(all, game.state.latest, year).map(y => option(y, y)),
+        option('', 'All years'),
+      )
+      years.value = year ?? ''
+      return el('label', { className: 'photos-year' }, 'Year', years)
+    }
+    years.onchange = () => {
+      setYear(years.value ? Number(years.value) : null)
+      visit(byId(open))
+      years.focus()
+    }
+    function setYear(y) {
+      year = y
+      sift()
+    }
+    // What the chosen year leaves out, so nobody thinks it is gone.
+    function elsewhen(count, p) {
+      if (!count) return null
+      const button = el('button', {
+        type: 'button',
+        className: 'quiet',
+        textContent: `Show ${count} more from other years`,
+      })
+      button.onclick = () => {
+        setYear(null)
+        visit(p && byId(p.id))
+      }
+      return button
+    }
     function overview() {
+      open = null
       map.select(null)
-      const { all: total, done, recent, blank } = progress(map.places, all),
+      const record = coverage(map.places, all, year),
+        shown = inYear(all, year),
+        recent = [...shown].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 4),
         bar = el('i')
-      bar.style.width = `${(done / total) * 100}%`
+      bar.style.width = `${(record.done / (record.all || 1)) * 100}%`
       fill(
-        el('p', {
-          className: 'photos-lead',
-          textContent:
-            'Tap a building to see its photos and notes or add your own. Buildings with photos or notes appear in orange.',
-        }),
+        yearPicker(),
+        el('p', { className: 'photos-lead', textContent: `${coverageLine(record, year)}.` }),
         el('div', { className: 'photos-meter' }, bar),
-        el('p', { className: 'hint', textContent: `${done} of ${total} buildings with photos or notes` }),
+        hint('Choose a building to see its photos or add a missing view. On the map, orange places have something.'),
+        el(
+          'ul',
+          { className: 'photos-list photos-featured' },
+          ...record.list.map(o => row(o.place.name, needs(o), () => visit(o.place))),
+        ),
         recent.length > 0 && title('Just added'),
         recent.length > 0 &&
           el(
@@ -133,15 +182,16 @@ export const photosApp = game => ({
             { className: 'photos-list' },
             ...recent.map(m => row(m.year, m.placeName, () => visit(byId(m.placeId)))),
           ),
-        blank.length > 0 && title('Oldest buildings without photos or notes'),
-        blank.length > 0 &&
-          el('ul', { className: 'photos-list' }, ...blank.map(p => row(p.b.year, p.name, () => visit(p)))),
+        elsewhen(all.length - shown.length),
       )
     }
     function visit(p) {
       if (!p) return overview()
+      open = p.id
       map.select(p)
       const mine = at.get(p.id) ?? [],
+        ever = all.filter(m => m.placeId === p.id),
+        featured = FEATURED.includes(p.id),
         top = [
           el('button', { type: 'button', className: 'quiet', textContent: 'All of campus', onclick: overview }),
           el(
@@ -153,34 +203,72 @@ export const photosApp = game => ({
         ]
       if (p.home)
         return fill(...top, el('p', { textContent: 'People live here, so you can’t add anything to this building.' }))
-      const pair = thenAndNow(mine),
-        sections = KINDS.flatMap(([name, kind, none, act]) => {
-          const items = mine.filter(m => m.kind === kind).sort((a, b) => b.year - a.year)
-          // Only buildings can be added to from here. A spot someone made has what it has.
-          if (!items.length && p.pin) return []
-          return [
-            title(name),
-            ...items.map(m => entry(m, p)),
-            !p.pin &&
-              el(
-                'div',
-                { className: 'photos-blank' },
-                !items.length && el('p', { textContent: none || askAbout(p) }),
-                el('button', {
-                  type: 'button',
-                  textContent: items.length ? 'Add another' : act,
-                  onclick: () => add(p, kind),
-                }),
-              ),
-          ]
-        })
+      const sections = KINDS.flatMap(([name, kind, none, act]) => {
+        const items = mine.filter(m => m.kind === kind).sort((a, b) => b.year - a.year)
+        // Only buildings can be added to from here. A spot someone made has what it has.
+        if (!items.length && p.pin) return []
+        // The list of views above already asks for the outside of a featured building.
+        const asked = featured && kind === 'outside' && viewsOf(mine, year).missing.length > 0
+        if (asked && !items.length) return []
+        return [
+          title(name),
+          ...items.map(m => entry(m, p)),
+          !p.pin &&
+            !asked &&
+            el(
+              'div',
+              { className: 'photos-blank' },
+              !items.length &&
+                el('p', { textContent: none ? `${none}${year === null ? ' yet' : ` from ${year}`}.` : askAbout(p) }),
+              el('button', {
+                type: 'button',
+                textContent: items.length ? 'Add another' : act,
+                onclick: () => add(p, kind),
+              }),
+            ),
+        ]
+      })
       fill(
         ...top,
-        p.b?.year && el('p', { className: 'hint', textContent: `On campus since ${p.b.year}` }),
-        pair && title('Then and now'),
-        pair && compare(pair),
+        yearPicker(),
+        ...(featured ? record(p, mine) : []),
+        p.b?.year && hint(`On campus since ${p.b.year}`),
+        ...comparison(ever, featured),
         ...sections,
+        elsewhen(ever.length - mine.length, p),
       )
+    }
+    // Which views of a featured building the year has, which it is missing, and how real its model is.
+    function record(p, mine) {
+      const { photographed, has, missing, unsorted } = viewsOf(mine, year)
+      if (!photographed && !stoodIn(p.b, year)) return [hint(`This building was not here yet in ${year}.`)]
+      const model = el(
+          'p',
+          { className: 'hint' },
+          el('b', { textContent: 'The 3D model. ' }),
+          `${modelStatus(p.b).text} ${HELP}`,
+        ),
+        line = ([key, { name }]) =>
+          el(
+            'li',
+            {},
+            el('span', { textContent: name }),
+            has.includes(key)
+              ? el('span', { className: 'hint', textContent: 'Has a photo' })
+              : el('button', {
+                  type: 'button',
+                  className: key === missing[0] ? 'primary' : 'photos-go',
+                  textContent: 'Add a photo',
+                  ariaLabel: `Add a photo: ${name}`,
+                  onclick: () => add(p, 'outside', key),
+                }),
+          )
+      return [
+        title(`${has.length} of ${Object.keys(VIEWS).length} views ${year === null ? 'in any year' : `for ${year}`}`),
+        el('ul', { className: 'photos-views' }, ...Object.entries(VIEWS).map(line)),
+        unsorted > 0 && hint(`${unsorted} more ${unsorted === 1 ? 'photo doesn’t' : 'photos don’t'} say which view.`),
+        model,
+      ]
     }
     function walk(p) {
       game.closePhone()
@@ -197,7 +285,10 @@ export const photosApp = game => ({
           'figcaption',
           {},
           m.body && el('q', { textContent: m.body }),
-          el('span', { className: 'hint', textContent: `${m.author || 'Anonymous'}, ${m.year}` }),
+          el('span', {
+            className: 'hint',
+            textContent: [m.author || 'Anonymous', m.year, VIEWS[m.view]?.name].filter(Boolean).join(', '),
+          }),
           memories.mine(m) &&
             el('button', {
               type: 'button',
@@ -212,8 +303,74 @@ export const photosApp = game => ({
         ),
       )
     }
-    function compare([then, now]) {
-      const front = el('img', { src: mediaUrl(then), alt: `${then.placeName} in ${then.year}` }),
+    // Any two years with a photo of the outside, next to each other.
+    function comparison(ever, featured) {
+      const known = yearsToCompare(ever)
+      if (known.length < 2)
+        return featured || known.length
+          ? [
+              title('Compare two years'),
+              hint(
+                `This needs photos of the outside from two different years. ${known.length ? `So far there is only ${known[0]}.` : 'There are none yet.'}`,
+              ),
+            ]
+          : []
+      const picks = [known[0], known.at(-1)],
+        body = el('div', { className: 'photos-compare' }),
+        lists = picks.map((_, i) =>
+          el('select', {
+            ariaLabel: i ? 'Second year' : 'First year',
+            onchange: e => {
+              picks[i] = Number(e.target.value)
+              show()
+            },
+          }),
+        )
+      function show(sliding = false) {
+        lists.forEach((list, i) => {
+          list.replaceChildren(
+            ...known.map(y => el('option', { value: y, textContent: y, disabled: y === picks[1 - i] })),
+          )
+          list.value = picks[i]
+        })
+        const pair = pairOf(ever, ...picks),
+          note = viewNote(pair)
+        body.replaceChildren(
+          ...(sliding ? [slider(pair)] : []),
+          el(
+            'div',
+            { className: 'photos-pair' },
+            ...pair.map(m => el('figure', {}, !sliding && picture(m), credit(m))),
+          ),
+          note ? hint(note) : swap(sliding),
+        )
+      }
+      function swap(sliding) {
+        const button = el('button', {
+          type: 'button',
+          className: 'quiet',
+          textContent: sliding ? 'Show side by side' : 'Slide between them',
+        })
+        button.onclick = () => {
+          show(!sliding)
+          body.querySelector('button').focus()
+        }
+        return button
+      }
+      show()
+      return [title('Compare two years'), el('div', { className: 'photos-pair' }, ...lists), body]
+    }
+    const by = m => `Photo: ${m.author || 'Anonymous'}`,
+      credit = m =>
+        el(
+          'figcaption',
+          {},
+          el('b', { textContent: m.year }),
+          el('span', { className: 'hint', textContent: [VIEWS[m.view]?.name, by(m)].filter(Boolean).join('. ') }),
+        ),
+      picture = m => el('img', { src: mediaUrl(m), alt: `${m.placeName} in ${m.year}` })
+    function slider([then, now]) {
+      const front = picture(then),
         slide = el('input', {
           type: 'range',
           min: 0,
@@ -223,22 +380,20 @@ export const photosApp = game => ({
         })
       slide.oninput = () => (front.style.clipPath = `inset(0 ${100 - slide.value}% 0 0)`)
       slide.oninput()
-      return el(
-        'div',
-        { className: 'photos-compare' },
-        el('div', {}, el('img', { src: mediaUrl(now), alt: `${now.placeName} in ${now.year}` }), front),
-        slide,
-        el('p', {}, el('b', { textContent: then.year }), el('b', { textContent: now.year })),
-      )
+      return el('div', { className: 'photos-slide' }, el('div', {}, picture(now), front), slide)
     }
-    function add(p, kind) {
+    function add(p, kind, view) {
       const form = leaveForm(game, {
         place: p,
         kind,
+        view,
+        year: year ?? game.state.latest,
         ask: askAbout(p),
         done: m => {
           // Someone else's, sent to us live, could already be there.
           take([...all.filter(o => o.id !== m.id), m])
+          // The photo may turn out to be from another year than the one you were looking at. Show it either way.
+          if (year !== null) setYear(m.year)
           visit(p)
           game.toast(['Saved.', memories.only].filter(Boolean).join(' '))
         },
@@ -250,7 +405,10 @@ export const photosApp = game => ({
     }
     function take(list) {
       all = [...list].sort((a, b) => a.year - b.year || a.createdAt.localeCompare(b.createdAt))
-      at = groupByPlace(all)
+      sift()
+    }
+    function sift() {
+      at = groupByPlace(inYear(all, year))
       pictures.clear()
       const known = new Set(map.places.map(p => p.id))
       pins = [...at]

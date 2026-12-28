@@ -1,6 +1,7 @@
 // The app for leaving a photo, clip or note where you stand, and the form it shares with Photos.
 // On its own the form uses the spot in front of you. From Photos it uses a building.
-import { MAX_UPLOAD, nearest } from '../../lib.js'
+import { MAX_UPLOAD, nearest, PHOTO_FORM } from '../../lib.js'
+import { HELP, VIEWS } from './record-data.js'
 
 const TYPES = 'image/*,video/mp4,video/quicktime,video/webm'
 const KINDS = [
@@ -47,9 +48,10 @@ export function missing({ kind, file, text, year, ok, latest }) {
   return ok ? '' : 'Confirm that you can share this.'
 }
 
-// place: { id, name } to add to one place, or left out for the spot in front of you. done(memory) runs once it is saved.
-export function leaveForm(game, { place, kind: first = 'outside', ask = '', done }) {
-  const { el, state, store, unproject, memories } = game,
+// place: { id, name } to add to one place, or left out for the spot in front of you. view and year are filled in already, if
+// given. done(memory) runs once it is saved.
+export function leaveForm(game, { place, kind: first = 'outside', view: wanted = '', year: when, ask = '', done }) {
+  const { el, state, unproject, memories } = game,
     spot = place ? null : spotAhead(game)
   if (!place && game.indoors?.())
     return el(
@@ -75,17 +77,17 @@ export function leaveForm(game, { place, kind: first = 'outside', ask = '', done
     drop = el('label', { className: 'drop' }, input, words, preview),
     hint = el('p', {
       className: 'hint',
-      textContent: 'Your photo’s location is removed before it leaves this device.',
+      textContent: 'Your photo’s location is removed before it is saved.',
     }),
     elsewhere = el('button', { type: 'button', className: 'quiet', hidden: true }),
     text = el('textarea', { rows: 3, maxLength: 600, placeholder: ask }),
-    year = el('input', { inputMode: 'numeric', maxLength: 4, autocomplete: 'off', value: Math.round(state.year) }),
-    author = el('input', {
-      maxLength: 60,
-      placeholder: 'Optional',
+    year = el('input', {
+      inputMode: 'numeric',
+      maxLength: 4,
       autocomplete: 'off',
-      value: store.get('rewind-name', ''),
+      value: when ?? Math.round(state.year),
     }),
+    author = el('input', { maxLength: 60, placeholder: 'Anonymous', autocomplete: 'off' }),
     title = el('input', { maxLength: 80, autocomplete: 'off', placeholder: near() }),
     ok = el('input', { type: 'checkbox' }),
     error = el('p', { className: 'error', role: 'alert' }),
@@ -110,9 +112,36 @@ export function leaveForm(game, { place, kind: first = 'outside', ask = '', done
         ),
       ),
     )
+  const view = el(
+      'select',
+      { onchange: guide },
+      el('option', { value: '', textContent: 'Not sure' }),
+      ...Object.entries(VIEWS).map(([value, { name }]) => el('option', { value, textContent: name })),
+    ),
+    stand = el('p', { className: 'hint' }),
+    views = place && el('div', { className: 'leave-view' }, field('Which view is it?', view), stand)
+  view.value = wanted
+  function guide() {
+    stand.textContent = VIEWS[view.value]?.stand ?? 'If you know the view, choose it. It helps us compare years.'
+  }
+  // Said before the button, so nobody finds out who can see it after sharing.
+  const helps = el('span', { textContent: ` ${HELP}` }),
+    toUs =
+      memories.only &&
+      PHOTO_FORM &&
+      el(
+        'span',
+        {},
+        ' To help, send your photo to us as well with ',
+        el('a', { href: PHOTO_FORM, target: '_blank', rel: 'noopener', textContent: 'our photo form' }),
+        '. It opens in a new tab and needs a Google account.',
+      ),
+    audience = el('p', { className: 'leave-seen' }, el('b', { textContent: memories.seenBy }), helps, toUs)
   const kind = () => kinds?.querySelector(':checked').value
   function sync() {
-    drop.hidden = hint.hidden = kind() === 'words'
+    drop.hidden = hint.hidden = helps.hidden = kind() === 'words'
+    if (toUs) toUs.hidden = helps.hidden
+    if (views) views.hidden = kind() !== 'outside'
   }
   function say() {
     where.textContent = place
@@ -149,8 +178,9 @@ export function leaveForm(game, { place, kind: first = 'outside', ask = '', done
     setFile(f)
     const photo = f.type.startsWith('image/')
     hint.textContent = photo
-      ? 'Your photo’s location is removed before it leaves this device.'
-      : 'Clips may include the location where you filmed them. We send them as they are.'
+      ? 'Your photo’s location is removed before it is saved.'
+      : 'Clips may include the location where you filmed them. They are saved as they are.' +
+        (place ? ' Only photos count toward the yearly record.' : '')
     if (!photo) return
     // The year and place are read here, to save typing. Neither is sent.
     const { photoClues } = await import('../../upload.js'),
@@ -184,11 +214,12 @@ export function leaveForm(game, { place, kind: first = 'outside', ask = '', done
     e.preventDefault()
     const k = kind(),
       body = text.value.trim(),
-      when = Number(year.value)
-    error.textContent = missing({ kind: k, file, text: body, year: when, ok: ok.checked, latest: state.latest })
+      taken = Number(year.value)
+    error.textContent = missing({ kind: k, file, text: body, year: taken, ok: ok.checked, latest: state.latest })
     if (error.textContent) return
     const sent = k === 'words' ? null : file,
-      fields = { kind: k ?? (sent ? 'outside' : 'words'), year: when, body, author: author.value }
+      fields = { kind: k ?? (sent ? 'outside' : 'words'), year: taken, body, author: author.value }
+    if (place && k === 'outside') fields.view = view.value
     if (to) fields.placeId = to.id
     else fields.placeName = title.value.trim() || near()
     if (!place && to === spot.place) {
@@ -209,19 +240,23 @@ export function leaveForm(game, { place, kind: first = 'outside', ask = '', done
     }
   }
   say()
+  guide()
   sync()
   return el(
     'form',
     { className: 'leave', noValidate: true, onsubmit: send },
     where,
     kinds,
+    views,
     drop,
     hint,
     elsewhere,
     named,
     field('What happened here?', text),
-    el('div', { className: 'pair' }, field('Year', year), field('Your name', author)),
+    el('div', { className: 'pair' }, field('Year taken', year), field('Credit (optional)', author)),
+    el('p', { className: 'hint', textContent: 'The credit is shown with it. Leave it blank to stay anonymous.' }),
     el('label', { className: 'check' }, ok, ' I have permission to share this from anyone shown in it'),
+    audience,
     error,
     submit,
   )

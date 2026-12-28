@@ -135,6 +135,7 @@ A file ending in `-logic.js` has the rules of something and draws nothing, so te
 | `controls.js`, `panels.js` | Keys, mouse and thumbs, and every card that opens over the walk |
 | `touch.css` | Where everything sits on a phone or tablet: map and thumb pad on the left, buttons on the right. It is loaded last, so it wins over each feature's own file |
 | `phone*.js`, `leave.js`, `memories.js` | The phone and its apps, and what people leave on campus |
+| `record-data.js`, `record-logic.js` | The yearly photo record in the Photos app: which buildings it follows and which views of each, then what each year has and is missing, which photos to compare, and how real a model is |
 | `map-*.js`, `minimap.js` | The flat map, drawn from the campus files: its squares, places, marks and touch, and the round one in the corner |
 | `guide.js`, `guide-logic.js` | Showing a new player around, and how full the bar is for each step |
 | `phone.js`, `phone.css` | The phone: its case, home screen and dock (`DOCK`), and opening apps |
@@ -210,6 +211,12 @@ Lanes, speed limits, crossings, stop signs and car parks come from OpenStreetMap
 **Real, from open data:** ground heights, building footprints and most roof shapes, paths, roads, doors, the 99’s route and stops, field positions, most tree positions, where landmarks stand.
 
 **Guessed:** the bus’s look, its speed and how long it waits, most walls and windows, going by age and use. About 80 looks in `NAMED` in `facade.js` were matched by eye to photos. The last 17 are simple on purpose: one wall, its colour and one kind of window. The Saltwater residences are all white, though some of the real ones are dark grey or rust. One look covers a whole building, so where a real one has a different front, like the wood columns on the Doug Mitchell arena or the blue braces on Neville Scarfe, ours does not. Also guessed: the colours and windows of the houses east of campus, 260 trees that hide the end of the scanned ground in the north, lamp and bench designs, shrubs, building signs, class start times, and how many students are about.
+
+**The photo record:** the Photos app follows the eight buildings in `FEATURED` in `record-data.js`. A building counts as photographed for a year once it has one outside photo from that year. Which of the four views it has is counted apart from that. A building that opened after that year, going by UBC’s map, is not counted as missing. The year is the one the person gave, or the one saved in the photo, and nobody checks it. On the live site the record only counts photos in your own browser.
+
+The line about the 3D model comes from how the building is drawn: by hand, with a look in `NAMED`, or guessed. Photos never change it. No player’s photo has changed a model yet, and the app says so. When one has, change `HELP` in `record-data.js`.
+
+The Museum of Anthropology, the First Nations Longhouse, c̓əsnaʔəm leləm̓ and every Indigenous work are left out of the featured buildings on purpose, because we have not checked what is appropriate to photograph there. Homes and residences are left out too.
 
 **Simplified:** outdoor art. Shapes and sizes follow the makers, museums and galleries linked on each card, but they are models, not copies. Works by Indigenous artists show who and what each figure is, in plain carved shapes, and leave out painted and engraved designs we could not follow closely. Nobody from these Nations has reviewed the models yet. Remove any model that is wrong or should not be here.
 

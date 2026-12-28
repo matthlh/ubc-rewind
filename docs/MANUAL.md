@@ -59,7 +59,7 @@ Press `I`, or the **Phone** button on a touch screen.
 | App | What it does |
 | --- | --- |
 | Map | Shows where you are and which way you face. Search or tap a place, then press **Go there** |
-| Photos | What people left, and which buildings are still blank. Orange ones have something |
+| Photos | The photo record of campus, year by year: which well-known buildings have a photo and which views are missing. Orange places on the map have something |
 | Leave something | Leaves a photo, clip or note right where you stand |
 | Games | Everything you can play |
 | Settings | Graphics, look speed, whether people can push you, and which version you are playing |
@@ -119,6 +119,7 @@ The **99** runs its real route to the bus loop. When it stops, walk up to the fr
 - **Dress up.** There are [10 hats and 7 outfits](costumes.png). Some stand around campus and some come with achievements. Press `Esc`, then **Wardrobe**, to see what is left and where to look.
 - **Earn achievements.** Ride the 99, visit every faculty, walk 20 km. Three are secret.
 - **Walk down to Wreck Beach.** Trails 3, 4, 6 and 7 all reach the sand.
+- **Fill in the photo record.** Press `I`, then **Photos**. Pick a year and a building, then add a view it is missing. Once a building has photos from two years, you can compare them.
 - **Leave your mark.** Stand by a wall, press `I`, then **Leave something**. Your photo stays on that wall.
 
 ![The Engineers' Cairn on Main Mall](engineers-e.jpg)
@@ -134,7 +135,7 @@ Press `Esc`, then **Friends** and **Host a lobby**. Then press **Copy invite lin
 - **Voice:** you hear people near you from the start. Press `Y` to turn your microphone on, and again to turn it off. The closer you are, the louder.
 - **Someone being awful?** Press `Esc`, then **Friends**, then **Mute**. **Block** and **Report** are under **More**.
 
-Notes and photos are saved in your own browser, so only you see them.
+Notes and photos are saved in your own browser, so only you see them. To help fix the 3D buildings, send photos to us with the photo form too. The form for adding a photo has a link to it.
 
 **Public lobbies** of up to 100 people need a server, and there isn't one online yet. To try them on your own computer, get [Node 24](https://nodejs.org) or newer, run this, and open http://localhost:4173 in two windows:
 

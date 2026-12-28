@@ -56,11 +56,3 @@ export function groupByPlace(memories) {
   for (const memory of memories) addTo(map, memory.placeId, memory)
   return map
 }
-
-// The oldest and newest outside photos, when they are from different years.
-export function thenAndNow(memories) {
-  const shots = memories.filter(m => m.kind === 'outside' && m.mediaType === 'image').sort((a, b) => a.year - b.year)
-  const first = shots[0],
-    last = shots.at(-1)
-  return first && first.year !== last.year ? [first, last] : null
-}
