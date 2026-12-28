@@ -13,7 +13,7 @@ import { fair, servers } from '../public/walk/online/fair.js'
 import { ITEMS } from '../public/walk/play/items-logic.js'
 import { keepLobby, SEATS } from '../public/walk/online/keeper.js'
 import { host, join } from '../public/walk/online/direct.js'
-import { address, build } from '../scripts/build-pages.mjs'
+import { address, build } from '../scripts/build-site.mjs'
 import { until, wait } from './helpers/server.mjs'
 
 const KEY = 'k'.repeat(32),

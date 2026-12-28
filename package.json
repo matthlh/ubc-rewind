@@ -9,7 +9,7 @@
     "start": "node server/index.mjs",
     "test": "node --test --test-timeout=60000 --test-force-exit \"test/*.test.mjs\"",
     "build:campus": "node scripts/build-campus.mjs",
-    "build:pages": "node scripts/build-pages.mjs",
+    "build:site": "node scripts/build-site.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },

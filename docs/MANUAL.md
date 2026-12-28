@@ -1,6 +1,6 @@
 # How to play
 
-Everything you can do in [UBC Rewind](https://matthlh.github.io/ubc-rewind/), and every key.
+Everything you can do in [UBC Rewind](https://ubc-rewind.vercel.app), and every key.
 
 ## Start
 

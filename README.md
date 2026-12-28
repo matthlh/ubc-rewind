@@ -2,7 +2,7 @@
 
 **Walk around the real UBC campus with your friends, in a browser.** Free, nothing to install.
 
-### [Play now](https://matthlh.github.io/ubc-rewind/)
+### [Play now](https://ubc-rewind.vercel.app)
 
 ![Riding a bike down Main Mall as students walk past](docs/main-mall.jpg)
 

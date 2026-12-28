@@ -14,7 +14,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
-      - run: node scripts/build-pages.mjs
+      - run: node scripts/build-site.mjs
   server:
     runs-on: ubuntu-24.04
     steps:

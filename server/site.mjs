@@ -1,4 +1,4 @@
-// What the server and scripts/build-pages.mjs both need to know, so the live site and the plain files agree.
+// What the server and scripts/build-site.mjs both need to know, so the live site and the plain files agree.
 import { createHash } from 'node:crypto'
 
 // Library files the pages may ask for, as /vendor/<name>/...

@@ -8,7 +8,7 @@ set -euo pipefail
 REPO=${REPO:-https://github.com/matthlh/ubc-rewind.git}
 BRANCH=${BRANCH:-main}
 HOME_DIR=${HOME_DIR:-/opt/ubc-rewind}
-SITES=${SITES:-https://matthlh.github.io https://ubc-rewind.vercel.app}
+SITES=${SITES:-https://ubc-rewind.vercel.app}
 
 # User data runs with no home folder set.
 export HOME=${HOME:-/root} DEBIAN_FRONTEND=noninteractive

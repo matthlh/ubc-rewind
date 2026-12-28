@@ -1,6 +1,6 @@
 # Putting UBC Rewind online
 
-The site is plain files, on [GitHub Pages](https://matthlh.github.io/ubc-rewind/) and on Vercel. The game server is a separate program, and is not online yet.
+The site is plain files on Vercel, at https://ubc-rewind.vercel.app. The game server is a separate program, and is not online yet.
 
 There are two ways to play together. The first is set up, at `rewind-meet.ubc-rewind.workers.dev`. With both, the game tries the server first, and falls back to players hosting when it doesn't answer.
 
@@ -28,10 +28,10 @@ To put it on Cloudflare's free plan:
    npx wrangler deploy -c meet/wrangler.jsonc
    ```
 
-3. On GitHub, open the repository's **Settings**, **Secrets and variables**, **Actions**, **Variables**. Add `MEET_URL` with that address, starting with `wss://` instead of `https://`.
-4. Under **Actions**, open **Publish** and press **Run workflow**. **Host a lobby** is on the live site when it finishes.
+3. On Vercel, open the project's **Settings**, then **Environment Variables**. Set `MEET_URL` to that address, starting with `wss://` instead of `https://`.
+4. Under **Deployments**, redeploy the latest. **Host a lobby** is on the live site when it finishes.
 
-To turn it off again, delete `MEET_URL` and publish again.
+To turn it off again, delete `MEET_URL` and redeploy.
 
 If the live site moves to another address, change `SITES` in `meet/wrangler.jsonc` and deploy again. No other site can use the service.
 
@@ -46,7 +46,7 @@ node meet/node.mjs
 ```
 
 ```bash
-MEET_URL=ws://localhost:4174 node scripts/build-pages.mjs
+MEET_URL=ws://localhost:4174 node scripts/build-site.mjs
 ```
 
 **Not tested:** two people on different home networks, and a full lobby of 10.
@@ -62,7 +62,7 @@ The Vercel project `ubc-rewind` is linked to this repository. Every push to `mai
 
 After changing one, open **Deployments** and redeploy the latest.
 
-**Before sending people to the Vercel address:** add it to `SITES` in `meet/wrangler.jsonc` and deploy that again, or nobody there can host a lobby. Progress and notes are saved for each address, so players start fresh at a new one.
+Progress and notes are saved for each address, so players start fresh if the site ever moves.
 
 The free Hobby plan is for personal projects that make no money. A first visit loads about 16 MB.
 
@@ -88,12 +88,12 @@ One small computer (EC2) that sets itself up, gets its own HTTPS address, and up
    ```bash
    #!/bin/bash
    curl -fsSL https://raw.githubusercontent.com/matthlh/ubc-rewind/main/scripts/setup-server.sh |
-     SITES="https://matthlh.github.io https://ubc-rewind.vercel.app" bash
+     SITES="https://ubc-rewind.vercel.app" bash
    ```
 
 4. Press **Launch instance**. Then, in **Elastic IPs**, allocate one and associate it with the computer, so its address never changes. If the setup had already begun, the server moves itself to the new address within ten minutes.
 5. After about five minutes, open `https://` + the address + `.sslip.io/api/health`, such as `https://1.2.3.4.sslip.io/api/health`. It should say `"ok":true`.
-6. On Vercel, set `SERVER_URL` to `wss://1.2.3.4.sslip.io` and redeploy. For GitHub Pages, add the same name under the repository's **Actions** variables and run **Publish** again.
+6. On Vercel, set `SERVER_URL` to `wss://1.2.3.4.sslip.io` and redeploy.
 7. In **Billing**, make a budget that emails you, so nothing is a surprise.
 
 **Reading reports:** press **Connect** on the computer's page and run this to see the password for `/reports.html`:

@@ -1,6 +1,6 @@
 # UBC Rewind
 
-A 3D copy of UBC's Vancouver campus that people walk around together in a browser. Plain JavaScript and three.js, with no framework and no build step while you work. Live at https://matthlh.github.io/ubc-rewind/
+A 3D copy of UBC's Vancouver campus that people walk around together in a browser. Plain JavaScript and three.js, with no framework and no build step while you work. Live at https://ubc-rewind.vercel.app
 
 More than one person works on this, each with their own Claude. Claudes don't share chats or memory, so this repo is the only thing they all know.
 
@@ -41,11 +41,11 @@ Needs Node 24 or newer.
 
 ## Sending changes
 
-**A push to `main` on GitHub goes to the live game** as soon as the tests pass.
+**A push to `main` on GitHub goes to the live game.** Vercel runs the tests first, and publishes nothing if one fails.
 
 1. Get the latest `main` from GitHub before you start, and again before you send.
 2. Work on a branch for one task, and keep it small.
-3. Run `npm test`, and tidy the files you changed. GitHub only runs the tests after a change reaches `main`, so run them yourself first.
+3. Run `npm test`, and tidy the files you changed. GitHub runs them on the pull request too.
 4. Open a pull request. Say what changed for players and link the issue if there is one.
 
 `public/walk/mods.js`, `public/walk/main.js` and `public/index.html` change most often, so that is where two people's work clashes. Keep edits there small, and never drop someone else's change to fix a conflict.

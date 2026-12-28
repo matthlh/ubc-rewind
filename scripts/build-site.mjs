@@ -1,5 +1,5 @@
-// Makes dist/: the walk as plain files, for GitHub Pages or any other web host. No server, so no other players,
-// and what you leave stays in your own browser. Usage: node scripts/build-pages.mjs [/folder-it-will-live-in/]
+// Makes dist/: the walk as plain files, for Vercel or any other web host. No server, so no other players,
+// and what you leave stays in your own browser. Usage: node scripts/build-site.mjs [/folder-it-will-live-in/]
 // With SERVER_URL=wss://... set to a running game server, everyone plays together on it.
 // With MEET_URL=wss://... set to an introduction service (see meet/), players can host lobbies for each other whenever there is
 // no server, or it does not answer.
@@ -18,7 +18,7 @@ const HOME = {
   dseg: 'dseg',
 }
 
-// The pages ask for files from the top of the site. A project page lives one folder down.
+// The pages ask for files from the top of the site. Some hosts put it one folder down.
 export const rebase = (text, base) =>
   text.replace(/(["'`(])\/(?=(?:vendor|walk|campuses|textures)\/|walk\.css|(?:upload|lib|api)\.js|#)/g, `$1${base}`)
 
@@ -109,7 +109,6 @@ export async function build(out, base = '/', places = {}) {
     for (const f of await readdir(dir))
       if (/licen[cs]e|^ofl|^copying/i.test(f)) await cp(join(dir, f), join(out, 'vendor', name, f), { recursive: true })
   }
-  await writeFile(join(out, '.nojekyll'), '')
   return (await walk(out)).length
 }
 

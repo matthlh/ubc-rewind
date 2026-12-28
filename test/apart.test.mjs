@@ -5,7 +5,7 @@ import { once } from 'node:events'
 import WebSocket from 'ws'
 import { pick } from '../public/api.js'
 import { voiceSettings } from '../server/relay.mjs'
-import { page } from '../scripts/build-pages.mjs'
+import { page } from '../scripts/build-site.mjs'
 import { serve } from './helpers/server.mjs'
 
 const SITE = 'https://game.example',

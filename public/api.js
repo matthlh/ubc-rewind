@@ -4,7 +4,7 @@ import { CAMPUSES, MAX_UPLOAD } from './lib.js'
 //   its own server sent this page (npm start)     players and what they leave are both on that server
 //   plain files, with a game server elsewhere     players are on that server. What you leave stays in this browser
 //   plain files alone                             players host lobbies themselves, if MEET is set
-// scripts/build-pages.mjs writes the tags that say which.
+// scripts/build-site.mjs writes the tags that say which.
 const tag = name => globalThis.document?.querySelector(`meta[name="${name}"]`)?.content ?? ''
 export const SOLO = Boolean(tag('rewind-solo')) // what you leave is saved in this browser, and only you see it
 
