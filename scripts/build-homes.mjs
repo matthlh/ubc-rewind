@@ -6,8 +6,8 @@
 import { readFile, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { gunzipSync, gzipSync } from 'node:zlib'
-import { EDGE } from '../public/walk/edge-logic.js'
-import { inRing, toRing } from '../public/walk/lines.js'
+import { EDGE } from '../public/walk/ground/edge-logic.js'
+import { inRing, toRing } from '../public/walk/engine/lines.js'
 
 const SCANS = process.env.SCANS ?? `${homedir()}/Library/Caches/ubc-rewind`,
   folder = new URL('../public/campuses/', import.meta.url),

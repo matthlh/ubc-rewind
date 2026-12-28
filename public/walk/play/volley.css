@@ -1,0 +1,105 @@
+/* The volleyball score, only while you are at the court. */
+.hud .volley {
+  top: 92px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 6px 14px;
+  border-radius: 10px;
+  background: #182329d9;
+  color: #fff;
+  text-align: center;
+  font-size: 0.86rem;
+  line-height: 1.4;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+.volley strong {
+  margin: 0 5px;
+  font-size: 1.05rem;
+}
+.volley div:empty,
+.volley[hidden],
+.volley-pad[hidden] {
+  display: none;
+}
+/* How high sets go: the one you called is lit. */
+.volley .tempo {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  font-size: 0.76rem;
+  opacity: 0.9;
+}
+.volley .tempo span {
+  opacity: 0.55;
+}
+.volley .tempo kbd {
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+  font: inherit;
+}
+.volley .tempo .on {
+  opacity: 1;
+  font-weight: 700;
+  color: var(--stamp);
+}
+/* Under the right thumb, on phones. */
+.hud .volley-pad {
+  right: 14px;
+  bottom: 196px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.volley-pad button {
+  width: 72px;
+  height: 72px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 700;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.volley-pad button[data-act='hit'] {
+  background: var(--stamp);
+}
+/* Beside Hit, so the pad is no taller and stays clear of the buttons above it. */
+.volley-pad button[data-act='tempo'] {
+  position: absolute;
+  right: 84px;
+  bottom: 14px;
+  height: 44px;
+  border-radius: 22px;
+  font-size: 0.8rem;
+}
+.volley-how {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px 16px;
+  margin: 0;
+}
+.volley-how dt {
+  font-weight: 700;
+}
+.volley-how dd {
+  margin: 0;
+}
+/* The top of a phone is full, so the score goes where your thumb is not holding a button. */
+@media (pointer: coarse), (max-width: 760px) {
+  .hud .volley {
+    top: auto;
+    bottom: 24px;
+    left: 14px;
+    max-width: 58vw;
+    transform: none;
+    text-align: left;
+    white-space: normal;
+  }
+}

@@ -1,12 +1,35 @@
 import { CAMPUSES, MAX_UPLOAD } from './lib.js'
 
-// Where memories live. With the server running, that is the server. On a plain web host such as GitHub Pages there
-// is nothing to send them to, so they stay in this browser and only you see them. scripts/build-pages.mjs adds the tag.
+// The game runs in one of three ways:
+//   its own server sent this page (npm start)     players and what they leave are both on that server
+//   plain files, with a game server elsewhere     players are on that server. What you leave stays in this browser
+//   plain files alone                             players host lobbies themselves, if MEET is set
+// scripts/build-site.mjs writes the tags that say which.
 const tag = name => globalThis.document?.querySelector(`meta[name="${name}"]`)?.content ?? ''
-export const SOLO = Boolean(tag('rewind-solo'))
-// Where browsers are introduced to each other, so players can host lobbies themselves. Empty if there is no such place.
-export const MEET = SOLO ? tag('rewind-meet') : ''
-export const ALONE = SOLO && !MEET // no way to play with anyone
+export const SOLO = Boolean(tag('rewind-solo')) // what you leave is saved in this browser, and only you see it
+
+// The game server, as wss://name.example, or '' if there is none or it does not answer. Asked once, before anything else
+// starts, so the game is one thing or the other from the first moment and never changes halfway.
+const PATIENCE = 2500 // ms
+export async function pick({ server, meet, hash = '', ask = fetch }) {
+  // A friend is hosting this lobby in their own browser. The server has never heard of it.
+  if (!server || (meet && /\/~b-/.test(hash))) return ''
+  const there = await ask(`${server.replace(/^ws/, 'http')}/api/health`, { signal: AbortSignal.timeout(PATIENCE) })
+    .then(r => r.ok)
+    .catch(() => false)
+  // With no other way to play together, keep trying the server.
+  return there || !meet ? server : ''
+}
+const page = globalThis.location
+export const SERVER = SOLO
+  ? await pick({ server: tag('rewind-server'), meet: tag('rewind-meet'), hash: page.hash })
+  : page
+    ? `${page.protocol === 'https:' ? 'wss' : 'ws'}://${page.host}`
+    : ''
+// Where browsers are introduced to each other, so players can host lobbies themselves. Empty if there is no such place, or
+// if there is a server to do it better.
+export const MEET = SOLO && !SERVER ? tag('rewind-meet') : ''
+export const ALONE = SOLO && !MEET && !SERVER // no way to play with anyone
 export const mediaUrl = m => m.src ?? `/media/${m.media}`
 
 let opened
@@ -128,4 +151,8 @@ async function solo(path, { method = 'GET', body } = {}) {
   }
   return answer({ memory: show(got.memory), token: 'mine' }, 201)
 }
-export const api = (path, options) => (SOLO ? solo(path, options) : fetch(path, options))
+export const api = (path, options) => {
+  if (!SOLO) return fetch(path, options)
+  if (path.startsWith('/api/lobbies')) return fetch(SERVER.replace(/^ws/, 'http') + path, options)
+  return solo(path, options)
+}

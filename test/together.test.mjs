@@ -1,9 +1,9 @@
 // Costumes, things to throw, drawings and the E all belong to one lobby. These run the real server.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { HOME } from '../public/walk/carry-logic.js'
-import { ITEMS } from '../public/walk/items-logic.js'
-import { pack } from '../public/walk/marker-logic.js'
+import { HOME } from '../public/walk/play/carry-logic.js'
+import { ITEMS } from '../public/walk/play/items-logic.js'
+import { pack } from '../public/walk/play/marker-logic.js'
 import { serve, until, wait } from './helpers/server.mjs'
 
 const BALL = ITEMS.findIndex(i => i[0] === 'basketball'),

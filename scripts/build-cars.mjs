@@ -5,10 +5,10 @@
 // Lanes are then set by how wide the road really is in UBC's own ground plan, so cars drive on the road you see.
 // Which stalls have a car in them is made up.
 import { readFile, writeFile } from 'node:fs/promises'
-import { readBuildings } from '../public/walk/campus.js'
-import { onMap, room as fromEdge } from '../public/walk/edge-logic.js'
-import { Roads } from '../public/walk/cars-logic.js'
-import { inRing, onto } from '../public/walk/lines.js'
+import { readBuildings } from '../public/walk/buildings/campus.js'
+import { onMap, room as fromEdge } from '../public/walk/ground/edge-logic.js'
+import { Roads } from '../public/walk/travel/cars-logic.js'
+import { inRing, onto } from '../public/walk/engine/lines.js'
 
 const folder = new URL('../public/campuses/', import.meta.url),
   read = async n => JSON.parse(await readFile(new URL(`${n}.json`, folder), 'utf8'))

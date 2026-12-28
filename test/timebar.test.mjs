@@ -1,8 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { changesOn, localTime, nextChange, season } from '../public/walk/crowd-plan.js'
-import { along, classesOn, moment, placeOf, shortDate, shortDay } from '../public/walk/timebar-logic.js'
-import { closedFor, partOfYear, YEAR } from '../public/walk/term-dates.js'
+import { changesOn, localTime, nextChange, season } from '../public/walk/crowd/crowd-plan.js'
+import { along, classesOn, moment, placeOf, shortDate, shortDay } from '../public/walk/crowd/timebar-logic.js'
+import { closedFor, partOfYear, YEAR } from '../public/walk/crowd/term-dates.js'
 
 const on = (y, m, d) => (h, min) => localTime(y, m, d, h, min),
   dayOf = (y, m, d) => localTime(y, m, d) / 1440,

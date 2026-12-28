@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Walls } from '../public/walk/campus.js'
+import { Walls } from '../public/walk/buildings/campus.js'
 import {
   DRIES,
   HOME,
@@ -15,10 +15,10 @@ import {
   STAY,
   WIDE,
   Ways,
-} from '../public/walk/carry-logic.js'
-import { clear } from '../public/walk/spots.js'
+} from '../public/walk/play/carry-logic.js'
+import { clear } from '../public/walk/play/spots.js'
 import { buildings, land as campus, read } from './helpers/campus.mjs'
-import { Props } from '../props.mjs'
+import { Props } from '../server/props.mjs'
 
 const ways = new Ways(read('ubcv.paths'))
 

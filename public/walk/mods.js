@@ -10,7 +10,11 @@
 //   fresh()          you are in a lobby, maybe a new one. Forget what other players did. What is different here comes next.
 //
 // game has: THREE scene camera renderer canvas uniforms id campus world street land walls buildings me body state keys others
-//   posters phone calm store project unproject toast el $ busy glide(dt) nearestBuilding(at, yaw) mods
+//   posters phone calm store project unproject toast el $ busy glide(dt) nearestBuilding(at, yaw) mods landmarks herds
+//   tell(k, [numbers], to) tells everyone in your lobby that you did something, or one of them. They get it in hear(id, m)
+//   resume()               gives the mouse back to looking around, once nothing is open over the walk
+//   arrive(spot)           puts you somewhere: a building's id, or '@lng,lat,turn' as wayTo() in map-places.js writes it
+//   setYear(year)          which photos and notes are up
 //   indoors(x, z)          set by inside.js: the building you, or a spot, are inside of, or null. lid(x, z) is the ceiling's height
 //   button(text, act)      a touch button, only shown on phones
 //   card(title, ...nodes)  opens a dialog
@@ -35,7 +39,8 @@
 //                          With choices() too, a list of [value, name], it is a list to pick from instead
 //   guide                  set by guide.js: on, and toggle(), for showing a new player around
 //   memories               photos and notes: list(), leave(fields, file), mine(m), takeDown(m)
-//   clock                  set by crowd.js: t is minutes on a Vancouver clock, ahead how many of them are skipped, skip() what N does
+//   clock                  set by crowd.js: t is minutes on a Vancouver clock, ahead how many of them are skipped, skip() what N does.
+//                          minutes is t since midnight, day the day of the week, wave the class change that is on now
 //   cheat                  set by dev.js: speed, jump and time multiply yours, god means nothing knocks you over
 //   ragdoll                null until shove.js sets it: ragdoll(body, { vx, vy, vz }, onUp). Makes a makePerson body fall over,
 //                          then stand up where it landed; onUp(x, z) runs when it is standing again. Always call as game.ragdoll?.()
@@ -55,6 +60,13 @@
 //   lumps                  things a ball bounces off, set by carry.js: { x, z, low, high, base, top }, round, low and high radius
 //   hands                  set by items.js: item is what you hold or null, drop() puts it down, home() sends it back
 //   struck(vx, vz, power)  set by shove.js: something hit you
+//   cairn                  set by carry.js: the engineers' E, with x, z and turn. up is true while it is being carried
+//   hoops                  set by hoops.js: what a thrown basketball needs from the nearest hoop
+//   volley                 set by volley.js: the game on the volleyball court
+//   drew(x, z)             set by security.js: someone drew on something here, and a guard may come
+//   squirrel people crowdStats pen takeShove   for looking at things in the browser's console: __walk.game. No feature uses them
+//   achievements progress  set by achievements.js: its page for the menu, and how far along each one is
+//   mouse                  how fast the mouse turns you, 1 for normal
 //   emote(name)            set by limbs.js: strike a pose
 //   pair(kind)             set by pairs.js: hold a hand out for a high five, a dap or rock paper scissors. False if you can't
 //   ride                   set by rides.js. kind: 'bike', 'scooter', 'board' or null, whatever you are riding now.
@@ -75,41 +87,41 @@ export const POSES = [
 // Which keys are taken, and by what, is KEYS in bindings.js. A new one goes there, and then it can be changed like the rest.
 // Click is throw or draw, and Esc the menu.
 // The ` key opens the developer tools, which use B to fly and K to spawn a clone while they are on.
-import achievements from './achievements.js'
-import artCard from './art-card.js'
-import board from './board.js'
-import dev from './dev.js'
-import share from './share.js'
-import limbs from './limbs.js'
-import minimap from './minimap.js'
-import phone from './phone.js'
-import emotes from './emotes.js'
-import crouch from './crouch.js'
-import items from './items.js'
-import hoops from './hoops.js'
-import squirrel from './squirrel.js'
-import volley from './volley.js'
-import marker from './marker.js'
-import security from './security.js'
-import carry from './carry.js'
-import shove from './shove.js'
-import rides from './rides.js'
-import spots from './spots.js'
-import crowd from './crowd.js'
-import plaza from './plaza.js'
-import pairs from './pairs.js'
-import timebar from './timebar.js'
-import bus from './bus.js'
-import edge from './edge.js'
-import cars from './cars.js'
-import lobby from './lobby.js'
-import voice from './voice.js'
-import peopleList from './people-list.js'
-import wardrobe from './wardrobe.js'
-import guide from './guide.js'
-import startView from './start-view.js'
-import menu from './menu.js'
-import inside from './inside.js'
+import achievements from './play/achievements.js'
+import artCard from './art/art-card.js'
+import board from './play/board.js'
+import dev from './screen/dev.js'
+import share from './online/share.js'
+import limbs from './people/limbs.js'
+import minimap from './screen/minimap.js'
+import phone from './screen/phone.js'
+import emotes from './people/emotes.js'
+import crouch from './people/crouch.js'
+import items from './play/items.js'
+import hoops from './play/hoops.js'
+import squirrel from './play/squirrel.js'
+import volley from './play/volley.js'
+import marker from './play/marker.js'
+import security from './play/security.js'
+import carry from './play/carry.js'
+import shove from './people/shove.js'
+import rides from './travel/rides.js'
+import spots from './play/spots.js'
+import crowd from './crowd/crowd.js'
+import plaza from './art/plaza.js'
+import pairs from './people/pairs.js'
+import timebar from './crowd/timebar.js'
+import bus from './travel/bus.js'
+import edge from './ground/edge.js'
+import cars from './travel/cars.js'
+import lobby from './online/lobby.js'
+import voice from './online/voice.js'
+import peopleList from './online/people-list.js'
+import wardrobe from './people/wardrobe.js'
+import guide from './screen/guide.js'
+import startView from './screen/start-view.js'
+import menu from './screen/menu.js'
+import inside from './buildings/inside.js'
 // achievements goes first, so the others can call award. lobby, voice and peopleList each use the one before.
 // shove goes last: it bends the joints of people who are falling, after everyone else has moved theirs.
 export const MODS = [

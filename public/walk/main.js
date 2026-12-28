@@ -1,31 +1,33 @@
 import * as THREE from 'three'
-import { breathe, tired } from './breathe.js'
-import { buildCampus, readBuildings, surfaces, Walls } from './campus.js'
-import { codeOf, keyName } from './bindings.js'
-import { listen } from './controls.js'
-import { shown } from './crouch.js'
-import { wallPhotos } from './facade.js'
-import { layFields } from './fields.js'
-import { readGraphics } from './graphics.js'
-import { growGrass } from './grass.js'
-import { Herds, still } from './herd.js'
-import { raiseLandmarks } from './landmarks.js'
-import { layFloors } from './inside-logic.js'
-import { groundPhotos, Land, layLand, mountains } from './land.js'
+import { breathe, tired } from './engine/breathe.js'
+import { buildCampus, readBuildings, surfaces, Walls } from './buildings/campus.js'
+import { codeOf, keyName } from './screen/bindings.js'
+import { listen } from './screen/controls.js'
+import { shown } from './people/crouch.js'
+import { wallPhotos } from './buildings/facade.js'
+import { layFields } from './ground/fields.js'
+import { readGraphics } from './engine/graphics.js'
+import { growGrass } from './ground/grass.js'
+import { Herds, still } from './engine/herd.js'
+import { raiseLandmarks } from './art/landmarks.js'
+import { layFloors } from './buildings/inside-logic.js'
+import { groundPhotos, Land, layLand, mountains } from './ground/land.js'
 import { MODS } from './mods.js'
-import { makePanels } from './panels.js'
-import { makePerson, Others } from './people.js'
-import { Posters } from './posters.js'
-import { Sharpness } from './sharpness.js'
-import { makeSky, skyPhotos } from './sky.js'
+import { makePanels } from './screen/panels.js'
+import { makePerson, Others } from './people/people.js'
+import { Posters } from './screen/posters.js'
+import { Sharpness } from './engine/sharpness.js'
+import { makeSky, skyPhotos } from './ground/sky.js'
 import { failed, loading, ready } from './start.js'
-import { store } from './store.js'
-import { dressStreets, offRoads, offStairs, pavers } from './street.js'
-import { farSun, NearSun, takeFarSun } from './sunlight.js'
-import { plantTrees } from './trees.js'
-import { makeYou } from './you.js'
-import { ALONE, api, MEET, SOLO } from '../api.js'
-import { CAMPUSES, REWIND } from '/lib.js'
+import { store } from './engine/store.js'
+import { dressStreets, offRoads, offStairs, pavers } from './ground/street.js'
+import { farSun, NearSun, takeFarSun } from './engine/sunlight.js'
+import { plantTrees } from './ground/trees.js'
+import { makeYou } from './people/you.js'
+import { api, SERVER } from '../api.js'
+import { CAMPUSES, REWIND } from '../lib.js'
+import { el } from './engine/page.js'
+import { address } from './online/invites.js'
 
 const $ = id => document.getElementById(id)
 const THIS_YEAR = new Date().getFullYear(),
@@ -70,7 +72,7 @@ scene.add(sun, sun.target)
 scene.add(new THREE.HemisphereLight(0xe6ecf2, 0x9a8c74, 0.8))
 
 /* ---------- Load ---------- */
-const [campusId, spotId] = decodeURIComponent(location.hash.slice(1)).split('/')
+const [campusId, spotId] = address().split('/')
 const id = (CAMPUSES.find(c => c.id === campusId) ?? CAMPUSES[0]).id
 const herds = new Herds(scene, camera)
 // The big pictures start on their way at once, beside everything else. If one fails, whoever is waiting for it says so.
@@ -266,11 +268,6 @@ $('slider').oninput = e => {
 }
 
 /* ---------- What every part of the walk shares. See mods.js ---------- */
-const el = (tag, props = {}, ...kids) => {
-  const n = Object.assign(document.createElement(tag), props)
-  n.append(...kids.filter(Boolean))
-  return n
-}
 let company = 0
 const others = new Others(scene, {
   land,
@@ -503,7 +500,7 @@ function tell() {
 function here() {
   if (company === null) return 'Reconnecting'
   if (company) return `${company} other${company > 1 ? 's' : ''} here now`
-  return others.ws || !SOLO ? 'Just you right now' : ''
+  return others.ws || SERVER ? 'Just you right now' : ''
 }
 others.loadGhosts(id).catch(() => {})
 // Get the graphics card ready before the first picture is drawn, or that picture holds the page up.

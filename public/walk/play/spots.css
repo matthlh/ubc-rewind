@@ -1,0 +1,118 @@
+.spots-count {
+  pointer-events: auto;
+  display: block;
+  margin-top: 8px;
+  border: 0;
+  background: none;
+  padding: 2px 0;
+  color: inherit;
+  text-shadow: inherit;
+  font-size: 0.86rem;
+  font-weight: 600;
+  text-align: left;
+}
+.spots-count:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.spots-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+#card progress,
+#menu progress {
+  appearance: none;
+  width: 100%;
+  height: 10px;
+  border: 0;
+  border-radius: 5px;
+  overflow: hidden;
+  background: #d9dfe1;
+}
+#card progress::-webkit-progress-bar,
+#menu progress::-webkit-progress-bar {
+  background: #d9dfe1;
+}
+#card progress::-webkit-progress-value,
+#menu progress::-webkit-progress-value {
+  background: var(--stamp);
+}
+#card progress::-moz-progress-bar,
+#menu progress::-moz-progress-bar {
+  background: var(--stamp);
+}
+.spots-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  max-height: 38vh;
+  overflow: auto;
+  padding: 3px;
+}
+.spots-list button {
+  border: 1px solid #9fafb5;
+  border-radius: 8px;
+  background: #fff;
+  padding: 8px 12px;
+  font-weight: 600;
+}
+.spots-list button:hover {
+  border-color: var(--ink);
+}
+#card footer {
+  display: grid;
+  gap: 3px;
+  color: var(--soft);
+  font-size: 0.88rem;
+}
+#card footer a,
+#card .hint a {
+  color: inherit;
+}
+
+@media (pointer: coarse), (max-width: 760px) {
+  .spots-count {
+    display: none;
+  }
+  .spots-list button {
+    min-height: 44px;
+  }
+}
+
+.spots-posts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 14px;
+  max-height: 60vh;
+  overflow: auto;
+}
+.spots-posts iframe {
+  width: 100%;
+  height: 380px;
+  border: 0;
+  border-radius: 10px;
+  background: #eef1f2;
+}
+.spots-posts .hint {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.spots-pin {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.spots-pin input {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.spots-pin .error {
+  flex-basis: 100%;
+  margin: 0;
+}

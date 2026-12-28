@@ -1,15 +1,16 @@
 // The parts of lobbies and voice that work without a browser.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { WHY } from '../reports.mjs'
-import { roomOf } from '../public/walk/lobby.js'
-import { REASONS } from '../public/walk/people-list.js'
-import { Walls } from '../public/walk/campus.js'
-import { between, choose, hearAt } from '../public/walk/voice.js'
+import { WHY } from '../server/reports.mjs'
+import { roomOf } from '../public/walk/online/lobby.js'
+import { REASONS } from '../public/walk/online/people-list.js'
+import { Walls } from '../public/walk/buildings/campus.js'
+import { between, choose, hearAt } from '../public/walk/online/voice.js'
 
 test('an invite link says which lobby, and older links still work', () => {
   assert.equal(roomOf('#ubcv/~h-aB3_-x'), 'h-aB3_-x')
   assert.equal(roomOf('#ubcv/@-123.25,49.26/~p-abc'), 'p-abc')
+  assert.equal(roomOf('#%'), '', 'a broken link is no link')
   for (const hash of ['', '#ubcv', '#ubcv/@-123.25,49.26', '#ubcv/~x-abc', '#ubcv/~h-a b'])
     assert.equal(roomOf(hash), '')
 })

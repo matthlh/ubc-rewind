@@ -3,7 +3,7 @@ import { test } from 'node:test'
 
 const kept = {}
 globalThis.localStorage = { getItem: k => kept[k] ?? null, setItem: (k, v) => (kept[k] = v) }
-const { codeOf, KEYS, keyName, meant, rebind, resetKeys } = await import('../public/walk/bindings.js')
+const { codeOf, KEYS, keyName, meant, rebind, resetKeys } = await import('../public/walk/screen/bindings.js')
 
 test('a key can be changed, and the old one then does nothing', () => {
   assert.equal(codeOf({ code: 'KeyT' }), 'KeyT')
@@ -39,7 +39,7 @@ test('Esc always opens the menu, and keys the browser or the arrows need stay th
 test('an old or broken save is ignored, and turning the hint line off never touches the keys', async () => {
   for (const saved of ['false', '"x"', '{"KeyT":"Escape","KeyF":5,"Nope":"KeyB"}']) {
     kept['rewind-swaps'] = saved
-    const fresh = await import(`../public/walk/bindings.js?${encodeURIComponent(saved)}`)
+    const fresh = await import(`../public/walk/screen/bindings.js?${encodeURIComponent(saved)}`)
     for (const [code] of KEYS) assert.equal(fresh.pressed(code), code)
   }
 })

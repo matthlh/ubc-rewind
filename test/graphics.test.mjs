@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { below, LEVELS, levelOf, Pace, retry, Struggle, suits } from '../public/walk/graphics-logic.js'
-import { Sharpness } from '../public/walk/sharpness.js'
+import { below, LEVELS, levelOf, Pace, retry, Struggle, suits } from '../public/walk/engine/graphics-logic.js'
+import { Sharpness } from '../public/walk/engine/sharpness.js'
 
 // How many frames are drawn in ten seconds on a screen this fast, give or take what screens are off by.
 function drawn(hz, fps) {

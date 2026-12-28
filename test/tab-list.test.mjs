@@ -1,12 +1,12 @@
 // Holding Tab, and the ping it shows. The keys themselves need a browser.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { avatar, drawAvatar } from '../public/walk/avatar.js'
-import { COSTUMES, HATS, wearOf } from '../public/walk/costumes.js'
-import { fair } from '../public/walk/fair.js'
-import { invited } from '../public/walk/invites.js'
-import { EVERY, MOST, Ping } from '../public/walk/ping.js'
-import { fit, inOrder, titleOf } from '../public/walk/tab-list.js'
+import { avatar, drawAvatar } from '../public/walk/people/avatar.js'
+import { COSTUMES, HATS, wearOf } from '../public/walk/people/costumes.js'
+import { fair } from '../public/walk/online/fair.js'
+import { invited } from '../public/walk/online/invites.js'
+import { EVERY, MOST, Ping } from '../public/walk/online/ping.js'
+import { fit, inOrder, titleOf } from '../public/walk/online/tab-list.js'
 import { serve, until, wait } from './helpers/server.mjs'
 
 test('a ping is the middle of the last few answers, and only answers we asked for count', () => {

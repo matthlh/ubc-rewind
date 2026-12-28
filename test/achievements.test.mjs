@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { ACHIEVEMENTS, FACULTIES, PLACES } from '../public/walk/achievements-data.js'
-import { howTo, owns, Progress } from '../public/walk/achievements.js'
-import { COSTUMES } from '../public/walk/costumes.js'
-import { LANDMARKS } from '../public/walk/landmarks-data.js'
+import { ACHIEVEMENTS, FACULTIES, PLACES } from '../public/walk/play/achievements-data.js'
+import { howTo, owns, Progress } from '../public/walk/play/achievements.js'
+import { COSTUMES } from '../public/walk/people/costumes.js'
+import { LANDMARKS } from '../public/walk/art/landmarks-data.js'
 import { buildings, read } from './helpers/campus.mjs'
 
 // Saves the way a browser does, as text.

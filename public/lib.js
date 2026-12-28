@@ -7,6 +7,10 @@ export const REWIND = false
 export const FEEDBACK_FORM =
   'https://docs.google.com/forms/d/e/1FAIpQLSep61mI_vHKaJe4fZKGL7GlbI3CZwcGZHTdSngJXw2hF7vYww/viewform'
 
+// The same form with its question about where already filled in, so a report says which spot it is about. Players can change it.
+export const feedbackFrom = place =>
+  FEEDBACK_FORM && `${FEEDBACK_FORM}?${new URLSearchParams({ usp: 'pp_url', 'entry.44078662': place.slice(0, 120) })}`
+
 // The form people send photos of UBC to. Empty means there is no form yet, and nothing in the game mentions it.
 export const PHOTO_FORM =
   'https://docs.google.com/forms/d/e/1FAIpQLSclyJFZN91a5-5WXdfVnsNDqVYhEVmDwc5ysm9e6pSvGnbRSA/viewform'
@@ -18,22 +22,6 @@ export const CAMPUSES = [{ id: 'ubcv', name: 'UBC Vancouver', short: 'Vancouver'
 export const MAX_UPLOAD = 60 * 1024 * 1024
 
 export const ringsOf = g => (g.type === 'Polygon' ? [g.coordinates] : g.coordinates)
-
-export function bounds(geometry) {
-  const b = [Infinity, Infinity, -Infinity, -Infinity]
-  for (const poly of ringsOf(geometry))
-    for (const [x, y] of poly[0]) {
-      b[0] = Math.min(b[0], x)
-      b[1] = Math.min(b[1], y)
-      b[2] = Math.max(b[2], x)
-      b[3] = Math.max(b[3], y)
-    }
-  return b
-}
-export const centre = geometry => {
-  const [w, s, e, n] = bounds(geometry)
-  return [(w + e) / 2, (s + n) / 2]
-}
 
 export function contains(geometry, [x, y]) {
   return ringsOf(geometry).some(poly => {

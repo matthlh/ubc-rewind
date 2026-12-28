@@ -1,8 +1,8 @@
 // The campus files, read from disk the way the walk reads them from the web. Each is read once per test file.
 import { readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
-import { readBuildings } from '../../public/walk/campus.js'
-import { Land } from '../../public/walk/land.js'
+import { readBuildings } from '../../public/walk/buildings/campus.js'
+import { Land } from '../../public/walk/ground/land.js'
 
 const folder = new URL('../../public/campuses/', import.meta.url)
 export const file = name => readFileSync(new URL(name, folder))

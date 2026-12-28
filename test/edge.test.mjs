@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { EDGE, onMap, room, turnBack } from '../public/walk/edge-logic.js'
+import { EDGE, onMap, room, turnBack } from '../public/walk/ground/edge-logic.js'
 import { campus, walker } from './helpers/feet.mjs'
 
 const world = campus(),

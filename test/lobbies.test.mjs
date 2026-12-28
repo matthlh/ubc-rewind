@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Lobbies, SAME_LINE } from '../lobbies.mjs'
+import { Lobbies, SAME_LINE } from '../server/lobbies.mjs'
 import { serve, until, wait } from './helpers/server.mjs'
 
 let made = 0

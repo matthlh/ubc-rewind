@@ -2,10 +2,10 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, statSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
-import { inside, readBuildings, Walls } from '../public/walk/campus.js'
-import { changesOn, localTime, Network, nextChange, Plan, vancouver, wave } from '../public/walk/crowd-plan.js'
-import { Crowd, LIMP, SIT, Solid, TALK, WALK } from '../public/walk/crowd-walk.js'
-import { LINES, NAMES, spoken } from '../public/walk/crowd-talk.js'
+import { inside, readBuildings, Walls } from '../public/walk/buildings/campus.js'
+import { changesOn, localTime, Network, nextChange, Plan, vancouver, wave } from '../public/walk/crowd/crowd-plan.js'
+import { Crowd, LIMP, SIT, Solid, TALK, WALK } from '../public/walk/crowd/crowd-walk.js'
+import { LINES, NAMES, spoken } from '../public/walk/crowd/crowd-talk.js'
 
 const at = name => new URL(`../public/campuses/${name}`, import.meta.url),
   read = name => JSON.parse(readFileSync(at(name)))

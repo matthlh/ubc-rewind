@@ -1,11 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as THREE from 'three'
-import { Far, ROWS } from '../public/walk/crowd-far.js'
-import { BONES, style } from '../public/walk/limbs-shape.js'
-import { makePerson } from '../public/walk/people.js'
-import { design, FACULTIES, PLACES, PRINT_SLOTS, writePrints } from '../public/walk/prints.js'
-import { student } from '../public/walk/students.js'
+import { Far, ROWS } from '../public/walk/crowd/crowd-far.js'
+import { BONES, style } from '../public/walk/people/limbs-shape.js'
+import { makePerson } from '../public/walk/people/people.js'
+import { design, FACULTIES, PLACES, PRINT_SLOTS, writePrints } from '../public/walk/people/prints.js'
+import { student } from '../public/walk/crowd/students.js'
 
 const crowd = Array.from({ length: ROWS }, (_, i) => student(i)),
   skins = p => p.children.filter(m => m.isSkinnedMesh && m.visible)
@@ -16,19 +16,25 @@ const light = c => {
 }
 const apart = (a, b) => (Math.max(light(a), light(b)) + 0.05) / (Math.min(light(a), light(b)) + 0.05)
 
-test('about two in three students wear UBC, wherever you look in the crowd, and the rest do not', () => {
+test('about three in ten students wear UBC, wherever you look in the crowd, and mostly just one thing', () => {
   const wears = crowd.map(s => Boolean(s.prints || s.scarf)),
     share = list => list.filter(Boolean).length / list.length
-  assert.ok(share(wears) > 0.6 && share(wears) < 0.75, `${share(wears)}`)
-  for (let i = 0; i + 16 <= ROWS; i += 8) assert.ok(share(wears.slice(i, i + 16)) >= 0.5, `from ${i}`)
-  const big = crowd.filter(s => s.prints?.front)
-  assert.ok(big.length > ROWS / 2)
-  for (const s of big) assert.ok(s.prints.back, 'words on the front and the back')
+  assert.ok(share(wears) > 0.22 && share(wears) < 0.36, `${share(wears)}`)
+  for (let i = 0; i + 16 <= ROWS; i += 8) {
+    const here = share(wears.slice(i, i + 16))
+    assert.ok(here >= 0.18 && here <= 0.45, `from ${i}: ${here}`)
+  }
+  // More of them than one crowd has, for what only a few wear.
+  const many = Array.from({ length: 1000 }, (_, i) => student(i)).filter(s => s.prints),
+    things = s => Object.keys(s.prints).length + (s.scarf ? 1 : 0),
+    big = many.filter(s => s.prints.front)
+  assert.ok(share(many.map(s => things(s) <= 2)) > 0.8)
+  assert.ok(share(big.map(s => Boolean(s.prints.back))) < 0.6, 'most have nothing on the back')
   assert.ok(new Set(big.map(s => s.prints.front.design)).size > 7)
   assert.deepEqual([...new Set(big.map(s => s.top))].sort(), ['crew', 'hoodie', 'jacket', 'tee'])
   for (const place of PLACES)
     assert.ok(
-      crowd.some(s => s.prints?.[place]),
+      many.some(s => s.prints[place]),
       place,
     )
 })
