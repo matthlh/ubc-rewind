@@ -4,6 +4,7 @@
 // With MEET_URL=wss://... set to an introduction service (see meet/), players can host lobbies for each other whenever there is
 // no server, or it does not answer.
 import { cp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { execFileSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { dirname, extname, join, posix } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -28,8 +29,28 @@ export function address(name, url = '') {
     throw new Error(`${name} should look like wss://name.example: ${url}`)
   return url
 }
+// Which version this is, for the bottom of Settings: when it was made, in UBC's time, and the start of its commit on GitHub.
+// Nobody has to remember to change it.
+export function versionOf(commit, now = new Date()) {
+  const when = now.toLocaleString('en-CA', {
+    timeZone: 'America/Vancouver',
+    dateStyle: 'medium',
+    timeStyle: 'short',
+    hour12: true,
+  })
+  return /^[0-9a-f]{7,64}$/.test(commit) ? `${when} (${commit.slice(0, 7)})` : when
+}
+// Vercel says which commit it is building. Anywhere else git knows, if there is one.
+function commit() {
+  if (process.env.VERCEL_GIT_COMMIT_SHA) return process.env.VERCEL_GIT_COMMIT_SHA
+  try {
+    return execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8', stdio: 'pipe' }).trim()
+  } catch {
+    return ''
+  }
+}
 // meet and server: addresses, or '' for none.
-export function page(html, base, { meet = '', server = '' } = {}) {
+export function page(html, base, { meet = '', server = '', version = '' } = {}) {
   const out = rebase(html, base)
   const charset = /<meta charset="utf-8"\s*\/?>/
   if (!charset.test(out)) throw new Error('No <meta charset="utf-8"> to put the security rules after')
@@ -40,6 +61,7 @@ export function page(html, base, { meet = '', server = '' } = {}) {
     '<meta name="rewind-solo" content="yes">',
     meet && `<meta name="rewind-meet" content="${meet}">`,
     server && `<meta name="rewind-server" content="${server}">`,
+    version && `<meta name="rewind-version" content="${version}">`,
   ]
   return out.replace(charset, tags.filter(Boolean).join('\n'))
 }
@@ -115,6 +137,10 @@ export async function build(out, base = '/', places = {}) {
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const base = `/${(process.argv[2] ?? '').replace(/^\/|\/$/g, '')}/`.replace('//', '/')
   const { MEET_URL, SERVER_URL } = process.env,
-    places = { meet: address('MEET_URL', MEET_URL), server: address('SERVER_URL', SERVER_URL) }
+    places = {
+      meet: address('MEET_URL', MEET_URL),
+      server: address('SERVER_URL', SERVER_URL),
+      version: versionOf(commit()),
+    }
   console.log(`dist/ is ready: ${await build(join(root, 'dist'), base, places)} files, for ${base}`)
 }

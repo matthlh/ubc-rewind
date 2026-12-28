@@ -32,7 +32,7 @@
 //                          keyCap(code) in bindings.js draws one that stays right. See bindings.js
 //   openMenu(id)           opens the Esc menu, on a page if you name one: 'people' ('invite' is the same page), 'keys', 'wardrobe'
 //                          or 'settings'. closeMenu() closes it
-//   report()               set by menu.js: opens the form for reporting a bug, with where you are filled in
+//   report()               set by menu.js: opens the form for ideas and bugs, with where you are filled in
 //   closesOn(code)         right after card(): the key that opened it closes it too
 //   invite()               copies a link to this exact spot and your lobby. Resolves to false if the browser won't copy
 //   wheel                  set by emotes.js: open, and close()

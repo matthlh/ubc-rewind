@@ -4,7 +4,7 @@ Everything you can do in [UBC Rewind](https://ubc-rewind.vercel.app), and every 
 
 ## Start
 
-1. Open the game and press **Start walking**. Tick the box under it for a short tour.
+1. Open the game and press **Start walking**. Tick the box under it for a short tour. While campus loads, press **New look** until you see someone you like.
 2. Click the screen to look around with your mouse. Press `Esc` for the menu, with every key and the settings.
 3. Look for **orange markers**. Walk up and press `E`.
 
@@ -47,8 +47,8 @@ You can change any of these: press `Esc`, then **Keybinds**. Click a key and pre
 | `L` | Spots you have found, and the way to the next one |
 | `N` | Skip to the next class change. Again to come back |
 | `G` | Skip the tour |
-| `B` | Report a bug, or tell us anything else. It already says where you are standing. There is a button at the top of the screen too |
-| `Esc` | Menu: invite friends, people, keys, wardrobe and settings. Send a photo or report a bug here too |
+| `B` | Suggest something, or report a bug. It already says where you are standing. There is a button at the top of the screen too |
+| `Esc` | Menu: invite friends, people, keys, wardrobe and settings. Send a photo, a suggestion or a bug here too |
 
 **Playing on a phone or tablet:** left thumb walks, right thumb looks. The faint circle at the bottom left is for walking, but anywhere on the left side works. Everything else is a button, and **Menu** has the rest.
 
@@ -62,7 +62,7 @@ Press `I`, or the **Phone** button on a touch screen.
 | Photos | What people left, and which buildings are still blank. Orange ones have something |
 | Leave something | Leaves a photo, clip or note right where you stand |
 | Games | Everything you can play |
-| Settings | Graphics, look speed, and whether people can push you |
+| Settings | Graphics, look speed, whether people can push you, and which version you are playing |
 
 The round map at the top left turns with you and shows the 99. The N on its ring is north. Click it to open the big one.
 
@@ -125,7 +125,7 @@ The **99** runs its real route to the bus loop. When it stops, walk up to the fr
 
 ## Play with friends
 
-Press `Esc`, then **Friends** and **Host a lobby**. Then open **Friends** again and press **Copy invite link**. Send it to up to 9 friends.
+Press `Esc`, then **Friends** and **Host a lobby**. Then press **Copy invite link**. Send it to up to 9 friends.
 
 - **It runs in your browser**, so keep the game open. When you close it, the lobby closes.
 - **You're the host.** You can lock the lobby, and mute or kick someone.

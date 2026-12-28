@@ -1,5 +1,6 @@
 // The ground: laser-scanned heights, painted with UBC's survey of every road, path, lawn and bed.
 import * as THREE from 'three'
+import { fetchAgain } from '../engine/again.js'
 import { breathe, tired } from '../engine/breathe.js'
 import { screen } from './edge-logic.js'
 import { onto } from '../engine/lines.js'
@@ -23,7 +24,7 @@ export const ORDER = { trees: 1, ground: 2, sea: 3, sky: 90, peaks: 91 }
 export const FAR_WALL = 'gl_Position.z = gl_Position.w;'
 
 async function unpack(url) {
-  const res = await fetch(url)
+  const res = await fetchAgain(url)
   if (!res.ok) return null
   return new Int16Array(await new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())
 }
@@ -32,7 +33,7 @@ export class Land {
   static async load(id) {
     const [ground, far, trees, beach] = await Promise.all([
       ...['ground', 'far', 'trees'].map(n => unpack(`/campuses/${id}.${n}.gz`).catch(() => null)),
-      fetch(`/campuses/${id}.beach.json`)
+      fetchAgain(`/campuses/${id}.beach.json`)
         .then(r => (r.ok ? r.json() : null))
         .catch(() => null),
     ])

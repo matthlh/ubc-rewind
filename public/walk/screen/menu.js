@@ -80,6 +80,8 @@ export default function menu(game) {
       range,
     )
   }
+  // Put there by scripts/build-site.mjs. A copy running on your own computer has none.
+  const version = document.querySelector('meta[name=rewind-version]')?.content
   ;(game.apps ??= []).push({
     id: 'settings',
     name: 'Settings',
@@ -92,6 +94,7 @@ export default function menu(game) {
           ...(game.settings ?? []).map(s => (s.choices ? choice(s) : toggle(s))),
           speed(),
         ),
+        version ? el('p', { className: 'version', textContent: `Version: ${version}` }) : '',
       ),
   })
 
@@ -211,15 +214,33 @@ export default function menu(game) {
     const { x, z } = game.me.pos
     return `Near ${game.nearestBuilding()?.name ?? game.campus.name} (${Math.round(x)}, ${Math.round(z)})`
   }
-  // The same form takes bugs and any other feedback.
-  function report() {
+  // Some browsers block new tabs, and then pressing the button did nothing at all. A link you press yourself always works.
+  // Asking for 'noopener' here would hide whether it opened, so the tab is cut loose afterwards.
+  function openForm(title, link) {
     document.exitPointerLock?.()
-    window.open(feedbackFrom(spot()), '_blank', 'noopener')
+    const tab = window.open(link, '_blank')
+    if (tab) {
+      tab.opener = null
+      return
+    }
+    game.card(
+      title,
+      el('p', { textContent: 'Your browser blocked the new tab. Open the form here instead.' }),
+      el('a', {
+        className: 'primary form-link',
+        href: link,
+        target: '_blank',
+        rel: 'noopener',
+        textContent: 'Open the form',
+        onclick: () => setTimeout(() => $('card').close()),
+      }),
+    )
   }
+  // One form takes ideas, bugs and any other feedback.
+  const report = () => openForm('Suggestions and bugs', feedbackFrom(spot()))
   game.report = FEEDBACK_FORM && report
-  const bug = $('bug-button')
-  bug.hidden = !FEEDBACK_FORM
-  bug.onclick = report
+  $('feedback-button').hidden = !FEEDBACK_FORM
+  $('feedback-button').onclick = report
   const options = () =>
     [
       { id: 'play', name: 'Keep playing', act() {}, note: !phone && 'Esc' },
@@ -229,7 +250,7 @@ export default function menu(game) {
       fromApp('people', game.lobby?.room ? `${game.others.people.size + 1} here` : 'Invite'),
       FEEDBACK_FORM && {
         id: 'feedback',
-        name: 'Report a bug',
+        name: 'Suggestions and bugs',
         note: phone ? 'New tab' : keyName('KeyB'),
         act: report,
       },
@@ -238,7 +259,7 @@ export default function menu(game) {
         id: 'send-photo',
         name: 'Send a photo',
         note: 'New tab',
-        act: () => window.open(PHOTO_FORM, '_blank', 'noopener'),
+        act: () => openForm('Send a photo', PHOTO_FORM),
       },
       fromApp('wardrobe'),
       fromApp('settings'),

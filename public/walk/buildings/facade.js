@@ -2,6 +2,7 @@
 // Windows are not drawn on: the shader follows your line of sight into each opening, so they have
 // real depth, side walls, blinds and rooms behind the glass, for the price of a flat wall.
 import * as THREE from 'three'
+import { fetchAgain } from '../engine/again.js'
 import { breathe } from '../engine/breathe.js'
 import { farLight } from '../engine/sunlight.js'
 
@@ -14,7 +15,7 @@ const SIZE = [3.2, 3, 2.2, 1.5, 2.6, 3, 2.4]
 export const pictures = (names, kind, small) =>
   Promise.all(
     names.map(async n => {
-      const r = await fetch(`/textures/${n}_${kind}.webp`)
+      const r = await fetchAgain(`/textures/${n}_${kind}.webp`)
       if (!r.ok) throw new Error(n)
       // Array textures ignore flipY, so turn the picture over here.
       return createImageBitmap(await r.blob(), {

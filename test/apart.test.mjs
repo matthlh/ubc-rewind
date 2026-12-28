@@ -5,7 +5,7 @@ import { once } from 'node:events'
 import WebSocket from 'ws'
 import { pick } from '../public/api.js'
 import { voiceSettings } from '../server/relay.mjs'
-import { page } from '../scripts/build-site.mjs'
+import { page, versionOf } from '../scripts/build-site.mjs'
 import { serve } from './helpers/server.mjs'
 
 const SITE = 'https://game.example',
@@ -63,4 +63,15 @@ test('voice for friends only: strangers in a public lobby never learn each other
   for (const p of [stranger, friend]) p.send({ t: 'voice', on: true })
   assert.deepEqual((await friend.heard('ice')).servers, [{ urls: ['stun:a'] }])
   assert.equal(stranger.got.filter(m => m.t === 'ice').length, 0)
+})
+
+test('Settings can say which version this is, without anyone keeping count', () => {
+  // In summer, when every list of time zones agrees on the time at UBC.
+  const at = new Date('2026-07-16T04:05:00Z')
+  const said = versionOf('5c084f0aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', at)
+  assert.match(said, /Jul.* 15, 2026.*9:05/, 'the time at UBC')
+  assert.match(said, /\(5c084f0\)$/)
+  assert.doesNotMatch(versionOf('"><script>', at), /script/)
+  assert.match(page('<meta charset="utf-8" />', '/', { version: said }), /<meta name="rewind-version" content="Jul/)
+  assert.doesNotMatch(page('<meta charset="utf-8" />', '/'), /rewind-version/)
 })

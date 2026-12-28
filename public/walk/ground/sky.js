@@ -1,12 +1,15 @@
 import * as THREE from 'three'
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js'
 import { FAR_WALL, ORDER } from './land.js'
+import { again } from '../engine/again.js'
 
 // Start fetching these early. They are big.
 export const skyPhotos = () =>
   Promise.all([
-    new HDRLoader().setDataType(THREE.FloatType).loadAsync('/textures/sky.hdr'),
-    new THREE.ImageBitmapLoader().setOptions({ imageOrientation: 'flipY' }).loadAsync('/textures/sky.webp'),
+    again(() => new HDRLoader().setDataType(THREE.FloatType).loadAsync('/textures/sky.hdr')),
+    again(() =>
+      new THREE.ImageBitmapLoader().setOptions({ imageOrientation: 'flipY' }).loadAsync('/textures/sky.webp'),
+    ),
   ])
 
 // The sky photo, and the light it throws on everything. Also finds the sun in it, and points uSun there.

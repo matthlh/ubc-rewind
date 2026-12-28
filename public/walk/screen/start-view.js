@@ -1,5 +1,6 @@
 // The picture behind the start screen: the engineers' E, with you standing on top of it.
 import { HOME } from '../play/carry-logic.js'
+import { firstLook } from '../people/look.js'
 import { backFor, clearing, FROM, LOOK } from './start-view-logic.js'
 
 export default function make(game) {
@@ -35,7 +36,9 @@ export default function make(game) {
         y = Math.max(foot + FROM.high, land.at(x, z) + 0.6)
       camera.position.set(x, y, z)
       camera.rotation.set(Math.atan2(foot + LOOK - y, back), a + Math.PI, 0, 'YXZ')
-      body.visible = true
+      // Until everything is up you are still in the picture first-look.js draws. Only one of you at a time.
+      body.visible = !document.body.classList.contains('loading')
+      if (body.visible) firstLook.leave()
     },
     // No marker on it yet: there is nothing to press. spots.js shows it again by itself.
     update() {
