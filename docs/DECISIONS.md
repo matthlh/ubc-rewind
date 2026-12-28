@@ -7,10 +7,14 @@ Ideas that are not decisions yet are in [BACKLOG.md](BACKLOG.md).
 ## Still open
 
 - **How a photo becomes a better building.** Nobody has tried it yet, so we don't know how long one takes. Try one building before promising players anything.
-- **How photo quests work.** They are first in the backlog, but not designed. Agree on a design before building.
+- **Where shared photos and their review live.** On the live site, a photo left in the game stays in that player's browser, and the photo form is the only way one reaches us. A record that everyone sees needs somewhere shared to keep photos, and someone to look at each one before it counts.
+- **What happens to past years in 3D.** The photo record below only sorts photos by year. Whether the campus itself should ever change by year is not decided.
 
 ## What the game is
 
+- **A photo record of campus for each year** (2026-12-28). For each year, Photos counts which well-known buildings have a photo taken that year, so people can come back later and see how campus changed. A photo counts for the year it was taken, not the year it was added. This is how looking back returns for now: it only sorts photos, the 3D campus stays as it is, and Rewind below stays paused.
+- **Photo quests ask for the missing views of a few well-known buildings** (2026-12-28). A short list of public buildings, each with a few views we want. A building counts as photographed for a year once it has one photo of its outside from that year. No homes, and nowhere you would need permission to go. Indigenous works and places are left off the list until we know what is right to photograph there.
+- **Photos and the model are counted apart** (2026-12-28). A photo arriving doesn't make a wall right. Each building says how its model was made, and that only changes once someone has rebuilt it from photos.
 - **The main goal is that players' photos make the campus more real** (2026-12-27). People send photos of real places, and we use them to make those buildings look right. Most walls and windows are guesses today, and the first playtesters said the buildings look bad. It also gives people something to add and a reason to come back. Playing around with friends is still what makes it fun, so this adds to the social place below and doesn't replace it.
 - **A social place first, with games on top** (2026-12-26). Judge a feature by whether it gives people a reason to show up together and come back.
 - **Keep it quiet** (2026-12-26). There is already a lot to take in, and new players get lost when everything shows at once. Extras go in the `Esc` menu or the phone, not on the screen. No side features nobody asked for.
