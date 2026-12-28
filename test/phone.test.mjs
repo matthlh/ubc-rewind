@@ -7,7 +7,7 @@ import { Land } from '../public/walk/ground/land.js'
 import { LANDMARKS } from '../public/walk/art/landmarks-data.js'
 import { modesOf, SPOTS } from '../public/walk/play/board.js'
 import { askAbout, missing } from '../public/walk/screen/leave.js'
-import { linesOf, spacer } from '../public/walk/screen/map-marks.js'
+import { keepIn, linesOf, spacer } from '../public/walk/screen/map-marks.js'
 import { placeAt, placesOf, search, wayTo } from '../public/walk/screen/map-places.js'
 import { LEVELS, levelFor, squares, TILE, toScreen, toWorld } from '../public/walk/screen/map-tiles.js'
 import { fit, toRim } from '../public/walk/screen/minimap.js'
@@ -90,6 +90,13 @@ test('names break into short lines and never overlap', () => {
   assert.ok(room(50, 50, 40, 10))
   assert.ok(!room(60, 52, 40, 10))
   assert.ok(room(50, 90, 40, 10))
+})
+
+test('names move in from the edges of the map, but stay with their place', () => {
+  assert.deepEqual(keepIn(100, 100, 40, 12, 300, 200), [100, 100])
+  assert.deepEqual(keepIn(5, 198, 40, 12, 300, 200), [26, 188])
+  assert.equal(keepIn(5, 100, 40, 12, 300, 200, 10), null)
+  assert.deepEqual(keepIn(20, 100, 40, 12, 300, 200, 10), [26, 100])
 })
 
 test('the corner map keeps marks on its rim and names inside it', () => {

@@ -138,6 +138,8 @@ A file ending in `-logic.js` has the rules of something and draws nothing, so te
 | `phone*.js`, `leave.js`, `memories.js` | The phone and its apps, and what people leave on campus |
 | `record-data.js`, `record-logic.js` | The yearly photo record in the Photos app: which buildings it follows and which views of each, then what each year has and is missing, which photos to compare, and how real a model is |
 | `map-*.js`, `minimap.js` | The flat map, drawn from the campus files: its squares, places, marks and touch, and the round one in the corner |
+| `map-names.js` | Other names that search knows for places, the places that are not buildings, and the ones suggested before you type. The nicknames were written from general knowledge, not taken from a source |
+| `waypoint.js`, `waypoint-logic.js` | Showing the way to one place: the light over it, the distance, and when you are there |
 | `guide.js`, `guide-logic.js` | Showing a new player around, what ticks off each step, and how full its bar is |
 | `phone.js`, `phone.css` | The phone: its case, home screen and dock (`DOCK`), and opening apps |
 | `start-view*.js` | The picture behind the start screen: you, standing on the E. Then the short move into your own eyes, left out for anyone who asks for less motion |

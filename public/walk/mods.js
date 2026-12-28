@@ -50,6 +50,7 @@
 //   lobby                  set by lobby.js when there is a server: id (yours), room, open, host, locked, hushed, mutes, blocks,
 //                          name(id), go(room), start() for a new private one, and changed, a Set of functions to call
 //   region(at)             set by edge.js: the name of where you, or at, are when no building is near, or ''
+//   waypoint               set by waypoint.js: set({ x, z, name }) shows you the way there, clear() stops, at is where to, or null
 //   voice                  set by voice.js: talking(id), live (your microphone is on), listening, speak() to turn it on or off
 //   award(id)              set by achievements.js. Something was achieved: an id from achievements-data.js. Safe to call every time it
 //                          happens, and with ids that don't exist. Always call as game.award?.()
@@ -95,6 +96,7 @@ import dev from './screen/dev.js'
 import share from './online/share.js'
 import limbs from './people/limbs.js'
 import minimap from './screen/minimap.js'
+import waypoint from './screen/waypoint.js'
 import phone from './screen/phone.js'
 import emotes from './people/emotes.js'
 import crouch from './people/crouch.js'
@@ -157,6 +159,7 @@ export const MODS = [
   board,
   phone,
   minimap,
+  waypoint,
   guide,
   inside,
   doors,
