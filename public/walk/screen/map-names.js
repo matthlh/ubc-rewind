@@ -18,7 +18,7 @@ export const NAMES = {
   VBL10248: { also: ['Old SUB'], words: ['Student Union Building'] }, // UBC Life Building
   VBL10307: { also: ['Thunderbird Arena'] }, // Doug Mitchell Thunderbird Sports Centre
   VBL10125: { words: ['Birdcoop'] }, // Student Recreation Centre
-  VBL10093: { words: ['Koerner’s Pub'] }, // Leon and Thea Koerner University Centre
+  VBL10249: { words: ['Koerner’s Pub'] }, // Thea Koerner House, the graduate student centre
   VBL10086: { words: ['Beaty Museum', 'Beaty Biodiversity Museum'] }, // Beaty Biodiversity Centre
   // Places with many buildings: the one to go to first.
   VBL10231: { words: ['Totem', 'Totem Park'] },
