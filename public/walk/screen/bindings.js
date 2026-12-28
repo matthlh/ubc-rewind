@@ -28,10 +28,11 @@ export const KEYS = [
   ['KeyN', 'Get around', 'Skip to the next class change'],
   ['KeyL', 'Get around', 'Spots'],
   ['KeyG', 'Get around', 'Skip the tour'],
-  ['Digit1', 'Volleyball', 'Quick sets'],
-  ['Digit2', 'Volleyball', 'Medium sets'],
-  ['Digit3', 'Volleyball', 'High sets'],
-  ['Digit4', 'Volleyball', 'Change to 2 or 6 a side, and add or drop bots'],
+  ['Digit1', 'Volleyball', 'Advanced: set left'],
+  ['Digit2', 'Volleyball', 'Advanced: set the middle, and again for 31 or 61'],
+  ['Digit3', 'Volleyball', 'Advanced: set right'],
+  ['Digit4', 'Volleyball', 'Advanced: set the pipe'],
+  ['KeyP', 'Volleyball', 'Your position, Beginner or Advanced, and the teams'],
 ]
 const OURS = new Set(KEYS.map(k => k[0]))
 // Esc opens the menu, where keys are changed, so it can't be given away. The arrows always walk, and ` is the cheat menu.

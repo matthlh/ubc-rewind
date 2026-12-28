@@ -19,22 +19,24 @@
   font-size: 1.05rem;
 }
 .volley div:empty,
+.volley .which[hidden],
+.volley .calls[hidden],
+.volley .calls [hidden],
 .volley[hidden],
 .volley-pad[hidden] {
   display: none;
 }
-/* How high sets go: the one you called is lit. */
-.volley .tempo {
+/* Who you can set, in Advanced: the one you called is lit. */
+.volley .calls {
   display: flex;
   justify-content: center;
   gap: 12px;
   font-size: 0.76rem;
-  opacity: 0.9;
 }
-.volley .tempo span {
+.volley .calls > span {
   opacity: 0.55;
 }
-.volley .tempo kbd {
+.volley .calls kbd {
   padding: 0;
   border: 0;
   background: none;
@@ -42,7 +44,7 @@
   color: inherit;
   font: inherit;
 }
-.volley .tempo .on {
+.volley .calls > span.on {
   opacity: 1;
   font-weight: 700;
   color: var(--stamp);
@@ -84,6 +86,29 @@
 .volley-teams .games button[aria-pressed='true'] {
   background: var(--stamp);
 }
+.volley-teams h3,
+.volley-teams p {
+  margin: 0;
+}
+/* Your half from above, with the net along the top. */
+.volley-teams .spots {
+  position: relative;
+  height: 236px;
+  margin: 14px 0 4px;
+  border: 2px solid #18232940;
+  border-top: 4px dashed var(--ink);
+  border-radius: 0 0 6px 6px;
+}
+.volley-teams .spots button {
+  position: absolute;
+  width: 31%;
+  font-size: 0.8rem;
+  background: #dde2e0;
+  transform: translate(-50%, -50%);
+}
+.volley-teams .spots button[aria-pressed='true'] {
+  background: var(--stamp);
+}
 .volley-teams .bots {
   display: grid;
   grid-template-columns: 1fr 44px 4.5em 44px;
@@ -121,17 +146,13 @@
   background: var(--stamp);
 }
 /* Beside Hit and Jump, so the pad is no taller and stays clear of the buttons above it. */
-.volley-pad button[data-act='teams'],
-.volley-pad button[data-act='tempo'] {
+.volley-pad button[data-act='teams'] {
   position: absolute;
   right: 84px;
-  bottom: 14px;
+  bottom: 98px;
   height: 44px;
   border-radius: 22px;
   font-size: 0.8rem;
-}
-.volley-pad button[data-act='teams'] {
-  bottom: 98px;
 }
 /* Before a game there is only something to choose. */
 .volley-pad.idle button:not([data-act='teams']) {
@@ -162,5 +183,27 @@
     transform: none;
     text-align: left;
     white-space: normal;
+  }
+}
+@media (pointer: coarse) {
+  .volley .calls {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 6px;
+    margin: 4px 0;
+  }
+  .volley .calls button {
+    min-width: 74px;
+    min-height: 44px;
+    border: 0;
+    border-radius: 10px;
+    background: #ffffff24;
+    color: #fff;
+    font-weight: 700;
+    pointer-events: auto;
+  }
+  .volley .calls button.on {
+    background: var(--stamp);
+    color: var(--ink);
   }
 }

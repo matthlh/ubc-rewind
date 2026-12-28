@@ -267,17 +267,23 @@ export function choose(ball, up, first = false) {
   return f && f.t < 0.42 ? 'set' : 'bump'
 }
 // How well timed: 1 is just right. lead: seconds between the press and the ball getting there. off: metres you had to stretch.
-// quick: how fast it came, in m/s. pace: how fast you were moving.
-export function quality(lead, off = 0, quick = 0, pace = 0) {
-  const time = lead < 0.03 ? 0.72 : 1 - clamp((lead - 0.34) / 0.3) * 0.45
-  return clamp(time - clamp((off - 0.7) / 0.9) * 0.35 - clamp((quick - 13) / 10) * 0.35 - clamp((pace - 6) / 6) * 0.15)
+// quick: how fast it came, in m/s. pace: how fast you were moving. sharp: you play Advanced, which asks for more.
+export const WINDOW = { easy: 0.32, sharp: 0.18 } // seconds before the ball gets there from when a press is just right
+export const early = sharp => (sharp ? WINDOW.sharp : WINDOW.easy)
+export function quality(lead, off = 0, quick = 0, pace = 0, sharp = false) {
+  const time = lead < 0.03 ? 0.75 : 1 - clamp((lead - early(sharp)) / 0.3) * (sharp ? 0.7 : 0.5),
+    hard = clamp((quick - (sharp ? 11 : 13)) / 10) * 0.35
+  return clamp(time - clamp((off - (sharp ? 0.5 : 0.7)) / 0.9) * 0.35 - hard - clamp((pace - 6) / 6) * 0.15)
 }
-// A point across from you, in the direction you look. face: [u, w], any length. deep: metres past the net.
-function across(from, face, deep) {
+// What to tell someone about their timing, if it was off.
+export const timing = (lead, sharp) => (lead < 0.03 ? 'Late' : lead > early(sharp) + 0.1 ? 'Early' : '')
+// A point across from you, in the direction you look. face: [u, w], any length. deep: metres past the net. inset: how far inside
+// the side line it is kept, or below 0 how far past it you can send it.
+function across(from, face, deep, inset = 0.5) {
   const s = -sign(sideOf(from.u)),
     go = Math.max(0.25, face[0] * s),
     w = from.w + (face[1] / go) * (deep + Math.abs(from.u))
-  return { u: s * deep, w: clamp(w, 0.5 - COURT.wide, COURT.wide - 0.5) }
+  return { u: s * deep, w: clamp(w, inset - COURT.wide, COURT.wide - inset) }
 }
 
 // Tempo is how long the one hitting has. A quick set is hardly above the net, and they are already in the air for it. A high
@@ -288,16 +294,38 @@ export const TEMPO = [
   { name: 'Medium', top: 3.9, takes: 1.1 },
   { name: 'High', top: 5.3, takes: 1.57 },
 ]
-export const ZONES = ['left', 'middle', 'right']
+export const ZONES = ['left', 'middle', 'right', 'pipe']
 const QUICK = 3.2 // metres from the net. From further back than this a quick set is not on
-// Which hitter you are looking at, as a zone.
-export function zoneOf(face, side) {
-  const l = left(side, face[1]) / (Math.hypot(face[0], face[1]) || 1)
-  return l > 0.3 ? 'left' : l < -0.3 ? 'right' : 'middle'
+export const PIPE = 3.05 // metres from the net. A back row player hits from behind the 3 m line
+// The sets you can call in Advanced, by number: the one you set, or as a hitter the one you want. The same key again gives the next
+// one it has. gap: metres in front of the setter, below 0 behind them. 0 is no call, which is what Beginner has.
+export const SETS = [
+  null,
+  { key: 0, name: 'Left', zone: 'left', tempo: 2 },
+  { key: 0, name: 'High left', zone: 'left', tempo: 3 },
+  { key: 1, name: '51', zone: 'middle', tempo: 1, gap: 0.9 },
+  { key: 1, name: '31', zone: 'middle', tempo: 1, gap: 2.6 },
+  { key: 1, name: '61', zone: 'middle', tempo: 1, gap: -0.9 },
+  { key: 2, name: 'Right', zone: 'right', tempo: 2 },
+  { key: 2, name: 'High right', zone: 'right', tempo: 3 },
+  { key: 3, name: 'Pipe', zone: 'pipe', tempo: 2 },
+  { key: 3, name: 'High pipe', zone: 'pipe', tempo: 3 },
+]
+// The call after a key is pressed. now: the call you have.
+export function nextSet(now, key) {
+  const own = SETS.flatMap((s, i) => (s?.key === key ? [i] : []))
+  return own[(own.indexOf(now) + 1) % own.length] ?? now
 }
+export const setFor = zone =>
+  Math.max(
+    1,
+    SETS.findIndex(s => s?.zone === zone),
+  )
 export const canQuick = from => Math.abs(from.u) <= QUICK
-// Where a set to a zone is hit. from: where it is set. mate: whoever is there, if it matters where they are.
-export function hitAt(side, zone, from, mate) {
+// Where a set to a zone is hit. from: where it is set. mate: whoever is there, if it matters where they are. gap: as in SETS.
+export function hitAt(side, zone, from, mate, gap) {
+  if (zone === 'pipe') return spot(side, PIPE, mate ? clamp(left(side, mate.w), -2, 2) : 0)
+  if (gap !== undefined) return spot(side, 0.8, clamp(left(side, from.w) + gap, 0.6 - COURT.wide, COURT.wide - 0.6))
   const l = mate
     ? left(side, mate.w)
     : zone === 'left'
@@ -313,21 +341,37 @@ export function hitAt(side, zone, from, mate) {
 }
 // from: { u, y, w } where it is touched. face: the way you look, as [u, w]. o: { q, held, last, pitch, wild } where held is
 // that you kept the button down, last that it has to go over now, and wild two numbers from -1 to 1 for what goes wrong. n is how
-// many touches your side has had: the first goes to the setter, and the second to a hitter at a tempo. zone and mate say which.
+// many touches your side has had: the first goes to the setter, and the second to a hitter at a tempo. zone, gap and mate say which,
+// so a set never depends on where you look and you can set behind you. sharp: Advanced, where a mistake costs more, and a hit can go
+// into the net or out.
 export function play(kind, from, face, o = {}) {
-  const { q = 1, held = false, last = false, pitch = 0, wild = [0, 0], n = 0, tempo = 3, zone, mate } = o,
+  const {
+      q = 1,
+      held = false,
+      last = false,
+      pitch = 0,
+      wild = [0, 0],
+      n = 0,
+      tempo = 3,
+      zone = 'left',
+      mate,
+      gap,
+      sharp = false,
+    } = o,
     side = sideOf(from.u),
     s = sign(side),
     long = Math.hypot(face[0], face[1]) || 1,
     [fu, fw] = [face[0] / long, face[1] / long],
-    miss = (1 - q) * 2.6
+    miss = (1 - q) * (sharp ? 3.4 : 2.6)
   if (kind === 'spike' || kind === 'tip') {
-    const to = across(from, [fu, fw], kind === 'tip' ? 2.6 : lerp(7, 3.4, clamp((-pitch - 0.12) / 0.5)))
+    const hit = sharp ? lerp(8.7, 3, clamp((0.02 - pitch) / 0.55)) : lerp(7, 3.4, clamp((-pitch - 0.12) / 0.5)),
+      to = across(from, [fu, fw], kind === 'tip' ? 2.6 : hit, sharp ? -0.6 : 0.5)
     to.w += wild[1] * miss * 0.8
-    to.u += -s * wild[0] * miss * 0.7
+    to.u += -s * wild[0] * miss * (sharp ? 1.6 : 0.7)
     if (kind === 'tip') return loft(from, to, Math.max(from.y, NET.top) + 0.75)
     const high = clamp((from.y - 2.45) / 0.55)
-    return spike(from, to, lerp(12, 17, q) + 3.5 * high * q, 0.85, lerp(-0.12, 0.09, clamp(q * 1.6)))
+    const room = sharp ? lerp(-0.6, 0.09, clamp(q * 1.35)) : lerp(-0.12, 0.09, clamp(q * 1.6))
+    return spike(from, to, lerp(12, 17, q) + 3.5 * high * q, 0.85, room)
   }
   if (held || last) {
     const to = across(from, [fu, fw], held && !last ? 6.6 : 5.6)
@@ -337,16 +381,15 @@ export function play(kind, from, face, o = {}) {
   }
   if (n === 1) {
     // Off the arms it is only ever a high one, and not as exact.
-    const way = zone ?? zoneOf([fu, fw], side),
-      t = kind !== 'set' ? 3 : tempo === 1 && !canQuick(from) ? 2 : tempo,
+    const t = kind !== 'set' ? 3 : tempo === 1 && !canQuick(from) ? 2 : tempo,
       off = miss * (kind === 'set' ? [0, 0.55, 0.75, 1][t] : 1.25),
-      to = { ...hitAt(side, way, from, mate), y: 2.7 }
+      to = { ...hitAt(side, zone, from, mate, gap), y: 2.7 }
     to.u = s * clamp(Math.abs(to.u) + wild[0] * off, 0.3, 9)
     to.w += wild[1] * off
     return loft(from, to, TEMPO[t].top + wild[1] * off * 0.15)
   }
-  // Up to the setter, and a little towards where you look.
-  const to = { ...spot(side, SETTER.d, SETTER.l + left(side, fw) * 1.2), y: 2.2 }
+  // Up to the setter, whichever way you look.
+  const to = { ...spot(side, SETTER.d, SETTER.l), y: 2.2 }
   to.u = s * clamp(Math.abs(to.u) + wild[0] * miss, 0.3, 10)
   to.w += wild[1] * miss
   return loft(from, to, 4.9)
@@ -443,7 +486,7 @@ export function chance(ball, side, n) {
     if (!go) continue
     const f = fall(ball, go[1])
     if (!f || f.t < (go[0] === 'spike' ? 0.36 : 0.12)) continue
-    if (go[0] === 'spike' && (f.u * s < 0.35 || f.u * s > 3.2 || Math.abs(f.w) > 4.8)) continue
+    if (go[0] === 'spike' && (f.u * s < 0.35 || f.u * s > (COURT.front ? 3.8 : 3.2) || Math.abs(f.w) > 4.8)) continue
     if (go[0] !== 'spike' && f.u * s < 0.1) continue // the net is in the way by then
     if (go[0] === 'set' && f.top < 2.7) continue
     return { kind: go[0], y: go[1], ...f }
@@ -496,12 +539,12 @@ export function newer(seq, from, mine, owner) {
 }
 
 // What each player says about themselves, when it changes: the spot on the team they have taken (0 to 5, in the order of ROLES
-// in volley-team.js), and the tempo they want sets at.
-export const packPlace = (role, tempo) => [role, tempo]
+// in volley-team.js), and the set they call, an index into SETS.
+export const packPlace = (role, call) => [role, call]
 export function unpackPlace(n) {
   if (!Array.isArray(n) || n.length !== 2 || !n.every(Number.isInteger)) return null
-  const [role, tempo] = n
-  return role >= 0 && role < 6 && tempo >= 1 && tempo <= 3 ? { role, tempo } : null
+  const [role, call] = n
+  return role >= 0 && role < 6 && call >= 0 && call < SETS.length ? { role, call } : null
 }
 
 // Which game it is, an index into GAMES, and how many play on each side, people included: the game moves whoever is missing.

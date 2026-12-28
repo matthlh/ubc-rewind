@@ -4,7 +4,7 @@
 //
 // One message, 'volley', carries the whole state each time somebody touches the ball. Whoever touched it last looks after
 // it until the next touch: they say what the players without a person do, and when a point is over. Everyone works out the
-// flight for themselves. A second one, 'court', says which spot on the team you have and the tempo you want sets at. A third,
+// flight for themselves. A second one, 'court', says which spot on the team you have and the set you call. A third,
 // 'teams', says which game it is and how many play on each side, when somebody changes that.
 import * as THREE from 'three'
 import { keyCap, KEYS } from '../screen/bindings.js'
@@ -21,9 +21,9 @@ const SEE = 170, // metres. The court is drawn from this far
   AWAKE = 60, // and the players without a person from this far
   FULL = 0.9, // seconds of holding for all of the meter
   SEAT = 0.48, // metres, how high the benches are
-  STRETCH = 2.1, // metres from the ball a press still carries you to it
-  CALLS = ['Digit1', 'Digit2', 'Digit3'], // the keys for a quick, a medium and a high set
-  TEAMS = 'Digit4', // the key to change the game and the teams
+  STRETCH = { easy: 2.1, sharp: 1.1 }, // metres from the ball a press still carries you to it
+  CALLS = ['Digit1', 'Digit2', 'Digit3', 'Digit4'], // the keys for who you set, in Advanced: left, middle, right and the pipe
+  TEAMS = 'KeyP', // the key for your position, the game and the teams
   // The two teams, in plain shirts so that you can tell them apart.
   SHIRTS = [0x2c5a94, 0xe3dccb],
   kit = (look, side) => {
@@ -61,6 +61,9 @@ export default function make(game) {
     walls.tops.add({ x, z, turn: COURT.turn + Math.PI / 2, wide: 1, long: 0.26, high: SEAT })
   }
 
+  // How often you have done each thing, so the hints stop. spots: your position in each game. sharp: you play Advanced.
+  const known = store.get('rewind-volley', {}),
+    save = () => store.set('rewind-volley', known)
   let clock = 0,
     court = null
   const START = {
@@ -87,7 +90,7 @@ export default function make(game) {
   const bots = T.makeBots(LOOKS),
     places = new Map() // what the others say about themselves
   let role = null, // your spot on the team, as an index into ROLES
-    tempo = 3,
+    call = 0, // the set you call, an index into SETS. 0 in Beginner
     teams = { game: 0, sizes: [6, 6], n: 0, by: 0 }, // n: 0 until somebody changes it, and by: who did
     mode = 0, // the game the court is drawn for
     settled = false
@@ -96,11 +99,11 @@ export default function make(game) {
     const mine = V.toCourt(me.pos.x, me.pos.z)
     if (state.started && inReach(mine)) {
       if (role === null) {
-        role = T.nearestRole({ ...mine, side: sideOf(mine.u) }, true)
-        tellPlace()
+        role = known.spots?.[mode] ?? (mode ? 0 : 1)
+        callFor()
         tellTeams()
       }
-      humans.push({ id: key(myId()), n: myId(), me: true, side: sideOf(mine.u), ...mine, up: me.up, role, tempo })
+      humans.push({ id: key(myId()), n: myId(), me: true, side: sideOf(mine.u), ...mine, up: me.up, role, call })
     } else role = null
     for (const [id, p] of others.people) {
       if (!p.to) continue
@@ -119,24 +122,30 @@ export default function make(game) {
     settled = true
   }
   const myself = () => folk.find(p => p.me)
-  // Between rallies you take the spot you go and stand in, and whoever had it steps off.
-  let picked = 0
-  function pick() {
-    if (S.phase !== 'held' || holding() || !here() || clock - picked < 0.4) return
-    picked = clock
-    const at = { ...V.toCourt(me.pos.x, me.pos.z), side: side() },
-      ours = S.rally.side === at.side,
-      next = T.nearestRole(at, ours),
-      goal = V.spot(at.side, ...T.ROLES[next][ours ? 'wait' : 'take'])
-    if (next !== role && Math.hypot(goal.u - at.u, goal.w - at.w) < 1.7) {
-      role = next
-      tellPlace()
-    }
+  const tellPlace = to => role !== null && game.tell('court', V.packPlace(role, call), to)
+  // Your position, which you pick on the card and keep. Whoever the game moves takes one that is left.
+  function pick(n) {
+    role = n
+    known.spots = Object.assign([1, 0], known.spots, { [mode]: n })
+    save()
+    callFor()
+    showTeams()
   }
-  const tellPlace = to => role !== null && game.tell('court', V.packPlace(role, tempo), to)
-  function callTempo(n) {
-    tempo = n
-    learnt('tempo')
+  // To start with, a hitter wants the set of their own spot.
+  function callFor() {
+    call = known.sharp ? V.setFor(T.ROLES[role]?.zone) : 0
+    tellPlace()
+  }
+  function setSharp(sharp) {
+    known.sharp = sharp
+    save()
+    if (role !== null) callFor()
+    showTeams()
+  }
+  function callSet(key) {
+    const next = V.nextSet(call, key)
+    if (mode && V.SETS[next].zone === 'pipe') return
+    call = next
     tellPlace()
   }
   /* ---------- Which game, and how many ---------- */
@@ -226,9 +235,9 @@ export default function make(game) {
   function point(to, why) {
     if (S.counts) S.score = S.score.map((n, i) => n + (i === to ? 1 : 0))
     change({ phase: 'dead', first: S.counts ? to : S.first, why, kind: '' })
-    call()
+    announce()
   }
-  function call() {
+  function announce() {
     const mine = side()
     if (mode && S.counts && here()) learnt('guard')
     said = { text: S.counts || S.why > 1 ? (V.WHY[S.why] ?? '') : '', until: clock + 1.9 }
@@ -357,7 +366,9 @@ export default function make(game) {
           held = press.down && lead > 0.25,
           last = S.rally.side === mine && S.rally.touches === 2 && S.rally.kind !== 'serve',
           real = kind === 'spike' && held ? 'tip' : kind,
-          q = V.quality(lead, press.far + Math.max(0, d - 0.5), ball.speed, me.speed)
+          q = V.quality(lead, press.far + Math.max(0, d - 0.5), ball.speed, me.speed, known.sharp),
+          off = V.timing(lead, known.sharp)
+        if (off && !held) said = { text: off, until: clock + 0.8 }
         press = null
         ownHit = clock + 0.35
         if (kind !== 'spike') strikePose(kind, 0.42)
@@ -366,10 +377,16 @@ export default function make(game) {
           from = { u: mine ? Math.max(0.16, ball.u) : Math.min(-0.16, ball.u), y: ball.y, w: ball.w },
           { rally } = S,
           n = rally.side === mine && !['serve', 'block'].includes(rally.kind) ? rally.touches : 0,
-          zone = V.zoneOf([at.fu, at.fw], mine),
+          who = myself(),
+          mark = plan?.n === 1 && plan.who?.me ? plan.give : null,
+          // Who it goes to is who you called, or in Beginner whoever the game picks. Never where you look.
+          give =
+            n === 1 && who ? (mark ?? T.given({ side: mine, who, kind, u: ball.u, w: ball.w }, folk, S.seq)) : null,
           // A friend who is there gets it where they are.
-          mate = folk.find(p => !p.bot && !p.me && p.side === mine && T.ROLES[p.role].zone === zone),
-          go = V.play(real, from, [at.fu, at.fw], { q, held, last, pitch: me.pitch, wild, n, tempo, zone, mate })
+          mate = give && !give.to.bot ? folk.find(p => p.id === give.to.id) : undefined,
+          { zone, tempo, gap } = give ?? {},
+          o = { q, held, last, pitch: me.pitch, wild, n, tempo, zone, gap, mate, sharp: known.sharp },
+          go = V.play(real, from, [at.fu, at.fw], o)
         return strike(real, go, mine, key(myId()))
       }
       if (y > 0.3) return
@@ -630,8 +647,14 @@ export default function make(game) {
   /* ---------- On screen ---------- */
   const score = el('div'),
     line = el('div'),
-    tempos = V.TEMPO.slice(1).map((t, i) => el('span', {}, ...(phone ? [t.name] : [keyCap(CALLS[i]), ` ${t.name}`]))),
-    calls = el('div', { className: 'tempo' }, ...tempos),
+    // In Advanced, who you can set. The one you called is lit.
+    names = CALLS.map(() => el('span')),
+    sets = CALLS.map((code, i) =>
+      phone
+        ? el('button', { type: 'button', onclick: () => callSet(i) }, names[i])
+        : el('span', {}, keyCap(code), ' ', names[i]),
+    ),
+    calls = el('div', { className: 'calls' }, ...sets),
     now = el('span'),
     which = el(
       'div',
@@ -643,10 +666,9 @@ export default function make(game) {
     fill = el('i'),
     meter = el('div', { className: 'power shot', hidden: true }, fill)
   $('hud').append(chip, meter)
-  const known = store.get('rewind-volley', {}) // how often you have done each, so the hints stop
   function learnt(what) {
     known[what] = (known[what] ?? 0) + 1
-    if (known[what] <= 3) store.set('rewind-volley', known)
+    if (known[what] <= 3) save()
   }
   const hint = (what, text) => ((known[what] ?? 0) < 3 ? text : '')
   const tap = phone ? 'tap Hit' : 'click'
@@ -658,8 +680,10 @@ export default function make(game) {
         return hint('serve', `Hold ${phone ? 'Hit' : 'the mouse button'}, and let go in the white marks to serve`)
       return hint('serve', `Serve from behind the back line, or ${tap} to toss it up`)
     }
-    if (S.phase === 'held')
-      return `You are the ${(T.ROLES[myself()?.role ?? role] ?? T.ROLES.at(-1)).name.toLowerCase()}`
+    if (S.phase === 'held') {
+      const { name, says } = T.ROLES[myself()?.role ?? role] ?? T.ROLES.at(-1)
+      return phone ? `You are the ${name.toLowerCase()}` : `${name}: ${says[0].toLowerCase()}${says.slice(1)}`
+    }
     if (S.phase === 'live' && plan?.give?.to.me)
       return plan.give.tempo === 1
         ? hint('quick', 'Quick one to you. Run in, and jump as it is set')
@@ -671,7 +695,7 @@ export default function make(game) {
     if (plan.n === 1 && plan.kind === 'set')
       return hint(
         'set',
-        `${tap[0].toUpperCase() + tap.slice(1)} while it is overhead. Look left, ahead or right to pick who hits`,
+        `${tap[0].toUpperCase() + tap.slice(1)} while it is overhead to set${known.sharp ? ` ${V.SETS[call].name.toLowerCase()}` : ''}`,
       )
     if (plan.kind === 'spike') return hint('spike', `Jump, then ${tap} to hit it`)
     if (plan.kind === 'set') return hint('set', `${tap[0].toUpperCase() + tap.slice(1)} while it is overhead to set`)
@@ -679,14 +703,17 @@ export default function make(game) {
   }
   let shownText = '',
     shownLine = '',
-    shownTempo = 0,
+    shownCall = '',
     shownGame = ''
   function hud() {
     const show = here() && !game.busy(),
       on = S.phase !== 'idle'
     if (chip.hidden === show) chip.hidden = !show
     if (show) {
-      if (score.hidden === on) for (const part of [score, calls, line]) part.hidden = !on
+      if (score.hidden === on) for (const part of [score, line]) part.hidden = !on
+      callsShown(on)
+      // Nothing to change in the middle of a rally, and a phone has little room.
+      which.hidden = S.phase === 'live' || (phone && S.phase !== 'idle')
       const count = [side(), 1 - side()].map(s => folk.filter(p => p.side === s).length),
         what = on ? `${count.join(' v ')} ${V.GAMES[mode].name.split(' ').at(-1)}` : `Volleyball: ${V.GAMES[mode].name}`
       if (what !== shownGame) now.textContent = shownGame = what
@@ -697,11 +724,6 @@ export default function make(game) {
       if (text !== shownText) {
         shownText = text
         score.replaceChildren('You', el('strong', { textContent: a }), '–', el('strong', { textContent: b }), 'Them')
-      }
-      if (tempo !== shownTempo) {
-        shownTempo = tempo
-        tempos.forEach((t, i) => t.classList.toggle('on', i + 1 === tempo))
-        if (pace) pace.textContent = V.TEMPO[tempo].name
       }
       const says = words()
       if (says !== shownLine) line.textContent = shownLine = says
@@ -716,36 +738,55 @@ export default function make(game) {
       if (pad.classList.contains('idle') === on) pad.classList.toggle('idle', !on)
     }
   }
+  // On a phone they are buttons, so they are only there while you could use them.
+  function callsShown(on) {
+    const mine = plan?.side === side() && plan.n < 2 && (plan.who?.me || !myself()?.role || mode),
+      show = !!(on && known.sharp && (!phone || S.phase === 'held' || (S.phase === 'live' && mine))),
+      now = `${call} ${mode} ${show}`
+    if (now === shownCall) return
+    shownCall = now
+    calls.hidden = !show
+    sets.forEach((part, i) => {
+      const mineNow = V.SETS[call]?.key === i
+      part.hidden = !!mode && i === 3
+      part.classList.toggle('on', mineNow)
+      names[i].textContent = mineNow ? V.SETS[call].name : V.SETS.find(s => s?.key === i).name
+    })
+  }
+  // Where you should be: before the serve, and while somebody else has the ball.
+  function spotMark() {
+    const p = here() && S.phase !== 'idle' && !holding() ? myself() : null,
+      at = p && T.post(p, S, plan, clock, skill)
+    if (!at || Math.hypot(at.u - p.u, at.w - p.w) < 0.5 || Math.abs(at.u) > COURT.long) return court.spot.hide()
+    const [x, z] = V.toWorld(at.u, at.w)
+    court.spot.show(x, land.at(x, z), z)
+  }
   function marker() {
     const { ring } = court,
       mine = side(),
       give = S.phase === 'live' && !S.down && here() ? plan?.give : null
     // It is about to be set to you: this is where to hit it.
     if (give?.to.me && plan.at > clock) {
-      const at = V.hitAt(mine, give.zone, plan, myself()),
+      const at = V.hitAt(mine, give.zone, plan, give.gap === undefined ? myself() : null, give.gap),
         [x, z] = V.toWorld(at.u, at.w)
       return ring.show(x, land.at(x, z), z, plan.at - clock + V.TEMPO[give.tempo].takes, true, false)
     }
     if (!here() || S.phase !== 'live' || S.down || !plan || plan.side !== mine || plan.at < clock) return ring.hide()
     const left = plan.at - clock,
       yours = mayPlay(),
-      soon = plan.kind === 'spike' ? 0.5 : 0.34,
+      soon = plan.kind === 'spike' ? 0.5 : V.early(known.sharp),
       [x, z] = V.toWorld(plan.u, plan.w)
     ring.show(x, land.at(x, z), z, left, yours && plan.who?.me, yours && left < soon)
   }
-  let pad = null,
-    pace = null
+  let pad = null
   if (phone) {
-    pace = game.button('High', () => callTempo((tempo % 3) + 1))
-    pace.dataset.act = 'tempo'
-    pace.setAttribute('aria-label', 'How high sets go')
     const hit = game.button('Hit', () => {}),
       jump = game.button('Jump', () => {}),
-      sides = game.button('Teams', () => options())
+      sides = game.button('Setup', () => options())
     hit.dataset.act = 'hit'
     sides.dataset.act = 'teams'
-    sides.setAttribute('aria-label', 'Change the game and the teams')
-    pad = el('div', { className: 'volley-pad', hidden: true }, sides, pace, jump, hit)
+    sides.setAttribute('aria-label', 'Your position, the game and the teams')
+    pad = el('div', { className: 'volley-pad', hidden: true }, sides, jump, hit)
     $('hud').append(pad)
     hit.addEventListener('pointerdown', e => {
       hit.setPointerCapture(e.pointerId)
@@ -793,17 +834,48 @@ export default function make(game) {
           more,
         )
       }
-    setup.replaceChildren(
-      el(
+    const choice = (what, says, list, now, choose) =>
+        el(
+          'div',
+          { className: 'games', role: 'group', ariaLabel: says },
+          ...list.map((name, i) => {
+            const b = el('button', { type: 'button', textContent: name, onclick: () => choose(i) })
+            b.setAttribute('aria-pressed', i === now)
+            b.dataset.what = `${what}${i}`
+            return b
+          }),
+        ),
+      own = myself()?.role ?? role ?? known.spots?.[mode] ?? (mode ? 0 : 1),
+      friends = new Set(folk.filter(p => !p.bot && !p.me && p.side === mine).map(p => p.role)),
+      // Your half from above, with the net at the top, and everyone where they are once the ball is served.
+      spots = el(
         'div',
-        { className: 'games', role: 'group', ariaLabel: 'Which game' },
-        ...V.GAMES.map((g, i) => {
-          const b = el('button', { type: 'button', textContent: g.name, onclick: () => chooseGame(i) })
-          b.setAttribute('aria-pressed', i === teams.game)
-          b.dataset.what = `game${i}`
+        { className: 'spots', role: 'group', ariaLabel: 'Your position' },
+        ...T.ROLES.map((r, i) => {
+          const [d, l] = r.wait,
+            b = el('button', {
+              ...{ type: 'button', textContent: r.name, disabled: friends.has(i), onclick: () => pick(i) },
+              title: friends.has(i) ? 'A friend plays here' : r.says,
+            })
+          b.style.left = `${50 - (l / COURT.wide) * 50}%`
+          b.style.top = `${(d / COURT.long) * 100}%`
+          b.setAttribute('aria-pressed', i === own)
+          b.dataset.what = `spot${i}`
           return b
         }),
-      ),
+      )
+    setup.replaceChildren(
+      choice('game', 'Which game', V.GAMES.map(g => g.name), teams.game, chooseGame), // prettier-ignore
+      choice('sharp', 'How you play', ['Beginner', 'Advanced'], known.sharp ? 1 : 0, i => setSharp(!!i)),
+      el('p', {
+        className: 'hint',
+        textContent: known.sharp
+          ? `Your timing counts for more, and you call each set${phone ? '' : `: ${CALLS.map(c => game.keyName(c)).join(', ')} for left, middle, right and pipe`}.`
+          : 'Easy timing, and the game picks who you set.',
+      }),
+      el('h3', { textContent: 'Your position' }),
+      spots,
+      el('p', { className: 'hint', textContent: `${T.ROLES[own].name}: ${T.ROLES[own].says}.` }),
       row(mine, 'Your side'),
       row(1 - mine, 'Other side'),
     )
@@ -811,9 +883,12 @@ export default function make(game) {
   }
   function options() {
     game.card(
-      'Volleyball teams',
+      'Volleyball',
       setup,
-      el('p', { className: 'hint', textContent: 'Changes count for everyone at the court. A new game starts at 0–0.' }),
+      el('p', {
+        className: 'hint',
+        textContent: 'The game and the bots are the same for everyone at the court. A new game starts at 0–0.',
+      }),
       el('button', { type: 'button', className: 'quiet', textContent: 'How to play', onclick: rules }),
     )
     showTeams()
@@ -824,15 +899,12 @@ export default function make(game) {
       leap = phone ? 'Tap Jump' : `Press ${game.keyName('Space')}`,
       rows = [
         ['Pass', `${press1} as the ball drops to your waist`],
-        ['Set', `${press1} while the ball is over your head. Look left, ahead or right to pick who hits it`],
+        ['Set', `${press1} while the ball is over your head. In Beginner the game picks who hits it`],
         [
-          'Tempo',
-          `${phone ? 'The top button changes' : `Press ${CALLS.map(c => game.keyName(c)).join(', ')} for`} quick, medium or high sets, by you and to you. The block has no time to get to a quick one, but the pass has to be near the net and you have to jump as it is set`,
+          'Advanced',
+          `${phone ? 'Tap' : `Press ${CALLS.map(c => game.keyName(c)).join(', ')} for`} left, middle, right or pipe to pick who you set, whichever way you face. The same one again changes it: a high one, or in the middle a 51, 31 or 61. When you hit, it is the set you want. For the quick ones in the middle, the pass has to be near the net and the hitter jumps as it is set`,
         ],
-        [
-          'Your spot',
-          'Stand in it before the serve: setter, left, middle or right at the net, or the back. With two a side, left or right',
-        ],
+        ['Your position', 'Pick it on the card before this one. The thin ring on the ground is where to stand'],
         ['Hit', `${leap}, then ${tap}. Look down to hit it shorter`],
         [
           'Block',
@@ -845,7 +917,7 @@ export default function make(game) {
     game.card(
       'Volleyball',
       el('p', {
-        textContent: `Two a side on sand, or six as in a gym${phone ? '' : `: press ${game.keyName(TEAMS)} to change that, or how many bots play`}. The ring on the ground is where the ball will be, and it turns gold when it is time. Pass to the setter, set to a hitter, hit it over. Three touches a side, and nobody twice in a row. First to ${V.BEST}, by two.`,
+        textContent: `Two a side on sand, or six as in a gym${phone ? '' : `: press ${game.keyName(TEAMS)} to change that, your position, or how many bots play`}. The ring on the ground is where the ball will be, and it turns gold when it is time. Pass to the setter, set to a hitter, hit it over. Three touches a side, and nobody twice in a row. First to ${V.BEST}, by two.`,
       }),
       el(
         'dl',
@@ -886,8 +958,8 @@ export default function make(game) {
         return true
       }
       const n = CALLS.indexOf(code) + 1
-      if (n && here() && S.phase !== 'idle') {
-        callTempo(n)
+      if (n && known.sharp && here() && S.phase !== 'idle') {
+        callSet(n - 1)
         return true
       }
       if (code !== 'KeyQ' || !holding()) return false
@@ -910,6 +982,11 @@ export default function make(game) {
             S.rally = { ...V.rally(), side: side() }
             change({ phase: 'held', kind: '', first: side() })
             note(300, 520, 0.09, { loud: 0.03 })
+            // The first time, you pick your position before you play.
+            if (known.seen) return
+            known.seen = 1
+            save()
+            options()
           },
         }
       const pole = Math.hypot(u, Math.abs(w) - NET.pole)
@@ -953,7 +1030,7 @@ export default function make(game) {
         if (b && n.kind !== 'body') strikeBot(b, n.kind === 'tip' ? 'spike' : n.kind, 0.45)
         if (b) b.serving = 0
       }
-      if (n.phase === 'dead') call()
+      if (n.phase === 'dead') announce()
     },
     camera: watch,
     move(dt) {
@@ -965,7 +1042,13 @@ export default function make(game) {
         dw = f.w - at.w,
         d = Math.hypot(du, dw),
         left = press.at + f.t - clock
-      if (d < 0.08 || d + press.far > STRETCH || left < 0 || sideOf(f.u) !== side()) return
+      if (
+        d < 0.08 ||
+        d + press.far > (known.sharp ? STRETCH.sharp : STRETCH.easy) ||
+        left < 0 ||
+        sideOf(f.u) !== side()
+      )
+        return
       const step = Math.min(d, 5 * dt)
       press.far += step
       const [x0, z0] = V.toWorld(0, 0),
@@ -982,7 +1065,11 @@ export default function make(game) {
       court.group.visible = far < SEE
       if (far > SEE) return view(false)
       gather()
-      pick()
+      // Whoever sets can call another one until they touch it.
+      if (S.phase === 'live' && plan?.n === 1 && plan.who && !plan.who.bot) {
+        const who = folk.find(p => p.id === plan.who.id)
+        if (who?.call) T.heed(plan, folk, S.seq)
+      }
       you(dt)
       if (placed && clock > placed) {
         placed = 0
@@ -1019,6 +1106,7 @@ export default function make(game) {
       court.net.update(dt)
       drawBall(dt)
       marker()
+      spotMark()
       hud()
     },
     fresh() {

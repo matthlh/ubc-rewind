@@ -25,6 +25,9 @@ Ideas that are not decisions yet are in [BACKLOG.md](BACKLOG.md).
 
 - **A block depends on timing** (2026-12-27). Well timed, it goes straight down. Badly timed, it bounces up, and off the side of the hands it can fly out. So it is worth hitting off the block, as in a real game.
 - **On the beach one blocks and one stays back** (2026-12-27). The game used to send its players up late. Now whoever blocks is at the net before the set, and if you are at the net, your partner leaves it to you.
+- **You pick who to set with a key, never by where you look** (2026-12-27). Looking somewhere used to choose the hitter, which made it impossible to set behind you. The keys are left, middle, right and pipe, and a second press of the same one changes the set. There is no C ball.
+- **Beginner and Advanced** (2026-12-27). Beginner is what everyone starts with: one height of set, easy timing, and the game picks who you set. Advanced has the calls and asks for better timing. Each player chooses for themselves, so friends can mix.
+- **You pick your position, and nobody rotates** (2026-12-27). Rotating was too much to follow. Each side always plays a 5-1 with the setter in the back row, so there are three hitters at the net and the pipe behind them. You pick on a small picture of the court, and a ring on the ground shows where to stand.
 
 ## How it is written
 
