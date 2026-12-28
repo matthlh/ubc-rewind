@@ -27,6 +27,9 @@ export const KEYS = [
   ['KeyN', 'Get around', 'Skip to the next class change'],
   ['KeyL', 'Get around', 'Spots'],
   ['KeyG', 'Get around', 'Skip the tour, or quit a race'],
+  ['Digit1', 'Volleyball', 'Quick sets'],
+  ['Digit2', 'Volleyball', 'Medium sets'],
+  ['Digit3', 'Volleyball', 'High sets'],
 ]
 const OURS = new Set(KEYS.map(k => k[0]))
 // Esc opens the menu, where keys are changed, so it can't be given away. The arrows always walk, and ` is the cheat menu.

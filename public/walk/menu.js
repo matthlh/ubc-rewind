@@ -2,12 +2,12 @@
 // something and closes the menu, or opens one page next to it. The pages for people, clothes and settings are the phone's own apps.
 // Features add to it with game.hotkeys.push([group, key, what it does]) and (game.settings ??= []).push(...): see mods.js.
 import { ALONE } from '../api.js'
-import { FEEDBACK_FORM, PHOTO_FORM } from '../lib.js'
+import { FEEDBACK_FORM, feedbackFrom, PHOTO_FORM } from '../lib.js'
 import { codeOf, isOurs, keyCap, keyName, KEYS, nameCaps, nameOf, pressed, rebind, resetKeys } from './bindings.js'
 import { modesOf } from './board.js'
 
 const RIDE = 'On a ride',
-  GROUPS = ['Move', 'Actions', 'People', 'Get around', RIDE]
+  GROUPS = ['Move', 'Actions', 'People', 'Get around', 'Volleyball', RIDE]
 const MOUSE = ['Move', 'Mouse', 'Look around'],
   ESC = ['Get around', 'Esc', 'This menu']
 // 'E' and 'KeyE' are the same key, whichever way a feature wrote it.
@@ -206,6 +206,11 @@ export default function menu(game) {
   const app = id => game.apps.find(a => a?.id === id)
   const fromApp = (id, note) => app(id) && { id, name: app(id).name, page: root => app(id).open(root), note }
   // Worked out each time it opens. An option has either page(root), which may return a function to run when it closes, or act().
+  // Where you are, for a report about something there: the nearest building, and the numbers a developer can find it with.
+  const spot = () => {
+    const { x, z } = game.me.pos
+    return `Near ${game.nearestBuilding()?.name ?? game.campus.name} (${Math.round(x)}, ${Math.round(z)})`
+  }
   const options = () =>
     [
       { id: 'play', name: 'Keep playing', act() {}, note: !phone && 'Esc' },
@@ -226,7 +231,7 @@ export default function menu(game) {
         id: 'feedback',
         name: 'Send feedback',
         note: 'New tab',
-        act: () => window.open(FEEDBACK_FORM, '_blank', 'noopener'),
+        act: () => window.open(feedbackFrom(spot()), '_blank', 'noopener'),
       },
       game.guide && {
         id: 'guide',

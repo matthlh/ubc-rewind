@@ -126,7 +126,7 @@ Lanes, speed limits, crossings, stop signs and car parks come from OpenStreetMap
 
 **Real, from open data:** ground heights, building footprints and most roof shapes, paths, roads, doors, the 99’s route and stops, field positions, most tree positions, where landmarks stand.
 
-**Guessed:** the bus’s look, its speed and how long it waits, most walls and windows, going by age and use. About 50 looks in `NAMED` in `facade.js` were matched by eye to photos. Also guessed: the colours and windows of the houses east of campus, 260 trees that hide the end of the scanned ground in the north, lamp and bench designs, shrubs, building signs, class start times, and how many students are about.
+**Guessed:** the bus’s look, its speed and how long it waits, most walls and windows, going by age and use. About 65 looks in `NAMED` in `facade.js` were matched by eye to photos. One look covers a whole building, so where a real one has a different front, like the wood columns on the Doug Mitchell arena or the blue braces on Neville Scarfe, ours does not. Also guessed: the colours and windows of the houses east of campus, 260 trees that hide the end of the scanned ground in the north, lamp and bench designs, shrubs, building signs, class start times, and how many students are about.
 
 **Simplified:** outdoor art. Shapes and sizes follow the makers, museums and galleries linked on each card, but they are models, not copies. Works by Indigenous artists show who and what each figure is, in plain carved shapes, and leave out painted and engraved designs we could not follow closely. Nobody from these Nations has checked them yet. If one is wrong or should not be here, take it out.
 
@@ -176,7 +176,7 @@ They have no more detail than that on purpose, to keep the game fast. Together t
 
 ## The feedback form
 
-**Send feedback** is in the `Esc` menu once `FEEDBACK_FORM` in `public/lib.js` has a form's link. Without a link it stays hidden. All but the last question are answered with a tap, because few people will type.
+**Send feedback** is in the `Esc` menu once `FEEDBACK_FORM` in `public/lib.js` has a form's link. Without a link it stays hidden. All but the last question are answered with a tap, because few people will type. The game fills in where you are standing, as the nearest building and its map position, and players can change it.
 
 ## The photo form
 

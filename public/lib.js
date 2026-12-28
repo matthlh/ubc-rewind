@@ -7,6 +7,10 @@ export const REWIND = false
 export const FEEDBACK_FORM =
   'https://docs.google.com/forms/d/e/1FAIpQLSep61mI_vHKaJe4fZKGL7GlbI3CZwcGZHTdSngJXw2hF7vYww/viewform'
 
+// The same form with its question about where already filled in, so a report says which spot it is about. Players can change it.
+export const feedbackFrom = place =>
+  FEEDBACK_FORM && `${FEEDBACK_FORM}?${new URLSearchParams({ usp: 'pp_url', 'entry.44078662': place.slice(0, 120) })}`
+
 // The form people send photos of UBC to. Empty means there is no form yet, and nothing in the game mentions it.
 export const PHOTO_FORM =
   'https://docs.google.com/forms/d/e/1FAIpQLSclyJFZN91a5-5WXdfVnsNDqVYhEVmDwc5ysm9e6pSvGnbRSA/viewform'

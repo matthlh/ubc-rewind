@@ -20,6 +20,8 @@
   #hud .time-bar {
     inset: calc(var(--top) + var(--map) + 8px) auto auto var(--left);
     width: var(--map);
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 1px;
   }
   /* #tape: the older rule for the year slider names it too. */
   #hud:has(#tape) .actions {

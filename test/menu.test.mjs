@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
 import { KEYS } from '../public/walk/bindings.js'
 import { extrasOf } from '../public/walk/menu.js'
-import { FEEDBACK_FORM, PHOTO_FORM } from '../public/lib.js'
+import { FEEDBACK_FORM, feedbackFrom, PHOTO_FORM } from '../public/lib.js'
 
 const dir = new URL('../public/walk/', import.meta.url),
   files = readdirSync(dir).filter(f => f.endsWith('.js')),
@@ -28,6 +28,8 @@ test('what features add is listed once, and never beside a key that is already t
     ['Steer'],
   )
   assert.ok(extrasOf().fixed.length, 'nothing added is fine')
+  for (const [key, group] of KEYS)
+    assert.match(code['menu.js'], new RegExp(`GROUPS = .*'${group}'`), `${key} has a place in the menu`)
 })
 
 // The developer tools have their own list on screen, and rewinding is switched off.
@@ -56,7 +58,11 @@ test('every game that says it is being played can be quit', () => {
 })
 
 test('the feedback form is left empty or is a full web address', () => {
-  if (FEEDBACK_FORM) assert.equal(new URL(FEEDBACK_FORM).protocol, 'https:')
+  if (!FEEDBACK_FORM) return assert.equal(feedbackFrom('x'), '')
+  assert.equal(new URL(FEEDBACK_FORM).protocol, 'https:')
+  // Opened from the game it already says where you are, and nothing else about you.
+  const asked = new URL(feedbackFrom('Near Allard Hall (1, -2)')).searchParams
+  assert.deepEqual([...asked.values()], ['pp_url', 'Near Allard Hall (1, -2)'])
 })
 
 test('the photo form is left empty or is a full web address', () => {

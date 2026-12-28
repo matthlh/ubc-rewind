@@ -6,7 +6,7 @@
 // it until the next touch: they say what the players without a person do, and when a point is over. Everyone works out the
 // flight for themselves. A second one, 'court', says which spot on the team you have and the tempo you want sets at.
 import * as THREE from 'three'
-import { KEYS } from './bindings.js'
+import { keyCap, KEYS } from './bindings.js'
 import { clamp, lerp, wrap } from './maths.js'
 import { style } from './limbs-shape.js'
 import { makePerson, stroll } from './people.js'
@@ -20,6 +20,7 @@ const SEE = 170, // metres. The court is drawn from this far
   AWAKE = 60, // and the players without a person from this far
   FULL = 0.9, // seconds of holding for all of the meter
   STRETCH = 2.1, // metres from the ball a press still carries you to it
+  CALLS = ['Digit1', 'Digit2', 'Digit3'], // the keys for a quick, a medium and a high set
   // The two teams, in plain shirts so that you can tell them apart.
   SHIRTS = [0x2c5a94, 0xe3dccb],
   kit = (look, side) => {
@@ -549,7 +550,7 @@ export default function make(game) {
   /* ---------- On screen ---------- */
   const score = el('div'),
     line = el('div'),
-    tempos = V.TEMPO.slice(1).map((t, i) => el('span', { textContent: phone ? t.name : `${i + 1} ${t.name}` })),
+    tempos = V.TEMPO.slice(1).map((t, i) => el('span', {}, ...(phone ? [t.name] : [keyCap(CALLS[i]), ` ${t.name}`]))),
     calls = el('div', { className: 'tempo' }, ...tempos),
     chip = el('div', { className: 'volley', hidden: true }, score, calls, line),
     fill = el('i'),
@@ -670,7 +671,7 @@ export default function make(game) {
         ['Set', `${press1} while the ball is over your head. Look left, ahead or right to pick who hits it`],
         [
           'Tempo',
-          `${phone ? 'The top button changes' : 'Press 1, 2 or 3 for'} quick, medium or high sets, by you and to you. The block has no time to get to a quick one, but the pass has to be near the net and you have to jump as it is set`,
+          `${phone ? 'The top button changes' : `Press ${CALLS.map(c => game.keyName(c)).join(', ')} for`} quick, medium or high sets, by you and to you. The block has no time to get to a quick one, but the pass has to be near the net and you have to jump as it is set`,
         ],
         ['Your spot', 'Stand in it before the serve: setter, left, middle or right at the net, or the back'],
         ['Hit', `${leap}, then ${tap}. Look down to hit it shorter`],
@@ -692,7 +693,6 @@ export default function make(game) {
     )
   }
   game.hotkeys?.push([KEYS.find(k => k[0] === 'KeyE')[1], 'Click', 'At the volleyball net: pass, set, hit or serve'])
-  game.hotkeys?.push([KEYS.find(k => k[0] === 'KeyE')[1], '1 2 3', 'At the volleyball net: quick, medium or high sets'])
   // For checking, and for anything that wants to know how the game is going.
   game.volley = {
     ...{ S, bots, down, up },
@@ -713,7 +713,7 @@ export default function make(game) {
   })
   return {
     key(code) {
-      const n = ['Digit1', 'Digit2', 'Digit3'].indexOf(code) + 1
+      const n = CALLS.indexOf(code) + 1
       if (n && here() && S.phase !== 'idle') {
         callTempo(n)
         return true
