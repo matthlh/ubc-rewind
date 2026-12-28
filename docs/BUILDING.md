@@ -78,7 +78,7 @@ A file ending in `-logic.js` has the rules of something and draws nothing, so te
 | `pace.js` | How fast you walk and run. Both are much quicker than real life, because campus is its real size. Rides are set to beat running |
 | `crouch.js` | Crouching. It sits beside the poses, so you can throw or wave while low |
 | `people.js`, `limbs*.js` | Other players, bodies, walking and gestures |
-| `costumes*.js`, `wardrobe.js` | Hats and outfits: the list and how you get each one, their shapes, and trying them on |
+| `costumes*.js`, `wardrobe.js` | Hats and outfits: the list and how you get each one, their shapes, trying them on, and **New look** |
 | `shove.js` | Pushing and falling over |
 | `emotes.js` | The emote wheel |
 | `pairs*.js` | High fives, daps and rock paper scissors. `pairs-logic.js` has the timing, where hands meet and how picks stay secret |

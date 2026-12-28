@@ -368,7 +368,7 @@ function enter() {
   state.started = true
   $('name').blur()
   game.resume()
-  others.join(id, $('name').value.trim(), look)
+  others.join(id, $('name').value.trim(), others.look ?? look)
 }
 
 function resize() {

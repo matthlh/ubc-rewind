@@ -162,6 +162,8 @@ test('only sensible messages get through from a host', () => {
   )
   const who = ask({ t: 'who', id: 1, name: 'x'.repeat(99), look: -4, wear: 'nothing we have', extra: 1 })
   assert.deepEqual(who, { t: 'who', id: 1, name: 'x'.repeat(24), look: 0, wear: '', voice: false })
+  assert.deepEqual(ask({ t: 'look', id: 1, look: 100007, extra: 1 }), { t: 'look', id: 1, look: 7 })
+  for (const look of [-1, 1.5, '5', null]) assert.equal(ask({ t: 'look', id: 1, look }), null)
   ask({ t: 'who', id: 2 })
   ask({ t: 'who', id: 3 })
   assert.equal(ask({ t: 'who', id: 4 }), null, 'no crowds out of nowhere')

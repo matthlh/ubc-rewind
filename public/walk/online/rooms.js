@@ -28,6 +28,7 @@ const BIG = 2048 // bytes in a message, except when setting up voice
 
 const near = v => Number.isFinite(v) && Math.abs(v) < 5000
 const word = v => typeof v === 'string' && /^[a-z-]{1,16}$/.test(v)
+const cleanLook = v => (Number.isFinite(v) ? Math.abs(v | 0) % 100000 : 0)
 const name = v => {
   const n = text(v, 24)
   return isClean(n) ? n : ''
@@ -109,7 +110,7 @@ export function makeRooms({
       invited: got.invited,
       since: Date.now(),
       name: name(m.name),
-      look: Number.isFinite(m.look) ? Math.abs(m.look | 0) % 100000 : 0,
+      look: cleanLook(m.look),
       wear: cleanWear(m.wear),
       x: 0,
       z: 0,
@@ -129,6 +130,7 @@ export function makeRooms({
       toggled: 0,
       talked: 0,
       wore: 0,
+      looked: 0,
       ping: new Ping(),
       asked: 0,
     }
@@ -213,6 +215,13 @@ export function makeRooms({
       if (wear === me.wear || Date.now() - me.wore <= 300) return
       Object.assign(me, { wear, wore: Date.now() })
       share(me.lobby, { t: 'wear', id: me.id, wear }, me)
+    },
+    // Someone else's looks, from New look in the wardrobe.
+    look(me, m) {
+      const look = cleanLook(m.look)
+      if (look === me.look || Date.now() - me.looked <= 300) return
+      Object.assign(me, { look, looked: Date.now() })
+      share(me.lobby, { t: 'look', id: me.id, look }, me)
     },
     say(me, m) {
       const words = clean(text(m.text, 140)),

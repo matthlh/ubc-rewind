@@ -193,6 +193,11 @@ export function makeMotion(root, { joints: J, style: { seed, tall, bag, colors }
   ud.pose = name => {
     ud.act = name
   }
+  // The same body with someone else's looks. How tall they are and whether they have a bag change how they move.
+  ud.restyle = s => {
+    ;({ seed, tall, bag, colors } = s)
+    two?.material.color.set(colors.skin)
+  }
 
   // Start easing from wherever the body is right now.
   function ease(seconds) {

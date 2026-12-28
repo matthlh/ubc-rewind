@@ -40,10 +40,12 @@ test('what happens in one lobby stays there', async t => {
   assert.notEqual(other.room, host.room)
 
   host.send({ t: 'wear', wear: 'toque+' })
+  host.send({ t: 'look', look: 777 })
   await acts(host, ['grab', BALL], ['paint', 3], ['lift', 0])
   await acts(friend, ['grab', MARKER], ['draw', ...drawing()], ['lift', 1])
   await acts(host, ['e', HOME.x, HOME.z, 0, 1])
   assert.equal((await friend.heard('wear')).wear, 'toque+')
+  assert.equal((await friend.heard('look')).look, 777)
   for (const k of ['grab', 'paint', 'lift', 'e']) await until(() => did(friend, k, host.id).length, `their ${k}`)
   await until(() => did(host, 'draw', friend.id).length, 'the drawing')
 
@@ -51,7 +53,7 @@ test('what happens in one lobby stays there', async t => {
   await acts(other, ['grab', BALL])
   assert.equal(did(other, 'lost').length, 0)
   assert.deepEqual(
-    other.got.filter(m => ['who', 'wear', 'do'].includes(m.t)),
+    other.got.filter(m => ['who', 'wear', 'look', 'do'].includes(m.t)),
     [],
   )
   assert.equal(did(host, 'grab', other.id).length, 0)
