@@ -7,7 +7,7 @@ import { cp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
 import { dirname, extname, join, posix } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { lightTrees, rules, TREES, VENDOR } from '../site.mjs'
+import { lightTrees, rules, TREES, VENDOR } from '../server/site.mjs'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const HOME = {

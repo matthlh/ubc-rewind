@@ -18,7 +18,7 @@ import {
   REACH,
   throwSpeed,
 } from '../public/walk/items-logic.js'
-import { Props } from '../props.mjs'
+import { Props } from '../server/props.mjs'
 import { clear } from '../public/walk/spots.js'
 import { buildings, land as campus, read } from './helpers/campus.mjs'
 import { serve, until, wait } from './helpers/server.mjs'

@@ -1,8 +1,8 @@
 // Lobbies on a server, where codes are signed with a key only it has. The rules are in public/walk/lobbies.js.
 import { createHmac, randomBytes } from 'node:crypto'
-import { Lobbies as Rules } from './public/walk/lobbies.js'
+import { Lobbies as Rules } from '../public/walk/lobbies.js'
 
-export { isSame, SAME_LINE } from './public/walk/lobbies.js'
+export { isSame, SAME_LINE } from '../public/walk/lobbies.js'
 export class Lobbies extends Rules {
   constructor({ key, ...options }) {
     super({

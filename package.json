@@ -6,7 +6,7 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
-    "start": "node server.mjs",
+    "start": "node server/index.mjs",
     "test": "node --test --test-timeout=60000 --test-force-exit \"test/*.test.mjs\"",
     "build:campus": "node scripts/build-campus.mjs",
     "build:pages": "node scripts/build-pages.mjs",

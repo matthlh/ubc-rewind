@@ -1,7 +1,7 @@
 // The parts of lobbies and voice that work without a browser.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { WHY } from '../reports.mjs'
+import { WHY } from '../server/reports.mjs'
 import { roomOf } from '../public/walk/lobby.js'
 import { REASONS } from '../public/walk/people-list.js'
 import { Walls } from '../public/walk/campus.js'

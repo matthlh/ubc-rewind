@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import WebSocket from 'ws'
 import { pick } from '../public/api.js'
-import { voiceSettings } from '../relay.mjs'
+import { voiceSettings } from '../server/relay.mjs'
 import { page } from '../scripts/build-pages.mjs'
 import { serve } from './helpers/server.mjs'
 

@@ -18,7 +18,7 @@ import {
 } from '../public/walk/carry-logic.js'
 import { clear } from '../public/walk/spots.js'
 import { buildings, land as campus, read } from './helpers/campus.mjs'
-import { Props } from '../props.mjs'
+import { Props } from '../server/props.mjs'
 
 const ways = new Ways(read('ubcv.paths'))
 

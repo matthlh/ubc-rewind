@@ -5,7 +5,7 @@ import { existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, dirname, resolve } from 'node:path'
 import { build } from '../scripts/build-pages.mjs'
-import { lightTrees, TREE_PHOTOS, TREES, VENDOR } from '../site.mjs'
+import { lightTrees, TREE_PHOTOS, TREES, VENDOR } from '../server/site.mjs'
 import { readForm } from '../public/api.js'
 
 test('the plain-files build has every file it asks for, one folder down', async () => {

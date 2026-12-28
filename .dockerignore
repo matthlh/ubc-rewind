@@ -1,5 +1,5 @@
 *
-!*.mjs
+!server
 !package.json
 !package-lock.json
 !campuses

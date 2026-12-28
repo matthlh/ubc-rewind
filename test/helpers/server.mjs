@@ -4,7 +4,7 @@ import { once } from 'node:events'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import WebSocket from 'ws'
-import { createApp } from '../../server.mjs'
+import { createApp } from '../../server/app.mjs'
 
 export async function serve(t, options) {
   const dir = await mkdtemp(join(tmpdir(), 'rewind-')),

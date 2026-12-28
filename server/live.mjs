@@ -2,7 +2,7 @@
 import { WebSocketServer } from 'ws'
 import { Lobbies } from './lobbies.mjs'
 import { Props } from './props.mjs'
-import { makeRooms, PULSE } from './public/walk/rooms.js'
+import { makeRooms, PULSE } from '../public/walk/rooms.js'
 
 const CROWD = 600 // connections at once
 const PER_LINE = 200 // connections at once from one network address. A whole residence can share one
