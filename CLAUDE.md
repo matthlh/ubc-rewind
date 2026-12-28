@@ -22,6 +22,7 @@ Needs Node 24 or newer.
 | `npm install`                  | Once, after cloning                                                                                          |
 | `npm start`                    | Runs the game with its server at http://localhost:4173                                                       |
 | `npm test`                     | All the tests                                                                                                |
+| `npm run lint`                 | Finds mistakes the tests can miss                                                                            |
 | `npx prettier --write <files>` | Tidies the files you changed. Don't use `npm run format` with worktrees in `.claude/`: it rewrites those too |
 
 ## House rules
@@ -46,7 +47,7 @@ Needs Node 24 or newer.
 
 1. Get the latest `main` from GitHub before you start, and again before you send.
 2. Work on a branch for one task, and keep it small.
-3. Run `npm test`, and tidy the files you changed. GitHub runs them on the pull request too.
+3. Run `npm test` and `npm run lint`, and tidy the files you changed. GitHub runs them on the pull request too. If players would see the change, try it in the running game with the `verify-ubc-rewind` skill in `.claude/skills/`.
 4. Open a pull request. Say what changed for players and link the issue if there is one.
 
 `public/walk/mods.js`, `public/walk/main.js` and `public/index.html` change most often, so that is where two people's work clashes. Keep edits there small, and never drop someone else's change to fix a conflict.

@@ -200,9 +200,9 @@ export function fall(ball, y = RADIUS, most = 5) {
 export function loft(from, to, apex) {
   const y = to.y ?? RADIUS,
     high = Math.max(apex, from.y + 0.15, y + 0.15)
-  let vy = Math.sqrt(2 * FALL * (high - from.y)),
-    t = vy / FALL + Math.sqrt((2 * (high - y)) / FALL),
-    vu = (to.u - from.u) / t,
+  let vy = Math.sqrt(2 * FALL * (high - from.y))
+  const t = vy / FALL + Math.sqrt((2 * (high - y)) / FALL)
+  let vu = (to.u - from.u) / t,
     vw = (to.w - from.w) / t
   for (let i = 0; i < 7; i++) {
     const f = fall({ ...from, vu, vy, vw, spin: 0 }, y)
@@ -213,7 +213,6 @@ export function loft(from, to, apex) {
     vu += (to.u - f.u) / f.t
     vw += (to.w - f.w) / f.t
     vy += (high - f.top) * 0.8
-    t = f.t
   }
   return { ...pick(from), vu, vy, vw, spin: 0 }
 }

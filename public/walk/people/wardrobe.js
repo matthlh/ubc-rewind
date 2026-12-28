@@ -11,7 +11,7 @@ const WORN = 'rewind-wear',
   SEE = 90
 
 export default function make(game) {
-  const { THREE, scene, land, me, body, others, store, el, $, calm, phone } = game
+  const { THREE, scene, land, me, body, others, store, el, calm, phone } = game
   const mine = c => owns(game.progress, c)
 
   /* ---------- What you have on ---------- */

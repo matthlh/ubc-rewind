@@ -112,7 +112,7 @@ export function onRounds(points, seconds) {
 
 export default function make(game) {
   if (game.id !== 'ubcv') return {}
-  const { scene, me, body, land, walls, buildings, state, others } = game
+  const { scene, me, body, land, walls, buildings, state } = game
   // mode: rounds, notice, chase, escort, back. by: 'me' if they are after you here, or the player they are after.
   const guards = ROUNDS.map((points, i) => ({
     i,

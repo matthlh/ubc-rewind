@@ -334,8 +334,7 @@ test('hitting a wall or a person hard throws you off, and gently does not', asyn
     r.off = 0
     Object.assign(r.s, { v, foot: false })
   }
-  let hard = 0,
-    soft = 0
+  let hard = 0
   for (const b of buildings) {
     const w = b.walls.find(w => w.len > 20),
       x = w && (w.a.x + w.b.x) / 2 + w.nx * 4,
@@ -366,7 +365,6 @@ test('hitting a wall or a person hard throws you off, and gently does not', asyn
     start(x, z, Math.atan2(w.nx, w.nz), 1.5)
     for (let i = 0; i < 90; i++) frame()
     assert.equal(thrown, null)
-    soft++
     if (hard > 12) break
   }
   assert.ok(hard > 5, `${hard} walls`)
@@ -401,8 +399,6 @@ test('wild riding never ends inside a building or in the sea, and you can always
   for (const p of mod.peek.park.filter((p, i) => i % 14 === 0)) {
     if (p.gone) continue
     mod.peek.getOn(p)
-    let x = me.pos.x,
-      z = me.pos.z
     for (let i = 0; i < 40 && mod.peek.riding; i++) {
       const input = { f: turn() < 0.85 ? 1 : -1, s: (turn() - 0.5) * 1.6, run: turn() < 0.5 }
       for (let j = 0; j < 12; j++) {
@@ -413,8 +409,7 @@ test('wild riding never ends inside a building or in the sea, and you can always
     }
     if (!mod.peek.riding) continue
     // Jammed against whatever it is: stop, back up while turning, and see if that frees you.
-    x = me.pos.x
-    z = me.pos.z
+    const { x, z } = me.pos
     for (let i = 0; i < 30; i++) frame({}, 1 / 30)
     let best = 0
     for (const s of [0, 1, -1]) {
