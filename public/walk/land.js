@@ -152,6 +152,23 @@ export class Land {
   }
 }
 
+// Once the graphics chip has its own copy, let go of ours. Together they were too much for a phone, which then reloads the page.
+// Only for shapes that never change and that nothing reads later.
+const NOTHING = new Float32Array(0)
+function letGo() {
+  const { buffer } = this.array
+  this.array = NOTHING
+  empty(buffer)
+}
+// Gives the memory back now. Otherwise it waits for the browser to tidy up, which may be long after the page has run out.
+export const empty = buffer => buffer.transfer?.(0)
+export function sendOnce(g) {
+  // The renderer measures a shape the first time it draws it, so do that while the points are still here.
+  if (!g.boundingSphere) g.computeBoundingSphere()
+  for (const a of [g.index, ...Object.values(g.attributes)]) a?.onUpload(letGo)
+  return g
+}
+
 // Cut a big mesh into pieces that share one set of points, so whatever is behind you is never drawn.
 // size is how wide each square is, or a function that numbers the piece a point belongs to.
 export function chunks(g, size) {
@@ -191,13 +208,27 @@ export function chunks(g, size) {
     part.setIndex(new THREE.BufferAttribute(index, 1))
     part.boundingBox = box
     part.boundingSphere = box.getBoundingSphere(new THREE.Sphere())
-    return part
+    return sendOnce(part)
   })
 }
 
 /* ---------- What covers the ground ---------- */
 // Two pictures seen from above say what each spot is made of: one of the whole campus, one sharp one around you.
 // Each colour channel is a surface, so edges stay crisp and cost nothing extra to draw.
+// An empty picture on the graphics chip, to copy others into.
+export function blank(renderer, width, height, options) {
+  const t = new THREE.DataTexture(null, width, height)
+  Object.assign(t, {
+    magFilter: THREE.LinearFilter,
+    minFilter: THREE.LinearMipmapLinearFilter,
+    generateMipmaps: true,
+    needsUpdate: true,
+    ...options,
+  })
+  t.source.dataReady = false
+  renderer.initTexture(t)
+  return t
+}
 const COVER = { road: 0, path: 1, paver: 2, gravel: 3, bed: 4, lawn: 5, water: 6, wood: 7 }
 class Cover {
   constructor(renderer, layers, trees, small) {
@@ -214,7 +245,7 @@ class Cover {
     g.setAttribute('position', new THREE.Float32BufferAttribute(position, 3))
     g.setAttribute('what', new THREE.Float32BufferAttribute(what, 1))
     const mesh = new THREE.Mesh(
-      g,
+      sendOnce(g),
       new THREE.ShaderMaterial({
         glslVersion: THREE.GLSL3,
         side: THREE.DoubleSide,
@@ -249,22 +280,34 @@ class Cover {
         })
       return t
     }
-    this.wide = target(small ? 2048 : 4096)
     this.near = target(small ? 1024 : 2048)
+    this.wide = [0, 1].map(() => blank(renderer, this.near.width * 2, this.near.width * 2, { anisotropy: 8 }))
     this.box = new THREE.Vector4(0, 0, 1, 1)
     this.reach = small ? 60 : 104
-    this.draw(this.wide, X0 + SIZE / 2, Z0 + SIZE / 2, SIZE / 2)
+    // Smooth edges take four times the memory while drawing, so the big picture is made from four small ones.
+    const part = SIZE / 4,
+      at = new THREE.Vector2(),
+      side = this.near.width
+    for (let i = 0; i < 4; i++) {
+      const [right, down] = [i % 2, i >> 1]
+      this.draw(this.near, X0 + part * (1 + 2 * right), Z0 + part * (1 + 2 * down), part)
+      this.wide.forEach((to, k) => {
+        // The smaller versions are made once, after the last one.
+        to.mipmapsAutoUpdate = i === 3
+        renderer.copyTextureToTexture(this.near.textures[k], to, null, at.set(right * side, (1 - down) * side))
+      })
+    }
     // How much sky each spot loses to the trees above it.
-    const at = new Float32Array(trees.length * 4)
+    const spots = new Float32Array(trees.length * 4)
     trees.forEach(([x, z, h, kind], i) =>
-      at.set([x, z, (h || 9) * (kind === 2 ? 0.3 : 0.5) + 0.8, kind === 2 ? 0.5 : 0.42], i * 4),
+      spots.set([x, z, (h || 9) * (kind === 2 ? 0.3 : 0.5) + 0.8, kind === 2 ? 0.5 : 0.42], i * 4),
     )
     const disc = new THREE.InstancedBufferGeometry()
     disc.setAttribute(
       'position',
       new THREE.Float32BufferAttribute([-1, 0, -1, 1, 0, 1, 1, 0, -1, -1, 0, -1, -1, 0, 1, 1, 0, 1], 3),
     )
-    disc.setAttribute('at', new THREE.InstancedBufferAttribute(at, 4))
+    disc.setAttribute('at', new THREE.InstancedBufferAttribute(spots, 4))
     disc.instanceCount = trees.length
     const dim = new THREE.Mesh(
       disc,
@@ -288,6 +331,7 @@ class Cover {
       size = small ? 2048 : 4096
     this.scene = new THREE.Scene().add(dim)
     this.shade = new THREE.WebGLRenderTarget(size, size, {
+      format: THREE.RedFormat,
       depthBuffer: false,
       generateMipmaps: true,
       minFilter: THREE.LinearMipmapLinearFilter,
@@ -332,12 +376,13 @@ const GROUND = [
 ]
 
 // Start fetching these early.
-export const groundPhotos = () =>
+export const groundPhotos = small =>
   Promise.all(
     ['diff', 'nor'].map(kind =>
       pictures(
         GROUND.map(g => g[0]),
         kind,
+        small,
       ),
     ),
   )
@@ -384,8 +429,8 @@ export async function layLand({ scene, renderer, land, layers, trees, uniforms, 
     Object.assign(s.uniforms, {
       tD: { value: diff },
       tN: { value: nor },
-      wA: { value: cover.wide.textures[0] },
-      wB: { value: cover.wide.textures[1] },
+      wA: { value: cover.wide[0] },
+      wB: { value: cover.wide[1] },
       nA: { value: cover.near.textures[0] },
       nB: { value: cover.near.textures[1] },
       uBox: { value: cover.box },

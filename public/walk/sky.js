@@ -6,12 +6,13 @@ import { FAR_WALL, ORDER } from './land.js'
 export const skyPhotos = () =>
   Promise.all([
     new HDRLoader().setDataType(THREE.FloatType).loadAsync('/textures/sky.hdr'),
-    new THREE.TextureLoader().loadAsync('/textures/sky.webp'),
+    new THREE.ImageBitmapLoader().setOptions({ imageOrientation: 'flipY' }).loadAsync('/textures/sky.webp'),
   ])
 
 // The sky photo, and the light it throws on everything. Also finds the sun in it, and points uSun there.
 export async function makeSky({ renderer, scene, camera, uniforms, photos }) {
-  const [hdr, dome] = await photos
+  const [hdr, photo] = await photos,
+    dome = new THREE.Texture(photo)
   // Put the sun light exactly where the sun is in the photo, so shadows agree with the sky.
   const { data, width, height } = hdr.image
   let best = 0,
@@ -40,9 +41,17 @@ export async function makeSky({ renderer, scene, camera, uniforms, photos }) {
   uniforms.uSun.value.copy(seen).applyAxisAngle(new THREE.Vector3(0, 1, 0), -turn)
   hdr.mapping = THREE.EquirectangularReflectionMapping
   scene.environment = new THREE.PMREMGenerator(renderer).fromEquirectangular(hdr).texture
+  hdr.dispose()
   scene.environmentRotation.set(0, -turn, 0)
   scene.environmentIntensity = 1.25
   dome.colorSpace = THREE.SRGBColorSpace
+  // It is only ever read at full size.
+  dome.generateMipmaps = false
+  dome.minFilter = THREE.LinearFilter
+  dome.needsUpdate = true
+  // The unpacked photo is 38 MB, and the graphics chip has it now.
+  renderer.initTexture(dome)
+  photo.close()
   const sky = new THREE.Mesh(
     new THREE.SphereGeometry(9000, 64, 32),
     new THREE.ShaderMaterial({

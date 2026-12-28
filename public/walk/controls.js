@@ -85,6 +85,8 @@ export function listen(game, doing) {
         walkTouch = null
         stick.fill(0)
         $('stick').classList.remove('on')
+        // Back to its corner. See touch.css
+        Object.assign($('stick').style, { left: '', top: '' })
         $('stick').firstElementChild.style.transform = ''
       }
       drags.delete(e.pointerId)
