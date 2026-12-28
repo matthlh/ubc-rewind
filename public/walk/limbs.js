@@ -3,7 +3,7 @@ import { unseen } from './limbs-shape.js'
 
 const LASTS = { wave: 2.6, cheer: 3.4, clap: 4, point: 3, shrug: 1.85, bow: 1.85, flex: 5 },
   STILL = new Set(['bow']),
-  SEATED = new Set(['bike', 'scooter', 'board', 'sit', 'pushups', 'lie'])
+  SEATED = new Set(['bike', 'scooter', 'board', 'sit', 'pushups', 'lie', 'pet'])
 // How far your eyes sit ahead of your neck: back a little on a bike so you can see your hands, forward on a board so your shoulder stays out of the way.
 const EYES = { bike: -0.02, board: 0.15 }
 
@@ -56,13 +56,14 @@ export default function make(game) {
       ud.slim = camera.aspect < 0.9 ? 0.15 : 0 // on a phone held upright, bring what you hold into view
       ud.hands = Math.min(1, Math.max(0, (me.pitch + 0.8) / 0.5))
       ud.tilt = first ? 0 : me.pitch
-      ride += ((SEATED.has(me.act) ? 1 : 0) - ride) * (1 - Math.exp(-dt * 8))
+      ud.low = me.low
+      ride += ((SEATED.has(me.act) || me.act === 'pair' ? 1 : 0) - ride) * (1 - Math.exp(-dt * 8))
       if (!first || ud.limp) return
-      // Standing, your body sits just behind your eyes, so looking down shows your front. Seated or riding, your eyes go where your head goes.
+      // Standing, your body sits just behind your eyes, so looking down shows your front. Seated, riding or in an emote for two, your eyes go where your head goes.
       const sin = Math.sin(me.yaw),
         cos = Math.cos(me.yaw),
         down = Math.max(0, -Math.sin(me.pitch)),
-        back = (0.15 + 0.07 * down) * (1 - ride) // heads tip forward to look down
+        back = (0.15 + 0.07 * down + 0.2 * (me.low || 0)) * (1 - ride) // heads tip forward to look down
       body.updateMatrixWorld(true)
       bones.head.getWorldPosition(neck)
       const ahead = (EYES[me.act] ?? 0.03) + 0.2 * down

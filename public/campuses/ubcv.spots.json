@@ -85,7 +85,7 @@
     {"id": "ponderosa", "name": "Ponderosa", "kind": "door", "building": "VBL10310", "official": "Ponderosa Commons West - Arbutus/Maple House", "search": "Ponderosa", "posts": []},
     {"id": "kenny", "name": "Kenny", "kind": "board", "building": "VBL10131", "official": "Douglas T. Kenny Building", "search": "Kenny", "posts": []},
     {"id": "swing", "name": "Swing Space", "kind": "board", "building": "VBL10304", "official": "West Mall Swing Space Building", "search": "Swing Space", "posts": []},
-    {"id": "cairn", "name": "the Engineers’ Cairn", "kind": "toy", "toy": "cairn", "at": [-123.25068, 49.2622]},
+    {"id": "cairn", "name": "the Engineers’ Cairn", "kind": "toy", "toy": "cairn", "at": [-123.2506636, 49.2622011]},
     {"id": "esc", "name": "the Engineering Student Centre", "kind": "board", "building": "VBL10073", "official": "Engineering Student Centre", "search": "Engineering Student Centre", "read": {"label": "A look back at engineering pranks", "url": "https://ubyssey.ca/news/a-look-back-on-engineering-pranks-bugs-trees-and-concrete/"}, "posts": []},
     {"id": "ceme", "name": "Civil and Mechanical", "kind": "door", "building": "VBL10329", "official": "Civil and Mechanical Engineering Building", "search": "CEME", "posts": []},
     {"id": "kaiser", "name": "Kaiser", "kind": "door", "building": "VBL10085", "official": "Fred Kaiser Building", "search": "Kaiser", "posts": []},

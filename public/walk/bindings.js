@@ -11,11 +11,12 @@ export const KEYS = [
   ['KeyD', 'Move', 'Walk right'],
   ['ShiftLeft', 'Move', 'Run'],
   ['Space', 'Move', 'Jump'],
-  ['KeyE', 'Do things', 'Use what is in front of you'],
-  ['KeyQ', 'Do things', 'Drop what you hold, or ring a bike bell'],
-  ['KeyT', 'Do things', 'Emotes'],
-  ['KeyF', 'Do things', 'Push'],
-  ['KeyX', 'Do things', 'Flop over'],
+  ['KeyC', 'Move', 'Crouch'],
+  ['KeyE', 'Actions', 'Use what is in front of you'],
+  ['KeyQ', 'Actions', 'Drop what you hold, or ring a bike bell'],
+  ['KeyT', 'Actions', 'Emotes'],
+  ['KeyF', 'Actions', 'Push'],
+  ['KeyX', 'Actions', 'Flop over'],
   ['Enter', 'People', 'Chat'],
   ['KeyY', 'People', 'Microphone on or off'],
   ['Tab', 'People', 'See who is here'],
@@ -25,7 +26,7 @@ export const KEYS = [
   ['KeyV', 'Get around', 'See yourself'],
   ['KeyN', 'Get around', 'Skip to the next class change'],
   ['KeyL', 'Get around', 'Spots'],
-  ['KeyG', 'Get around', 'Skip the tour, or quit a race'],
+  ['KeyG', 'Get around', 'Skip the tour'],
 ]
 const OURS = new Set(KEYS.map(k => k[0]))
 // Esc opens the menu, where keys are changed, so it can't be given away. The arrows always walk, and ` is the cheat menu.

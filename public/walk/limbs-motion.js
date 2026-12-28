@@ -1,7 +1,7 @@
 // How a person moves: walking, running, jumping, standing about, and every pose in mods.js.
 // Feet follow paths over the ground and the legs are solved to reach them, so a planted foot stays planted.
 import * as THREE from 'three'
-import { BONES, phoneProp } from './limbs-shape.js'
+import { BONES, phoneProp, twoFingers } from './limbs-shape.js'
 import { clamp, lerp, smooth, TAU } from './maths.js'
 
 // Where hands, feet and seats go on the rides, in metres from the ground under the rider, who faces -z. [x, y, z], and x is for each side.
@@ -24,23 +24,23 @@ const UPPER = 0.29,
   HEEL = 0.062
 
 // How the stride changes with speed, in m/s.
-const PACE = [0, 0.6, 1.4, 2.6, 4.6, 7.2],
+const PACE = [0, 0.6, 1.4, 2.6, 4.6, 7.2, 10.8],
   GAIT = {
-    stride: [0.6, 0.95, 1.38, 1.9, 2.95, 3.9],
-    stance: [0.72, 0.66, 0.6, 0.44, 0.33, 0.26],
-    lift: [0.04, 0.06, 0.1, 0.24, 0.4, 0.5],
-    heel: [0.1, 0.2, 0.34, 0.16, 0.04, 0],
-    push: [0.1, 0.3, 0.62, 0.7, 0.75, 0.8],
-    bob: [0, 0.004, 0.01, -0.02, -0.034, -0.036],
-    low: [0, 0.01, 0.014, 0.045, 0.055, 0.06],
-    lean: [0, 0.01, 0.03, 0.09, 0.16, 0.22],
-    yaw: [0, 0.06, 0.11, 0.13, 0.16, 0.18],
-    roll: [0, 0.02, 0.04, 0.045, 0.05, 0.05],
-    swing: [0, 0.18, 0.4, 0.52, 0.7, 0.9],
-    elbow: [0.16, 0.2, 0.3, 1.15, 1.45, 1.6],
-    back: [0.02, 0, -0.02, -0.12, -0.12, -0.08],
-    tuck: [0.05, 0.05, 0.08, 0.28, 0.36, 0.4],
-    wide: [0.1, 0.09, 0.08, 0.11, 0.12, 0.13],
+    stride: [0.6, 0.95, 1.38, 1.9, 2.95, 3.9, 5],
+    stance: [0.72, 0.66, 0.6, 0.44, 0.33, 0.26, 0.24],
+    lift: [0.04, 0.06, 0.1, 0.24, 0.4, 0.5, 0.56],
+    heel: [0.1, 0.2, 0.34, 0.16, 0.04, 0, 0],
+    push: [0.1, 0.3, 0.62, 0.7, 0.75, 0.8, 0.8],
+    bob: [0, 0.004, 0.01, -0.02, -0.034, -0.036, -0.034],
+    low: [0, 0.01, 0.014, 0.045, 0.055, 0.06, 0.06],
+    lean: [0, 0.01, 0.03, 0.09, 0.16, 0.22, 0.25],
+    yaw: [0, 0.06, 0.11, 0.13, 0.16, 0.18, 0.18],
+    roll: [0, 0.02, 0.04, 0.045, 0.05, 0.05, 0.05],
+    swing: [0, 0.18, 0.4, 0.52, 0.7, 0.9, 0.92],
+    elbow: [0.16, 0.2, 0.3, 1.15, 1.45, 1.6, 1.6],
+    back: [0.02, 0, -0.02, -0.12, -0.12, -0.08, -0.08],
+    tuck: [0.05, 0.05, 0.08, 0.28, 0.36, 0.4, 0.4],
+    wide: [0.1, 0.09, 0.08, 0.11, 0.12, 0.13, 0.13],
   }
 const g = {}
 function gait(speed) {
@@ -104,7 +104,10 @@ const m1 = new THREE.Matrix4(),
   q2 = Q(),
   pole = V()
 // Poses that need the right hand themselves, so whatever it holds hangs loose.
-const NO_HANDS = new Set(['bike', 'scooter', 'down', 'pushups', 'lie', 'lift', 'throw', 'catch', 'phone', 'push'])
+const NO_HANDS = new Set([
+  ...['bike', 'scooter', 'down', 'pushups', 'lie', 'lift', 'throw', 'catch', 'phone', 'push', 'pair'],
+  ...['bump', 'set', 'spike', 'block', 'serve', 'pet'],
+])
 const HIP = { at: V(), q: Q() },
   CHEST = { at: V(), q: Q() }
 // from: the bone they hang off. bend is 1 for elbows and -1 for knees. Leaves the lower bone's direction in q2.
@@ -134,7 +137,7 @@ const fingers = V(),
   wrist = V(),
   ankle = V()
 
-export function makeMotion(root, { joints: J, style: { seed, tall, bag } }) {
+export function makeMotion(root, { joints: J, style: { seed, tall, bag, colors } }) {
   const ud = root.userData,
     list = BONES.map(([name]) => J[name]),
     from = list.map(() => Q()),
@@ -164,8 +167,11 @@ export function makeMotion(root, { joints: J, style: { seed, tall, bag } }) {
     fall = 0,
     dip = 0,
     dipV = 0,
+    low = 0, // how far into a crouch, 0 to 1. Yours comes from crouch.js, other people's from their pose
     limp = false,
     prop = null,
+    two = null,
+    folded = false, // thumbs and fists, which only an emote for two uses
     held = 0,
     drawn = 0
   const goal = V(0, 1.5, -0.4)
@@ -181,6 +187,7 @@ export function makeMotion(root, { joints: J, style: { seed, tall, bag } }) {
     holding: 0,
     reaching: false,
     goal: null, // where both hands go in the catch pose, from the feet. items.js says
+    pair: null, // where their hands go in an emote for two, out in the world. pairs.js says
   })
   ud.bones = J
   ud.pose = name => {
@@ -261,6 +268,13 @@ export function makeMotion(root, { joints: J, style: { seed, tall, bag } }) {
       0.3,
     )
   }
+  // Folds a thumb in: 0 is out by the hand, 1 is across the front of a fist.
+  function thumb(i, k) {
+    const side = arms[i][4]
+    b1.set(-side * 0.016, -0.076, -0.03).normalize()
+    b2.set(-side * 0.062, -0.05, 0.03).normalize()
+    J[i ? 'thumbR' : 'thumbL'].quaternion.identity().slerp(q2.setFromUnitVectors(b1, b2), k)
+  }
   // Moves the arms only part of the way from how they were swinging. set(i) puts arm i where it should end up.
   function over(k, set) {
     for (let i = 0; i < 2; i++) for (let b = 0; b < 4; b++) swing[i][b].copy(arms[i][b].quaternion)
@@ -325,13 +339,13 @@ export function makeMotion(root, { joints: J, style: { seed, tall, bag } }) {
     // Which way they are going, seen from their own shoulders: side steps turn the hips a little.
     const turn = clamp(Math.atan2(-way.x, Math.abs(way.z)), -0.75, 0.75) * w * (ahead < -0.2 ? -1 : 1)
     J.hips.rotation.set(
-      -g.lean * w * 0.35 * Math.max(0.2, ahead),
+      -g.lean * w * 0.35 * Math.max(0.2, ahead) - low * 0.3,
       -g.yaw * c * w * ahead + turn,
       g.roll * s * w - sway * 0.02,
     )
-    J.hips.position.set(-0.018 * s * w * (1 - run * 0.6) + sway * 0.016, 0, 0.004)
+    J.hips.position.set(-0.018 * s * w * (1 - run * 0.6) + sway * 0.016, 0, 0.004 + low * 0.1)
     J.chest.rotation.set(
-      -g.lean * w * (1 - look) * Math.max(0, ahead) + breath * 0.008 * (1 - w) - air * 0.1 + look * 0.07,
+      -g.lean * w * (1 - look) * Math.max(0, ahead) + breath * 0.008 * (1 - w) - air * 0.1 + look * 0.07 - low * 0.28,
       g.yaw * c * w * 1.9 * ahead - turn * 0.8,
       -g.roll * s * w * 1.2 + sway * 0.025,
     )
@@ -343,7 +357,7 @@ export function makeMotion(root, { joints: J, style: { seed, tall, bag } }) {
       const side = legs[i][4],
         f = spot[i]
       footAt(phase + i * 0.5)
-      const narrow = lerp(0.105, 0.075 - run * 0.02, w)
+      const narrow = lerp(0.105, 0.075 - run * 0.02, w) + low * 0.05
       f.x = side * narrow + way.x * step.s * w
       f.z = lerp(i ? 0.015 : -0.02, way.z * step.s, w) - look * 0.1
       f.y = lerp(ANKLE, step.y, w)
@@ -360,12 +374,12 @@ export function makeMotion(root, { joints: J, style: { seed, tall, bag } }) {
         room = Math.sqrt(Math.max(0.05, 0.8435 ** 2 - flatX * flatX - f.z * f.z)) + f.y
       high = -Math.log(Math.exp(-high * soft) + Math.exp(-room * soft)) / soft
     }
-    high += air * 0.02
+    high += air * 0.02 - low * 0.38
     J.hips.position.y = high - REST.thighL.y + REST.hips.y
     settle()
     for (let i = 0; i < 2; i++) {
       const f = spot[i]
-      plant(i, f.x, f.y, f.z, f.pitch, f.turn, f.toe)
+      plant(i, f.x, f.y, f.z, f.pitch, f.turn, f.toe, lerp(0.12, 0.4, low))
     }
     // Arms swing against the legs. In first person they ride higher and further forward, so they swing up into view, unless you are looking down at them.
     for (let i = 0; i < 2; i++) {
@@ -396,6 +410,40 @@ export function makeMotion(root, { joints: J, style: { seed, tall, bag } }) {
     J.chest.rotation.set(-chest, 0, 0)
   }
   const level = () => J.head.rotation.set(-J.hips.rotation.x - J.chest.rotation.x + ud.tilt * 0.6, 0, 0)
+
+  // One arm hitting a ball overhead. It meets the ball about 0.16 s in, and is down by the hip at 0.45.
+  function whip(e) {
+    const back = 1 - smooth(0.05, 0.16, e),
+      down = smooth(0.17, 0.42, e),
+      gone = smooth(0.38, 0.55, e)
+    J.chest.rotation.y += -0.5 * back + 0.35 * (1 - back) * (1 - gone)
+    J.chest.rotation.x += 0.16 * back - 0.3 * down * (1 - gone)
+    J.head.rotation.y -= -0.4 * back + 0.25 * (1 - back) * (1 - gone)
+    settle()
+    over(1 - gone, i => {
+      if (!i) return hand(0, lerp(-0.14, -0.2, down), lerp(1.86, 1.05, 1 - back), -0.34, 0, 1, -0.5, 0, 0, -1, 0.2)
+      const y = lerp(lerp(2.04, 1.76, back), 1.02, down)
+      hand(
+        1,
+        lerp(lerp(0.14, 0.34, back), -0.04, down),
+        y,
+        lerp(lerp(-0.26, 0.16, back), -0.42, down),
+        ...swat(back, down),
+      )
+    })
+  }
+  const swat = (back, down) => [
+    0,
+    lerp(1, -0.8, down),
+    lerp(-0.1, -0.7, down),
+    0,
+    -0.4,
+    lerp(-1, -0.2, back),
+    0.1,
+    1,
+    0.1,
+    0.35,
+  ]
 
   const POSE = {
     bike(w, dt, speed) {
@@ -438,22 +486,36 @@ export function makeMotion(root, { joints: J, style: { seed, tall, bag } }) {
       for (let i = 0; i < 2; i++) hold(i, grips)
     },
     board() {
+      // kick is how far through a push they are: the back foot steps off beside the board, sweeps back, and gets on again.
       const { deck, front, back } = RIG.board,
-        wob = Math.sin(t * 1.7) * 0.03
-      crouch(deck / tall + 0.76 + wob * 0.3, 0.16, 0.12)
+        wob = Math.sin(t * 1.7) * 0.03,
+        k = ud.kick || 0,
+        off = smooth(0, 0.18, k) * (1 - smooth(0.62, 0.95, k)),
+        sweep = smooth(0.18, 0.55, k),
+        lift = 1 - smooth(0.06, 0.2, k) + smooth(0.5, 0.66, k)
+      crouch(deck / tall + 0.76 + wob * 0.3 - off * 0.06, 0.16 + off * 0.18, 0.12)
       J.hips.rotation.order = 'YXZ'
-      J.hips.rotation.y = -1.3
+      J.hips.rotation.y = -1.3 + off * 0.95
       J.hips.quaternion.setFromEuler(J.hips.rotation)
       J.hips.rotation.order = 'XYZ'
       J.hips.rotation.setFromQuaternion(J.hips.quaternion)
-      J.hips.position.x = -0.06
-      J.chest.rotation.y = 0.35
-      J.head.rotation.set(0.12, 0.85, 0.05)
+      J.hips.position.x = -0.06 + off * 0.05
+      J.chest.rotation.y = 0.35 - off * 0.2
+      J.head.rotation.set(0.12, 0.85 - off * 0.7, 0.05)
       settle()
-      plant(0, 0, deck / tall + ANKLE, front, 0, -1.2, 0, 0)
-      plant(1, 0, deck / tall + ANKLE, back, 0, -1.6, 0, 0)
-      bend(0, 0.25 + wob, -0.2, 0.95 + wob, 0.45, 0.3)
-      bend(1, 0.1 - wob, -0.2, 0.85 - wob, 0.6, 0.3)
+      plant(0, 0, deck / tall + ANKLE, front, 0, -1.2 + off * 0.9, 0, 0)
+      plant(
+        1,
+        off * 0.21,
+        lerp(deck / tall + ANKLE, ANKLE + lift * 0.13, off),
+        lerp(back, lerp(-0.22, 0.5, sweep), off),
+        -0.5 * off * smooth(0.3, 0.6, k),
+        -1.6 + off * 1.5,
+        0,
+        0,
+      )
+      bend(0, 0.25 + wob + off * 0.3, -0.2, 0.95 + wob - off * 0.45, 0.45, 0.3)
+      bend(1, 0.1 - wob - off * 0.35, -0.2, 0.85 - wob - off * 0.4, 0.6, 0.3)
       curl(0, 0.3)
       curl(1, 0.3)
     },
@@ -805,6 +867,119 @@ export function makeMotion(root, { joints: J, style: { seed, tall, bag } }) {
         hand(i, goal.x + s * 0.13, goal.y - 0.08, goal.z + 0.04, 0, 0.9, -0.45, -s, 0.1, -0.7, 0.3, s, -0.6, 0.2)
       }
     },
+    pair() {
+      // Hands go to a spot out in the world, so two people of any height meet at the same one. Each spot is the middle of a
+      // palm, and the wrist is worked out from it.
+      const to = ud.pair
+      if (!to) {
+        // Nobody has said where yet, so just a hand up.
+        settle()
+        return hand(1, 0.26, 1.66, -0.2, 0, 1, 0, 0, 0, -1, 0.1)
+      }
+      J.chest.rotation.y += to.twist
+      J.chest.rotation.x -= to.lean
+      J.hips.rotation.x -= to.lean * 0.5
+      J.head.rotation.y -= to.twist
+      J.head.rotation.x += to.lean * 1.4 + to.nod
+      settle()
+      const c = Math.cos(root.rotation.y),
+        s = Math.sin(root.rotation.y),
+        size = root.scale.x * tall
+      for (const [i, h] of [
+        [0, to.left],
+        [1, to.right],
+      ]) {
+        if (!h || h.k < 0.001) continue
+        const turn = ([x, y, z]) => [x * c - z * s, y, x * s + z * c],
+          [ax, ay, az] = turn([h.at[0] - root.position.x, h.at[1] - root.position.y, h.at[2] - root.position.z]),
+          f = fingers
+            .set(...turn(h.fingers))
+            .normalize()
+            .toArray(),
+          n = palm
+            .set(...turn(h.palm))
+            .addScaledVector(fingers, -palm.dot(fingers))
+            .normalize()
+            .toArray(),
+          from = (v, k) => v / size - f[k] * 0.07 - n[k] * 0.019
+        over(h.k, j => {
+          if (j !== i) return
+          hand(i, from(ax, 0), from(ay, 1), from(az, 2), ...f, ...n, h.curl, ...turn(h.pole))
+          // A fist is shorter than four curled fingers.
+          const fist = smooth(1.2, 2.2, h.curl) * h.k
+          arms[i][3].scale.set(1 + 0.25 * fist, 1 - 0.36 * fist, 1)
+          thumb(i, Math.max(fist, (h.thumb ?? 0) * h.k))
+        })
+      }
+    },
+    // Down on one knee, stroking something small on the ground in front.
+    pet() {
+      const away = Math.sin(t * 3.6) * 0.5 + 0.5,
+        lifted = Math.max(0, -Math.cos(t * 3.6)) * 0.06
+      crouch(0.45, 0.66, 0.42)
+      level()
+      J.head.rotation.x -= 0.45
+      settle()
+      plant(0, legs[0][4] * 0.14, ANKLE, -0.3, 0, legs[0][4] * -0.1, 0, 0.3)
+      plant(1, legs[1][4] * 0.1, ANKLE + 0.09, 0.34, -1.1, 0, 0.9, 0.15)
+      hand(0, -0.15, 0.51, -0.38, 0.1, -0.35, -1, 0.1, -1, 0.2, 0.3, -0.8, -0.3, 0.3)
+      hand(1, 0.03, 0.2 + lifted, lerp(-0.56, -0.74, away), -0.1, -0.2, -1, 0, -1, 0.2, 0.25, 0.9, -0.1, 0.4)
+    },
+    // Volleyball, from here to serve. Low, arms straight and together, and a small lift from the legs as the ball comes.
+    bump(w) {
+      const up = smooth(0, 0.14, since) * (1 - smooth(0.16, 0.4, since))
+      if (w < 0.5 && !air) {
+        crouch(0.79 + up * 0.06, 0.3, 0.12)
+        settle()
+        for (let i = 0; i < 2; i++) plant(i, legs[i][4] * 0.19, ANKLE, i ? 0.1 : -0.12, 0, legs[i][4] * -0.2, 0, 0.25)
+      } else {
+        J.chest.rotation.x -= 0.2
+        settle()
+      }
+      level()
+      for (let i = 0; i < 2; i++) {
+        const s = arms[i][4]
+        hand(i, s * 0.045, 0.86 + up * 0.16, -0.62, s * -0.1, -0.45, -1, -s, 0.35, 0, 0.7, s * 0.5, -0.9, 0)
+      }
+    },
+    set(w) {
+      // Hands in a window over the forehead, then up through the ball.
+      const out = smooth(0.02, 0.16, since) * (1 - smooth(0.3, 0.55, since))
+      if (w < 0.5 && !air) {
+        crouch(0.87 + out * 0.05, 0.02, -0.06)
+        settle()
+        for (let i = 0; i < 2; i++) plant(i, legs[i][4] * 0.13, ANKLE, i ? -0.12 : 0.1, 0, legs[i][4] * -0.15)
+      } else settle()
+      level()
+      J.head.rotation.x += 0.35
+      for (let i = 0; i < 2; i++) {
+        const s = arms[i][4]
+        hand(i, s * 0.12, lerp(1.74, 1.93, out), -0.2, s * -0.35, 1, -0.05, s * -0.2, 0.5, -0.8, 0.4, s, -0.25, -0.2)
+      }
+    },
+    spike() {
+      // Drawn back like a bow, then over the top and down across.
+      whip(since)
+    },
+    block() {
+      J.head.rotation.x += 0.15
+      settle()
+      for (let i = 0; i < 2; i++) {
+        const s = arms[i][4]
+        hand(i, s * 0.17, 2, -0.2, s * 0.12, 1, -0.12, 0, -0.1, -1, 0.05, s, -0.2, -0.2)
+      }
+    },
+    serve() {
+      // The left hand tosses it, and the right one hits it.
+      const give = smooth(0.02, 0.24, since),
+        gone = smooth(0.3, 0.5, since)
+      whip(since - 0.22)
+      settle()
+      over(
+        1 - gone,
+        i => i || hand(0, -0.1, lerp(1.08, 1.92, give), lerp(-0.42, -0.34, give), 0, 0.3, -1, 0, 1, 0.3, 0.2),
+      )
+    },
     lift() {
       // Both arms out in front, palms on something big, leaning into it.
       const heave = Math.sin(t * 3.1) * 0.012
@@ -856,11 +1031,16 @@ export function makeMotion(root, { joints: J, style: { seed, tall, bag } }) {
       }
     },
   }
-  const HOLD = { push: 0.52, throw: 0.5, shrug: 1.9, bow: 1.9 },
+  const HOLD = { push: 0.52, throw: 0.5, shrug: 1.9, bow: 1.9, spike: 0.56, serve: 0.8 },
     EASE = {
       push: 0.07,
       throw: 0.06,
       catch: 0.12,
+      bump: 0.1,
+      set: 0.1,
+      spike: 0.05,
+      block: 0.1,
+      serve: 0.1,
       lie: 0.5,
       pushups: 0.45,
       down: 0.4,
@@ -880,6 +1060,7 @@ export function makeMotion(root, { joints: J, style: { seed, tall, bag } }) {
     since += dt
     if (limp) {
       if (prop) prop.visible = false
+      if (two) two.visible = false
       return
     }
     const k = 1 - Math.exp(-dt * 9)
@@ -899,7 +1080,7 @@ export function makeMotion(root, { joints: J, style: { seed, tall, bag } }) {
       way.z /= len
     }
     speed = Number.isFinite(speed) ? clamp(speed, 0, 14) : 0
-    pace += (Math.min(speed, 8) - pace) * k
+    pace += (Math.min(speed, 12) - pace) * k
     // Off the ground, and the give in the knees on landing.
     const up = ud.up || 0
     if (up > 0.02) {
@@ -913,6 +1094,7 @@ export function makeMotion(root, { joints: J, style: { seed, tall, bag } }) {
     wasUp = up
     dipV += (-dip * 260 - dipV * 24) * dt
     dip = clamp(dip + dipV * dt, -0.02, 0.2)
+    low = typeof ud.low === 'number' ? ud.low : low + ((ud.act === 'crouch' ? 1 : 0) - low) * (1 - Math.exp(-dt * 12))
     // A new pose, or one that has run its course.
     const want = POSE[ud.act] ? ud.act : ''
     if (want !== shown && !(want in HOLD && shown === `${want} done`)) {
@@ -940,5 +1122,16 @@ export function makeMotion(root, { joints: J, style: { seed, tall, bag } }) {
     }
     if (shown === 'phone' && !prop) prop = phoneProp(J.handR)
     if (prop) prop.visible = shown === 'phone'
+    const sign = shown === 'pair' ? ud.pair?.sign : null
+    if (sign === 2 && !two) two = twoFingers(J.handR, colors.skin)
+    if (two) two.visible = sign === 2
+    if (shown === 'pair') folded = true
+    else if (folded) {
+      folded = false
+      for (const i of [0, 1]) {
+        arms[i][3].scale.set(1, 1, 1)
+        thumb(i, 0)
+      }
+    }
   }
 }

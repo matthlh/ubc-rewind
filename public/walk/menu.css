@@ -110,15 +110,6 @@
   font-size: 1.6rem;
   line-height: 1.15;
 }
-.menu-invite .menu-body {
-  display: grid;
-  justify-items: start;
-  gap: 12px;
-}
-.menu-invite h3 {
-  margin: 14px 0 -6px;
-  font-size: 1.05rem;
-}
 #menu .people-list {
   max-height: none;
 }
@@ -334,29 +325,108 @@
   outline-offset: 2px;
 }
 
-/* Showing a new player around. */
+/* Showing a new player around. A bar fills along the bottom, and a tick covers the card when a step is done. */
 .hud .guide {
-  left: 18px;
-  top: 142px;
-  width: 270px;
-  padding: 14px 16px;
+  right: 18px;
+  top: 18px;
+  width: 300px;
+  padding: 12px 16px 20px;
   border-radius: 12px;
   background: var(--paper);
   color: var(--ink);
+  overflow: hidden;
+  box-shadow: 0 2px 14px #0003;
 }
-.guide[hidden] {
-  display: none;
+.guide.next {
+  animation: next 0.24s ease-out;
 }
-.guide span {
+@keyframes next {
+  from {
+    transform: translateX(24px);
+    opacity: 0;
+  }
+}
+.guide-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 32px;
+}
+.guide-count {
   color: var(--soft);
   font-size: 0.86rem;
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 .guide p {
-  margin: 3px 0 4px;
+  margin: 2px 0 5px;
   font-size: 1.06rem;
-  font-weight: 650;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.guide small {
+  display: block;
+  color: var(--soft);
+  font-size: 0.9rem;
   line-height: 1.35;
+}
+.guide small:empty {
+  display: none;
+}
+.guide-bar {
+  position: absolute;
+  inset: auto 0 0;
+  height: 7px;
+  background: #d9dfe1;
+}
+.guide-bar i {
+  display: block;
+  height: 100%;
+  background: var(--stamp);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.16s linear;
+}
+.guide-tick {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: var(--stamp);
+  visibility: hidden;
+}
+.guide-tick svg {
+  width: 88px;
+  height: 88px;
+  fill: none;
+  stroke: #1d0d00;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+}
+.ticked .guide-tick {
+  visibility: visible;
+  animation: rise 0.26s 0.12s cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+}
+.ticked .guide-tick path {
+  animation: tick 0.28s 0.32s ease-out backwards;
+}
+@keyframes rise {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes tick {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+/* Under the time bar, once the two would touch. */
+@media (max-width: 1090px) {
+  .hud .guide {
+    top: 72px;
+  }
 }
 #start .check {
   display: flex;
@@ -391,15 +461,29 @@
   display: inline;
 }
 @media (pointer: coarse), (max-width: 760px) {
+  /* Beside the buttons on the left, and clear of both thumbs. */
   .hud .guide {
-    left: 12px;
-    top: auto;
-    bottom: max(16px, env(safe-area-inset-bottom));
-    width: calc(100vw - 160px);
-    padding: 11px 13px;
+    right: 12px;
+    top: 140px;
+    width: min(236px, calc(100vw - 144px));
+    padding: 6px 13px 17px;
   }
   .guide p {
     font-size: 0.98rem;
+  }
+  .guide small {
+    font-size: 0.86rem;
+  }
+}
+/* A phone on its side has that corner free. */
+@media (pointer: coarse) and (min-width: 700px) {
+  .hud .guide {
+    top: 12px;
+    width: 264px;
+  }
+  /* Little room under it, so it is short while there is a notice about voices. */
+  .hud:has(> .voice-note:not([hidden])) .guide small {
+    display: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -407,7 +491,10 @@
     transition: none;
   }
   #menu[open] nav,
-  #menu section {
+  #menu section,
+  .guide.next,
+  .ticked .guide-tick,
+  .ticked .guide-tick path {
     animation: none;
   }
 }

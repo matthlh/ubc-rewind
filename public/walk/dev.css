@@ -1,9 +1,9 @@
 .dev {
   position: fixed;
-  left: 12px;
-  top: 84px;
+  left: 18px;
+  top: 228px;
   width: 292px;
-  max-height: calc(100dvh - 100px);
+  max-height: calc(100dvh - 290px);
   overflow: auto;
   z-index: 4;
   padding: 12px 14px;

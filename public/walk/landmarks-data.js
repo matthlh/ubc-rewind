@@ -721,7 +721,7 @@ const NAMED = [
   },
   { name: 'Martha Piper Fountain', by: '', x: -21.6, z: 78.3, near: 13 },
   { name: 'Frank E. Buck Fountain', by: '', x: -67, z: -195.1, near: 10 },
-  { name: 'Engineers’ Cairn', by: 'The big red E', x: 132.2, z: 364.9, near: 10 },
+  { name: 'Engineers’ Cairn', by: 'The big red E', x: 133.4, z: 364.77, near: 10 },
 ]
 
 // `by` becomes the whole credit line, as the screen shows it.

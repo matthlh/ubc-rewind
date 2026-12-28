@@ -11,6 +11,7 @@
 //
 // game has: THREE scene camera renderer canvas uniforms id campus world street land walls buildings me body state keys others
 //   posters phone calm store project unproject toast el $ busy glide(dt) nearestBuilding(at, yaw) mods
+//   indoors(x, z)          set by inside.js: the building you, or a spot, are inside of, or null. lid(x, z) is the ceiling's height
 //   button(text, act)      a touch button, only shown on phones
 //   card(title, ...nodes)  opens a dialog
 //   crowd                  a Set of everyone who can be bumped or pushed:
@@ -21,12 +22,12 @@
 //   modes                  (game.modes ??= []).push({ id, name, about, start() }) lists a game on the boards and in the Games app.
 //                          With playing() and stop() too, the Esc menu can quit it. While you play, the mouse can't reach
 //                          buttons on screen, so give every way out a key as well. G is for quitting
-//   hotkeys                game.hotkeys?.push([group, key, what it does]) adds a line to Keys in the Esc menu, for the mouse or for
+//   hotkeys                game.hotkeys?.push([group, key, what it does]) adds a line to Keybinds in the Esc menu, for the mouse or for
 //                          what a key does on a ride. The keys in bindings.js are there already, and are left out if pushed
 //   codeOf(e) keyName(code)   which of the game's keys a press means, and what to call one, since players can change them.
 //                          keyCap(code) in bindings.js draws one that stays right. See bindings.js
-//   openMenu(id)           opens the Esc menu, on a page if you name one: 'invite', 'people', 'keys', 'wardrobe' or 'settings'.
-//                          closeMenu() closes it
+//   openMenu(id)           opens the Esc menu, on a page if you name one: 'people' ('invite' is the same page), 'keys', 'wardrobe'
+//                          or 'settings'. closeMenu() closes it
 //   closesOn(code)         right after card(): the key that opened it closes it too
 //   invite()               copies a link to this exact spot and your lobby. Resolves to false if the browser won't copy
 //   wheel                  set by emotes.js: open, and close()
@@ -55,9 +56,10 @@
 //   hands                  set by items.js: item is what you hold or null, drop() puts it down, home() sends it back
 //   struck(vx, vz, power)  set by shove.js: something hit you
 //   emote(name)            set by limbs.js: strike a pose
+//   pair(kind)             set by pairs.js: hold a hand out for a high five, a dap or rock paper scissors. False if you can't
 //   ride                   set by rides.js. kind: 'bike', 'scooter', 'board' or null, whatever you are riding now.
 //                          mount(kind, yaw) puts a fresh one under you, standing still. False if you are falling or flying.
-//                          leave() gets off normally, with no fall
+//                          leave() gets off normally, with no fall. leave(true) sends it away too
 //
 // Bodies come from makePerson(look) in people.js. Feet at the origin, facing -z, 1.8 m tall.
 //   body.userData.dress(wear)      puts on a costume from costumes.js, as 'hat+outfit'. '' for their own clothes
@@ -65,7 +67,9 @@
 // me.act is the pose other players see you in.
 export const POSES = [
   ...['', 'bike', 'scooter', 'board', 'sit', 'wave', 'push', 'talk', 'phone', 'dance', 'cheer', 'down'],
-  ...['clap', 'point', 'shrug', 'bow', 'flex', 'jacks', 'pushups', 'lie', 'throw', 'catch', 'lift'],
+  ...['clap', 'point', 'shrug', 'bow', 'flex', 'jacks', 'pushups', 'lie', 'throw', 'catch', 'lift', 'pair', 'crouch'],
+  ...['bump', 'set', 'spike', 'block', 'serve'], // volleyball
+  'pet',
 ]
 
 // Which keys are taken, and by what, is KEYS in bindings.js. A new one goes there, and then it can be changed like the rest.
@@ -80,7 +84,11 @@ import limbs from './limbs.js'
 import minimap from './minimap.js'
 import phone from './phone.js'
 import emotes from './emotes.js'
+import crouch from './crouch.js'
 import items from './items.js'
+import hoops from './hoops.js'
+import squirrel from './squirrel.js'
+import volley from './volley.js'
 import marker from './marker.js'
 import security from './security.js'
 import carry from './carry.js'
@@ -88,6 +96,8 @@ import shove from './shove.js'
 import rides from './rides.js'
 import spots from './spots.js'
 import crowd from './crowd.js'
+import plaza from './plaza.js'
+import pairs from './pairs.js'
 import timebar from './timebar.js'
 import bus from './bus.js'
 import edge from './edge.js'
@@ -97,20 +107,25 @@ import voice from './voice.js'
 import peopleList from './people-list.js'
 import wardrobe from './wardrobe.js'
 import guide from './guide.js'
+import startView from './start-view.js'
 import menu from './menu.js'
+import inside from './inside.js'
 // achievements goes first, so the others can call award. lobby, voice and peopleList each use the one before.
 // shove goes last: it bends the joints of people who are falling, after everyone else has moved theirs.
 export const MODS = [
   share,
   dev,
   achievements,
+  crouch,
   limbs,
   emotes,
   bus,
   rides,
   spots,
   artCard,
+  plaza,
   crowd,
+  pairs,
   timebar,
   edge,
   cars,
@@ -119,6 +134,9 @@ export const MODS = [
   peopleList,
   wardrobe,
   items,
+  hoops,
+  volley,
+  squirrel,
   marker,
   security,
   carry,
@@ -126,6 +144,8 @@ export const MODS = [
   phone,
   minimap,
   guide,
+  inside,
+  startView,
   menu,
   shove,
 ]

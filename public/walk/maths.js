@@ -28,3 +28,8 @@ export const chance = seed => () => {
   t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296
 }
+// Which way something is, in words. North is -z.
+export const compass = (dx, dz) =>
+  ['north', 'northeast', 'east', 'southeast', 'south', 'southwest', 'west', 'northwest'][
+    Math.round(Math.atan2(dx, -dz) / (Math.PI / 4) + 8) % 8
+  ]

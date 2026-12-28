@@ -3,12 +3,14 @@ import { breathe, tired } from './breathe.js'
 import { buildCampus, readBuildings, surfaces, Walls } from './campus.js'
 import { codeOf, keyName } from './bindings.js'
 import { listen } from './controls.js'
+import { shown } from './crouch.js'
 import { wallPhotos } from './facade.js'
 import { layFields } from './fields.js'
 import { readGraphics } from './graphics.js'
 import { growGrass } from './grass.js'
 import { Herds, still } from './herd.js'
 import { raiseLandmarks } from './landmarks.js'
+import { layFloors } from './inside-logic.js'
 import { groundPhotos, Land, layLand, mountains } from './land.js'
 import { MODS } from './mods.js'
 import { makePanels } from './panels.js'
@@ -124,6 +126,7 @@ if (extras) {
 }
 await breathe()
 const buildings = readBuildings(campus, world, scan, tones)
+layFloors(land, buildings)
 await breathe()
 const walls = new Walls(buildings, land.trees ?? world.trees)
 await breathe()
@@ -283,6 +286,7 @@ const mods = []
 const game = {
   THREE,
   scene,
+  herds,
   camera,
   renderer,
   canvas,
@@ -295,6 +299,7 @@ const game = {
   walls,
   buildings,
   landmarks,
+  courts: fields.hoops ?? [],
   me,
   body,
   state,
@@ -319,7 +324,7 @@ const game = {
   crowd: new Set(),
   ragdoll: null,
   mods,
-  hotkeys: REWIND ? [['Do things', 'R', 'Rewind']] : [],
+  hotkeys: REWIND ? [['Actions', 'R', 'Rewind']] : [],
   settings: [graphics.setting(toast)],
   mouse: 1,
   // Which of the game's keys a press means, and what to call one: players can change them. See bindings.js
@@ -415,15 +420,15 @@ let last = performance.now(),
   told = 0
 function tick(now) {
   requestAnimationFrame(tick)
-  const calm = !state.started || $('menu').open
-  if (!graphics.due(now, calm)) return
+  const resting = !state.started || $('menu').open
+  if (!graphics.due(now, resting)) return
   const raw = now - last,
     dt = Math.min(0.05, raw / 1000) * (game.cheat.time ?? 1)
   last = now
   // Slow machine: draw fewer pixels before anything else gives.
   if (raw < 150) slow = slow * 0.97 + raw * 0.03 // longer gaps mean the tab was in the background
   stats.fps = 1000 / slow
-  if (calm) graphics.rest()
+  if (resting) graphics.rest()
   else if (document.visibilityState === 'visible') {
     if (sharpness.frame(raw, now, graphics.gap)) resize()
     graphics.took(raw)
@@ -448,7 +453,7 @@ function tick(now) {
     offer()
     if (now - sent > 100) {
       sent = now
-      others.send({ t: 'at', x: me.pos.x, y: me.up, z: me.pos.z, r: me.yaw, a: me.act })
+      others.send({ t: 'at', x: me.pos.x, y: me.up, z: me.pos.z, r: me.yaw, a: shown(me) })
     }
   }
   if (now - told > 400) {

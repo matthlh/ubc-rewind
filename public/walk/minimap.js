@@ -1,4 +1,5 @@
 // The round map in the corner. It turns so that ahead is up, names what is around you, and opens the full map.
+// Its black ring is a compass: marks all the way round, longer at the four directions, and an N in the gap at north.
 import { tilesOf, toScreen } from './map-tiles.js'
 import { placesOf } from './map-places.js'
 import { busAt, drawBus, drawPerson, drawYou, measure, spacer, writeName } from './map-marks.js'
@@ -6,7 +7,9 @@ import { busAt, drawBus, drawPerson, drawYou, measure, spacer, writeName } from 
 const NAMES = 4,
   FAR = 350,
   STILL = 90, // metres from you to the rim when you stand
-  FAST = 170
+  FAST = 170,
+  MARKS = 24, // round the ring, 15 degrees apart
+  RING = '#182329'
 
 // Pulls a point that is off the round map back to its rim.
 export function toRim(x, y, cx, cy, r) {
@@ -21,6 +24,9 @@ export function fit(x, y, w, h, cx, cy, r) {
   const at = Math.max(cx - room, Math.min(cx + room, x))
   return Math.abs(at - x) > w * 0.6 ? null : at
 }
+
+// Where a direction sits on the ring: d is 0 for north and goes clockwise in radians, turn is how far the map is turned.
+export const onRing = (d, turn, c, r) => [c + Math.sin(d + turn) * r, c - Math.cos(d + turn) * r]
 
 export default function minimap(game) {
   const { $, el, me, state, others, phone } = game,
@@ -79,10 +85,11 @@ export default function minimap(game) {
     cy: size * 0.6 * k,
   })
   // The squares around the start are drawn while the campus is still loading, not in your first steps.
-  tiles.draw(g, lens(184, ratio))
+  tiles.draw(g, lens(196, ratio))
   while (tiles.work());
   function paint() {
     const r = size / 2,
+      inner = r - (phone ? 13 : 16),
       v = lens(size, 1),
       cy = v.cy,
       px = phone ? 9.5 : 11
@@ -97,7 +104,7 @@ export default function minimap(game) {
       if (!left) break
       const [x, y] = toScreen(v, p.x, p.z),
         m = measure(g, p.name, px, 13),
-        at = fit(x, y, m.w, m.h, r, r, r - 7)
+        at = fit(x, y, m.w, m.h, r, r, inner - 4)
       if (at === null || !room(at, y, m.w, m.h)) continue
       writeName(g, m, at, y, px)
       left--
@@ -105,29 +112,51 @@ export default function minimap(game) {
     for (const o of others.people.values()) {
       if (!o.to) continue
       const [x, y] = toScreen(v, o.to.x, o.to.z)
-      if (Math.hypot(x - r, y - r) < r) drawPerson(g, x, y, 3.5)
+      if (Math.hypot(x - r, y - r) < inner - 2) drawPerson(g, x, y, 3.5)
     }
-    const north = toRim(...toScreen(v, me.pos.x, me.pos.z - 9999), r, r, r - 9)
-    g.font = '800 11px Hanken, sans-serif'
-    g.textAlign = 'center'
-    g.textBaseline = 'middle'
-    g.beginPath()
-    g.arc(...north, 8, 0, 7)
-    g.fillStyle = '#182329'
-    g.fill()
-    g.fillStyle = '#fff'
-    g.fillText('N', north[0], north[1] + 0.5)
     const bus = busAt(game)
     if (bus && Math.hypot(bus.x - me.pos.x, bus.z - me.pos.z) < FAR)
-      drawBus(g, ...toRim(...toScreen(v, bus.x, bus.z), r, r, r - 14), phone ? 6 : 7)
+      drawBus(g, ...toRim(...toScreen(v, bus.x, bus.z), r, r, inner - 11), phone ? 6 : 7)
     drawYou(g, r, cy, 0, phone ? 6.5 : 7.5)
+    ring(v.turn, r, inner)
     g.restore()
+  }
+  function ring(turn, r, inner) {
+    const wide = r - inner,
+      mid = inner + wide / 2
+    g.beginPath()
+    g.rect(0, 0, r * 2, r * 2)
+    g.moveTo(r + inner, r)
+    g.arc(r, r, inner, 0, Math.PI * 2)
+    g.fillStyle = RING
+    g.fill('evenodd')
+    g.lineCap = 'butt'
+    for (let i = 1; i < MARKS; i++) {
+      const main = i % (MARKS / 4) === 0,
+        d = (i * Math.PI * 2) / MARKS,
+        long = wide * (main ? 0.29 : 0.14)
+      // The two beside the N would touch it.
+      if (i === 1 || i === MARKS - 1) continue
+      g.beginPath()
+      g.moveTo(...onRing(d, turn, r, mid - long))
+      g.lineTo(...onRing(d, turn, r, mid + long))
+      g.lineWidth = main ? 2 : 1.25
+      g.strokeStyle = main ? '#fff' : '#9fb0b7'
+      g.stroke()
+    }
+    // Always the right way up. On its side it would read as a Z.
+    const [x, y] = onRing(0, turn, r, mid)
+    g.font = `800 ${wide * 0.86}px Hanken, sans-serif`
+    g.textAlign = 'center'
+    g.textBaseline = 'alphabetic'
+    g.fillStyle = '#ff8d3a'
+    g.fillText('N', x, y + wide * 0.31)
   }
   return {
     update(dt, now) {
       if (!state.started || !size || game.busy()) return
       // Further out when you are quick, so there is time to read what is coming.
-      const want = STILL + (FAST - STILL) * Math.min(1, Math.max(0, me.speed - 3) / 9)
+      const want = STILL + (FAST - STILL) * Math.min(1, Math.max(0, me.speed - 4.5) / 13)
       reach += (want - reach) * (1 - Math.exp(-dt * 1.2))
       if (now - drawn < 30) return
       if (now - chosen > 700) {

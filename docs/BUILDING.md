@@ -18,34 +18,48 @@ Every push to `main` runs the tests, builds plain files with `scripts/build-page
 | --- | --- |
 | `public/walk/main.js` | The walk: loading everything in order, then every frame |
 | `public/walk/you.js`, `controls.js`, `panels.js` | Moving and the camera, keys and thumbs, and every card that opens over the walk |
+| `public/walk/pace.js` | How fast you walk and run. Both are much quicker than real life, because campus is its real size. Rides are set to beat running |
 | `public/walk/touch.css` | Where everything sits on a phone or tablet: map and thumb pad on the left, buttons on the right. It is loaded last, so it wins over each feature's own file |
+| `public/preview.jpg` | The picture a shared link shows, 1200 by 630. The tags for it are at the top of `public/index.html` |
 | `public/walk/mods.js` | The list of features, and what each one can plug into. Start here to add your own |
 | `public/walk/phone*.js`, `leave.js`, `memories.js` | The phone and its apps, and what people leave on campus |
 | `public/walk/map-*.js`, `minimap.js` | The flat map, drawn from the campus files: its squares, places, marks and touch, and the round one in the corner |
-| `public/walk/board.js` | The Games boards and the Games app |
+| `public/walk/board.js` | The Games boards and the Games app. Both stay away while no game is listed in `game.modes`, as now |
 | `public/walk/land.js`, `trees.js`, `grass.js`, `sky.js` | Ground, sea, mountains, trees, grass and sky |
 | `public/walk/sunlight.js`, `sharpness.js`, `herd.js` | What keeps it fast: shadows, how many pixels to draw, and many copies of one shape |
 | `public/walk/graphics.js`, `graphics-logic.js` | Low, Medium and High, which one Auto picks, and the limit of 60 frames a second, or 30 on Low, on the start screen and in the menu. The numbers for each level are in `LEVELS` |
 | `public/walk/maths.js`, `mask.js` | Small sums, and asking whether a spot is on a lawn |
-| `public/walk/campus.js`, `facade.js`, `roof.js` | Buildings, walls and windows, roofs, and what you bump into |
+| `public/walk/campus.js`, `facade.js`, `roof.js` | Buildings, walls and windows, roofs, and what you bump into. `level()` in `campus.js` lays small torn pieces of scanned roof flat |
+| `public/walk/handbuilt.js`, `kit.js` | Buildings modelled by hand: which ones, by UBC’s building id, and the walls, windows, glass, roofs and columns they are made from |
+| `public/walk/crouch.js` | Crouching. It sits beside the poses, so you can throw or wave while low |
+| `public/walk/inside*.js` | Buildings you can walk into. `inside-data.js` has the rooms, doors, furniture and labels of each one, `inside-logic.js` the walls, floors and seats, `inside-build.js` the shapes and the light, and `inside.js` the seats and the indoor camera |
+| `public/walk/nest.js`, `totem-house.js`, `aquatic.js`, `koerner.js`, `moa.js`, `alumni.js` | The buildings modelled by hand: the AMS Student Nest, the Totem Park house c̓əsnaʔəm leləm̓, the Aquatic Centre, Koerner Library, the Museum of Anthropology’s Great Hall and the Alumni Centre |
 | `public/walk/street.js`, `fields.js` | Lamps and benches, and sports fields |
 | `public/walk/landmarks*.js`, `art-card.js` | Outdoor art and other landmarks. `landmarks-data.js` lists each one with its maker, facts, source and what is estimated |
+| `public/walk/plaza.js`, `plaza-logic.js`, `letters.js` | The fountain at Martha Piper Plaza, the stormwater terraces down University Boulevard, and the raised letters on signs |
 | `public/walk/people.js`, `limbs*.js` | Other players, bodies, walking and gestures |
-| `public/walk/lobby.js`, `people-list.js`, `voice.js` | Which lobby you are in, the list on `Tab`, and talking on `Y` |
+| `public/walk/lobby.js`, `people-list.js`, `voice.js` | Which lobby you are in, the Friends page (inviting, and who is here), the list while you hold `Tab`, and talking on `Y` |
+| `public/walk/guide.js`, `guide-logic.js` | Showing a new player around, and how full the bar is for each step |
+| `public/walk/phone.js`, `phone.css` | The phone: its case, home screen and dock (`DOCK`), and opening apps |
 | `public/reports.*` | The page for reading reports. Only on a server |
 | `public/walk/costumes*.js`, `wardrobe.js` | Hats and outfits: the list and how you get each one, their shapes, and trying them on |
 | `public/walk/achievements*.js` | Achievements. `achievements-data.js` is the list. Any feature can call `game.award(id)` or `game.count(id, n)` |
 | `public/walk/shove.js` | Pushing and falling over |
 | `public/walk/emotes.js`, `share.js` | The emote wheel, and telling other players what you did |
+| `public/walk/pairs*.js` | High fives, daps and rock paper scissors. `pairs-logic.js` has the timing, where hands meet and how picks stay secret |
 | `public/walk/items*.js`, `marker*.js` | Things to pick up and throw, and drawing on walls and the ground |
+| `public/walk/start-view*.js` | The picture behind the start screen: you, standing on the E |
 | `public/walk/carry*.js`, `security.js` | The E: starting on it, carrying it, painting it. Guards on their rounds |
 | `public/walk/quiet.js` | Where nobody can draw or put anything: near Indigenous works. Add every new work here too |
 | `public/walk/rides*.js` | Bikes, scooters and longboards |
-| `public/walk/bus.js`, `bus-logic.js` | The 99: how it drives, riding it and racing it |
+| `public/walk/hoops.js`, `hoop-logic.js` | Basketball: the hoops, nets, sparkles and shot meter, and how a ball meets the board, ring and pole |
+| `public/walk/volley*.js`, `volley.css` | Volleyball: `volley-logic.js` has the flight, net, blocks, rules, score and message, `volley-court.js` draws the court, and `volley.js` is playing it |
+| `public/walk/squirrel.js`, `squirrel-logic.js` | The squirrel by the E: what it looks like and petting it, and what it does and when it runs |
+| `public/walk/bus.js`, `bus-logic.js` | The 99: how it drives, and riding it |
 | `public/walk/cars*.js` | Cars: `cars-logic.js` drives them, `cars-models.js` builds them, `cars.js` puts them in the world |
 | `public/walk/edge.js`, `edge-logic.js` | Where the map ends, and how it turns you back |
 | `public/walk/beach.js` | Wreck Beach: sand, trails, stairs, logs and the old searchlight towers |
-| `public/walk/crowd*.js` | Students, the timetable and what they say |
+| `public/walk/crowd*.js` | Students, the timetable and what they say. `crowd-lines.js` has every line and when it fits, and `crowd-talk.js` picks one and remembers what was said near you |
 | `public/walk/spots.js`, `toys.js` | Boards for r/UBC posts, and things you can play with. The list is `public/campuses/ubcv.spots.json` |
 | `public/walk/dev.js` | Developer tools |
 | `public/lib.js`, `upload.js`, `api.js` | Shared sums, photo clean-up, and saving with or without a server |
@@ -103,7 +117,7 @@ Wreck Beach is on Musqueam territory. UBC says its Vancouver campus is on the [t
 
 ## Cars
 
-Lanes, speed limits, crossings, stop signs and car parks come from OpenStreetMap, moved to sit on the road drawn from UBC's plan. Cars keep right and stop for people, crossings, the 99 and each other. There are more around class changes and few at night, and their lights follow the real sun in Vancouver. While you race the 99, its road is kept clear.
+Lanes, speed limits, crossings, stop signs and car parks come from OpenStreetMap, moved to sit on the road drawn from UBC's plan. Cars keep right and stop for people, crossings, the 99 and each other. There are more around class changes and few at night, and their lights follow the real sun in Vancouver.
 
 - **Guessed:** how many cars there are, what they look like, and which parking stalls are full. The cars are no real make.
 - **Simplified:** no traffic lights. Cars take turns at every junction. Nobody drives faster than 54 km/h.
@@ -117,9 +131,42 @@ Lanes, speed limits, crossings, stop signs and car parks come from OpenStreetMap
 
 **Simplified:** outdoor art. Shapes and sizes follow the makers, museums and galleries linked on each card, but they are models, not copies. Works by Indigenous artists show who and what each figure is, in plain carved shapes, and leave out painted and engraved designs we could not follow closely. Nobody from these Nations has checked them yet. If one is wrong or should not be here, take it out.
 
+**The fountain:** the pool’s size is from UBC’s survey. The wooden seat, the gap in it, the curved bench, the sunken ring, the letters and the arcs of jets are measured from [UBC’s photo from above](https://planning.ubc.ca/about-us/film-outdoor-events-outdoor-signage/location-library/martha-piper-plaza) and [photos from the ground](https://vancouverfountains.com/fountain/178). Guessed: how many jets there are and how high they go, which half of the bench is wood, and the exact size of the letters.
+
+**The stormwater terraces:** small stepped pools on the north side, tall grasses on the south and concrete seats, as in [the designers’ photos](https://pfsstudio.com/portfolio/ubc-university-boulevard-stormwater-terraces/). UBC’s map has the whole basin as one stretch of water. Guessed: that there are 15 pools of 6 m each, the shape of the seats, and which plants grow there.
+
+**Water:** UBC’s map also counts dry storm basins as water. The ones at Beaty, Scarfe and the terraces are drawn as planted beds. The pond at TRIUMF is still water, because we could not check it.
+
+**The AMS Student Nest:** modelled by hand. Its outline, heights, floors, roof folds and doors are from UBC’s map and the height scan, and its materials from photos ([DIALOG](https://dialogdesign.ca/projects/ams-student-nest-the-ubc-student-union-building-2/), [gooood](https://www.gooood.cn/en/ams-nest-by-dialog-and-b-h.htm), [ArchDaily](https://www.archdaily.com/773797), [Education Snapshots](https://educationsnapshots.com/projects/6747/university-of-british-columbia-ams-student-nest)). The 2011 drawings differ from what was built, so we followed the scan and the photos. Guessed: where the ground-floor glass runs, how many slit windows there are, some columns, the bridge and stairs on the east side, and everything inside.
+
+**c̓əsnaʔəm leləm̓ at Totem Park:** modelled by hand. Its outline, heights and roof slopes are from the map and scan. The window strips are measured from the [2015 permit drawings](https://planning.ubc.ca/totem-park-residence-infill-phase-2), so the built ones may differ. Guessed: the porch and the inside walls. The artwork on its sign is left out on purpose. Two bumps in the scanned ground under it are taken out by `HUMPS` in `land.js`.
+
+**Four more buildings modelled by hand, for their shape only:** outlines and heights are from UBC’s map and the height scan. Everything below the roof is read off photos, so the look is close and the exact places of windows, fins and folds are guessed.
+
+- **UBC Aquatic Centre** ([Dezeen](https://www.dezeen.com/2018/02/11/aquatic-centre-swimming-pool-university-british-columbia-vancouver-mjma/), [SAB Magazine](https://sabmagazine.com/?p=15213)): the ridge, valley and slopes of the roof are measured. How low the white metal comes down along each side is guessed.
+- **Walter C. Koerner Library** ([photos and drawings](https://tboake.com/koerner.html)): guessed are the size of the white steel fan, the stair towers and the number of diamond windows.
+- **Museum of Anthropology** ([photos](https://commons.wikimedia.org/wiki/Category:UBC_Museum_of_Anthropology_-_Building)): only the Great Hall. The scan gives the width and height of each row of beams, and the longest comes out at 55 m, [as published](https://montecristomagazine.com/magazine/volume-17/as-vancouvers-museum-of-anthropology-reopens-architecture-and-culture-strike-a-fine-balance). The number of rows and the places of the posts are guessed. You cannot see any of the works inside it.
+- **Robert H. Lee Alumni Centre** ([Dezeen](https://www.dezeen.com/2016/09/01/robert-h-lee-alumni-centre-university-british-columbia-vancouver-kpmb-fritted-glass-rough-sawn-cedar/)): the fins are evenly spaced here and the height of each floor is guessed.
+
+They have no more detail than that on purpose, to keep the game fast. Together they are under 3,000 triangles.
+
+**Roofs:** small ragged pieces of the scan are laid level at the height of their middle, so a few real small slopes may be flatter than they should be, for example on Life Sciences.
+
+**Inside the Abdul Ladha Science Student Centre:** rooms 103, 104 and 105 are real first-floor meeting rooms, and [the Science Undergraduate Society lists](https://sus.ubc.ca/alssc/meeting-rooms/) the chairs, screens and whiteboards in them. The desks, printer and lift are real too ([SUS](https://sus.ubc.ca/alssc/about/)), and the look inside and out follows [the architect’s photos](https://jdarch.ca/project/abdul-ladha-science-student-centre/). Guessed: which corner each room is in, every size, where the furniture, printer, lift and stairs stand, the closed rooms at the back, the north and west sides, and the belt across the stairs. To correct any of it, change `inside-data.js`.
+
+**Rides:** their speeds, like walking and running, are tuned for feel, not measured.
+
+**Ball games:** the campus basketball courts are real, from OpenStreetMap, and the hoops on them are guessed. The hoop by the E and the volleyball court are made up, and so are the players on it.
+
+**The squirrel:** this one, and its home by the E, are made up. The trees it climbs are surveyed. [Eastern grey squirrels](https://bcinvasives.ca/invasives/eastern-grey-squirrel/) came to Vancouver through Stanley Park, and they can be [grey or black](https://spca.bc.ca/wp-content/uploads/best-practices-squirrels.pdf). Each player sees their own.
+
+**What students say:** made-up small talk. The building names, floors, distances, bus stops and dates in it come from the game’s data. Floor counts may include basements. Building years are left out because some are renovation dates. Students never name the buildings in `leaveAlone`.
+
+**The phone:** it uses UBC’s blues, but its layout, signal, battery and hills are made up. It is not UBC’s app.
+
 **Missing or wrong:**
 
-- You cannot go inside buildings yet. The one way through is the bus road under Exchange Residence. Its place is real, its width and height are estimates.
+- You can go inside one building, the Abdul Ladha Science Student Centre, and only its ground floor. The one way through a building is the bus road under Exchange Residence. Its place is real, its width and height are estimates.
 - 33 buildings, mostly newer than the scans, are flat-topped blocks.
 - Honouring Ancestors and Cycle of Life show only a name, because we found no picture of them. Eleven of the twelve Native Hosts signs are missing, because we could not tell which Nation is on which.
 - We found no photo of the True North Tower, so how it looks is a guess.

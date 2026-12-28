@@ -6,6 +6,7 @@
 //   of      the counter it reads, if that isn't its own id. Several can share one
 //   gives   the id of a costume in costumes.js that it unlocks
 //   secret  the page keeps its name and what it is to itself until you have it
+//   retired nobody can do it any more. Whoever did keeps it and what it gave, and nobody else sees it
 //   online  can't be done alone, so the version without a server leaves it out
 export const ACHIEVEMENTS = [
   // Getting around
@@ -23,8 +24,9 @@ export const ACHIEVEMENTS = [
     how: 'Ride a bike, a scooter and a longboard',
     gives: 'bike-helmet',
   },
-  { id: 'ride-99', name: 'On the 99', how: 'Ride the 99 bus' },
-  { id: 'beat-99', name: 'Faster than the 99', how: 'Beat the 99 in the race', gives: 'headphones' },
+  { id: 'ride-99', name: 'On the 99', how: 'Ride the 99 bus', gives: 'headphones' },
+  { id: 'race-mall', retired: true, name: 'Down Main Mall', how: 'Finish the Main Mall race', gives: 'headphones' },
+  { id: 'beat-99', retired: true, name: 'Faster than the 99', how: 'Beat the 99 in the race', gives: 'headphones' },
 
   // Places
   { id: 'clock-tower', name: 'Ladner Clock Tower', how: 'Find the clock tower' },

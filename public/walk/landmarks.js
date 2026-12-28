@@ -9,6 +9,7 @@ import { MODELS } from './landmarks-models.js'
 import { ART } from './landmarks-art.js'
 import { POLES } from './landmarks-poles.js'
 import { LANDMARKS } from './landmarks-data.js'
+import { rimAt } from './plaza-logic.js'
 
 const SHAPES = { ...MODELS, ...ART, ...POLES }
 export const PLACES = LANDMARKS.filter(p => p.model).map(p => ({ ...p, model: SHAPES[p.model], kind: p.model }))
@@ -217,6 +218,7 @@ function masts({ scene, land, walls, extras, add }) {
 function fountains({ scene, walls, extras, uniforms, phone, add, lowest }) {
   const drops = []
   for (const [x, z, r, pool] of extras?.fountains ?? []) {
+    if (rimAt(x, z)) continue // the Martha Piper Fountain is in plaza.js
     const y = lowest(x, z, Math.min(r, 3)),
       jets = pool || r > 4 ? 5 : 1,
       high = Math.min(4, 1.1 + r * 0.33)
@@ -271,7 +273,7 @@ function fountains({ scene, walls, extras, uniforms, phone, add, lowest }) {
 }
 
 // Stains, streaks and grain, so stone and steel do not look like plastic.
-function worn(m, clean) {
+export function worn(m, clean) {
   if (clean) return m
   m.onBeforeCompile = s => {
     s.vertexShader = s.vertexShader

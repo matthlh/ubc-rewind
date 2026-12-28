@@ -105,7 +105,7 @@ test('things that stand on the ground have room, and never land inside a buildin
       assert.ok(Math.hypot(x - s.x, z - s.z) < 26, `${p.id} ended up far away`)
     }
     if (p.id === 'cairn') {
-      const [x, z] = project(-123.25068, 49.2622)
+      const [x, z] = project(-123.2506636, 49.2622011)
       assert.ok(Math.hypot(x - s.x, z - s.z) < 0.1, 'the cairn stands where the real one does')
     }
   }

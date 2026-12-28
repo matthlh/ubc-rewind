@@ -34,7 +34,7 @@ Buildings, ground, paths and trees come from open maps and laser scans. Walls an
 
 ## Controls
 
-You can change any of these: press `Esc`, then **Keys**. Click a key and press the new one.
+You can change any of these: press `Esc`, then **Keybinds**. Click a key and press the new one.
 
 **Moving**
 
@@ -44,6 +44,7 @@ You can change any of these: press `Esc`, then **Keys**. Click a key and press t
 | Mouse | Look |
 | `Shift` | Run |
 | `Space` | Jump. Also gets you onto benches, bins, low walls and cars |
+| `C` | Hold to crouch. On a phone, tap **Crouch**, and tap again to stand |
 | `V` | See yourself |
 
 **Doing things**
@@ -53,7 +54,7 @@ You can change any of these: press `Esc`, then **Keys**. Click a key and press t
 | `E` | Use what is in front of you, or talk to a student |
 | `F` | Push someone, even off a bench |
 | `X` | Flop on the ground. Again to get up |
-| `T` | Emotes: wave, dance, sit and more. Point at one and click |
+| `T` | Emotes: wave, dance, sit and more. Point at one and click. The dark ones are for two people |
 | Click | Throw what you hold. Hold the button for a harder throw. With a marker, draw |
 | `Q` | Drop what you hold |
 | `Enter` | Chat with players. Again to send |
@@ -69,7 +70,7 @@ You can change any of these: press `Esc`, then **Keys**. Click a key and press t
 | `O` | Achievements |
 | `L` | Spots you have found, and the way to the next one |
 | `N` | Skip to the next class change. Again to come back |
-| `G` | Quit a race, or skip the tour |
+| `G` | Skip the tour |
 | `Esc` | Menu: invite friends, people, keys, wardrobe and settings. Send a photo or feedback here too |
 
 **Playing on a phone or tablet:** left thumb walks, right thumb looks. The faint circle at the bottom left is for walking, but anywhere on the left side works. Everything else is a button, and **Menu** has the rest.
@@ -86,7 +87,7 @@ Press `I`, or the **Phone** button on a touch screen.
 | Games | Everything you can play |
 | Settings | Graphics, look speed, and whether people can push you |
 
-The round map in the corner turns with you and shows the 99. Click it to open the big one.
+The round map at the top left turns with you and shows the 99. The N on its ring is north. Click it to open the big one.
 
 ## Things to pick up
 
@@ -103,6 +104,7 @@ You start on top of the engineers’ cairn. `Space` climbs back up.
 
 - **Carry it.** `E` lifts. With others around it takes 2 to 4 people. On your own, students come to help. Put it down on the grass, off the paths. It goes home after 5 minutes.
 - **Paint it.** Hold `E` and pick a faculty. The engineers paint it back.
+- **Change clothes.** Climb back onto it and press `E` to open your wardrobe.
 - **Come by at night.**
 
 ## Rides
@@ -112,27 +114,32 @@ Bikes, scooters and longboards wait at bike racks. Press `E` to get on or off.
 | Key | What it does |
 | --- | --- |
 | `W` | Go |
+| `Shift` | Pedal or push harder |
 | `S` | Brake |
 | `A` `D` | Steer |
 | `Q` | Bell |
 
-Hit something fast and you fly off. Downhill is quicker.
+Any ride is faster than running. Hit something fast and you fly off. Downhill is quicker.
 
 The **99** runs its real route to the bus loop. When it stops, walk up to the front door and press `E` to get on. Press `E` again to get off.
 
 ## Things to do
 
-- **Race the 99.** Find an orange RACE THE 99 sign at the bus loop. You get a scooter and about a kilometre. Beat the bus back to the loop. Press `G` to quit. You can also start it from a **Games** board, like the one near where you arrive, or from your phone.
+- **Play basketball.** There is a hoop by the E. Pick up a basketball, look at the hoop, hold the left button and let go at about half. It bounces off the board and the ring.
+- **Play volleyball.** The court is on Main Mall, behind the hoop. `E` picks up the ball and `Q` puts it down. Stand behind the back line, hold and let go to serve. Click to pass a low ball or set a high one. Jump and click to hit, and jump at the net to block. Hold the button to send the ball over. Press `E` at a net pole for the rules.
+- **Pet the squirrel.** A black squirrel lives by the E. Walk up slowly and press `E`. Run at it and it goes up a tree.
 - **Survive a class change.** Students flood the paths when classes let out, like 2:50. Then it clears.
 - **Knock people over.** They get up. They are not happy.
-- **Talk to students.** They say where they are going, and point you to a spot you have not found.
+- **High five someone.** Press `T` next to a friend or a student and pick **High five**, **Dap** or **Rock paper scissors**. They press `E` to join in. Press `E` at the last moment to pull your hand away.
+- **Talk to students.** They say where they are going and what is on today, and point you to spots you have not found. Friends talk to each other too.
+- **Go inside.** The Abdul Ladha Science Student Centre on East Mall is open. Walk in through either open door, find room 104, and press `E` by a chair to sit down. The whiteboards work with the marker.
 - **Ride on a car roof.** Jump on while it waits, then hold on.
 - **Find every spot.** There are 79 around campus.
 - **Pin a Reddit post.** Each board takes real r/UBC posts about that place. Copy a post’s address and paste it in.
 - **Paint the Engineers’ Cairn.** The engineers will paint it back.
 - **Look at the art.** Press `E` beside a sculpture or pole to read who made it and where the facts come from.
 - **Dress up.** There are [10 hats and 7 outfits](docs/costumes.png). Some stand around campus and some come with achievements. Press `Esc`, then **Wardrobe**, to see what is left and where to look.
-- **Earn achievements.** Beat the 99, visit every faculty, walk 20 km. Three are secret.
+- **Earn achievements.** Ride the 99, visit every faculty, walk 20 km. Three are secret.
 - **Walk down to Wreck Beach.** Trails 3, 4, 6 and 7 all reach the sand.
 - **Leave your mark.** Stand by a wall, press `I`, then **Leave something**. Your photo stays on that wall.
 
@@ -140,14 +147,14 @@ The **99** runs its real route to the bus loop. When it stops, walk up to the fr
 
 ## Play with friends
 
-Press `Esc`, then **Invite friends** and **Host a lobby**. Then **Invite friends** again to copy the link. Send it to up to 9 friends.
+Press `Esc`, then **Friends** and **Host a lobby**. Then open **Friends** again and press **Copy invite link**. Send it to up to 9 friends.
 
 - **It runs in your browser**, so keep the game open. When you close it, the lobby closes.
 - **You're the host.** You can lock the lobby, and mute or kick someone.
 - **Friends connect straight to you**, so you could each find the other's network address (IP). Only invite people you trust.
 - **Couldn't connect?** Some school and work Wi-Fi blocks it. Try home Wi-Fi or phone data.
 - **Voice:** you hear people near you from the start. Press `Y` to turn your microphone on, and again to turn it off. The closer you are, the louder.
-- **Someone being awful?** Press `Esc`, then **People**, then **Mute**. **Block** and **Report** are under **More**.
+- **Someone being awful?** Press `Esc`, then **Friends**, then **Mute**. **Block** and **Report** are under **More**.
 
 Notes and photos are saved in your own browser, so only you see them.
 
@@ -173,13 +180,13 @@ To start with cheats on, add them to the address: `?dev&fly&speed=5&clones=20`
 
 ## Stuck?
 
-- **Slow, or is your computer getting hot?** Press `Esc`, then **Settings**, and set **Graphics** to **Low**. Closing other tabs helps too. On **Auto**, the game picks for you and turns itself down if it can’t keep up.
+- **Slow, or is your computer getting hot?** Press `Esc`, then **Settings**, and set **Graphics** to **Low**. Closing other tabs helps too. On **Auto**, the game picks for you and turns itself down if it can’t keep up. A day later it tries a level higher again.
 - **Mouse won’t look around?** Click the picture.
 - **Fell in the sea or got wedged?** Press `M`, tap a building and press **Go there**.
 
 ## Not in the game yet
 
-- You can’t go inside buildings.
+- You can only go inside one building so far, and only its ground floor.
 - It is always daytime, and the weather never changes.
 
 ## More

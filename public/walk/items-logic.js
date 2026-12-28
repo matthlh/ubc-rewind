@@ -18,10 +18,10 @@ export const KINDS = {
 // [kind, x, z, which marker colour]. A thing is its place in this list, here and on the server, so add new ones at the end.
 export const ITEMS = [
   // Around the E, where everyone starts
-  ['basketball', 129, 370],
+  ['basketball', 135.6, 369.2],
   ['disc', 137.5, 362],
   ['marker', 128.5, 361, 0],
-  ['soccer', 138, 371],
+  ['soccer', 129.5, 370.5],
   ['cone', 126, 366],
   // Courts and fields
   ['basketball', 102.8, -90],
@@ -84,7 +84,8 @@ export function throwSpeed(yaw, pitch, power, own = [0, 0]) {
 }
 
 // world: ground(x, z) is the height underfoot. block(p, r) moves p out of anything solid and returns the way out as
-// [nx, ny, nz], or null. p has x, y, z and what they were a step ago as ox, oy, oz. each(flight) runs after every step.
+// [nx, ny, nz], or null. It may add how much speed is kept and how much it slides, as off takes them. p has x, y, z and what
+// they were a step ago as ox, oy, oz. each(flight) runs after every step.
 export class Flight {
   constructor(kind, x, y, z, vx, vy, vz) {
     Object.assign(this, { kind: KINDS[kind], x, y, z, ox: x, oy: y, oz: z, vx, vy, vz })
@@ -111,11 +112,10 @@ export class Flight {
     return this
   }
   // Off a surface facing (nx, ny, nz): what goes into it comes back smaller, and what runs along it drags a little.
-  off(nx, ny, nz, keep = this.kind.bounce) {
+  off(nx, ny, nz, keep = this.kind.bounce, drag = 0.93) {
     const into = this.vx * nx + this.vy * ny + this.vz * nz
     if (into >= 0) return 0
-    const back = into * (1 + (into < -0.7 ? keep : 0)),
-      drag = 0.93
+    const back = into * (1 + (into < -0.7 ? keep : 0))
     this.vx = (this.vx - nx * into) * drag + nx * (into - back)
     this.vy = (this.vy - ny * into) * drag + ny * (into - back)
     this.vz = (this.vz - nz * into) * drag + nz * (into - back)

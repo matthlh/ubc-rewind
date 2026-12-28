@@ -5,7 +5,11 @@ import { breathe, tired } from './breathe.js'
 import { chunks, empty, sendOnce } from './land.js'
 import { farLight } from './sunlight.js'
 import { facadeMaterial, styleFor, SINK_V } from './facade.js'
+import { HANDBUILT } from './handbuilt.js'
 import { fixed, still } from './herd.js'
+import { Kit } from './kit.js'
+import { dressOutside } from './inside-build.js'
+import { furnish, indoors } from './inside-logic.js'
 import { eaves, equipment, heading, KIND, roofing, roofMaterial } from './roof.js'
 import { solidTo, Tops } from './tops.js'
 
@@ -33,7 +37,10 @@ export function readBuildings(campus, world, scan = null, tones = null) {
         poly.map(ring => pairs(ring.flatMap(([x, y]) => [(x - lng) * mx, (lat - y) * mz]))).filter(r => r.length > 2),
       )
       .filter(poly => poly.length)
-    const walls = polys.flatMap(edges)
+    // A building modelled by hand says where its ground floor is. Its upper floors can reach out over you.
+    const hand = HANDBUILT[p.id],
+      base = hand?.base && [[hand.base.map(([u, v]) => new THREE.Vector2(...hand.place(u, v)))]]
+    const walls = (base ?? polys).flatMap(edges)
     const all = polys.flat(2),
       box = [
         Math.min(...all.map(v => v.x)),
@@ -52,17 +59,38 @@ export function readBuildings(campus, world, scan = null, tones = null) {
           ),
         )
       : polys.map(poly => part(0, 0, floor + p.height, poly))
+    if (!hand || hand.rest) level(parts)
     parts.forEach((q, i) => {
       q.tone = tones?.[p.id]?.[i]?.map(v => v / 1000) ?? null
     })
     const height = roofs ? Math.max(...parts.map(q => q.top)) - floor : p.height
     const gates = passages(p.id),
       lining = gates.flatMap(g => linings(g, polys)),
+      rooms = scan && indoors(p.id),
       // What stops you: every wall, less the openings.
-      solid = gates.length ? [...walls.flatMap(w => cut(w, gates)).filter(w => !w.high), ...lining] : walls
+      solid = rooms
+        ? rooms.walls
+        : gates.length
+          ? [...walls.flatMap(w => cut(w, gates)).filter(w => !w.high), ...lining]
+          : walls
     return {
       ...p,
-      ...{ height, record: p.height, polys, walls, solid, gates, lining, box, parts, floor, low },
+      ...{
+        height,
+        record: p.height,
+        polys,
+        base,
+        hand,
+        walls,
+        solid,
+        gates,
+        lining,
+        box,
+        parts,
+        floor,
+        low,
+        indoors: rooms,
+      },
       doors: [],
       year: p.year ?? 0,
     }
@@ -140,6 +168,21 @@ function linings(g, polys) {
     }
   }
   return out
+}
+// On a mostly flat roof, the scan reads a plant room, pipes or a tree over the edge as a small tilted piece with a ragged
+// outline, and its walls came out as torn grey slabs. Those are laid level, at the height of their middle.
+export function level(parts) {
+  const all = parts.reduce((sum, q) => sum + q.size, 0),
+    flat = parts.filter(q => q.tilt < 0.03)
+  if (flat.reduce((sum, q) => sum + q.size, 0) < all * 0.55) return
+  parts.forEach((q, i) => {
+    const o = q.rings[0],
+      round = o.reduce((sum, v, j) => sum + v.distanceTo(o[(j + 1) % o.length]), 0)
+    if (q.tilt < 0.2 || o.length <= 12 || q.size > all * 0.12 || round * round < 28 * q.size) return
+    const y = o.reduce((sum, v) => sum + q.at(v.x, v.y), 0) / o.length
+    // Only what stands on a bigger flat roof, or just about lies on it.
+    if (flat.some(f => f.size > q.size && y - f.c > -0.8 && y - f.c < 3.5)) parts[i] = part(0, 0, y, q.rings)
+  })
 }
 function part(a, b, c, rings) {
   const o = rings[0],
@@ -225,6 +268,7 @@ export async function buildCampus({
   const wall = lists('position normal aM aWall aWin aLook aTint aGlass aAccent aYear aTop')
   const roof = lists('position normal uv color aRoof aYear aTop')
   const shade = lists('position alpha aYear')
+  const clear = lists('position normal aYear aTop')
   const quad = (to, corners) => {
     for (const i of [0, 1, 2, 0, 2, 3]) to.push(...corners[i])
   }
@@ -280,6 +324,18 @@ export async function buildCampus({
     }
     built++
     b.style = styleFor(b)
+    if (b.hand) {
+      const kit = new Kit({ wall, roof, shade, glass: clear, land, b, place: b.hand.place })
+      if (b.hand.base) kit.grounded(b.hand.base)
+      b.hand.build(kit)
+      if (!b.hand.rest) continue
+      b.parts = b.parts.filter(b.hand.rest)
+    }
+    // One you can go into has its own walls and doors.
+    if (b.indoors) {
+      dressOutside(roof, b, land)
+      continue
+    }
     const whole = [b.year],
       deep = [b.height + 6],
       square = heading(b.walls)
@@ -530,6 +586,25 @@ export async function buildCampus({
     }
   }
 
+  // Glass you can see through, on the hand-built ones only.
+  if (clear.position.length) {
+    const mesh = new THREE.Mesh(
+      sendOnce(await geometry(clear, { position: 3, normal: 3, aYear: 1, aTop: 1 })),
+      sinking(
+        new THREE.MeshStandardMaterial({
+          color: 0x9fc0c4,
+          roughness: 0.05,
+          metalness: 0.25,
+          transparent: true,
+          opacity: 0.2,
+          side: THREE.DoubleSide,
+          depthWrite: false,
+        }),
+      ),
+    )
+    scene.add(still(mesh))
+  }
+
   const shadeMesh = new THREE.Mesh(
     sendOnce(await geometry(shade, { position: 3, alpha: 1, aYear: 1 })),
     new THREE.ShaderMaterial({
@@ -556,7 +631,8 @@ export async function buildCampus({
     const b = byId.get(id)
     if (!b) continue
     let best = null,
-      far = 6
+      // The glass of a hand-built one can stand well back under the floors above.
+      far = b.hand ? 8 : 6
     for (const w of b.walls) {
       const c = closest(w, x, z)
       if (c.d < far && w.len > 1.6) {
@@ -576,10 +652,11 @@ export async function buildCampus({
       wall: best.w,
     })
   }
+  for (const b of buildings) if (b.indoors) Object.assign(b, { doors: b.indoors.doors(), sign: b.indoors.nameplate() })
   const list = buildings.flatMap(b =>
-    b.doors.map(d => {
+    (b.indoors ? [] : b.doors).map(d => {
       d.y = land.at(d.x + d.nx * 0.8, d.z + d.nz * 0.8)
-      return { ...d, year: b.year, top: b.height }
+      return { ...d, year: b.year, top: b.height, under: Boolean(b.hand) }
     }),
   )
   const part = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, y, z)
@@ -615,7 +692,7 @@ export async function buildCampus({
   )
   doorways(
     [{ geometry: canopy, material: metal(), depth: depth() }],
-    list.filter(d => d.main && d.top > 4.5),
+    list.filter(d => d.main && d.top > 4.5 && !d.under),
   )
 
   /* ---- the clock on the clock tower ---- */
@@ -685,11 +762,16 @@ export function surfaces(world, campus, buildings, paved = []) {
   return [
     ['bed', cut(wood)],
     ['gravel', cut(buildings.flatMap(b => b.polys.map(poly => poly.map(r => r.flatMap(v => [v.x, v.y])))))],
+    // Paving under the floors that reach out.
+    [
+      'path',
+      cut(buildings.filter(b => b.base).flatMap(b => b.polys.map(poly => poly.map(r => r.flatMap(v => [v.x, v.y]))))),
+    ],
     ['road', of(world.hard, 'road')],
     ['path', of(world.hard, 'path', 'concrete')],
     ['paver', paved],
     ['gravel', of(world.hard, 'gravel')],
-    ['bed', of(world.soft, 'bed', 'wild')],
+    ['bed', of(world.soft, 'bed', 'wild').concat(of(world.pools, 'planted'))],
     ['lawn', of(world.soft, 'lawn')],
     ['water', of(world.pools, 'water')],
   ]
@@ -721,7 +803,7 @@ export function buildingsNear(buildings, x, z) {
 }
 const NONE = []
 export function inside(b, x, z) {
-  return b.polys.some(poly => {
+  return (b.base ?? b.polys).some(poly => {
     let hit = false
     for (const ring of poly)
       for (let i = 0, j = ring.length - 1; i < ring.length; j = i++)
@@ -746,8 +828,14 @@ export class Walls {
           x1 = Math.floor(Math.max(w.a.x, w.b.x) / 12),
           z0 = Math.floor(Math.min(w.a.y, w.b.y) / 12),
           z1 = Math.floor(Math.max(w.a.y, w.b.y) / 12)
-        for (let i = x0; i <= x1; i++) for (let j = z0; j <= z1; j++) this.cell(i, j).walls.push({ w, b })
+        for (let i = x0; i <= x1; i++)
+          for (let j = z0; j <= z1; j++) {
+            this.cell(i, j).walls.push({ w, b })
+            if (b.indoors) this.cell(i, j).indoors = b
+          }
       }
+    for (const { hand } of buildings) for (const [u, v, r] of hand?.posts ?? []) this.block(...hand.place(u, v), r)
+    for (const b of buildings) if (b.indoors) furnish(this, b)
     for (const [x, z, h] of trees)
       this.cell(Math.floor(x / 12), Math.floor(z / 12)).trunks.push([x, z, Math.min(0.55, 0.12 + (h || 8) * 0.014)])
   }
@@ -771,8 +859,9 @@ export class Walls {
   push(pos, radius, year) {
     for (let pass = 0; pass < 3; pass++)
       for (const c of this.near(pos.x, pos.z, 1)) {
+        if (c.indoors?.year <= year) c.indoors.indoors.push(pos, radius)
         for (const { w, b } of c.walls) {
-          if (b.year > year) continue
+          if (b.year > year || w.block) continue
           const n = closest(w, pos.x, pos.z)
           if (n.d >= radius) continue
           const side = (pos.x - n.x) * w.nx + (pos.z - n.z) * w.nz
@@ -806,8 +895,7 @@ export class Walls {
         x < b.box[1] &&
         z > b.box[2] &&
         z < b.box[3] &&
-        inside(b, x, z) &&
-        !b.gates?.some(g => through(g, x, z)),
+        (b.indoors ? b.indoors.shut(x, z) : inside(b, x, z) && !b.gates?.some(g => through(g, x, z))),
     )
   }
   // One small step. If two buildings touching each other would squeeze you through, you stay put.

@@ -217,6 +217,7 @@ class Person {
   rank = F
   keep = false
   waved = F
+  pair = false // in an emote for two with you, and pairs.js says where they stand
 }
 export class Crowd {
   constructor(net, plan, solid, { most = 300, reach = 220, seen = () => false, event = () => {} } = {}) {
@@ -469,6 +470,7 @@ export class Crowd {
         tall: 0.925 + r() * 0.13,
         pose: g.size === 1 && !g.hurry && r() < 0.24 ? 'phone' : '',
         waved: 0,
+        pair: false,
         stop: g.stop,
         goal: g.goal,
         stage: g.stage === 1 ? (g.stopped ? 2 : 0) : g.stage,
@@ -803,7 +805,7 @@ export class Crowd {
     p.wx *= fading
     p.wz *= fading
     p.sx = p.sz = 0
-    if (p.mode !== SIT) p.yaw = turnTo(p.yaw, Math.atan2(p.x - this.px, p.z - this.pz), h * 6)
+    if (p.mode !== SIT && !p.pair) p.yaw = turnTo(p.yaw, Math.atan2(p.x - this.px, p.z - this.pz), h * 6)
     if (Math.abs(p.vx) + Math.abs(p.vz) > 0.05) this.solid.push(p, false)
     p.mark = this.now
     p.until += h
@@ -1033,7 +1035,7 @@ export class Crowd {
             if (me.speed < 0.4) this.event(p, 'blocked')
           }
         }
-        if (me.speed > 5 && d < 2.2) this.event(p, 'runby')
+        if (me.speed > 7.5 && d < 2.2) this.event(p, 'runby')
       }
     }
     // Trunks and posts just ahead.

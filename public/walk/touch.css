@@ -40,9 +40,6 @@
     align-content: flex-start;
     align-items: stretch;
   }
-  #hud .bus-race {
-    top: calc(var(--top) + 216px);
-  }
   /* These sit beside the thumb pad, not on it. */
   #hud .guide {
     inset: auto var(--right) var(--bottom) var(--clear);
@@ -50,6 +47,7 @@
     max-width: 300px;
   }
   #hud .ride-info,
+  #hud .volley,
   #hud .voice-box {
     left: var(--clear);
   }

@@ -8,6 +8,7 @@ import { buildingsNear, inside } from './campus.js'
 import { still } from './herd.js'
 import { chunks } from './land.js'
 import { mask } from './mask.js'
+import { rimAt } from './plaza-logic.js'
 
 const pairs = flat => {
   const out = []
@@ -238,7 +239,8 @@ export async function dressStreets({ scene, herds, world, street, land, building
   const s = street ?? {}
   if (street) {
     const lamps = clear(s.lamps),
-      benches = clear(s.benches)
+      // One is mapped in the middle of the fountain.
+      benches = clear(s.benches).filter(([x, z]) => !rimAt(x, z))
     put(shape('lamp'), solid, lamps, { far: shape('lampFar') })
     put(
       shape('globe'),
@@ -719,7 +721,8 @@ function planting({ herds, world, land, buildings, leaf, uniforms, phone, hedges
   const doors = buildings.flatMap(b => b.doors.map(d => [d.x, d.z, 3])),
     bed = mask(
       beds.map(s => s.slice(1)),
-      [],
+      // You can see into the hand-built buildings, and some beds were surveyed before them.
+      buildings.flatMap(b => b.base ?? []).map(([ring]) => [ring.flatMap(v => [v.x, v.y])]),
       doors,
     )
 

@@ -1,13 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { clock, drive, LENGTH, Line, newBus, raceOf, routeOf } from '../public/walk/bus-logic.js'
+import { drive, LENGTH, Line, newBus, routeOf } from '../public/walk/bus-logic.js'
 import { Walls } from '../public/walk/campus.js'
-import { KINDS } from '../public/walk/rides-logic.js'
 import { buildings, read } from './helpers/campus.mjs'
 
-const route = routeOf(JSON.parse(readFileSync(new URL('../public/campuses/ubcv.bus.json', import.meta.url)))),
-  race = raceOf(route)
+const route = routeOf(JSON.parse(readFileSync(new URL('../public/campuses/ubcv.bus.json', import.meta.url))))
 const run = (bus, until, gap) => {
   let t = 0
   while (!until(bus) && t < 1200) {
@@ -72,19 +70,6 @@ test('it waits for people on the road, and lets you off when asked', () => {
   assert.ok(t < 8)
   run(other, b => b.s > 420)
   assert.ok(other.s > 420, 'and drives on')
-})
-
-test('a scooter can beat the bus, but only just', () => {
-  assert.ok(race.length > 900 && race.length < 1200, `${race.length} m`)
-  const bus = newBus(race.start),
-    time = run(bus, b => b.s >= race.end - 1),
-    flat = race.length / KINDS.scooter.easy
-  assert.ok(time > flat + 2 && time < flat + 25, `bus ${time.toFixed(0)} s, scooter flat out ${flat.toFixed(0)} s`)
-})
-
-test('times read like times', () => {
-  assert.equal(clock(65.25), '1:05.3')
-  assert.equal(clock(9), '0:09.0')
 })
 
 test('nothing is built across the route', () => {

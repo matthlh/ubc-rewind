@@ -230,20 +230,27 @@ export default function make(game) {
     const loud = 0.07 * clamp(1 - Math.hypot(o.x - me.pos.x, o.z - me.pos.z) / 30)
     if (loud > 0.002) o.k.rolls ? note(230, 120, 0.06, { loud }) : whoosh(0.05, 1500, loud)
   }
-  function release(v) {
+  function release(v, power) {
     const o = mine,
       sin = Math.sin(me.yaw),
       cos = Math.cos(me.yaw),
-      from = { x: me.pos.x - sin * OUT + cos * 0.18, y: me.pos.y + 1.5, z: me.pos.z - cos * OUT - sin * 0.18 }
+      from = {
+        x: me.pos.x - sin * OUT + cos * 0.18,
+        y: me.pos.y + 1.5,
+        z: me.pos.z - cos * OUT - sin * 0.18,
+        ox: me.pos.x,
+        oz: me.pos.z,
+      }
     // Your arm may be through a wall, but what you throw is not.
     world.block(from, o.k.r)
+    if (o.kind === 'basketball' && power >= 0) v = game.hoops?.aim(from, v, power) ?? v
     const n = [from.x, from.y, from.z, ...v].map(round)
     fly(o, 'me', n)
     game.tell('throw', n)
   }
   function toss(power) {
     if (!mine || body.userData.limp) return
-    release(throwSpeed(me.yaw, me.pitch, power, [me.vx, me.vz]))
+    release(throwSpeed(me.yaw, me.pitch, power, [me.vx, me.vz]), power)
     if (!me.act || me.act === 'catch') {
       me.act = 'throw'
       swing = 0.45
@@ -275,6 +282,8 @@ export default function make(game) {
     ground: (x, z) => land.at(x, z),
     open: { ground: (x, z) => land.at(x, z) }, // with nothing in the way, for looking a moment ahead
     block(p, r) {
+      const hoop = game.hoops?.block(p, r)
+      if (hoop) return hoop
       let n = null
       for (const l of game.lumps ?? []) {
         const d = Math.hypot(p.x - l.x, p.z - l.z),
@@ -294,8 +303,10 @@ export default function make(game) {
       }
       const low = land.at(p.x, p.z)
       for (const c of walls.near(p.x, p.z, 0.8)) {
+        const rooms = c.indoors
+        if (rooms?.year <= state.year && p.y <= rooms.floor + rooms.height) n = rooms.indoors.stop(p, r) ?? n
         for (const { w, b } of c.walls) {
-          if (b.year > state.year || p.y > b.floor + b.height) continue
+          if (b.year > state.year || b.indoors || p.y > b.floor + b.height) continue
           const at = closest(w, p.x, p.z),
             side = (p.x - at.x) * w.nx + (p.z - at.z) * w.nz
           if (at.d >= r || side < -0.6) continue
@@ -315,7 +326,13 @@ export default function make(game) {
             n = [dx / d, 0, dz / d]
           }
       }
-      if (n || p.y < low + 2.5 || p.vy > 0) return n
+      // Indoors there is a ceiling instead of a roof.
+      const lid = game.lid?.(p.x, p.z) ?? Infinity
+      if (p.y < lid + 1 && p.y > lid - r) {
+        p.y = lid - r
+        return n ?? [0, -1, 0]
+      }
+      if (n || p.y < low + 2.5 || p.vy > 0 || (lid < Infinity && p.y < lid)) return n
       // Coming down on a roof.
       for (const b of buildings) {
         const top = b.floor + b.height + r
@@ -329,6 +346,7 @@ export default function make(game) {
     },
     // Who it hits, after every step. Each person once a throw.
     each(f) {
+      game.hoops?.follow(f)
       if (!mine && able() && palms.close(f, stand(0), clock)) {
         f.caught = f.still = true
         return
@@ -548,7 +566,7 @@ export default function make(game) {
     } else if (!o.k.rolls) mesh.rotation.x = mesh.rotation.z = 0
   }
 
-  game.hotkeys?.push(['Do things', 'Click', 'Throw or draw. Hold to throw harder'])
+  game.hotkeys?.push(['Actions', 'Click', 'Throw or draw. Hold to throw harder'])
   return {
     key(code) {
       if (code !== 'KeyQ' || !mine) return false
@@ -595,6 +613,7 @@ export default function make(game) {
       for (const [id, p] of others.people) if (p.act === 'catch') aim(p.body, id)
       const show = Boolean(since && mine)
       if (meter.hidden === show) meter.hidden = !show
+      if (show) meter.classList.toggle('shot', mine?.kind === 'basketball' && !!game.hoops?.shot())
       if (show) fill.style.transform = `scaleX(${clamp((clock - since) / FULL).toFixed(3)})`
     },
     fresh() {

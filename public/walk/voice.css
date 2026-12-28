@@ -1,7 +1,7 @@
-/* A quiet line beside the small map: who is talking, and how to talk back. */
+/* A quiet line at the bottom left: who is talking, and how to talk back. */
 .voice-box {
-  left: 218px;
-  bottom: 22px;
+  left: 18px;
+  bottom: 20px;
   display: grid;
   gap: 5px;
   color: #fff;
@@ -33,7 +33,7 @@
 /* Your microphone is on. Nothing else in the game looks like this. It takes the place of the quiet line above. */
 .voice-live {
   position: fixed;
-  inset: auto auto 16px 214px;
+  inset: auto auto 16px 16px;
   margin: 0;
   border: 0;
   display: none;
@@ -69,8 +69,8 @@
   background: var(--stamp);
 }
 .voice-note {
-  left: 218px;
-  bottom: 60px;
+  left: 18px;
+  bottom: 18px;
   width: min(330px, 80vw);
   display: grid;
   gap: 8px;
@@ -101,22 +101,21 @@
     bottom: 84px;
   }
   .voice-live {
-    inset: 14px auto auto 50%;
-    transform: translateX(-50%);
+    inset: auto auto max(14px, env(safe-area-inset-bottom)) 12px;
   }
+  /* Your speed is there while you ride. */
+  .riding .voice-live {
+    bottom: 104px;
+  }
+  /* On the right, between the card for new players and the line that says what you can use. */
   .voice-note {
-    left: 50%;
-    transform: translateX(-50%);
-    bottom: 84px;
+    left: auto;
+    right: 12px;
+    bottom: calc(26% + 14px);
+    width: min(330px, calc(100vw - 144px));
   }
 }
 /* rides.css puts every other touch button away while you ride. Without this one the microphone could not be turned off. */
 .riding .acts .voice-button:not([hidden]) {
   display: block;
-}
-/* Above the new player's card and the phone button. */
-@media (pointer: coarse), (max-width: 760px) {
-  .voice-note {
-    bottom: 182px;
-  }
 }

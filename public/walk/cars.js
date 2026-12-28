@@ -122,22 +122,8 @@ async function start(game) {
     p.z = z
     people.push(p)
   }
-  const bus = game.mods.find(m => m.race && m.line),
+  const bus = game.mods.find(m => m.bus && m.line),
     ninety = { body: [], ahead: [] }
-  // The road the 99 uses stays clear of cars while you race it, so every race is the same.
-  let shared = null
-  const onRoute = l => {
-    shared ??= new Set(
-      roads.lanes.filter(({ line }) => {
-        for (let s = 0; s < line.length; s += 6) {
-          const p = line.at(s)
-          if (bus.line.find(p.x, p.z).d < 2.2) return true
-        }
-        return false
-      }),
-    )
-    return shared.has(l)
-  }
   function seeBus() {
     if (
       !bus ||
@@ -231,8 +217,7 @@ async function start(game) {
   }
 
   /* ---------- Every frame ---------- */
-  let racing = false,
-    want = 0,
+  let want = 0,
     dark = 0,
     recount = 0
   return {
@@ -255,17 +240,12 @@ async function start(game) {
           around.sort((a, b) => Math.hypot(a.x - you.x, a.z - you.z) - Math.hypot(b.x - you.x, b.z - you.z))
         }
       }
-      // A race starts with a clear road, not just one that empties.
-      if (bus && bus.racing !== racing) {
-        racing = bus.racing
-        if (racing) traffic.last = null
-      }
       people.length = 0
       // A driver does not stop for whoever is on the roof.
       const on = cheat.fly ? null : under()
       if (!cheat.fly && !on) see(me, you.x, you.z, dt)
       for (const c of crowd) see(c, c.pos.x, c.pos.z, dt)
-      traffic.update(dt, { you, people, bus: seeBus(), want, hidden, off: racing ? onRoute : null })
+      traffic.update(dt, { you, people, bus: seeBus(), want, hidden })
       if (on && traffic.cars.includes(on.car)) carry(on)
       meet(dt)
 

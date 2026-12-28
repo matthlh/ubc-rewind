@@ -47,7 +47,8 @@ test('standing where a building appears moves you outside it', () => {
   for (const b of buildings) {
     const pos = { x: (b.box[0] + b.box[1]) / 2, z: (b.box[2] + b.box[3]) / 2 }
     walls.eject(pos, buildings, 2026)
-    assert.ok(!buildings.some(o => inside(o, pos.x, pos.z)), b.name)
+    // You may stay in one you can walk into.
+    assert.ok(!buildings.some(o => (o.indoors ? o.indoors.shut(pos.x, pos.z) : inside(o, pos.x, pos.z))), b.name)
   }
 })
 

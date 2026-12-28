@@ -1,10 +1,10 @@
 // Bikes, shared scooters and longboards: where they stand, how you ride them, and the ones other people are on.
 import { clamp, smooth, wrap } from './maths.js'
-import { bump, finder, KINDS, layRides, newRide, PAINTS, ride, scrape } from './rides-logic.js'
+import { bump, finder, KINDS, layRides, newRide, PAINTS, pedalling, ride, scrape } from './rides-logic.js'
 import { makeVehicle, material, parked } from './rides-models.js'
 import { makeSound } from './rides-sound.js'
 
-const THROW = 5
+const THROW = 7.5 // m/s straight into a wall, and you are off
 // How far each lies over once it has fallen, resting on its bar end.
 const FLAT = { bike: 1.27, scooter: 1.31, board: 0 },
   SHARED = 0x4b2a63
@@ -328,7 +328,7 @@ export default function make(game) {
     cur = null
     me.act = ''
     body.userData.pose('')
-    body.userData.crank = undefined
+    body.userData.crank = body.userData.kick = undefined
     body.rotation.set(0, me.yaw, 0)
     info.hidden = bellButton.hidden = offButton.hidden = true
     document.body.classList.remove('rolling', 'riding')
@@ -378,8 +378,14 @@ export default function make(game) {
       start(makeVehicle(kind, fresh(kind), look), { x: me.pos.x, z: me.pos.z, yaw })
       return true
     },
-    leave() {
-      if (cur) getOff()
+    // With away, it goes back where it came from and none is left lying here.
+    leave(away = false) {
+      if (!cur) return
+      if (!away) return getOff()
+      const { v, from } = letGo()
+      v.remove()
+      if (from) from.gone = false
+      stale = true
     },
   }
   // What a ride looks like when it did not come from a rack.
@@ -409,8 +415,9 @@ export default function make(game) {
     me.act = 'down'
     down = 7
     game.award?.('knocked-down')
-    const vx = fx * v * 0.75 * push,
-      vz = fz * v * 0.75 * push
+    const far = Math.min(6, v * 0.75) * push,
+      vx = fx * far,
+      vz = fz * far
     others.send({ t: 'do', k: 'flop', n: [vx, 2.4, vz] })
     game.ragdoll(body, { vx, vy: 2.4, vz }, (x, z) => {
       if (!down) return
@@ -434,7 +441,7 @@ export default function make(game) {
         dx = p.x - me.pos.x,
         dz = p.z - me.pos.z,
         on = dx * fx + dz * fz
-      if (on > 0 && on < 8 && Math.abs(dx * fz - dz * fx) < 1.4) c.dodge()
+      if (on > 0 && on < 14 && Math.abs(dx * fz - dz * fx) < 1.4) c.dodge()
     }
   }
   // Anyone standing in your way? Returns true if hitting them threw you off.
@@ -468,8 +475,9 @@ export default function make(game) {
     )
       return false
     hits.set(who, now)
-    push(fx * s.v * 0.8, fz * s.v * 0.8, clamp(s.v / 7, 0.15, 1))
-    if (s.v > THROW) {
+    const shove = Math.min(6, s.v * 0.8)
+    push(fx * shove, fz * shove, clamp(s.v / 13, 0.15, 1))
+    if (s.v > cur.k.throws) {
       crash(0.7)
       return true
     }
@@ -506,11 +514,14 @@ export default function make(game) {
       asked = 0.15
       rough = soft(x + fx * 0.3, z + fz * 0.3)
     }
+    // Pedalling and steering together, each counts in full. On foot they share, so that walking diagonally is no faster.
+    const both = Math.hypot(input.f, input.s) / (Math.max(Math.abs(input.f), Math.abs(input.s)) || 1),
+      f = clamp(input.f * both, -1, 1)
     Object.assign(ask, {
-      gas: Math.max(0, input.f > 0.12 ? input.f : 0),
-      brake: game.busy() ? 0.6 : input.f < -0.3 ? -input.f : 0,
-      turn: -input.s,
-      sprint: input.run || (phone && input.f > 0.9),
+      gas: f > 0.12 ? f : 0,
+      brake: game.busy() ? 0.6 : f < -0.3 ? -f : 0,
+      turn: clamp(-input.s * both, -1, 1),
+      sprint: input.run || (phone && f > 0.9),
       rough,
       slope: (land.at(x + fx * 0.7, z + fz * 0.7) - land.at(x - fx * 0.7, z - fz * 0.7)) / 1.4,
       air: me.up > 0.01,
@@ -549,13 +560,14 @@ export default function make(game) {
     c.x = me.pos.x
     c.z = me.pos.z
     const speed = Math.abs(s.v)
-    if (s.drive > 0 && s.v > 0.05) c.crank = (c.crank - (s.went / 4.6) * 6.283185) % 6.283185
+    if (s.drive > 0 && s.v > 0.05) c.crank = (c.crank - s.went * pedalling(s.v)) % 6.283185
     c.bars +=
       (clamp(speed > 1 ? Math.atan((s.rate * (k.front + k.back)) / speed) : ask.turn * 0.4, -0.45, 0.45) - c.bars) *
       (1 - Math.exp(-dt * 12))
     c.roll += (s.lean + (speed < 0.3 ? 0.05 : 0) - c.roll) * (1 - Math.exp(-dt * 12))
     c.v.turn(s.went, c.bars, null, tilt(c.roll))
     body.userData.crank = c.crank
+    body.userData.kick = s.stroke
     sound.ride(c.kind, speed, Math.abs(s.went), { coast: !s.drive, slide: s.skid, drive: s.drive, air: ask.air })
     // Main places the camera by me.yaw. After that it goes back to the way you are heading, which is what others see.
     c.cam += wrap(s.yaw - c.cam) * (1 - Math.exp(-dt * (warm > 0.2 ? 3 : 6)))
@@ -571,7 +583,7 @@ export default function make(game) {
       const c = cur,
         root = c.v.root,
         view = c.cam + c.off,
-        pace = calm ? 0 : clamp(c.s.v / 7, 0, 1.3)
+        pace = calm ? 0 : clamp(c.s.v / 12, 0, 1.3)
       place(root, c.kind, me.pos.x, me.pos.z, c.s.yaw, c.kind === 'board' ? 0 : c.roll, me.up)
       // Pedals go where the feet are, if the body is moving its own.
       c.v.spin(body.userData.pedal ?? c.crank)
@@ -641,7 +653,7 @@ export default function make(game) {
       const p = others.people.get(id)
       if (p && p.act === r.kind) continue
       if (p) {
-        p.body.userData.crank = undefined
+        p.body.userData.crank = p.body.userData.kick = undefined
         p.body.rotation.x = p.body.rotation.z = 0
         p.body.rotation.order = 'XYZ'
       }
@@ -684,6 +696,7 @@ export default function make(game) {
             rate: 0,
             lean: 0,
             crank: 0,
+            kick: 0,
             last: 0,
           }),
         )
@@ -697,8 +710,11 @@ export default function make(game) {
         ease = 1 - Math.exp(-dt * 7)
       r.rate += (wrap(yaw - r.yaw) / Math.max(dt, 0.001) - r.rate) * ease
       r.speed = (r.speed ?? 0) + (v - (r.speed ?? 0)) * ease
-      r.lean += (clamp(Math.atan((r.speed * r.rate) / 9.81), -0.6, 0.6) - r.lean) * ease
-      if (r.speed > 0.4 && r.speed > r.last - 0.012) r.crank = (r.crank - (dist / 4.6) * 6.283185) % 6.283185
+      r.lean += (clamp(Math.atan((r.speed * r.rate) / 9.81), -0.7, 0.7) - r.lean) * ease
+      const working = r.speed > 0.4 && r.speed > r.last - 0.012
+      if (working) r.crank = (r.crank - dist * pedalling(r.speed)) % 6.283185
+      // Nobody tells us when they push, so this is a guess from how they are going. A push that has begun is finished.
+      if (k.kicks && (r.kick || (working && r.speed < k.top))) r.kick = r.kick + dt * 0.7 < 1 ? r.kick + dt * 0.7 : 0
       r.last = r.speed
       r.x = b.position.x
       r.z = b.position.z
@@ -710,6 +726,7 @@ export default function make(game) {
       b.position.y = r.v.root.position.y
       b.rotation.set(r.v.root.rotation.x, yaw, r.kind === 'board' ? tilt(r.lean) : r.lean, 'YXZ')
       b.userData.crank = r.crank
+      b.userData.kick = r.kick
     }
   }
 

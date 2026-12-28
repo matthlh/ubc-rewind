@@ -1,12 +1,17 @@
+/* The round map, top left. minimap.js draws all of it, the black ring too. Where you are is written beside it. */
+.hud {
+  --map: 196px;
+  --edge: 18px;
+}
 .hud .minimap {
-  left: 18px;
-  bottom: 18px;
-  width: 184px;
-  height: 184px;
+  left: var(--edge);
+  top: var(--edge);
+  width: var(--map);
+  height: var(--map);
   padding: 0;
-  border: 4px solid var(--ink);
+  border: 0;
   border-radius: 50%;
-  background: #dfe6e4;
+  background: var(--ink);
   overflow: hidden;
   box-shadow: 0 2px 14px #0005;
 }
@@ -15,25 +20,51 @@
   width: 100%;
   height: 100%;
 }
-/* The year slider sits below it, when that is switched on. */
-.hud:has(#tape:not([hidden])) .minimap {
-  bottom: 84px;
+.hud .where {
+  left: calc(var(--edge) + var(--map) + 16px);
+  top: var(--edge);
+  height: var(--map);
+  max-width: 340px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
 }
-@media (pointer: coarse), (max-width: 760px) {
-  .hud .minimap,
-  .hud:has(#tape:not([hidden])) .minimap {
-    left: auto;
-    right: 12px;
-    top: 12px;
-    bottom: auto;
-    width: 112px;
-    height: 112px;
-    border-width: 3px;
+/* Beside the time bar, which is in the middle at the top. A long name takes more lines before it gets there. */
+.hud:has(.time-bar:not([hidden])) .where {
+  max-width: min(340px, calc(50vw - 466px));
+}
+/* No room between the two: it starts below the bar instead. */
+@media (max-width: 1310px) {
+  .hud .where,
+  .hud:has(.time-bar:not([hidden])) .where {
+    top: 72px;
+    height: calc(var(--map) - 54px);
+    max-width: 300px;
+    justify-content: flex-start;
+    padding-top: 8px;
   }
 }
-/* Below the map and the riding buttons, so the race clock covers none of them. */
-@media (max-width: 700px) {
-  .hud .bus-race {
-    top: 228px;
+/* A phone: one block along the top, with the time under the name. */
+@media (pointer: coarse), (max-width: 760px) {
+  .hud {
+    --map: 116px;
+    --edge: 12px;
+  }
+  .hud .where,
+  .hud:has(.time-bar:not([hidden])) .where {
+    left: calc(var(--edge) + var(--map) + 12px);
+    top: var(--edge);
+    height: auto;
+    max-width: min(300px, calc(100vw - var(--map) - 36px));
+    justify-content: flex-start;
+    gap: 1px;
+    padding-top: 2px;
+  }
+  .where span {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 1;
+    overflow: hidden;
   }
 }

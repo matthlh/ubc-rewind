@@ -104,7 +104,11 @@ export function tabList(game) {
     put(title, others.lost ? 'Reconnecting' : titleOf(lobby, on, n, lobby && others.people.get(lobby.host)?.name))
     put(
       count,
-      n > 1 ? `${n} people` : ALONE || others.lost ? '' : `Press ${game.keyName('Escape')}, then Invite friends.`,
+      n > 1
+        ? `${n} people`
+        : ALONE || others.lost
+          ? ''
+          : `Press ${game.keyName('Escape')}, then Friends to invite people.`,
     )
 
     // People stay where they are while you look. Whoever comes in goes last.
