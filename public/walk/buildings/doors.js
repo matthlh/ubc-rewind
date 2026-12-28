@@ -40,7 +40,7 @@ export default function make(game) {
       // Only once you have stopped at it, not on your way past.
       if (!stayed || !free()) return
       told = door
-      toast(door.lived ? 'People live here, so you can’t go inside.' : 'You can’t go inside this building yet.')
+      toast(door.lived ? 'People live here, so you can’t go inside.' : 'You can’t go inside this building.')
     },
   }
 }
