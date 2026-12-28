@@ -55,7 +55,7 @@ export default function make(game) {
   function close(name) {
     open = false
     wheel.hidden = true
-    if (name && !game.emote?.(name)) game.toast('Stand still with nothing in the way first')
+    if (name && !game.emote?.(name)) game.toast('Stand still in a clear space first.')
   }
   const pick = () => close(WHEEL[chosen]?.[0])
   function aim(e) {

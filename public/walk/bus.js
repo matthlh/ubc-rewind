@@ -299,7 +299,7 @@ export default async function make(game) {
     run = { t: -3, bus: null, held: 0, fair: true, at: { x, z } }
     beam.visible = true
     chip.hidden = false
-    if (!mounted) game.toast('No scooter this time. Run!')
+    if (!mounted) game.toast('No scooter this time. You’ll have to run!')
   }
   function quitRace() {
     endRace('You left the race')
@@ -413,7 +413,7 @@ export default async function make(game) {
   ;(game.modes ??= []).unshift({
     id: 'race99',
     name: 'Race the 99',
-    about: 'You get a scooter. Reach the bus loop before the 99 does.',
+    about: 'Ride a scooter to the bus loop and try to beat the 99.',
     start: startRace,
     playing: () => Boolean(run),
     stop: quitRace,
