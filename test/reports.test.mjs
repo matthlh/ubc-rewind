@@ -129,12 +129,16 @@ test('the word filter catches slurs however they are typed, and leaves other wor
     assert.equal(isClean(w), false)
     assert.doesNotMatch(clean(`you ${w}!`), /[a-z]{4}/)
   }
+  for (const w of ['uvgyre', 'ryyvbg ebqtre', 'znep yrcvar', 'nyrx zvanffvna'].map(r13)) assert.equal(isClean(w), false)
   assert.equal(isClean(r13('avttre').replace('i', '1').replace('e', '3')), false)
   for (const s of [
     'Niger',
     'Nigeria',
     'fire retardant',
     'raccoon',
+    'Elliot',
+    'Marc',
+    'Adam L',
     'snigger',
     'Dyke Road',
     'Pakistan',

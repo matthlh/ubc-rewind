@@ -479,6 +479,98 @@ const NAMED = [
     /Allard Hall/,
     { ...look(W.panel, [1.55, 1.55, 1.53], [0.9, 0.66, 0.2, 0.12], 3, 3.2), glass: [0.68, 0.98, 1.18], frame: 0.3 },
   ],
+  // Set by eye from the architects' and UBC's photos.
+  [
+    /Gordon B\. Shrum/,
+    {
+      ...look(W.panel, [1.52, 1.52, 1.5], [0.56, 0.84, 0.08, 0.5], 3, 1.6),
+      glass: [0.72, 0.86, 0.96],
+      frame: 0.2,
+      storey: 4.4,
+      roof: [0.62, 0.63, 0.65],
+    },
+  ],
+  [
+    /Life Sciences Centre/,
+    {
+      ...look(W.brick, [1.42, 1.9, 1.75], [0.44, 0.46, 0.3, 0.2], 0, 3.2),
+      glass: [0.6, 0.75, 0.85],
+      frame: 0.2,
+      storey: 4.6,
+    },
+  ],
+  [
+    /Fred Kaiser/,
+    {
+      ...look(W.panel, [0.92, 0.97, 1.02], GLASS, 1, 2.6),
+      glass: [0.85, 1.05, 1.15],
+      frame: 0.55,
+      storey: 4.1,
+      accent: [0.36, 0.06, 0.045, 2.08],
+    },
+  ],
+  [
+    /Computing Information and Cognitive/,
+    { ...look(W.panel, [1.3, 1.32, 1.34], STRIP, 0, 3.4), glass: [0.5, 0.85, 1.3], frame: 0.3, storey: 4 },
+  ],
+  [
+    /Neville Scarfe/,
+    { ...look(W.panel, [1.32, 1.36, 1.4], STRIP, 0, 3.4), glass: [0.75, 0.95, 1.1], frame: 0.55, storey: 3.9 },
+  ],
+  [/HR MacMillan/, { ...look(W.brick, [0.86, 1.12, 1.02], [0.34, 0.78, 0.12, 0.45], 0, 2.2), frame: 0.12, storey: 4 }],
+  [
+    /Chemical and Biological Engineering/,
+    { ...look(W.panel, [1.18, 1.18, 1.16], [0.92, 0.5, 0.3, 0.16], 0, 3.4), glass: [0.7, 0.9, 1], frame: 0.4 },
+  ],
+  [
+    /David Strangway/,
+    { ...look(W.concrete, [1.45, 1.45, 1.43], [0.86, 0.74, 0.14, 0.2], 3, 3.6), glass: [0.6, 0.9, 1.15], frame: 0.4 },
+  ],
+  [
+    /Mowafaghian/,
+    {
+      ...look(W.panel, [1.4, 1.42, 1.44], [0.9, 0.84, 0.08, 0.06], 5, 1.9),
+      glass: [0.5, 0.8, 1.2],
+      frame: 0.4,
+      storey: 4.2,
+      accent: [0.05, 0.075, 0.12, 4.4],
+    },
+  ],
+  [
+    /Gateway Health/,
+    {
+      ...look(W.panel, [1.5, 1.5, 1.48], [0.6, 0.86, 0.07, 0.4], 3, 1.8),
+      glass: [0.75, 0.9, 0.98],
+      frame: 0.3,
+      storey: 4.3,
+    },
+  ],
+  [
+    /Recreation Centre North/,
+    { ...look(W.panel, [0.27, 0.275, 0.29], [0.9, 0.6, 0.2, 0.14], 3, 3), glass: [0.7, 0.85, 0.95], frame: 0.1 },
+  ],
+  [
+    /Koerner Pavilion/,
+    { ...look(W.concrete, [1.62, 1.44, 1.12], [0.985, 0.38, 0.38, 0.4], 0, 3.6), frame: 0.12, storey: 4 },
+  ],
+  [/Earth and Ocean Sciences/, { ...look(W.panel, [1.4, 1.4, 1.37], STRIP, 0, 3.4), frame: 0.35, storey: 4 }],
+  [
+    /Doug Mitchell/,
+    {
+      ...look(W.panel, [0.82, 0.84, 0.87], [0.94, 0.8, 0.08, 0.2], 3, 4.5),
+      glass: [0.75, 0.92, 1],
+      frame: 0.4,
+      storey: 5.5,
+    },
+  ],
+  [
+    /Totem Park Residence - (Haida|Dene|Kwakiutl)/,
+    { ...look(W.brick, [1.4, 1.5, 1.2], [0.62, 0.5, 0.27, 0.2], 0, 3.2), frame: 0.6 },
+  ],
+  [
+    /Totem Park Residence - (həm̓ləsəm̓|q̓ələχən)/,
+    { ...look(W.brick, [1.4, 2.05, 1.95], [0.56, 0.6, 0.2, 0.18], 0, 3.2), glass: [0.72, 0.9, 1], frame: 0.3 },
+  ],
   [
     /Earth Sciences|Bioenergy|Brock Commons|Ponderosa|CIRS|Interactive Research/,
     look(W.cedar, [0.72, 0.74, 0.76], GLASS, 3, 3.3),

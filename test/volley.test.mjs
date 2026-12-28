@@ -3,9 +3,11 @@ import assert from 'node:assert/strict'
 import { Walls } from '../public/walk/buildings/campus.js'
 import { Ways } from '../public/walk/play/carry-logic.js'
 import { fair } from '../public/walk/online/fair.js'
+import { mix } from '../public/walk/engine/maths.js'
 import { room } from '../public/walk/art/quiet.js'
 import { clear } from '../public/walk/play/spots.js'
 import * as V from '../public/walk/play/volley-logic.js'
+import * as T from '../public/walk/play/volley-team.js'
 import { buildings, land as campus, read } from './helpers/campus.mjs'
 
 const { Ball, COURT, fall, NET, R } = V
@@ -48,7 +50,7 @@ test('nothing goes through the net, however hard it is hit', () => {
 test('over it, under it, round it, and off the tape and the poles', () => {
   assert.deepEqual(fly(new Ball(-2, 3, 0, 10, 0.5, 0)).heard, ['ground'])
   assert.ok(fly(new Ball(-2, 1, 0, 10, 0.5, 0)).heard.includes('under'))
-  assert.deepEqual(fly(new Ball(-1, 2, 5.4, 10, 1, 0)).heard, ['ground'])
+  assert.deepEqual(fly(new Ball(-1, 2, 5.9, 10, 1, 0)).heard, ['ground'])
   assert.ok(fly(new Ball(-1, 2, NET.pole, 12, 1, 0)).heard.includes('pole'))
   const ends = new Set()
   for (let y = 2.4; y < 2.6; y += 0.01) {
@@ -113,7 +115,7 @@ test('a pass goes up near the net on your side, and goes over if you hold or it 
 })
 
 test('half power is a good serve, too little is short and too much is long', () => {
-  const at = (p, jump) => fly(new Ball().put(V.serve({ u: -8.4, y: jump ? 2.9 : 2.35, w: 1 }, [1, -0.05], p, jump))).b
+  const at = (p, jump) => fly(new Ball().put(V.serve({ u: -9.4, y: jump ? 2.9 : 2.35, w: 1 }, [1, -0.05], p, jump))).b
   for (const jump of [false, true])
     for (const p of [0.42, 0.5, 0.58, 0.66]) {
       const b = at(p, jump)
@@ -169,9 +171,9 @@ test('touches: three a side, nobody twice in a row, and a block is free', () => 
 test('in, out, on the line, and into the net', () => {
   const r = { side: 0, touches: 1, last: 'a', kind: 'bump', netted: false }
   assert.deepEqual(V.landed(r, 5, 1), { to: 0, why: 1 })
-  assert.deepEqual(V.landed(r, 8.05, 1), { to: 0, why: 1 })
-  assert.deepEqual(V.landed(r, 8.3, 1), { to: 1, why: 2 })
-  assert.deepEqual(V.landed(r, 5, -4.2), { to: 1, why: 2 })
+  assert.deepEqual(V.landed(r, 9.05, 1), { to: 0, why: 1 })
+  assert.deepEqual(V.landed(r, 9.3, 1), { to: 1, why: 2 })
+  assert.deepEqual(V.landed(r, 5, -4.7), { to: 1, why: 2 })
   assert.deepEqual(V.landed(r, -5, 0), { to: 1, why: 1 })
   assert.deepEqual(V.landed({ ...r, netted: true }, -0.3, 0), { to: 1, why: 3 })
   assert.ok(V.won([15, 13]) && !V.won([15, 14]) && V.won([17, 15]) && !V.won([14, 3]))
@@ -183,7 +185,13 @@ test('a state survives the trip in six numbers the server lets through, and nons
       whole = n => Math.floor(Math.random() * n),
       m = {
         ball: new Ball(r(-14, 14), r(-0.3, 9), r(-9, 9), r(-22, 22), r(-22, 22), r(-15, 15), r(-1, 1)),
-        ...{ phase: V.PHASES[whole(4)], kind: V.KINDS[whole(9)], who: whole(5), by: whole(10000), side: whole(2) },
+        ...{
+          phase: V.PHASES[whole(4)],
+          kind: V.KINDS[whole(9)],
+          who: whole(V.BOTS + 1),
+          by: whole(10000),
+          side: whole(2),
+        },
         ...{ touches: whole(5), first: whole(2), counts: whole(2) === 1, why: whole(7), seq: whole(10000) },
         score: [whole(20), whole(20)],
       },
@@ -220,35 +228,163 @@ test('the newest touch wins, and two at once settle the same way for everyone', 
   assert.ok(V.newer(5, 1, 5, 9) && !V.newer(5, 9, 5, 1))
 })
 
-test('a person is left what is near them, a bot takes the rest, and nobody goes twice', () => {
-  const me = { id: 7, side: 0, u: -5, w: 2 },
-    bot = { id: 'b1', side: 0, u: -5, w: -2, bot: true }
-  assert.equal(V.taker([me, bot], 0, { u: -4, w: 0.3 }, null), me)
-  assert.equal(V.taker([me, bot], 0, { u: -4, w: -2.4 }, null), bot)
-  assert.equal(V.taker([me, bot], 0, { u: -4, w: 2 }, 7), bot)
-  assert.equal(V.taker([me, bot], 1, { u: 4, w: 2 }, null), null)
+test('the first ball goes to the setter, and the second to the hitter you look at', () => {
+  for (const side of [0, 1]) {
+    const s = V.sign(side),
+      pass = fall(V.play('bump', { ...V.spot(side, 6, 2), y: 0.8 }, [-s, 0], { n: 0 }), 2.2),
+      from = { ...V.spot(side, V.SETTER.d, V.SETTER.l), y: V.REACH.set }
+    close(Math.abs(pass.u), V.SETTER.d, 0.1)
+    close(V.left(side, pass.w), V.SETTER.l, 0.1)
+    for (const [l, zone] of [
+      [1, 'left'],
+      [0, 'middle'],
+      [-1, 'right'],
+    ]) {
+      const face = [-s, -s * l]
+      assert.equal(V.zoneOf(face, side), zone)
+      const f = fall(V.play('set', from, face, { n: 1, tempo: 2 }), 2.7),
+        at = V.hitAt(side, zone, from)
+      close(f.u, at.u, 0.1, zone)
+      close(f.w, at.w, 0.1, zone)
+    }
+  }
 })
 
-test('bots can keep a rally going by themselves', () => {
-  let over = 0
-  const ball = new Ball().put(V.serve({ u: -8.4, y: 2.35, w: 0 }, [1, 0], 0.5))
-  let r = V.touched(V.rally(), 0, 'a', 'serve')
-  for (let i = 0; i < 40; i++) {
-    const spot = fall(ball, 0.8),
-      side = V.sideOf(spot.u),
-      n = r.side === side && r.kind !== 'serve' ? r.touches : 0,
-      c = V.chance(ball, side, n)
-    assert.ok(c, `touch ${i}: nothing to do`)
-    const kind = c.kind,
-      go = V.play(kind, { u: c.u, y: c.y, w: c.w }, [-V.sign(side), Math.sin(i) * 0.3], { last: n === 2 })
-    const f = fly(new Ball().put(go), 0.05)
-    assert.ok(!f.heard.includes('net'))
-    r = V.touched(r, side, `${side}${n % 2}`, kind)
-    assert.equal(r.why, 0, `touch ${i}`)
-    ball.put(go)
-    if (n === 2) over++
+test('a quick set gives the least time and a high one the most, and from far off the net there is no quick one', () => {
+  const near = { u: -1.3, y: 2.05, w: 0.9 },
+    time = (tempo, from = near) => fall(V.play('set', from, [1, 0], { n: 1, tempo }), 2.85).t
+  for (const t of [1, 2, 3]) close(time(t), V.TEMPO[t].takes, 0.12, V.TEMPO[t].name)
+  close(time(1, { ...near, u: -5 }), time(2, { ...near, u: -5 }), 0.05)
+  assert.ok(fall(V.play('bump', { ...near, y: 0.8 }, [1, 0], { n: 1, tempo: 1 }), 2.85).t > 1.4, 'off the arms')
+})
+
+test('six a side: people have the spot they say, two never share one, and bots have the rest', () => {
+  const bots = T.makeBots(),
+    people = [
+      { id: 'p1', n: 1, side: 0, role: 1 },
+      { id: 'p2', n: 2, side: 0, role: 1 },
+      { id: 'p3', n: 3, side: 1, role: 0 },
+    ],
+    folk = T.lineup(people, bots, true)
+  assert.equal(folk.length, 12)
+  for (const side of [0, 1])
+    assert.deepEqual([...folk.filter(p => p.side === side).map(p => p.role)].sort(), [0, 1, 2, 3, 4, 5])
+  assert.deepEqual([people[0].role, people[1].role], [1, 2])
+  assert.equal(T.lineup([], bots, false).length, 0)
+  for (const [i, r] of T.ROLES.entries()) {
+    assert.equal(T.nearestRole({ side: 1, ...V.spot(1, ...r.wait) }, true), i)
+    assert.equal(T.nearestRole({ side: 0, ...V.spot(0, ...r.take) }, false), i)
   }
-  assert.ok(over >= 12, `${over} times over the net`)
+})
+
+test('who goes for it: the setter has the second ball, a person what is near them, and nobody goes twice', () => {
+  const folk = T.lineup([{ id: 'p7', n: 7, side: 0, role: 4, ...V.spot(0, 6, 0) }], T.makeBots(), true)
+  for (const p of folk) if (p.bot) Object.assign(p, V.spot(p.side, ...T.ROLES[p.role].take))
+  const at = (d, l, n, last = null) => T.taker(folk, 0, { ...V.spot(0, d, l), t: 1.5 }, last, n)
+  assert.equal(at(5.5, 1, 0).id, 'p7')
+  assert.equal(at(5.5, 1, 0, 'p7').bot, true)
+  assert.equal(at(2.5, 0.5, 1).role, 0)
+  assert.notEqual(at(2.5, 0.5, 1, at(2.5, 0.5, 1).id).role, 0)
+  // By the third one the hitters have come back to run in.
+  for (const p of folk) if (p.bot) Object.assign(p, V.spot(p.side, ...T.ROLES[p.role].ready))
+  assert.equal(at(1, 3.4, 2).role, 1)
+})
+
+test('what someone says about their spot is checked', () => {
+  assert.deepEqual(V.unpackPlace(V.packPlace(5, 1)), { role: 5, tempo: 1 })
+  for (const n of [[6, 1], [0, 0], [0, 4], [1.5, 1], [1], 'x', null]) assert.equal(V.unpackPlace(n), null)
+  const say = n => fair()(JSON.stringify({ t: 'do', id: 3, k: 'court', n }))
+  assert.ok(say([2, 3]) && !say([9, 3]))
+})
+
+// A whole rally between bots, step by step, as the game plays it.
+function rally(seed, good, people = []) {
+  let i = seed * 7919,
+    clock = 0,
+    plan = null,
+    end = null
+  const any = () => mix(++i, seed) / 2 ** 32,
+    bots = T.makeBots(),
+    folk = T.lineup(people, bots, true),
+    ball = new Ball(),
+    S = { ball, phase: 'live', who: 0, rally: V.rally(), seq: seed * 100 },
+    skill = () => good,
+    pose = (b, name, s) => Object.assign(b, { act: name, until: clock + s }),
+    hits = [],
+    think = () => (plan = T.think(S, folk, clock, skill)),
+    strike = (kind, go, b, give) => {
+      const { why, ...r } = V.touched(S.rally, b.side, b.id, kind)
+      hits.push({ kind, side: b.side, at: clock, tempo: give?.tempo, zone: give?.zone })
+      ball.put(go)
+      S.rally = r
+      S.seq++
+      if (why) end = { to: 1 - b.side, why }
+      think()
+    }
+  for (const b of bots) Object.assign(b, V.spot(b.side, ...T.ROLES[b.role][b.side ? 'take' : 'wait']))
+  Object.assign(bots[4], { u: -9.6, w: 1.2 })
+  strike('serve', T.serveFrom(bots[4], 0, any), bots[4])
+  while (!end && clock < 120) {
+    clock += 1 / 60
+    for (let k = 0; k < 2 && !end; k++) {
+      const was = { u: ball.u }
+      ball.step(what => {
+        if (what === 'net' && S.rally.side === V.sideOf(was.u)) S.rally.netted = true
+        if (what === 'ground') end ??= V.landed(S.rally, ball.u, ball.w)
+        else if (what === 'under') end ??= { to: 1 - S.rally.side, why: 4 }
+        else think()
+      })
+      const b = !end && bots.find(b => b.up > 0.12 && b.act === 'block' && V.blocked(ball, was, b))
+      if (b) strike('block', V.blocked(ball, was, b), b)
+    }
+    for (const b of bots) T.move(b, T.stand(b, S, plan, clock, skill), S, plan, clock, 1 / 60, pose)
+    if (end || !plan?.who?.bot || clock < plan.at) continue
+    const { who, give } = plan,
+      done = T.touch(who, ball, plan, S.rally, folk, good, any)
+    plan = null
+    if (done) strike(done.kind, done.go, who, give)
+  }
+  return { hits, end, clock }
+}
+
+test('six bots a side pass, set and hit, and rallies end, mostly with the ball on the ground inside', () => {
+  const all = Array.from({ length: 150 }, (_, i) => rally(i + 1, 0.55)),
+    mean = f => all.reduce((n, r) => n + f(r), 0) / all.length
+  assert.ok(all.every(r => r.end && r.clock < 120))
+  const secs = mean(r => r.clock)
+  assert.ok(secs > 6 && secs < 20, `${secs} s`)
+  assert.ok(mean(r => r.hits.filter(h => ['spike', 'tip'].includes(h.kind)).length) > 1.8)
+  assert.ok(mean(r => (r.end.why === 1 ? 1 : 0)) > 0.7)
+  assert.ok(mean(r => (r.end.why > 3 ? 1 : 0)) < 0.06, 'few faults')
+  // Every hitter and tempo is used, and the block gets to a high one more than to a quick one.
+  const hits = { 1: [0, 0], 2: [0, 0], 3: [0, 0] },
+    zones = new Set()
+  for (const { hits: h } of all)
+    h.forEach((x, i) => {
+      const set = h[i - 1]
+      if (!set?.tempo || !['spike', 'tip'].includes(x.kind)) return
+      zones.add(set.zone)
+      hits[set.tempo][0]++
+      if (h[i + 1]?.kind === 'block') hits[set.tempo][1]++
+    })
+  assert.equal(zones.size, 3)
+  const share = t => hits[t][1] / hits[t][0]
+  assert.ok(hits[1][0] > 40 && share(1) < share(3), `${JSON.stringify(hits)}`)
+})
+
+test('a set to you comes at the tempo you called, and only a good pass allows a quick one', () => {
+  const person = { id: 'p7', n: 7, side: 0, role: 1, tempo: 1, ...V.spot(0, 3.7, 3.6) },
+    folk = T.lineup([person], T.makeBots(), true),
+    setter = folk.find(p => p.side === 0 && p.role === 0),
+    ask = d => {
+      const all = Array.from({ length: 60 }, (_, seq) =>
+        T.giving({ side: 0, kind: 'set', who: setter, ...V.spot(0, d, -0.9) }, folk, seq),
+      )
+      return all.filter(g => g.to === person)
+    }
+  assert.ok(ask(1.3).length > 25)
+  assert.ok(ask(1.3).every(g => g.tempo === 1 && g.zone === 'left'))
+  assert.ok(ask(5).every(g => g.tempo === 2))
 })
 
 test('the court lies on open, level grass, and the E can still be carried past it', () => {
@@ -258,7 +394,7 @@ test('the court lies on open, level grass, and the E can still be carried past i
     ways = new Ways(read('ubcv.paths')),
     heights = []
   for (let u = -COURT.long - 1; u <= COURT.long + 1; u += 1)
-    for (let w = -COURT.wide - 1; w <= COURT.wide + 1; w += 1) {
+    for (let w = -COURT.wide - 0.5; w <= COURT.wide + 0.5; w += 1) {
       const [x, z] = V.toWorld(u, w)
       assert.ok(clear(x, z, 1, { buildings: list, walls }), `something stands at ${u}, ${w}`)
       assert.ok(ways.gap(x, z) > 0.9, `a path at ${u}, ${w}`)

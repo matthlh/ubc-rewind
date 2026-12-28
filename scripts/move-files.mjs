@@ -14,7 +14,7 @@ const FOLDERS = {
     'avatar costumes costumes-shape crouch emotes limbs limbs-motion limbs-shape pairs pairs-logic people prints shove wardrobe you',
   crowd: 'crowd crowd-far crowd-lines crowd-plan crowd-talk crowd-walk students term-dates timebar timebar-logic',
   travel: 'bus bus-logic cars cars-logic cars-models race race-logic rides rides-logic rides-models rides-sound',
-  play: 'achievements achievements-data board carry carry-logic hoop-logic hoops items items-logic marker marker-logic security spots squirrel squirrel-logic toys volley volley-court volley-logic',
+  play: 'achievements achievements-data board carry carry-logic hoop-logic hoops items items-logic marker marker-logic security spots squirrel squirrel-logic toys volley volley-court volley-logic volley-team',
   online: 'codes direct fair invites keeper lobbies lobby people-list ping props rooms share tab-list tick voice words',
   screen:
     'bindings controls dev guide guide-logic leave map-marks map-places map-tiles map-view memories menu minimap panels phone phone-map phone-photos posters start-view start-view-logic touch',
@@ -45,8 +45,10 @@ for (const f of tracked) {
   const now = old
     // './x.js' and '../y.js', wherever they are written, from where the file used to be.
     .replace(/(['`])(\.\.?\/[\w./-]+\.(?:m?js))(?=['`?])/g, (all, quote, path) => {
+      // A new file can also ask for one that was put in its folder earlier.
       const asked = posix.join(from, path),
-        target = moved.get(asked) ?? asked
+        early = posix.dirname(asked) === W && !existsSync(asked) ? placeOf(basename(asked)) : asked,
+        target = moved.get(asked) ?? early
       if (!existsSync(target)) return all
       const next = posix.relative(posix.dirname(f), target)
       return quote + (next.startsWith('.') ? next : './' + next)

@@ -23,6 +23,30 @@
 .volley-pad[hidden] {
   display: none;
 }
+/* How high sets go: the one you called is lit. */
+.volley .tempo {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  font-size: 0.76rem;
+  opacity: 0.9;
+}
+.volley .tempo span {
+  opacity: 0.55;
+}
+.volley .tempo kbd {
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+  font: inherit;
+}
+.volley .tempo .on {
+  opacity: 1;
+  font-weight: 700;
+  color: var(--stamp);
+}
 /* Under the right thumb, on phones. */
 .hud .volley-pad {
   right: 14px;
@@ -45,6 +69,15 @@
 }
 .volley-pad button[data-act='hit'] {
   background: var(--stamp);
+}
+/* Beside Hit, so the pad is no taller and stays clear of the buttons above it. */
+.volley-pad button[data-act='tempo'] {
+  position: absolute;
+  right: 84px;
+  bottom: 14px;
+  height: 44px;
+  border-radius: 22px;
+  font-size: 0.8rem;
 }
 .volley-how {
   display: grid;

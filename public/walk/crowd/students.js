@@ -1,4 +1,5 @@
-// What the students around campus wear. About two in three have something from UBC on, the rest wear their own clothes.
+// What the students around campus wear. About three in ten have something from UBC on, and mostly just the one thing. The rest
+// wear their own clothes.
 // Their bodies, hair and skin still come from style() in limbs-shape.js. Players never look like this by accident: only the
 // crowd asks for it.
 import { style } from '../people/limbs-shape.js'
@@ -45,7 +46,7 @@ export function student(n) {
     }
   const turn = (n * 0.61803398875 + 0.1) % 1
   // Their own clothes, but nothing made up to look like ours: no letters at all.
-  if (turn > 0.68) return own
+  if (turn > 0.3) return own
   const s = { ...own, colors: { ...own.colors }, prints: {} },
     { colors, prints } = s,
     pair = () =>
@@ -55,8 +56,11 @@ export function student(n) {
         [[WHITE, NAVY], 2],
       ])
   // Only a scarf, a hat or a bag from UBC.
-  const small = turn > 0.6
+  const small = turn > 0.21
+  // Only a few have it on the back as well, or down a sleeve or a leg.
+  let loud = false
   if (!small) {
+    loud = roll() < 0.3
     s.top = odds([
       ['hoodie', 44],
       ['crew', 20],
@@ -98,20 +102,21 @@ export function student(n) {
       }
     } else {
       prints.front = { design: big, ...words }
-      prints.back = {
-        design: name
-          ? 'block'
-          : odds([
-              [big, 2],
-              ['block', 2],
-              ['city', 1],
-            ]),
-        ...words,
-      }
-      if (s.top === 'crew') prints.back.at = [0, 1.27, 0.34]
+      if (loud)
+        prints.back = {
+          design: name
+            ? 'block'
+            : odds([
+                [big, 2],
+                ['block', 2],
+                ['city', 1],
+              ]),
+          ...words,
+        }
+      if (s.top === 'crew' && loud) prints.back.at = [0, 1.27, 0.34]
       if (s.top === 'tee') {
         prints.front.at = [0, 1.28, 0.29]
-        prints.back.at = [0, 1.28, 0.33]
+        if (loud) prints.back.at = [0, 1.28, 0.33]
       }
       if (s.top !== 'tee' && !name && roll() < 0.35) {
         s.arms = 'gear3'
@@ -124,7 +129,7 @@ export function student(n) {
             : NAVY
       }
     }
-    if (s.top !== 'tee' && roll() < 0.45) {
+    if (loud && s.top !== 'tee' && roll() < 0.5) {
       const sleeve = colors[s.arms ?? 'top']
       prints.sleeve = {
         design: 'stack',
@@ -132,7 +137,7 @@ export function student(n) {
         at: [roll() < 0.6 ? 0 : 1, 1.29, 0.2],
       }
     }
-    if (s.bottom === 'trousers' && roll() < 0.4) {
+    if (loud && s.bottom === 'trousers' && roll() < 0.4) {
       const grey = cloth === NAVY && roll() < 0.6
       colors.legs = grey ? 0x8b9096 : NAVY
       prints.leg = {
@@ -143,10 +148,10 @@ export function student(n) {
     }
   }
   const [main, second] = pair()
-  if (s.hat && (small || roll() < 0.7)) {
+  if (s.hat && (small || roll() < 0.12)) {
     colors.hat = main
     prints.hat = { design: 'plain', ink: second }
-  } else if (!s.hat && roll() < (small ? 0.7 : 0.2)) {
+  } else if (!s.hat && roll() < (small ? 0.45 : 0.04)) {
     // The striped toque, a plain one or a cap.
     const kind =
       own.hair === 'curls' || own.hair === 'bun'
@@ -162,9 +167,7 @@ export function student(n) {
     colors.cap2 = second
     prints.hat = { design: 'plain', ink: second }
   }
-  // Fewer bags than most people have, or nobody would see the back of anyone's hoodie.
-  if (!small && roll() < 0.35) s.bag = false
-  if (s.bag || (small && !prints.hat)) {
+  if (small ? !prints.hat && roll() < 0.65 : s.bag && roll() < 0.12) {
     const tote = roll() < 0.3,
       [cloth, ink] = odds(
         [
@@ -174,14 +177,13 @@ export function student(n) {
         ].filter(([[cloth]]) => small || cloth !== colors.top),
       )
     s.bag = tote ? 'tote' : true
-    if (tote || small || roll() < 0.85) {
-      colors.bag = cloth
-      prints.bag = { design: tote ? 'plain' : 'block', ink, at: tote ? [-0.08, 0.92, 0.25] : undefined }
-    }
-    // The straps of a backpack run down both sides of the chest, so the words fit between them.
-    if (!tote && prints.front && s.top !== 'jacket') prints.front.at = [0, s.top === 'tee' ? 1.285 : 1.26, 0.2]
+    colors.bag = cloth
+    prints.bag = { design: tote ? 'plain' : 'block', ink, at: tote ? [-0.08, 0.92, 0.25] : undefined }
   }
-  if (small ? !prints.bag || roll() < 0.6 : s.top !== 'hoodie' && s.top !== 'tee' && roll() < 0.4) {
+  // The straps of a backpack run down both sides of the chest, so the words fit between them.
+  if (s.bag && s.bag !== 'tote' && prints.front && s.top !== 'jacket')
+    prints.front.at = [0, s.top === 'tee' ? 1.285 : 1.26, 0.2]
+  if (small && !prints.bag && !prints.hat) {
     s.scarf = true
     colors.gear = NAVY
     colors.gear2 = roll() < 0.75 ? GOLD : WHITE

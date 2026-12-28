@@ -47,7 +47,7 @@ You can change any of these: press `Esc`, then **Keybinds**. Click a key and pre
 | `L` | Spots you have found, and the way to the next one |
 | `N` | Skip to the next class change. Again to come back |
 | `G` | Quit a race, or skip the tour |
-| `Esc` | Menu: invite friends, people, keys, wardrobe and settings. Send a photo or feedback here too |
+| `Esc` | Menu: invite friends, people, keys, wardrobe and settings. Send a photo or feedback here too. Feedback already says where you are standing |
 
 **Playing on a phone or tablet:** left thumb walks, right thumb looks. The faint circle at the bottom left is for walking, but anywhere on the left side works. Everything else is a button, and **Menu** has the rest.
 
@@ -103,7 +103,7 @@ The **99** runs its real route to the bus loop. When it stops, walk up to the fr
 
 - **Race down Main Mall.** Find the orange sign by the E. You get a bike and 745 metres. Go through every checkpoint to the finish. Alone, you race a ghost of your best run. Friends in your lobby get 15 seconds to join. Press `G` to quit. You can also start it from a **Games** board or your phone.
 - **Play basketball.** There is a hoop by the E. Pick up a basketball, look at the hoop, hold the left button and let go at about half. It bounces off the board and the ring.
-- **Play volleyball.** The court is on Main Mall, behind the hoop. `E` picks up the ball and `Q` puts it down. Stand behind the back line, hold and let go to serve. Click to pass a low ball or set a high one. Jump and click to hit, and jump at the net to block. Hold the button to send the ball over. Press `E` at a net pole for the rules.
+- **Play volleyball, six a side.** The court is on Main Mall, behind the hoop. `E` picks up the ball and `Q` puts it down. Stand behind the back line, hold and let go to serve. Stand in a spot before the serve and it is yours: setter, a hitter at the net, or the back. Click to pass a low ball to the setter. Click under a high one to set it, and look left, ahead or right to pick who hits. Press `1`, `2` or `3` for quick, medium or high sets, by you and to you. Jump and click to hit, and jump at the net to block. Hold the button to send the ball over. Press `E` at a net pole for the rules.
 - **Pet the squirrel.** A black squirrel lives by the E. Walk up slowly and press `E`. Run at it and it goes up a tree.
 - **Survive a class change.** Students flood the paths when classes let out, like 2:50. Then it clears.
 - **Knock people over.** They get up. They are not happy.
