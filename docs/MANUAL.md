@@ -58,13 +58,17 @@ Press `I`, or the **Phone** button on a touch screen.
 
 | App | What it does |
 | --- | --- |
-| Map | Shows where you are and which way you face. Search or tap a place, then press **Go there** |
+| Map | Shows where you are and which way you face. Search or tap a place, then press **Go there** to be there at once, or **Show the way** to walk |
 | Photos | What people left, and which buildings are still blank. Orange ones have something |
 | Leave something | Leaves a photo, clip or note right where you stand |
 | Games | Everything you can play |
 | Settings | Graphics, look speed, whether people can push you, and which version you are playing |
 
 The round map at the top left turns as you look around and shows where the 99 is. N marks north. Click the map to open it fully.
+
+Search knows short names such as IKB, the Nest and the E. It also finds Wreck Beach and its trails, the basketball hoop, the volleyball court and the r/UBC boards. Zoom in to see the names of other players.
+
+**Show the way** puts a column of light over the place, an orange dot or arrow on the round map, and the distance under the name of where you are. It goes when you are within 15 m. To end it sooner, open the Map app and press **Stop showing the way**. Only you see it. Beside Indigenous works there is no light, only the map and the distance.
 
 ## Things to pick up
 
