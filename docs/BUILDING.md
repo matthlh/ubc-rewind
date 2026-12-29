@@ -50,6 +50,7 @@ A file ending in `-logic.js` has the rules of something and draws nothing, so te
 | --- | --- |
 | `land.js`, `trees.js`, `grass.js`, `sky.js` | Ground, sea, mountains, trees, grass and sky |
 | `weather.js`, `weather-logic.js` | Live weather: asking for it, and the rain, snow, grey sky and fog. `weather-logic.js` reads the answer, decides when to ask again, and how many drops each graphics level gets. Sets `game.weather` |
+| `daylight.js`, `daylight-logic.js` | Day, sunset and night. `daylight-logic.js` works out where the real sun is over campus, when it rises and sets and how light that makes it. `daylight.js` tints the sky and dims the lights to match, and sets `game.daylight` for other features. See [The sun](#the-sun) |
 | `street.js`, `fields.js` | Lamps and benches, and sports fields |
 | `edge.js`, `edge-logic.js` | Where the map ends, and how it turns you back |
 | `beach.js` | Wreck Beach: sand, trails, stairs, logs and the old searchlight towers |
@@ -200,11 +201,20 @@ Wreck Beach is on Musqueam territory. UBC says its Vancouver campus is on the [t
 
 ## Cars
 
-Lanes, speed limits, crossings, stop signs and car parks come from OpenStreetMap, moved to sit on the road drawn from UBC's plan. Cars keep right and stop for people, crossings, the 99 and each other. There are more around class changes and few at night, and their lights follow the real sun in Vancouver.
+Lanes, speed limits, crossings, stop signs and car parks come from OpenStreetMap, moved to sit on the road drawn from UBC's plan. Cars keep right and stop for people, crossings, the 99 and each other. There are more around class changes and few at night, and their lights follow the real sun in Vancouver, by the same sums as the sky: see [The sun](#the-sun).
 
 - **Guessed:** how many cars there are, what they look like, and which parking stalls are full. The cars don’t represent real makes.
 - **Simplified:** no traffic lights. Cars take turns at every junction. Nobody drives faster than 54 km/h.
 - Each player sees their own cars and students. The game only creates the ones nearby.
+
+## The sun
+
+The light follows the real sun over the middle of campus (49.2655° north, 123.2525° west) at the time on `game.clock`, so skipping ahead on the time bar moves it. `game.daylight` has how high the sun is, which way it lies, the part of the day (`night`, `dawn`, `day`, `sunset` or `dusk`) and how light it is. **Real daylight** in Settings turns it off, and then it is always day. It starts on (`ON_AT_FIRST` in `daylight.js`).
+
+- **Worked out, and not yet checked against a published table:** where the sun is, and so when it rises and sets. `sunAt` in `daylight-logic.js` is the sum the cars already used for their lights, moved there so there is one copy. It is a short form of the usual formulas for the sun's position. Sunrise and sunset are when the middle of the sun is 0.833° below the horizon, which is the usual way to count them, and twilight ends at 6° below. `test/daylight.test.mjs` checks the sums against the latitude and against each other, and has one test still to do: comparing sunrise and sunset with a published table for Vancouver, such as the [National Research Council's calculator](https://nrc.canada.ca/en/research-development/products-services/software-applications/sunrisesunset-calculator). When this was written (2026-12-28) no such page could be opened, so no published times are in the tests.
+- **The clock** is the browser's own Vancouver time (`vancouver()` in `crowd-plan.js`), so times on the bar follow whatever the browser knows about summer time there. The sun itself is worked out from the moment, not from the clock, so it is right either way.
+- **Guessed, and never seen running:** every colour and strength of the sunset and the night (`NIGHT`, `LAMP` and the colours in `daylight.js`), and that `day` starts with the sun 6° up. They were set from the numbers alone. Look at a sunset and a night in a browser and change them.
+- **Simplified:** the sky is one photo of an afternoon, and the far shadows are a picture taken once from where the sun is in it. So the sun in the sky and every shadow stay put all day, and only the brightness and colour follow the real sun. At night the dimmed sun is still in the sky: it is not the moon, and there are no stars. Lamps glow but throw no light on the ground. Windows do not light up.
 
 ## What is real and what is guessed
 

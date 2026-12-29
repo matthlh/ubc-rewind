@@ -63,7 +63,7 @@ Press `I`, or the **Phone** button on a touch screen.
 | Leave something | Leaves a photo, clip or note right where you stand |
 | Games | Everything you can play |
 | Weather | What the weather over campus is right now, and where the report comes from |
-| Settings | Graphics, look speed, live weather, whether people can push you, and which version you are playing |
+| Settings | Graphics, live weather, real daylight, look speed, whether people can push you, and which version you are playing |
 
 The round map at the top left turns as you look around and shows where the 99 is. N marks north. Click the map to open it fully.
 
@@ -72,6 +72,12 @@ The round map at the top left turns as you look around and shows where the 99 is
 Campus has the weather Vancouver really has right now: rain, snow, a grey sky or fog. It is checked about every 15 minutes, and it stays out of buildings you walk into. If the report can’t be fetched, you get a clear day. Skipping the clock ahead with `N` doesn’t change it.
 
 To get the report, your browser asks a weather service called Open-Meteo about campus. It is never told where you are, but like any website it sees your network address. To stop that, press `Esc`, then **Settings**, and turn **Live weather** off. Campus then always has a clear day.
+
+## Day and night
+
+The light follows the real sun over campus. It is light by day, red around sunset and dark at night with the lamps lit, when each really happens in Vancouver. Skipping ahead with `N` moves the sun too. To stay in daylight, press `Esc`, then **Settings**, and turn off **Real daylight**.
+
+The sun in the sky and the shadows stay where they are all day. Only the light changes.
 
 ## Things to pick up
 
@@ -170,5 +176,6 @@ To start with cheats on, add them to the address: `?dev&fly&speed=5&clones=20`
 ## Stuck?
 
 - **Slow, or is your computer getting hot?** Press `Esc`, then **Settings**, and set **Graphics** to **Low**. Closing other tabs helps too. On **Auto**, the game picks for you and turns itself down if it can’t keep up. A day later it tries a level higher again.
+- **Too dark to see?** It is night in Vancouver. Press `Esc`, then **Settings**, and turn off **Real daylight**.
 - **Mouse won’t look around?** Click the picture.
 - **Fell in the sea or got wedged?** Press `M`, tap a building and press **Go there**.

@@ -45,6 +45,11 @@
 //   cheat                  set by dev.js: speed, jump and time multiply yours, god means nothing knocks you over
 //   ragdoll                null until shove.js sets it: ragdoll(body, { vx, vy, vz }, onUp). Makes a makePerson body fall over,
 //                          then stand up where it landed; onUp(x, z) runs when it is standing again. Always call as game.ragdoll?.()
+//   daylight               set by daylight.js, from the real sun over campus at the time on game.clock: elevation (radians above the
+//                          horizon), azimuth (radians clockwise from north), phase ('night', 'dawn', 'day', 'sunset' or 'dusk'),
+//                          night (true once twilight is over), light (0 dark to 1 full day), glow (0 to 1, how red the low sun is)
+//                          and real (false while Real daylight is off in Settings: then it is always day). Always read as
+//                          game.daylight?.night, and never keep a copy: the same object is filled in again as the sun moves
 //   traffic                set by cars.js: cars is a list of { x, z, yaw, v, body: 3 points along it }
 //   weather                set by weather.js: the real weather over campus now. kind is 'clear', 'cloud', 'fog', 'rain' or 'snow'.
 //                          cloud, rain, snow and fog go from 0 to 1. windKmh, tempC (null if unknown), at (when it was fetched,
@@ -119,6 +124,7 @@ import bus from './travel/bus.js'
 import edge from './ground/edge.js'
 import weather from './ground/weather.js'
 import cars from './travel/cars.js'
+import daylight from './ground/daylight.js'
 import lobby from './online/lobby.js'
 import voice from './online/voice.js'
 import peopleList from './online/people-list.js'
@@ -147,6 +153,7 @@ export const MODS = [
   edge,
   weather,
   cars,
+  daylight,
   lobby,
   voice,
   peopleList,
