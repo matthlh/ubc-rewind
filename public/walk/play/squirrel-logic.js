@@ -1,10 +1,22 @@
 // What the squirrel by the engineers' E does: pokes about on the grass, watches you walk up, and runs up a tree if anybody
 // runs at it. No drawing here. See squirrel.js
-import { apart as far, clamp, wrap } from '../engine/maths.js'
+// Everyone sees the same one. It moves in steps of a fixed length, counted on the clock everyone shares, and every ROUND
+// seconds it starts again from dice that the round decides, at a place it has walked to by then. What people do to it
+// arrives as a message with the step it counts from, so every browser works out the same run without hearing where it is.
+import { apart as far, chance, clamp, wrap } from '../engine/maths.js'
 
 export const LAWN = { x: 132.2, z: 364.9, near: 2, far: 8.5 } // the grass round the E: metres from its middle
 export const STARTLE = { pace: 5.4, near: 7.5 } // someone going this fast (m/s) this close sends it up a tree
+export const TICKS = 30, // steps a second
+  ROUND = 24, // seconds
+  WRAP = 4000 // steps are counted round and round in messages, which hold no big numbers
+// What people do to it: someone runs at it, walks up to it, kneels down to pet it, gets up.
+export const [SCARE, STAY, PET, LEAVE] = [0, 1, 2, 3]
+const LATER = 0.25 // seconds from doing something to it noticing, so that by then everyone has heard
+export const stamp = seconds => Math.floor((seconds + LATER) * TICKS) % WRAP
+
 const HOP = 1.5, // m/s, pottering
+  HOME = 2.4, // on its way to where the next round starts
   DASH = 6.2,
   CLIMB = 2.6,
   PETTED = 3.4, // seconds
@@ -26,15 +38,92 @@ const DOING = {
   hop: 'hopping',
 }
 
+const around = random => {
+  const a = random() * Math.PI * 2,
+    r = LAWN.near + random() * (LAWN.far - LAWN.near)
+  return { x: LAWN.x + Math.sin(a) * r, z: LAWN.z + Math.cos(a) * r }
+}
+
 export class Squirrel {
   // trees: [{ x, z, h }] it can climb. grass(x, z): somewhere it may stop. open(x, z): somewhere it can run over.
-  constructor({ trees, grass, open = grass, random = Math.random }) {
-    Object.assign(this, { trees, grass, open, random })
-    Object.assign(this, { mode: 'stand', t: 0, wait: 2, up: 0, yaw: 0, speed: 0, goal: null, tree: null, round: 0 })
-    const at = this.spot() ?? LAWN
-    this.x = at.x
-    this.z = at.z
+  constructor({ trees, grass, open = grass }) {
+    Object.assign(this, { trees, grass, open, tick: -Infinity, heard: [], yaw: 0, slide: 0, asked: -Infinity })
   }
+
+  /* ---------- The clock ---------- */
+  // Where it stands as a round starts.
+  home(round) {
+    const random = chance(round * 7919)
+    for (let i = 0; i < 40; i++) {
+      const at = around(random)
+      if (this.grass(at.x, at.z)) return at
+    }
+    return { x: LAWN.x + LAWN.far, z: LAWN.z }
+  }
+  // From the first step of a round, as if nobody had come near.
+  begin(round) {
+    Object.assign(this, { tick: round * ROUND * TICKS, up: 0, slide: 0, speed: 0, goal: null, tree: null, round: 0 })
+    Object.assign(this, { shy: 0, by: null, mode: 'stand', x: NaN, z: NaN, next: this.home(round) }, this.home(round))
+    this.heard.length = 0
+    this.turnOver(round)
+    this.wasAt()
+  }
+  // Where it was a step ago, to draw it in between.
+  wasAt() {
+    this.x0 = this.x
+    this.z0 = this.z
+    this.up0 = this.up
+    this.round0 = this.round
+  }
+  turnOver(round) {
+    this.random = chance(round)
+    const { next } = this
+    this.next = this.home(round + 1)
+    // Still up a tree, or being petted: that goes on, and it starts afresh a round later.
+    if (!(far(this, next) < 0.3 && this.idle())) return
+    Object.assign(this, next, { goal: null, shy: 0, by: null, up: 0 })
+    this.go('stand', 0.5 + this.random())
+  }
+  idle = () => ['stand', 'sit', 'eat', 'hop'].includes(this.mode)
+  // Brings it to a moment, in seconds on the shared clock. After a long time away it works out the round so far.
+  until(seconds) {
+    const to = Math.floor(seconds * TICKS),
+      behind = to - this.tick
+    if (behind > ROUND * TICKS || behind < -2 * TICKS) this.begin(Math.floor(to / (ROUND * TICKS)))
+    while (this.tick < to) this.step()
+  }
+  // Something somebody did: [what, the step it counts from, where they stand, which way they face].
+  told([what, at, x, z, yaw = 0]) {
+    if (![SCARE, STAY, PET, LEAVE].includes(what) || !(at >= 0 && at < WRAP)) return
+    if (what !== LEAVE && !(far({ x, z }, LAWN) < 40)) return
+    // The closest step with that count.
+    const off = ((((at - this.tick) % WRAP) + WRAP * 1.5) % WRAP) - WRAP / 2
+    if (Math.abs(off) > 3 * TICKS) return
+    if (this.heard.length < 20) this.heard.push({ what, at: this.tick + off, x, z, yaw })
+    this.heard.sort((a, b) => a.at - b.at || a.what - b.what || a.x - b.x)
+  }
+  // Would it mind you now? What to tell everyone, or null. Not again and again.
+  minds(me) {
+    if (this.tick - this.asked < 2.5 * TICKS) return null
+    const d = far(this, me),
+      scared = d < STARTLE.near && me.speed > STARTLE.pace && !['dash', 'up'].includes(this.mode)
+    if (!scared && !(d < 2.4 && this.mode === 'hop' && !this.shy)) return null
+    this.asked = this.tick
+    return scared ? SCARE : STAY
+  }
+  happen({ what, x, z, yaw }) {
+    if (what === SCARE) {
+      if (this.mode === 'cling') this.t = 0
+      else if (this.mode === 'down') this.go('up')
+      else if (!this.tree) this.flee({ x, z })
+    } else if (what === STAY) {
+      if (this.mode === 'hop') this.go('sit', 3 + this.random() * 3)
+    } else if (what === PET) {
+      if (this.idle()) this.pet({ x, z, yaw })
+    } else this.leave()
+  }
+
+  /* ---------- What it does ---------- */
   go(mode, wait = Infinity) {
     this.mode = mode
     this.t = 0
@@ -43,11 +132,9 @@ export class Squirrel {
   // Somewhere on the grass it can reach in a straight line.
   spot() {
     for (let i = 0; i < 40; i++) {
-      const a = this.random() * Math.PI * 2,
-        r = LAWN.near + this.random() * (LAWN.far - LAWN.near),
-        home = { x: LAWN.x + Math.sin(a) * r, z: LAWN.z + Math.cos(a) * r }
+      const home = around(this.random)
       if (!this.grass(home.x, home.z)) continue
-      if (this.x === undefined || far(this, LAWN) > LAWN.far + 1) return home
+      if (far(this, LAWN) > LAWN.far + 1) return home
       // Mostly short trips.
       const d = far(this, home),
         k = Math.min(1, (1 + this.random() * 3) / (d || 1)),
@@ -113,7 +200,7 @@ export class Squirrel {
   // May someone standing here pet it now?
   tame(p, reach = 1.9) {
     if (far(this, LAWN) > LAWN.far + 2) return false // on its way back from a tree
-    return ['stand', 'sit', 'eat', 'hop'].includes(this.mode) && !this.shy && far(this, p) < reach && !(p.speed > 4.5)
+    return this.idle() && !this.shy && far(this, p) < reach && !(p.speed > 4.5)
   }
   // p has the way they face too, as yaw.
   pet(p) {
@@ -125,28 +212,25 @@ export class Squirrel {
     if (this.mode === 'pet' || this.mode === 'come') this.go('stand', 1)
     this.by = null
   }
-  // people: everyone near, [{ x, z, speed, yaw, petting }]. petting is for the others: someone else on their knees with it.
-  // Everybody has their own squirrel, so yours goes over to them, and it looks like the same one.
-  step(dt, people) {
-    if (!(dt > 0)) return
+  // One step of 1 / TICKS seconds.
+  step() {
+    const dt = 1 / TICKS
+    this.wasAt()
+    this.tick++
     this.t += dt
-    this.shy = Math.max(0, (this.shy ?? 0) - dt)
+    this.shy = Math.max(0, this.shy - dt)
     this.speed = 0
-    let close = null,
-      scare = null
-    for (const p of people) {
-      const d = far(this, p)
-      if (!close || d < far(this, close)) close = p
-      if (d < STARTLE.near && p.speed > STARTLE.pace) scare = p
+    if (this.tick % (ROUND * TICKS) === 0) this.turnOver(this.tick / (ROUND * TICKS))
+    while (this.heard.length && this.heard[0].at <= this.tick) this.happen(this.heard.shift())
+    // Off to where the next round starts, in good time.
+    const left = ROUND - (this.tick % (ROUND * TICKS)) / TICKS
+    if (this.idle() && this.goal !== this.next && left < far(this, this.next) / HOME + 2) {
+      this.goal = this.next
+      this.go('hop')
     }
-    const treed = ['dash', 'up', 'cling', 'down'].includes(this.mode)
-    if (scare && !treed) this.flee(scare)
-    const theirs = treed || scare ? null : people.find(p => p.petting && far(p, LAWN) < LAWN.far + 4)
-    if (theirs && !['come', 'pet'].includes(this.mode)) this.pet(theirs)
-    else if (this.by?.petting && !theirs) this.leave()
-    this[DOING[this.mode] ?? 'stopped'](dt, close, scare)
+    this[DOING[this.mode] ?? 'stopped'](dt)
   }
-  /* What it does in each mode. close: whoever is closest. scare: someone running at it. */
+  /* What it does in each mode. */
   dashing(dt) {
     const { tree } = this,
       r = trunk(tree.h, 0),
@@ -163,26 +247,11 @@ export class Squirrel {
     this.hang()
     if (this.up === this.high) this.go('cling', 7 + this.random() * 3)
   }
-  clinging(dt, close, scare) {
-    if (scare) this.t = 0
-    if (close) this.hideFrom(close, dt)
+  clinging() {
     this.hang()
-    if (this.t > this.wait + (close && far(this, close) < 4 ? 8 : 0)) this.go('down')
+    if (this.t > this.wait) this.go('down')
   }
-  // Round the side of the trunk from you, where it can still keep an eye on you.
-  hideFrom(someone, dt) {
-    const them = Math.atan2(someone.x - this.tree.x, someone.z - this.tree.z),
-      off = wrap(this.round - them),
-      want = (off < 0 ? -1 : 1) * 1.45,
-      gap = wrap(want - off)
-    if (Math.abs(gap) > 0.35) this.dodge = true
-    if (!this.dodge) return
-    this.round += clamp(gap, -2.4 * dt, 2.4 * dt)
-    this.speed = 1.2
-    if (Math.abs(gap) < 0.05) this.dodge = false
-  }
-  comingDown(dt, close, scare) {
-    if (scare) this.go('up')
+  comingDown(dt) {
     this.up = Math.max(0, this.up - 1.3 * dt)
     this.speed = 1.3
     this.hang()
@@ -204,25 +273,47 @@ export class Squirrel {
     this.shy = 5
     this.go('eat', 4)
   }
-  hopping(dt, close) {
-    if (close && far(this, close) < 2.4 && !this.shy) return this.go('sit', 3 + this.random() * 3)
-    const pace = far(this, LAWN) > LAWN.far + 2 ? HOP * 1.8 : HOP
-    if (this.run(this.goal, pace, dt) < 0.04 || this.t > 14) this.go(...this.rest())
+  hopping(dt) {
+    const homeward = this.goal === this.next,
+      pace = homeward ? HOME : far(this, LAWN) > LAWN.far + 2 ? HOP * 1.8 : HOP
+    if (this.run(this.goal, pace, dt) < 0.04 || this.t > 14) this.go(...(homeward ? ['stand', Infinity] : this.rest()))
   }
-  // It looks at whoever is close, and lets you walk right up.
-  stopped(dt, close) {
-    if (close && far(this, close) < 3.4 && this.mode !== 'eat') this.watch(close, dt)
+  stopped() {
     if (this.t <= this.wait) return
     this.goal = this.spot()
     if (this.goal) this.go('hop')
     else this.go(...this.rest())
+  }
+
+  /* ---------- Only on your own screen ---------- */
+  // Which way it looks, and which side of a trunk it keeps to. Neither changes where it goes next.
+  // people: everyone near, [{ x, z }]
+  notice(people, dt) {
+    let close = null
+    for (const p of people) if (!close || far(this, p) < far(this, close)) close = p
+    const clinging = this.mode === 'cling'
+    if (clinging && close) this.hideFrom(close, dt)
+    else this.slide -= clamp(this.slide, -1.6 * dt, 1.6 * dt)
+    this.watched = ['stand', 'sit'].includes(this.mode) && Boolean(close) && far(this, close) < 3.4
+    if (this.watched) this.watch(close, dt)
+  }
+  // Round the side of the trunk from you, where it can still keep an eye on you.
+  hideFrom(someone, dt) {
+    const them = Math.atan2(someone.x - this.tree.x, someone.z - this.tree.z),
+      off = wrap(this.round + this.slide - them),
+      want = (off < 0 ? -1 : 1) * 1.45,
+      gap = wrap(want - off)
+    if (Math.abs(gap) > 0.35) this.dodge = true
+    if (!this.dodge) return
+    this.slide = wrap(this.slide + clamp(gap, -2.4 * dt, 2.4 * dt))
+    this.speed = 1.2
+    if (Math.abs(gap) < 0.05) this.dodge = false
   }
   watch(someone, dt) {
     const way = facing(someone.x - this.x, someone.z - this.z)
     if (Math.abs(wrap(way - this.yaw)) > 0.5) this.looking = true
     if (this.looking) this.turn(way, dt, 6)
     if (Math.abs(wrap(way - this.yaw)) < 0.08) this.looking = false
-    if (this.mode === 'stand') this.go('sit', 3 + this.random() * 4)
   }
   rest() {
     const r = this.random()
