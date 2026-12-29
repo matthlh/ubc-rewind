@@ -145,6 +145,11 @@ test('they meet halfway, face each other and have time to walk there', () => {
     assert.ok(near >= 0.5 && near <= 4)
   }
 })
+test('rock paper scissors keeps its slower walk up', () => {
+  const near = apart => meeting({ x: 0, z: apart / 2 }, { x: 0, z: -apart / 2 }, RPS).near
+  assert.equal(near(1.12), 0.7)
+  assert.ok(Math.abs(near(3.8) - 1.24) < 0.01, `${near(3.8)} s`)
+})
 
 /* ---------- The order of things ---------- */
 const run = (pair, seconds) => {
