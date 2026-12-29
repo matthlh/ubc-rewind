@@ -228,7 +228,7 @@ export default function make(game) {
     if (kind === 'serve') match.counts = true
     else if (match.phase === 'held') match.counts = false
     match.rally = rally
-    change({ phase: 'live', kind, who, ...(kind === 'serve' && { turns: turnOf(folk.find(p => p.id === id)) }) })
+    change({ phase: 'live', kind, who, ...(kind === 'serve' && { turns: turnsWith(folk.find(p => p.id === id)) }) })
     felt(kind)
     if (why) point(1 - side, why)
   }
@@ -248,7 +248,7 @@ export default function make(game) {
   function point(to, why) {
     if (match.counts) match.score = match.score.map((n, i) => n + (i === to ? 1 : 0))
     // They win the serve back: it goes on to the next one on their team.
-    const back = match.counts && to !== match.first && { turns: turnOf(T.server(folk, to, match.turns[to], true)) }
+    const back = match.counts && to !== match.first && { turns: turnsWith(T.server(folk, to, match.turns[to], true)) }
     change({ phase: 'dead', first: match.counts ? to : match.first, why, kind: '', ...back })
     announce()
   }
@@ -262,7 +262,7 @@ export default function make(game) {
     note(won ? 784 : 262, won ? 784 : 262, 0.2, { type: 'triangle', loud: 0.05, wait: 0.12 })
   }
   // Whose turn it is to serve on each side, once it is p's.
-  const turnOf = p => match.turns.map((t, i) => (i === p?.side ? p.role : t))
+  const turnsWith = p => match.turns.map((t, i) => (i === p?.side ? p.role : t))
   function nextServe() {
     if (V.won(match.score)) match.score = [0, 0]
     // A side with nobody on it does not serve.
@@ -272,7 +272,7 @@ export default function make(game) {
     give(T.server(folk, side, match.turns[side]))
   }
   const give = p =>
-    change({ phase: 'held', kind: '', turns: turnOf(p), ...(p?.bot ? { who: p.slot } : p && { by: p.n }) })
+    change({ phase: 'held', kind: '', turns: turnsWith(p), ...(p?.bot ? { who: p.slot } : p && { by: p.n }) })
   // Whoever has the ball does not serve. Everyone at the court works out the same next one.
   function passOn() {
     const { side } = match.rally,
@@ -290,7 +290,7 @@ export default function make(game) {
   const holding = () => match.phase === 'held' && !match.who && match.by === myId() && state.started,
     side = () => sideOf(V.toCourt(me.pos.x, me.pos.z).u),
     able = () => state.started && !body.userData.limp && !game.ride?.kind && !game.hands?.item && !game.cairn?.up
-  let press = null, // { at, down, kind, far }
+  let press = null, // { at, down, kind, far, dump }. dump: it was the right button
     wind = null, // { kind, t, all }: a serve or a toss on its way up from your hand
     posed = '',
     poseFor = 0,
@@ -380,7 +380,7 @@ export default function make(game) {
     const two = second(),
       jumped = two && me.up > V.LEAP
     // Pressed before you jumped, or before somebody else touched it.
-    if (press?.kind && !press.dump && V.above(ball, me.up)) press.kind = two ? 'set' : 'spike'
+    if (press?.kind && !press.dump && V.above(ball, me.up)) press.kind = V.choose(ball, me.up, false, two)
     if (press?.kind && (!press.dump || jumped)) {
       const { kind } = press,
         y = ball.y - feet,
@@ -656,13 +656,13 @@ export default function make(game) {
   }
   // Whoever has the volleyball has their hands on it, you or a friend, and nobody else does. Worked out again every frame and
   // only here, so however the ball leaves them, their hands come down. What you carry is up to items.js.
-  let hands = null
+  let holder = null
   function hold(near) {
     const has = near && match.phase === 'held' && !match.who ? bodyOf(match.by) : null,
       free = b => b && !(b === body && game.hands?.item)
-    if (hands !== has && free(hands)) hands.userData.holding = 0
+    if (holder !== has && free(holder)) holder.userData.holding = 0
     if (free(has)) has.userData.holding = has === body && wind ? 0 : 2
-    hands = has
+    holder = has
   }
   function drawBall(dt) {
     const { ball } = match,
@@ -1079,7 +1079,7 @@ export default function make(game) {
             gather()
             if (clock - match.since > 90) Object.assign(match, NEW)
             match.rally = { ...V.rally(), side: side() }
-            change({ phase: 'held', kind: '', first: side(), turns: turnOf(myself()) })
+            change({ phase: 'held', kind: '', first: side(), turns: turnsWith(myself()) })
             note(300, 520, 0.09, { loud: 0.03 })
             // The first time, you pick your position before you play.
             if (known.seen) return
