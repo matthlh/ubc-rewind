@@ -19,7 +19,7 @@ To change a key, press `Esc`, open **Keybinds** and click the key you want to ch
 | `W` `A` `S` `D` | Walk |
 | Mouse | Look |
 | `Shift` | Run |
-| `Space` | Jump. Also gets you onto benches, bins, low walls and cars |
+| `Space` | Jump. Also gets you onto benches, bins, low walls and cars. On a phone, tap **Jump** |
 | `C` | Hold to crouch. On a phone, tap **Crouch**, and tap again to stand |
 | `V` | See yourself |
 
@@ -33,7 +33,7 @@ To change a key, press `Esc`, open **Keybinds** and click the key you want to ch
 | `T` | Emotes: wave, dance, sit and more. Point at one and click. The dark ones are for two people |
 | Click | Throw what you hold. Hold the button for a harder throw. With a marker, draw |
 | `Q` | Drop what you hold |
-| `Enter` | Chat with players. Again to send |
+| `Enter` | Chat with players. Again to send. On a phone, tap **Chat**, then your keyboard's send key, or **Chat** again to close it |
 | `Y` | Microphone on or off, for players near you |
 | `Tab` | Hold to see who is here, where, and their ping |
 
@@ -148,25 +148,15 @@ Press **Start walking** and you're in a **public lobby** with whoever else is pl
 
 Notes and photos are saved in your own browser, so only you see them.
 
+**If the campus is full,** you walk alone and the top left says so. When someone leaves, a **Connect** button shows there and on the **Friends** page. Press it, or `J`. First come, first served. You can't start a private lobby while it's full either.
+
 **If the server is down,** the **Friends** page has **Host a lobby** instead. That one runs in your browser for up to 9 friends, and closes when you close the game. Everyone connects straight to you, so you could each find the other's network address. Some school and work Wi-Fi blocks it, so try home Wi-Fi or phone data.
 
 To run your own server, see [Hosting](HOSTING.md).
-
-## Cheats
-
-Press `` ` `` (above Tab) for the cheat menu.
-
-| Key | What it does |
-| --- | --- |
-| `B` | Fly. `Space` goes up, `C` goes down |
-| `K` | Clone yourself |
-
-The menu also has super speed, super jump, slow motion, no falling over, instant crowds and teleporting.
-
-To start with cheats on, add them to the address: `?dev&fly&speed=5&clones=20`
 
 ## Stuck?
 
 - **Slow, or is your computer getting hot?** Press `Esc`, then **Settings**, and set **Graphics** to **Low**. Closing other tabs helps too. On **Auto**, the game picks for you and turns itself down if it can’t keep up. A day later it tries a level higher again.
 - **Mouse won’t look around?** Click the picture.
+- **“This browser or device can’t show 3D”?** The game needs WebGL. Try an up-to-date Chrome, Firefox, Edge or Safari, or another device. Some work and school computers switch it off.
 - **Fell in the sea or got wedged?** Press `M`, tap a building and press **Go there**.

@@ -111,7 +111,7 @@ export function tabList(game) {
       count,
       n > 1
         ? `${n} people`
-        : ALONE || others.lost
+        : ALONE || others.lost || game.queue?.text
           ? ''
           : `Press ${game.keyName('Escape')}, then Friends to invite people.`,
     )
@@ -134,7 +134,7 @@ export function tabList(game) {
     }
     heads.style.setProperty('--rows', room.rows)
     shown = order.slice(0, room.shown)
-    put(rest, order.length > shown.length ? `and ${order.length - shown.length} more` : '')
+    put(rest, order.length > shown.length ? `and ${order.length - shown.length} more` : (game.queue?.text ?? ''))
 
     const stay = new Set(shown)
     for (const [id, r] of rows)

@@ -327,6 +327,7 @@ const game = {
   others,
   posters,
   phone,
+  graphics,
   calm,
   store,
   project,
@@ -355,7 +356,7 @@ const game = {
 const you = makeYou(game)
 Object.assign(game, { glide: you.glide, nearestBuilding: you.nearestBuilding, arrive: spot => you.arrive(spot) })
 const panels = makePanels(game)
-Object.assign(game, { card: panels.card, closesOn: panels.closesOn, invite: panels.invite })
+Object.assign(game, { card: panels.card, closesOn: panels.closesOn, invite: panels.invite, talk: panels.openTalk })
 const controls = listen(game, {
   KeyV: () => {
     me.third = !me.third
@@ -523,6 +524,7 @@ function tell() {
   write('company', state.started ? here() : '')
 }
 function here() {
+  if (game.queue?.text) return '' // queue.js writes its own
   return company === null ? 'Reconnecting' : lobbyLine(game.lobby, company + 1)
 }
 others.loadGhosts(id).catch(() => {})
