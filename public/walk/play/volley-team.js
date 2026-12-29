@@ -165,15 +165,14 @@ export const inReach = p => Math.abs(p.u) < 13 && Math.abs(p.w) < 6.2
 // You join by stepping onto the court, and are in until you walk away from it. Next to it, as on a bench, you only watch.
 // joined: they play already.
 export const plays = (p, joined) => inReach(p) && (joined || V.inside(p.u, p.w))
-// Who serves for a side: people before bots, taking turns by the points played. after: the n of a person who had the ball and did
-// not serve. Then it is the next person, then a bot, then the people before them. Gives nobody if there is no one else.
-export function server(folk, side, points, after = null) {
-  const team = folk.filter(p => p.side === side),
-    people = team.filter(p => !p.bot).sort((a, b) => a.n - b.n),
-    bots = team.filter(p => p.bot),
-    turn = list => list[points % list.length]
-  if (after === null) return turn(people) ?? turn(bots)
-  return people.find(p => p.n > after) ?? turn(bots) ?? people.find(p => p.n < after)
+// Who serves for a side. The serve goes round the whole team in the order of ROLES, people and bots alike, and whoever has it keeps
+// it while their side wins. turn: the spot of whoever has it, or -1 before that side's first serve. past: it goes on, to whoever
+// comes after them. A spot that nobody has is left out. Gives nobody if there is no one on that side.
+export function server(folk, side, turn, past = false) {
+  const many = ROLES.length,
+    from = turn < 0 ? 0 : turn + (past ? 1 : 0),
+    wait = p => (((p.role - from) % many) + many) % many
+  return folk.filter(p => p.side === side).sort((a, b) => wait(a) - wait(b))[0]
 }
 
 /* ---------- Who has which job ---------- */
@@ -286,33 +285,40 @@ export function guard(folk, side) {
 }
 const SAVES = 0.5 // of the balls that a block sends straight down, how many get dug up, for a player of 0.5
 export const PULL = 2.3 // metres. A set further off the net than this is not worth a block on the beach
+const APART = 0.78, // metres from one pair of hands to the next, for two who go up together
+  MIDDLE = 6 // metres past the net that most hits go
 // Who goes up at the net against a hit: [{ b, w, jump, lead }]. A quick one leaves time for one blocker at most, a high one for two.
-// lead: how long before the hit they jump. About 0.26 s is right, and the better they are the closer they get to it.
+// w: where their hands go. lead: how long before the hit they jump. About 0.26 s is right. The better they are, the more often they
+// go up, and the closer they get to both.
 export function blockers(plan, folk, seq, skill) {
   const roll = chance(mix(seq, 31)),
     side = 1 - plan.side,
+    // Where the ball gets to the net, which is not where it is hit: with six most hits are for the middle of the court. On the beach
+    // the other one has the diagonal, and whoever blocks has the line.
+    w = beach() ? plan.w : (plan.w * MIDDLE) / (MIDDLE + Math.abs(plan.u)),
     line = beach()
       ? [plan.guard].filter(p => p?.bot && Math.abs(plan.u) < PULL)
-      : folk
-          .filter(p => p.side === side && p.bot && front(p))
-          .sort((a, b) => Math.abs(a.w - plan.w) - Math.abs(b.w - plan.w)),
-    // A person who is there already has the first place, and the others go up beside them.
+      : folk.filter(p => p.side === side && p.bot && front(p)).sort((a, b) => Math.abs(a.w - w) - Math.abs(b.w - w)),
+    // A person who is there already keeps their place, and the others go up beside them.
     first = beach()
       ? null
-      : folk.find(p => p.side === side && !p.bot && Math.abs(p.u) < 1.6 && Math.abs(p.w - plan.w) < 1.4),
-    out = []
-  for (const b of line.slice(0, (plan.t > 0.95 ? 2 : 1) - (first ? 1 : 0))) {
-    const good = skill(b),
-      // The second one stands next to the first, on the side they came from.
-      to =
-        (first ?? plan).w +
-        (out.length || first ? (Math.sign(b.w - plan.w) || 1) * 0.82 : 0) +
-        (roll() - 0.5) * 1.3 * (1.3 - good),
-      reads = (beach() ? 0.42 : plan.t < 0.75 ? 0.28 : plan.t < 1.25 ? 0.44 : 0.54) * (0.55 + good * 0.75),
-      lead = 0.26 + (roll() - 0.5) * 0.7 * (1.4 - good)
-    out.push({ b, lead, w: clamp(to, -4.2, 4.2), jump: roll() < reads && Math.abs(b.w - to) / RUN + 0.12 < plan.t })
-  }
-  return out
+      : folk.find(p => p.side === side && !p.bot && Math.abs(p.u) < 1.6 && Math.abs(p.w - w) < 1.4),
+    up = line.slice(0, (plan.t > 0.95 ? 2 : 1) - (first ? 1 : 0)).map(b => {
+      const good = skill(b, true),
+        reads = (beach() ? 0.95 : plan.t < 0.75 ? 0.57 : plan.t < 1.25 ? 0.75 : 0.87) * Math.min(1, 0.55 + good * 0.75)
+      return {
+        b,
+        off: (roll() - 0.5) * 0.5 * (1.3 - good),
+        lead: 0.26 + (roll() - 0.5) * (0.81 - good * 0.36),
+        jump: roll() < reads && Math.abs(b.w - w) / RUN + 0.12 < plan.t,
+      }
+    }),
+    // With six, whoever does not go up is off the net for the tips. Two who do have the ball between them.
+    out = up.filter(x => x.jump || beach()).sort((a, b) => a.b.w - b.b.w)
+  return out.map(({ off, ...x }, i) => {
+    const beside = first ? Math.sign(x.b.w - first.w) || 1 : i - (out.length - 1) / 2
+    return { ...x, w: clamp((first?.w ?? w) + beside * APART + off, -4.2, 4.2) }
+  })
 }
 // Who it will be set to. For a quick set the hitter runs in before it is set. A person can call another one until they touch it.
 export function heed(plan, folk, seq) {
@@ -342,6 +348,11 @@ export function think(match, folk, clock, skill) {
     early: null,
     block: [],
     guard: null,
+    // They were waiting for a set. How long a dump on the second touch takes them to see, from 0 to 1.
+    fooled:
+      rally.kind === 'tip' && rally.touches === 2 && folk.filter(p => p.side === rally.side).length > 1
+        ? chance(mix(match.seq, 59))()
+        : 0,
   }
   // By the time it is hit they have their places.
   if (beach())
@@ -390,7 +401,8 @@ export function stand(bot, match, plan, clock, skill) {
     return waiting
   }
   const base = match.rally.kind === 'serve' && match.rally.side !== side ? taking : waiting,
-    slow = 0.3 - skill(bot) * 0.15
+    good = skill(bot),
+    slow = 0.3 - good * 0.15 + plan.fooled * (1.6 - good) * 0.6
   // Nobody moves the moment a ball is hit at them.
   if (plan.n === 0 && clock < plan.from + slow) return base
   if (plan.who === bot) {
@@ -497,14 +509,19 @@ export function touch(bot, ball, plan, rally, folk, good, any = Math.random) {
   if (kind === 'spike' && any() > 0.35 + good * 0.62) kind = 'tip'
   // Back row players do not hit from in front of the 3 m line.
   if (kind === 'spike' && ROLES[bot.role].back && Math.abs(ball.u) < 2.6) kind = 'tip'
-  // Where the fewest of them are.
+  // Where the fewest of them are, and often around whoever is up to block it. A person who blocks they do not see.
   const foes = folk.filter(p => p.side !== bot.side),
+    hands = any() < good * 0.8 ? foes.filter(p => p.bot && p.act === 'block' && p.up > 0.1) : [],
     deep = kind === 'tip' ? 2.6 : 6
   let aim = 0,
-    most = -1
+    most = -Infinity
   const side = COURT.wide - 1.1
   for (let w = -side; w <= side + 0.1; w += side / 2) {
-    const room = Math.min(...foes.map(p => Math.hypot(Math.abs(p.u) - deep, p.w - w)), 9) + any() * 3 * (1.2 - good)
+    const over = from.w + ((w - from.w) * Math.abs(from.u)) / (deep + Math.abs(from.u)), // as it crosses the net
+      room =
+        Math.min(...foes.map(p => Math.hypot(Math.abs(p.u) - deep, p.w - w)), 9) +
+        any() * 3 * (1.2 - good) -
+        (hands.some(p => Math.abs(p.w - over) < 0.5) ? 4 : 0)
     if (room > most) {
       most = room
       aim = w

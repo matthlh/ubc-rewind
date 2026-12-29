@@ -259,11 +259,14 @@ export function spike(from, to, speed, spin = 0.8, room = 0.1) {
 /* ---------- Your touches ---------- */
 export const KINDS = ['', 'serve', 'toss', 'bump', 'set', 'spike', 'tip', 'block', 'body', 'lift']
 export const REACH = { bump: 0.8, set: 2.05, spike: 2.45 } // metres from your feet to the ball as you play it
+export const LEAP = 0.12 // metres off the ground from when you are in the air
+// In the air with the ball up where you can hit it.
+export const above = (ball, up) => up > LEAP && ball.y > 2.1 && ball.y - up > 1.5
 // What a press means, from where the ball is now. up: how far your feet are off the ground. first: nobody on your side
-// has touched it yet. Gives 'spike', 'set' or 'bump'.
-export function choose(ball, up, first = false) {
+// has touched it yet. second: it is the second touch, with somebody to set to. Gives 'spike', 'set' or 'bump'.
+export function choose(ball, up, first = false, second = false) {
   const y = ball.y - up
-  if (up > 0.12 && ball.y > 2.1 && y > 1.5) return 'spike'
+  if (above(ball, up)) return second ? 'set' : 'spike'
   const quick = ball.speed ?? Math.hypot(ball.vu, ball.vy, ball.vw)
   if (quick > (first ? 8.5 : 11) || y < 1.5) return 'bump'
   // Overhead now, or just about to be.
@@ -346,8 +349,8 @@ export function hitAt(side, zone, from, mate, gap) {
 // from: { u, y, w } where it is touched. face: the way you look, as [u, w]. o: { q, held, last, pitch, wild } where held is
 // that you kept the button down, last that it has to go over now, and wild two numbers from -1 to 1 for what goes wrong. n is how
 // many touches your side has had: the first goes to the setter, and the second to a hitter at a tempo. zone, gap and mate say which,
-// so a set never depends on where you look and you can set behind you. sharp: Advanced, where a mistake costs more, and a hit can go
-// into the net or out.
+// so a set never depends on where you look and you can set behind you. dump: a tip on the second touch, which goes as low as gets it
+// over from there. sharp: Advanced, where a mistake costs more, and a hit can go into the net or out.
 export function play(kind, from, face, o = {}) {
   const {
       q = 1,
@@ -361,6 +364,7 @@ export function play(kind, from, face, o = {}) {
       mate,
       gap,
       sharp = false,
+      dump = false,
     } = o,
     side = sideOf(from.u),
     s = sign(side),
@@ -372,7 +376,11 @@ export function play(kind, from, face, o = {}) {
       to = across(from, [fu, fw], kind === 'tip' ? 2.6 : hit, sharp ? -0.6 : 0.5)
     to.w += wild[1] * miss * 0.8
     to.u += -s * wild[0] * miss * (sharp ? 1.6 : 0.7)
-    if (kind === 'tip') return loft(from, to, Math.max(from.y, NET.top) + 0.75)
+    if (kind === 'tip')
+      for (let up = dump ? 0.3 : 0.75; ; up += 0.15) {
+        const go = loft(from, to, Math.max(from.y, NET.top) + up)
+        if (up >= 0.75 || fall(go).over > NET.top + 0.25) return go
+      }
     const high = clamp((from.y - 2.45) / 0.55)
     const room = sharp ? lerp(-0.6, 0.09, clamp(q * 1.35)) : lerp(-0.12, 0.09, clamp(q * 1.6))
     return spike(from, to, lerp(12, 17, q) + 3.5 * high * q, 0.85, room)
@@ -390,7 +398,8 @@ export function play(kind, from, face, o = {}) {
       to = { ...hitAt(side, zone, from, mate, gap), y: 2.7 }
     to.u = s * clamp(Math.abs(to.u) + wild[0] * off, 0.3, 9)
     to.w += wild[1] * off
-    return loft(from, to, TEMPO[t].top + wild[1] * off * 0.15)
+    // Set from up in the air a quick one goes higher, or the hitter would have no time.
+    return loft(from, to, Math.max(TEMPO[t].top, kind === 'set' ? from.y + 0.45 : 0) + wild[1] * off * 0.15)
   }
   // Up to the setter, whichever way you look.
   const to = { ...spot(side, SETTER.d, SETTER.l), y: 2.2 }
@@ -538,7 +547,7 @@ export function chance(ball, side, n) {
 }
 
 /* ---------- Over the line ---------- */
-// Six numbers, each two in one: a signed part up to 4999, and a part after the point up to 9999.
+// Six numbers, each two in one: a signed part up to 4999, and a part after the point up to 9999. And a seventh for the serve.
 export const BOTS = 12
 export const PHASES = ['idle', 'held', 'live', 'dead']
 const join = (p, q) => clamp(Math.round(p), -4999, 4998) + clamp(Math.round(q), 0, 9999) / 1e4
@@ -580,6 +589,11 @@ export function newer(seq, from, mine, owner) {
   const ahead = (((seq - mine) % 10000) + 10000) % 10000
   return ahead ? ahead < 5000 : from < owner
 }
+
+// Whose turn it is to serve on each side: the spot on the team, 0 to 5, or -1 before that side's first serve. It has a message of
+// its own because a tab that was open before the serve went around takes six numbers above and no more.
+export const unpackTurns = n =>
+  Array.isArray(n) && n.length === 2 && n.every(t => Number.isInteger(t) && t >= -1 && t < 6) ? n : null
 
 // What each player says about themselves, when it changes: the spot on the team they have taken (0 to 5, in the order of ROLES
 // in volley-team.js), and the set they call, an index into SETS.

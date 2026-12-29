@@ -130,7 +130,7 @@ const rally = seq =>
     score: [14, 0],
     seq,
   })
-test('the volleyball score and the teams come only from someone at the court', async t => {
+test('the volleyball score, the teams and whose serve it is come only from someone at the court', async t => {
   const { player } = await serve(t),
     a = await player({ make: true })
   Object.assign(a, await a.heard('room'))
@@ -142,23 +142,26 @@ test('the volleyball score and the teams come only from someone at the court', a
   // From the other end of campus: nobody hears it.
   b.send({ t: 'at', x: -2000, y: 0, z: -2000, r: 0 })
   await wait(150)
-  await acts(b, ['volley', ...rally(100)], ['teams', 1, 2, 2, 5])
+  await acts(b, ['volley', ...rally(100)], ['teams', 1, 2, 2, 5], ['turns', 2, 4])
   // And just outside the court's reach.
   b.send({ t: 'at', x: V.COURT.x + V.NEAR + 1, y: 0, z: V.COURT.z, r: 0 })
   await wait(150)
-  await acts(b, ['volley', ...rally(101)], ['teams', 1, 2, 2, 6])
+  await acts(b, ['volley', ...rally(101)], ['teams', 1, 2, 2, 6], ['turns', 2, 4])
   await wait(300)
   assert.equal(from('volley', b.id), 0)
   assert.equal(from('teams', b.id), 0)
+  assert.equal(from('turns', b.id), 0)
   // At the court it goes through as before.
   b.send({ t: 'at', x: V.COURT.x + 3, y: 0, z: V.COURT.z - 2, r: 0 })
   await wait(150)
-  await acts(b, ['volley', ...rally(102)], ['teams', 1, 2, 2, 7])
-  await until(() => from('volley', b.id) && from('teams', b.id), 'the volley and the teams')
+  await acts(b, ['volley', ...rally(102)], ['teams', 1, 2, 2, 7], ['turns', 2, -1])
+  await until(() => ['volley', 'teams', 'turns'].every(k => from(k, b.id)), 'the volley, the teams and the turns')
   assert.deepEqual(V.unpack(did(a, 'volley', b.id)[0].n)?.seq, 102)
+  assert.deepEqual(did(a, 'turns', b.id)[0].n, [2, -1])
   // Nonsense is not passed on, even from the court.
-  await acts(b, ['volley', 1, 2, 3], ['teams', 1, 2, 2, 8, 9])
+  await acts(b, ['volley', 1, 2, 3], ['teams', 1, 2, 2, 8, 9], ['turns', 2, 6])
   await wait(300)
   assert.equal(from('volley', b.id), 1)
   assert.equal(from('teams', b.id), 1)
+  assert.equal(from('turns', b.id), 1)
 })
