@@ -21,7 +21,7 @@ The game comes in two parts, and they can live in different places:
 
 ### The game, in `public/walk/`
 
-Three files stay at the top. Everything else is in a folder by what it is about.
+Four files stay at the top. Everything else is in a folder by what it is about.
 
 | File | What it does |
 | --- | --- |
@@ -285,7 +285,7 @@ The server decides everything. The browser only asks, so a changed copy of the g
 
 - New people go to the busiest public lobby with fewer than 90 in it. The last 10 of the 100 places are for friends coming in by link.
 - The lobby is at the end of an invite link, after `~`. Codes are signed, so nobody can guess one or make one up.
-- If the host leaves, whoever has been there longest takes over. A host who is back within 5 minutes gets it back. If the host is still in the lobby on another line (a second window, or a connection that came back before the server dropped the old one), that line stays host.
+- If the host leaves, whoever has been there longest takes over. A host who is back within 5 minutes gets it back. If the host is still in the lobby on another line (a second window, or a connection that came back before the server dropped the old one), that line stays host. Whoever becomes host is no longer muted, because nobody can unmute themselves.
 - Someone the server has never seen gets a signed pass, kept in their browser. That is how a mute, a kick or a removal lasts.
 - Muting is only for you. Blocking hides you both from each other.
 - `test/lobbies.test.mjs` and `test/reports.test.mjs` show each rule at work.
