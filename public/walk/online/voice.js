@@ -3,6 +3,7 @@
 // passes on the messages that connect two people, and only when both have voice on.
 import { ALONE, MEET } from '../../api.js'
 import { length } from '../engine/maths.js'
+import { gazeOf } from '../people/view-logic.js'
 import { asks, wants } from './voice-logic.js'
 
 // How loud someone is. Outdoors, sound halves (-6 dB) each time the distance doubles, and good proximity chat does the same.
@@ -435,7 +436,7 @@ export default function make(game) {
       const at = o.body.position
       if (look) p.inWay = inWay(at)
       p.wall += (p.inWay - p.wall) * 0.2
-      const h = hearAt(me.pos, me.yaw, at, p.wall)
+      const h = hearAt(me.pos, gazeOf(me), at, p.wall)
       p.panner.positionX.setTargetAtTime(h.x, t, 0.05)
       // Very close they pass over your head, not through it, or they would jump from one ear to the other.
       p.panner.positionY.setTargetAtTime(Math.max(0, 1 - h.d), t, 0.05)
