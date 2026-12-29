@@ -34,11 +34,19 @@ export default function make(game) {
         textContent: 'Copy invite link',
         onclick: async () => {
           say.textContent = ''
-          say.textContent = (await game.invite())
+          const copied = await game.invite()
+          link.hidden = copied
+          say.textContent = copied
             ? 'Copied. Paste it to a friend.'
-            : 'This browser didn’t allow copying. The link is in the address bar.'
+            : 'This browser didn’t allow copying. Copy the link below yourself.'
+          if (copied) return
+          // invite() put it in the address, but a browser inside another app may not show that.
+          link.value = location.href
+          link.focus()
+          link.select()
         },
       }),
+      link = el('input', { readOnly: true, hidden: true, ariaLabel: 'Invite link' }),
       node = el(
         'section',
         { className: 'people-invite' },
@@ -46,6 +54,7 @@ export default function make(game) {
         about,
         copy,
         say,
+        link,
       )
     let was = ''
     const refresh = () => {
@@ -53,6 +62,7 @@ export default function make(game) {
       if (now === was) return
       was = now
       say.textContent = ''
+      link.hidden = true
       about.textContent = !lobby?.room
         ? 'The link opens the game right where you’re standing.'
         : lobby.locked
