@@ -49,6 +49,11 @@ A file ending in `-logic.js` has the rules of something and draws nothing, so te
 | File | What it does |
 | --- | --- |
 | `land.js`, `trees.js`, `grass.js`, `sky.js` | Ground, sea, mountains, trees, grass and sky |
+| `weather.js`, `weather-logic.js` | Live weather: asking for it, and the rain, snow, grey sky and fog. `weather-logic.js` reads the answer, decides when to ask again, and how many drops each graphics level gets. Sets `game.weather` |
+| `daylight.js`, `daylight-logic.js` | Day, sunset and night. `daylight-logic.js` works out where the real sun is over campus, when it rises and sets and how light that makes it. `daylight.js` tints the sky and dims the lights to match, and sets `game.daylight` for other features. See [The sun](#the-sun) |
+| `seasons.js`, `seasons-logic.js` | **Season** in Settings, the petals and leaves that drift down, and `game.season`. `seasons-logic.js` has which season a month is and the colour of each kind of tree in each. `trees.js` paints with it |
+| `light.js` | The numbers about the light that several of these files share: how much sun and sky the weather lets through, the tint of the sky and the mountains, the glow of the leaves and how wet the ground is |
+| `peek-logic.js` | `?dev&hour=22.5&weather=rain&season=fall` in the address, for looking at any of them. See [Looking at any hour and any weather](#looking-at-any-hour-and-any-weather) |
 | `street.js`, `fields.js` | Lamps and benches, and sports fields |
 | `edge.js`, `edge-logic.js` | Where the map ends, and how it turns you back |
 | `beach.js` | Wreck Beach: sand, trails, stairs, logs and the old searchlight towers |
@@ -212,7 +217,7 @@ Wreck Beach is on Musqueam territory. UBC says its Vancouver campus is on the [t
 
 ## Cars
 
-Lanes, speed limits, crossings, stop signs and car parks come from OpenStreetMap, moved to sit on the road drawn from UBC's plan. Cars keep right and stop for people, crossings, the 99 and each other. There are more around class changes and few at night, and their lights follow the real sun in Vancouver.
+Lanes, speed limits, crossings, stop signs and car parks come from OpenStreetMap, moved to sit on the road drawn from UBC's plan. Cars keep right and stop for people, crossings, the 99 and each other. There are more around class changes and few at night, and their lights follow the real sun in Vancouver, by the same sums as the sky: see [The sun](#the-sun).
 
 - **Guessed:** how many cars there are, what they look like, and which parking stalls are full. The cars don’t represent real makes.
 - **Simplified:** no traffic lights. Cars take turns at every junction. Nobody drives faster than 54 km/h.
@@ -235,6 +240,29 @@ The paths, doors and routes are always today's. In a [rewound](#rewind) year, a 
 - **Real:** building names and codes, doors and paths, all from the campus files. The time between two classes is worked out from the times the player typed.
 - **Guessed:** the real walking pace, 1.4 m/s (about 5 km/h), `REAL_WALK` in `timetable-logic.js`. It is a round number for an ordinary adult walk, not measured on campus and not from a UBC source, so every time shown with it says "about". A change is called tight with 2 minutes or less to spare (`SPARE`), and you have reached a class within 18 m of any of its doors (`REACH`). Both are guesses.
 - Not checked against a source, so not stated anywhere in the game: how long UBC leaves between classes.
+
+## The sun
+
+The light follows the real sun over the middle of campus (49.2655° north, 123.2525° west) at the time on `game.clock`, so skipping ahead on the time bar moves it. `game.daylight` has how high the sun is, which way it lies, the part of the day (`night`, `dawn`, `day`, `sunset` or `dusk`) and how light it is. **Real daylight** in Settings turns it off, and then it is always day. It starts on (`ON_AT_FIRST` in `daylight.js`).
+
+- **Worked out, and checked against a published table:** where the sun is, and so when it rises and sets. `sunAt` in `daylight-logic.js` is the sum the cars already used for their lights, moved there so there is one copy. It is a short form of the usual formulas for the sun's position. Sunrise and sunset are when the middle of the sun is 0.833° below the horizon, which is the usual way to count them, and twilight ends at 6° below. `test/daylight.test.mjs` compares first light, sunrise, midday, sunset and last light on five days of 2027 with the times the [US Naval Observatory](https://aa.usno.navy.mil/data/RS_OneDay) gives for the same spot, read on 2026-12-28. All agree within a minute. (The National Research Council of Canada's calculator refused the request.)
+- **The clock** is the browser's own Vancouver time (`vancouver()` in `crowd-plan.js`), so times on the bar follow whatever the browser knows about summer time there. The sun itself is worked out from the moment, not from the clock, so it is right either way.
+- **Guessed, and never seen running:** every colour and strength of the sunset and the night (`NIGHT` in `daylight-logic.js`, `NIGHT_SKY`, `LAMP` and the colours in `daylight.js`), and that `day` starts with the sun 6° up. They were set from the numbers alone. Look at a sunset and a night in a browser and change them.
+- **Simplified:** the sky is one photo of an afternoon, and the far shadows are a picture taken once from where the sun is in it. So the sun in the sky and every shadow stay put all day, and only the brightness and colour follow the real sun. At night the dimmed sun is still in the sky: it is not the moon, and there are no stars. Lamps glow but throw no light on the ground. Windows do not light up.
+- **With the weather:** `mixLight` in `daylight-logic.js` is the one place where the hour, the weather and being indoors are multiplied together. `weather.js` only says how much light gets through (`clouds` in `light.js`), and only `daylight.js` writes to the sun, the sky and the haze.
+
+### Looking at any hour and any weather
+
+With `?dev` in the address, these change what you see for that visit, and nothing is saved. Without `?dev` they do nothing.
+
+| In the address | What it does |
+| --- | --- |
+| `hour=22.5` | Holds the light at that time today, from 0 to 24 on a Vancouver clock. The crowd, the time bar and the cars’ lights keep the real time |
+| `weather=rain` | `clear`, `cloud`, `rain`, `snow` or `fog`, without asking Open-Meteo |
+| `hard=0.4` | How strong that weather is, from 0 to 1. Without it, rain and snow are 0.65 and the others 1 |
+| `season=fall` | `spring`, `summer`, `fall` or `winter` |
+
+For example `?dev&hour=22&weather=rain&season=fall`.
 
 ## What is real and what is guessed
 
@@ -272,6 +300,27 @@ They have no more detail than that on purpose, to keep the game fast. Together t
 **Roofs:** small ragged pieces of the scan are laid level at the height of their middle, so a few real small slopes may be flatter than they should be, for example on Life Sciences.
 
 **Inside the Abdul Ladha Science Student Centre:** rooms 103, 104 and 105 are real first-floor meeting rooms, and [the Science Undergraduate Society lists](https://sus.ubc.ca/alssc/meeting-rooms/) the chairs, screens and whiteboards in them. The desks, printer and lift are real too ([SUS](https://sus.ubc.ca/alssc/about/)), and the look inside and out follows [the architect’s photos](https://jdarch.ca/project/abdul-ladha-science-student-centre/). Guessed: which corner each room is in, every size, where the furniture, printer, lift and stairs stand, the closed rooms at the back, the north and west sides, and the belt across the stairs. To correct any of it, change `inside-data.js`.
+
+**Live weather:** each player's browser asks [Open-Meteo](https://open-meteo.com/) what the weather is at one fixed spot on campus (`PLACE` in `weather-logic.js`, the same spot the cars' sun uses), never where the player is. Open-Meteo sees the player's network address, as any site a browser opens does. The switch **Live weather** in Settings stops it.
+
+- **Source and terms:** Open-Meteo needs no key and no account. Its [terms](https://open-meteo.com/en/terms) allow free use only when it is non-commercial, and give "private or non-profit websites or apps that do not have subscriptions or advertising" as an example. They ask for fewer than 10,000 calls a day, 5,000 an hour and 600 a minute, and say Open-Meteo may collect network addresses for technical reasons and deletes its logs after 90 days (read 2026-12-28). If the game ever gets adverts or a paid part, this needs their paid plan or another source.
+- **Licence and credit:** the data are [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Open-Meteo's [licence page](https://open-meteo.com/en/licence) asks for a link "next to any location Open-Meteo data are displayed", and gives "Weather data by Open-Meteo.com" as the wording. The game shows it with the reading in the **Weather** app on the phone (`CREDIT` in `weather-logic.js`). Keep it if you move the reading.
+- **Polite:** one request at most every 15 minutes for each browser, counting earlier visits and tries that failed, none while the tab is hidden, the browser is offline or the switch is off, and it gives up after 8 seconds. The last answer is kept in the browser for an hour. After that, or when anything goes wrong, campus has a clear day and the game says nothing.
+- **Checked on 2026-12-28:** the real service was asked once, with the exact address the game uses. The fields, their units and the shape of the answer are what `read()` expects, and it answers pages on other sites (CORS). That answer, overcast and 6.9 °C, is in `test/weather.test.mjs`. The address has to be allowed in the page’s security rules too (`WEATHER` in `server/site.mjs`), and a test compares the two. **Not checked:** a real answer while it rains, snows or is foggy. What those codes mean is written from memory of Open-Meteo’s [documentation](https://open-meteo.com/en/docs).
+- **Guessed:** how hard each weather code rains or snows, how many drops there are, how fast they fall, how thick the fog gets, how grey the sky and the picture turn, how much the sun dims under each, how dark and shiny wet ground gets and how long it takes to dry, and which way rain leans in wind: the wind's speed is real, its direction is not asked for. None of it has been seen on a screen.
+- **Left out:** walls, roofs, stairs and grass blades don’t get wet, only the ground. Rain falls through roofs and trees when you stand outside under them. Thunderstorms are rain with no lightning. Snow does not settle. Skipping the clock ahead keeps today’s weather. It starts on (`ON_AT_FIRST` in `weather.js`).
+- Other features can read `game.weather`: `{ kind, cloud, rain, snow, fog, windKmh, tempC, at, live }`. `kind` is `clear`, `cloud`, `fog`, `rain` or `snow`, the four after it go from 0 to 1, `tempC` is `null` when unknown, and `live` is false when the weather is not known or is switched off.
+
+**Seasons:** **Season** in Settings picks spring, summer, fall or winter. Each player has their own, and nothing is sent to friends.
+
+- **Real:** where the trees stand, and which of four kinds each one is. UBC’s survey names the species, and `treeKind()` in `scripts/build-campus.mjs` sorts those names into big leafy, small ornamental, conifer and narrow leafy.
+- **Not known to the game:** which trees are cherries. The campus file keeps the kind and drops the species. The small ornamental kind holds cherries and plums (_Prunus_) together with dogwood, magnolia, crab apple, hawthorn, some maples and more.
+- **Guessed:** that 6 in 10 trees of the small ornamental kind flower in spring, which ones they are, and that 7 in 10 of those are pink and the rest white. That all but about 1 in 8 leafy trees turn in fall, and which of yellow, orange, red or brown each one goes. The dull brown of winter. Every colour. That petals and leaves only fall within about 30 to 60 m of such a tree.
+- **Guessed:** when the seasons change. **Auto** goes by the month on the game’s Vancouver clock: spring from 1 March, summer from 1 June, fall from 1 September, winter from 1 December. Real blossom and real fall colour last a few weeks each, not three months. We have no sourced dates for campus, so there are none in the code.
+- **Simplified:** conifers stay the same green all year. That kind also takes in _Larix_ and _Metasequoia_ from the survey’s names. Whether those should change was not checked. In winter leafy trees keep the shape of their leaves, because a bare crown would need a second model and a second picture of every kind. Far trees are flat pictures, so a tree far away takes its season’s colour on the trunk too.
+- Nothing is said or changed at Nitobe Memorial Garden or near any Indigenous work. Trees there are coloured by the same rule as everywhere else.
+
+To make the cherries real, give _Prunus_ a kind of its own in `treeKind()`, rebuild the campus file, and let only that kind flower in `blossoms()` in `seasons-logic.js`. To pin a season for everyone, change `START` there.
 
 **Rides:** their speeds, like walking and running, are tuned for feel, not measured.
 

@@ -65,7 +65,8 @@ Press `I`, or the **Phone** button on a touch screen.
 | Leave something | Leaves a photo, clip or note right where you stand |
 | Timetable | Type in your own classes: the days, the times and the building. It shows the walk from each class to the next. See below |
 | Games | Everything you can play |
-| Settings | Graphics, with a line on what each level means, look speed, whether people can push you, and which version you are playing |
+| Weather | What the weather over campus is right now, and where the report comes from |
+| Settings | Graphics, with a line on what each level means, live weather, real daylight, the season, look speed, whether people can push you, and which version you are playing |
 
 The round map at the top left turns as you look around and shows where the 99 is. N marks north. Click the map to open it fully.
 
@@ -86,6 +87,18 @@ Turn campus back as far as 1911, and only the UBC buildings that were up by then
 - **In a public lobby,** campus is always in this year.
 
 While campus is in another year, that year shows beside the time at the top. With the **Time bar** off, it is under the name of the place.
+
+## Weather
+
+Campus has the weather Vancouver really has right now: rain, snow, a grey sky or fog. It is checked about every 15 minutes, and the rain stays out of buildings you walk into. The sun dims behind the clouds, and rain wets the ground. If the report can’t be fetched, you get a clear day. Skipping the clock ahead with `N` doesn’t change it.
+
+To get the report, your browser asks a weather service called Open-Meteo about campus. It is never told where you are, but like any website it sees your network address. To stop that, press `Esc`, then **Settings**, and turn **Live weather** off. Campus then always has a clear day.
+
+## Day and night
+
+The light follows the real sun over campus. It is light by day, red around sunset and dark at night with the lamps lit, when each really happens in Vancouver. Skipping ahead with `N` moves the sun too. To stay in daylight, press `Esc`, then **Settings**, and turn off **Real daylight**.
+
+The sun in the sky and the shadows stay where they are all day. Only the light changes.
 
 ## Things to pick up
 
@@ -143,6 +156,7 @@ The **99** runs its real route to the bus loop. When it stops, walk up to the fr
 - **Earn achievements.** Ride the 99, visit every faculty, walk 20 km. Three are secret. Press `O` to see how to go about the ones you have left, and roughly how far away they are.
 - **Walk down to Wreck Beach.** Trails 3, 4, 6 and 7 all reach the sand.
 - **Fill in the photo record.** Press `I`, then **Photos**. Pick a year and a building, then add a view it is missing. Once a building has photos from two years, you can compare them.
+- **Change the season.** Press `Esc`, then **Settings**, and pick a **Season**. In spring some of the small trees are in flower and drop petals. In fall the leafy trees turn and drop leaves. In winter the leafy trees are brown. Conifers stay green. **Auto** goes by today’s date in Vancouver, and the game remembers what you pick. Only you see your season.
 - **Leave your mark.** Stand by a wall, press `I`, then **Leave something**. Your photo stays on that wall.
 
 ![The Engineers' Cairn on Main Mall](engineers-e.jpg)
@@ -177,6 +191,7 @@ To run your own server, see [Hosting](HOSTING.md).
 ## Stuck?
 
 - **Slow, or is your computer getting hot?** Press `Esc`, then **Settings**, and set **Graphics** to **Low**. Closing other tabs helps too. On **Auto**, the game picks for you and turns itself down if it can’t keep up. A day later it tries a level higher again.
+- **Too dark to see?** It is night in Vancouver. Press `Esc`, then **Settings**, and turn off **Real daylight**.
 - **Mouse won’t look around?** Click the game once. `Esc` gives you the mouse back.
 - **“This browser or device can’t show 3D”?** The game needs WebGL. Try an up-to-date Chrome, Firefox, Edge or Safari, or another device. Some work and school computers switch it off.
 - **Fell in the sea or got wedged?** Press `M`, tap a building and press **Go there**.
