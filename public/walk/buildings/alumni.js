@@ -52,22 +52,22 @@ const fins = made(TEXTURE.panel, [1.25, 1.3, 1.32], {
   cedar = made(TEXTURE.cedar, [1.5, 1.25, 0.95], { seed: 0.3 }),
   plinth = made(TEXTURE.concrete, [0.8, 0.8, 0.8])
 
-export function build(k) {
+export function build(kit) {
   for (const [a, b] of sides(base)) {
-    k.wall(a, b, Math.min(k.ground(...a), k.ground(...b)) - 0.5, FLOOR + 0.1, plinth)
-    k.wall(a, b, FLOOR + 0.1, UNDER, shop)
+    kit.wall(a, b, Math.min(kit.ground(...a), kit.ground(...b)) - 0.5, FLOOR + 0.1, plinth)
+    kit.wall(a, b, FLOOR + 0.1, UNDER, shop)
   }
-  k.boards(BOX, UNDER, cedar)
+  kit.boards(BOX, UNDER, cedar)
   for (const [a, b] of sides(BOX)) {
-    k.wall(a, b, UNDER, BAND, fins)
-    k.strip(a, b, UNDER - 0.12, UNDER + 0.12, WHITE)
+    kit.wall(a, b, UNDER, BAND, fins)
+    kit.strip(a, b, UNDER - 0.12, UNDER + 0.12, WHITE)
   }
-  k.lid(BOX, BAND, [0.42, 0.43, 0.43], { kind: KIND.membrane })
+  kit.lid(BOX, BAND, [0.42, 0.43, 0.43], { kind: KIND.membrane })
   for (const [a, b] of sides(SCREEN)) {
-    k.wall(a, b, BAND, [top(a), top(b)], screen)
+    kit.wall(a, b, BAND, [top(a), top(b)], screen)
     // The back of the screen, above the roof.
-    k.strip(b, a, ROOF - 0.05, [top(b), top(a)], WHITE)
+    kit.strip(b, a, ROOF - 0.05, [top(b), top(a)], WHITE)
   }
-  k.lid(SCREEN, ROOF, [0.42, 0.43, 0.43], { kind: KIND.gravel })
-  k.box(18, 31, -13, -4, ROOF, 104, [0.5, 0.51, 0.52], { kind: KIND.membrane })
+  kit.lid(SCREEN, ROOF, [0.42, 0.43, 0.43], { kind: KIND.gravel })
+  kit.box(18, 31, -13, -4, ROOF, 104, [0.5, 0.51, 0.52], { kind: KIND.membrane })
 }

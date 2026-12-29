@@ -2,6 +2,7 @@
 // the other buildings' walls and roofs, so a hand-built one gets the same photo textures, windows and far shadows and
 // costs no extra draw calls. Only clear glass is a mesh of its own.
 import * as THREE from 'three'
+import { QUAD } from '../engine/maths.js'
 import { KIND } from './roof.js'
 
 // The photo textures that facade.js has, and how many metres of wall one copy covers.
@@ -68,7 +69,7 @@ export class Kit {
       q = last.map((v, i) => v - a[i]),
       n = [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]],
       l = Math.hypot(...n) || 1
-    return { corners, order: points.length === 3 ? [0, 1, 2] : [0, 1, 2, 0, 2, 3], flat: n.map(v => v / l) }
+    return { corners, order: points.length === 3 ? [0, 1, 2] : QUAD, flat: n.map(v => v / l) }
   }
 
   /* ---- textured walls ---- */
@@ -321,7 +322,7 @@ export class Kit {
           return this.spot([u, v, this.ground(u, v) + 0.04])
         },
         c = [at(a, 0), at(b, 0), at(b, 2.4), at(a, 2.4)]
-      for (const i of [0, 1, 2, 0, 2, 3]) {
+      for (const i of QUAD) {
         s.position.push(...c[i])
         s.alpha.push(i < 2 ? 1 : 0)
         s.aYear.push(...this.year)

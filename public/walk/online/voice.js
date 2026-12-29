@@ -96,7 +96,7 @@ export default function make(game) {
     told = 0
   const listening = () => Boolean(hearing && lobby.voice && lobby.id && others.ws)
   const muted = () => lobby.hushed.includes(lobby.id)
-  const Y = () => game.keyName('KeyY')
+  const talkKey = () => game.keyName('KeyY')
   const voice = (game.voice = {
     // Who can be heard saying something this moment. Yourself too.
     talking: id => (id === lobby.id ? live && loud(mine) : Boolean(others.people.get(id)?.talking)),
@@ -229,8 +229,8 @@ export default function make(game) {
         if (asking !== press) return
         toast(
           {
-            NotAllowedError: `Your browser blocked the microphone. Allow it next to the web address, then ${phone ? 'tap Mic' : `press ${Y()}`} again.`,
-            NotFoundError: `No microphone found. Plug one in, then ${phone ? 'tap Mic' : `press ${Y()}`} again.`,
+            NotAllowedError: `Your browser blocked the microphone. Allow it next to the web address, then ${phone ? 'tap Mic' : `press ${talkKey()}`} again.`,
+            NotFoundError: `No microphone found. Plug one in, then ${phone ? 'tap Mic' : `press ${talkKey()}`} again.`,
             NotReadableError: 'Your microphone didn’t start. Another app may be using it.',
             Insecure: 'The microphone only works on a secure (https) address.',
           }[e?.name] ?? 'Your microphone didn’t start. Try again.',
@@ -481,8 +481,8 @@ export default function make(game) {
           ? ''
           : asking
             ? 'Waiting for your microphone'
-            : `Mic off. Press ${Y()} to talk`,
-      key = JSON.stringify([on, live, asking, talkers, text, Y()])
+            : `Mic off. Press ${talkKey()} to talk`,
+      key = JSON.stringify([on, live, asking, talkers, text, talkKey()])
     // A dialog that opened since would cover it, so it goes up again.
     const top = live && `${game.busy()}`
     if (top !== raised) {
@@ -505,7 +505,7 @@ export default function make(game) {
         ? [
             el('i'),
             el('b', { textContent: 'Microphone on' }),
-            !phone && el('span', { textContent: `Press ${Y()} to turn off` }),
+            !phone && el('span', { textContent: `Press ${talkKey()} to turn off` }),
           ].filter(Boolean)
         : []),
     )
@@ -519,12 +519,12 @@ export default function make(game) {
   let speaker = null
   function drawSpeaker() {
     const c = Object.assign(document.createElement('canvas'), { width: 128, height: 128 }),
-      g = c.getContext('2d')
-    g.fillStyle = '#ff7a1a'
-    g.arc(64, 64, 60, 0, 7)
-    g.fill()
-    g.fillStyle = g.strokeStyle = '#182329'
-    g.beginPath()
+      ctx = c.getContext('2d')
+    ctx.fillStyle = '#ff7a1a'
+    ctx.arc(64, 64, 60, 0, 7)
+    ctx.fill()
+    ctx.fillStyle = ctx.strokeStyle = '#182329'
+    ctx.beginPath()
     for (const [x, y] of [
       [28, 52],
       [44, 52],
@@ -533,14 +533,14 @@ export default function make(game) {
       [44, 76],
       [28, 76],
     ])
-      g.lineTo(x, y)
-    g.fill()
-    g.lineWidth = 8
-    g.lineCap = 'round'
+      ctx.lineTo(x, y)
+    ctx.fill()
+    ctx.lineWidth = 8
+    ctx.lineCap = 'round'
     for (const r of [16, 32]) {
-      g.beginPath()
-      g.arc(68, 64, r, -0.8, 0.8)
-      g.stroke()
+      ctx.beginPath()
+      ctx.arc(68, 64, r, -0.8, 0.8)
+      ctx.stroke()
     }
     const map = new THREE.CanvasTexture(c)
     map.colorSpace = THREE.SRGBColorSpace
@@ -563,34 +563,34 @@ export default function make(game) {
     icons.set(id, icon)
   }
 
-  others.ears.push(m => {
-    const p = others.people.get(m.id)
-    if (m.t === 'rtc') signal(m).catch(() => cut(m.from, true, true))
-    else if (m.t === 'room') {
+  others.ears.push(message => {
+    const p = others.people.get(message.id)
+    if (message.t === 'rtc') signal(message).catch(() => cut(message.from, true, true))
+    else if (message.t === 'room') {
       // Another lobby, or a new line to the server. Nobody there knows you, so nobody hears you until you press again.
       off(true)
       hangUp()
-    } else if (m.t === 'ice') {
+    } else if (message.t === 'ice') {
       if (!listening()) return
-      if (m.failed) {
+      if (message.failed) {
         // The relay did not answer. Say you can't, and ask again later.
         others.send({ t: 'voice', on: false })
         ask = performance.now() + 30000
         if (live) toast('Voice didn’t connect. It will try again in a moment.')
-      } else config = { iceServers: m.servers, iceTransportPolicy: m.hidden ? 'relay' : 'all' }
-    } else if (m.t === 'voice') {
-      if (p) p.voice = m.on
-      if (!m.on) {
+      } else config = { iceServers: message.servers, iceTransportPolicy: message.hidden ? 'relay' : 'all' }
+    } else if (message.t === 'voice') {
+      if (p) p.voice = message.on
+      if (!message.on) {
         if (p) p.mic = false
-        cut(m.id)
+        cut(message.id)
       }
-    } else if (m.t === 'talk') {
-      if (p) p.mic = m.on
-    } else if (m.t === 'who' || m.t === 'bye') {
-      icons.delete(m.id)
-      cut(m.id)
-      tried.delete(m.id)
-    } else if (m.t === 'rules' && muted() && (live || asking)) {
+    } else if (message.t === 'talk') {
+      if (p) p.mic = message.on
+    } else if (message.t === 'who' || message.t === 'bye') {
+      icons.delete(message.id)
+      cut(message.id)
+      tried.delete(message.id)
+    } else if (message.t === 'rules' && muted() && (live || asking)) {
       off(true)
       toast('The host has muted you.')
     }

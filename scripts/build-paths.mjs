@@ -2,48 +2,31 @@
 // bench and bus stop. From OpenStreetMap (ODbL: credit is required) and UBC's door survey.
 //   node scripts/build-paths.mjs             uses the answer saved at ~/Library/Caches/ubc-rewind/osm/osm.json
 //   node scripts/build-paths.mjs saved.json  uses another saved answer, from the query in build-street.mjs
-import { readFile, writeFile } from 'node:fs/promises'
-import { homedir } from 'node:os'
-import { resolve } from 'node:path'
-import { closest, inside, readBuildings } from '../public/walk/buildings/campus.js'
+import { writeFile } from 'node:fs/promises'
+import { closest, doorSpot, inside, readBuildings } from '../public/walk/buildings/campus.js'
+import { inRing } from '../public/walk/engine/lines.js'
+import { pairs, projector } from '../public/walk/engine/maths.js'
+import { campusFile, onGround, readCampus, readJSON, SCANS } from './shared.mjs'
 
-const root = new URL('..', import.meta.url),
-  id = 'ubcv'
-const read = async name => JSON.parse(await readFile(new URL(`public/campuses/${id}${name}.json`, root), 'utf8'))
+const id = 'ubcv',
+  read = name => readCampus(id + name)
 const world = await read('.world'),
   street = await read('.street'),
   campus = await read(''),
   buildings = readBuildings(campus, world, await read('.scan'))
-const {
-  origin: [lng, lat],
-  scale: [mx, mz],
-} = world
-const saved = process.argv[2] ?? resolve(homedir(), 'Library/Caches/ubc-rewind/osm/osm.json')
-// The ground is only mapped this far.
-const mapped = ([x, z]) => x > -1480 && x < 2570 && z > -1280 && z < 2770
-const at = p => [(p.lon - lng) * mx, (lat - p.lat) * mz]
+const saved = process.argv[2] ?? `${SCANS}/osm/osm.json`,
+  project = projector(world),
+  at = p => project(p.lon, p.lat)
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1])
 
 /* ---------- Walls, to keep paths out of buildings ---------- */
 const CELL = 16,
   cells = new Map(),
   key = (x, z) => Math.floor(x / CELL) * 10007 + Math.floor(z / CELL)
-const within = (ring, x, z) => {
-  let hit = false
-  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++)
-    if (
-      ring[i][1] > z !== ring[j][1] > z &&
-      x < ((ring[j][0] - ring[i][0]) * (z - ring[i][1])) / (ring[j][1] - ring[i][1]) + ring[i][0]
-    )
-      hit = !hit
-  return hit
-}
 // Fountains and ponds count as walls too, or people would walk on water.
 const pools = world.pools
   .map(([, r]) => {
-    const ring = []
-    for (let i = 0; i < r.length; i += 2) ring.push([r[i], r[i + 1]])
-    return ring
+    return pairs(r)
   })
   .filter(r => r.length > 2)
 const shores = pools.flatMap(ring =>
@@ -62,7 +45,7 @@ for (const w of [...buildings.flatMap(b => b.walls), ...shores])
   }
 const built = (x, z) =>
   buildings.some(b => x > b.box[0] && x < b.box[1] && z > b.box[2] && z < b.box[3] && inside(b, x, z)) ||
-  pools.some(r => within(r, x, z))
+  pools.some(r => inRing(r, x, z))
 function room(x, z) {
   // metres to the nearest wall, up to about 6
   let d = 6
@@ -132,7 +115,7 @@ const cut = e => {
   e.dead = true
 }
 
-const { elements } = JSON.parse(await readFile(saved, 'utf8')),
+const { elements } = await readJSON(saved),
   areas = []
 const used = new Map()
 for (const e of elements)
@@ -147,7 +130,7 @@ for (const e of elements) {
   for (let i = 1; i < e.nodes.length; i++) {
     const p = at(e.geometry[i - 1]),
       q = at(e.geometry[i])
-    if (!mapped(p) || !mapped(q)) continue
+    if (!onGround(p) || !onGround(q)) continue
     if (!along(p, q, 0.4, (x, z) => room(x, z) > 0.3 && !built(x, z))) {
       stats.blocked = (stats.blocked ?? 0) + 1
       continue
@@ -165,12 +148,12 @@ for (const e of areas) {
     .filter(
       ([a, b]) =>
         dist(a.p, b.p) > 2 &&
-        along(a.p, b.p, 1, (x, z, t) => t < 0.05 || t > 0.95 || within(ring, x, z)) &&
+        along(a.p, b.p, 1, (x, z, t) => t < 0.05 || t > 0.95 || inRing(ring, x, z)) &&
         open(a.p, b.p, 0.8),
     )
     .sort((p, q) => dist(p[0].p, p[1].p) - dist(q[0].p, q[1].p))
   for (const [a, b] of pairs.slice(0, 40)) join_(a, b, 5, 'pedestrian')
-  if (!pairs.length && gates.length > 1 && mapped(mid) && !built(...mid)) {
+  if (!pairs.length && gates.length > 1 && onGround(mid) && !built(...mid)) {
     const c = node(`mid${e.id}`, mid)
     for (const g of gates) if (open(g.p, mid)) join_(g, c, 4, 'pedestrian')
   }
@@ -185,20 +168,20 @@ for (const e of edges) if (!wanted(e.a.p) && !wanted(e.b.p)) cut(e)
 function pieces() {
   const seen = new Map(),
     list = []
-  for (const n of nodes.values())
-    if (!seen.has(n)) {
-      const group = [n]
-      seen.set(n, list.length)
-      for (const m of group)
-        for (const e of m.out) {
-          const o = e.a === m ? e.b : e.a
-          if (!seen.has(o)) {
-            seen.set(o, list.length)
-            group.push(o)
-          }
-        }
-      list.push(group)
-    }
+  for (const start of nodes.values()) {
+    if (seen.has(start)) continue
+    const group = [start]
+    seen.set(start, list.length)
+    // The group grows while we go through it, until nothing new is joined to it.
+    for (const here of group)
+      for (const e of here.out) {
+        const other = e.a === here ? e.b : e.a
+        if (seen.has(other)) continue
+        seen.set(other, list.length)
+        group.push(other)
+      }
+    list.push(group)
+  }
   return { seen, list: list.sort((a, b) => b.length - a.length) }
 }
 // Loose ends within a few metres of the main network were only cut off by a mapping gap or a covered passage.
@@ -269,23 +252,11 @@ function feel(p, name) {
     spot = ([i, j]) => [p[0] + i * S, p[1] + j * S]
   for (let n = 0; n < line.length && n < 9000; n++) {
     const c = line[n]
-    if (n && n % 6 === 0) {
-      const found = hook(spot(c), 7, `${name}g`)
-      if (found) {
-        const trail = []
-        for (let k = c; k; k = seen.get(String(k))) trail.push(spot(k))
-        let last = found,
-          i = 0
-        while (i < trail.length - 1) {
-          let j = trail.length - 1
-          while (j > i + 1 && !open(trail[i], trail[j], 0.35)) j--
-          const next = node(j === trail.length - 1 ? name : `${name}g${j}`, trail[j])
-          join_(last, next, 1.6, 'link')
-          last = next
-          i = j
-        }
-        return last
-      }
+    const found = n && n % 6 === 0 && hook(spot(c), 7, `${name}g`)
+    if (found) {
+      const trail = []
+      for (let k = c; k; k = seen.get(String(k))) trail.push(spot(k))
+      return pathBack(found, trail, name)
     }
     for (const [i, j] of [
       [1, 0],
@@ -293,15 +264,29 @@ function feel(p, name) {
       [0, 1],
       [0, -1],
     ]) {
-      const o = [c[0] + i, c[1] + j],
-        q = spot(o)
-      if (!seen.has(String(o)) && room(...q) > 0.5 && !built(...q)) {
-        seen.set(String(o), c)
-        line.push(o)
-      }
+      // prettier-ignore
+      const next = [c[0] + i, c[1] + j],
+        q = spot(next)
+      if (seen.has(String(next)) || room(...q) <= 0.5 || built(...q)) continue
+      seen.set(String(next), c)
+      line.push(next)
     }
   }
   return null
+}
+// Links a found path to the door at the end of the trail, in as few straight pieces as the walls allow.
+function pathBack(found, trail, name) {
+  const end = trail.length - 1
+  let last = found
+  for (let i = 0; i < end;) {
+    let j = end
+    while (j > i + 1 && !open(trail[i], trail[j], 0.35)) j--
+    const next = node(j === end ? name : `${name}g${j}`, trail[j])
+    join_(last, next, 1.6, 'link')
+    last = next
+    i = j
+  }
+  return last
 }
 const byId = new Map(buildings.map(b => [b.id, b])),
   doors = [],
@@ -311,24 +296,12 @@ function join(door) {
     b = byId.get(bid)
   if (!b) return
   // The same nudge onto the wall that campus.js gives the door you see.
-  let best = null,
-    far = 6
-  for (const w of b.walls) {
-    const c = closest(w, x, z)
-    if (c.d < far && w.len > 1.6) {
-      far = c.d
-      best = { w, t: c.t }
-    }
-  }
-  if (!best) return lost.push(b.name)
-  const { w } = best,
-    half = Math.min(1.2, w.len / 2) / w.len,
-    t = Math.min(1 - half, Math.max(half, best.t)),
-    dx = w.a.x + (w.b.x - w.a.x) * t,
-    dz = w.a.y + (w.b.y - w.a.y) * t
+  const spot = doorSpot(b.walls, x, z)
+  if (!spot) return lost.push(b.name)
+  const { x: dx, z: dz, nx, nz } = spot
   if (doors.some(d => dist(d.p, [dx, dz]) < 0.5)) return
   const name = `d${doors.length}`,
-    steps = [1.4, 0.9, 2.4].map(out => [dx + w.nx * out, dz + w.nz * out]).filter(p => !built(...p))
+    steps = [1.4, 0.9, 2.4].map(out => [dx + nx * out, dz + nz * out]).filter(p => !built(...p))
   let n = null
   for (const p of steps) if ((n = hook(p, 90, name))?.out.size) break
   if (!n?.out.size) for (const p of steps) if ((n = feel(p, name))?.out.size) break
@@ -350,12 +323,12 @@ const benches = [],
   stops = []
 for (const [i, [x, z, r]] of street.benches.entries()) {
   const p = [x + Math.sin(r) * 0.75, z + Math.cos(r) * 0.75],
-    n = mapped(p) && !built(...p) && hook(p, 14, `b${i}`)
+    n = onGround(p) && !built(...p) && hook(p, 14, `b${i}`)
   if (n && n.out.size) benches.push({ n, i })
 }
 for (const [i, [x, z, r]] of street.stops.entries()) {
   const p = [x + Math.cos(r) * 1.2 - Math.sin(r) * 0.6, z - Math.sin(r) * 1.2 - Math.cos(r) * 0.6],
-    n = mapped(p) && !built(...p) && hook(p, 25, `t${i}`)
+    n = onGround(p) && !built(...p) && hook(p, 25, `t${i}`)
   if (n && n.out.size) stops.push({ n, i })
 }
 
@@ -408,7 +381,7 @@ const out = {
   stops: stops.map(b => [index.get(b.n), b.i]),
 }
 const text = JSON.stringify(out)
-await writeFile(new URL(`public/campuses/${id}.paths.json`, root), text)
+await writeFile(campusFile(`${id}.paths.json`), text)
 console.log(
   `${list.length} points, ${live.length} paths, ${doors.length} doors on ${new Set(doors.map(d => d.bid)).size} buildings, ${benches.length} benches, ${stops.length} stops, ${Math.round(text.length / 1024)} KB`,
   stats,

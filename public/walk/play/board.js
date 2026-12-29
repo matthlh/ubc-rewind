@@ -21,7 +21,7 @@ export const modesOf = game => {
 export function gameList(game) {
   const { el } = game,
     all = modesOf(game)
-  if (!all.length) return el('p', { className: 'hint', textContent: 'No games here yet.' })
+  if (!all.length) return el('p', { className: 'hint', textContent: 'There are no games here yet.' })
   return el(
     'ul',
     { className: 'games' },
@@ -64,7 +64,7 @@ export default function boards(game) {
 
   /* ---- The board: posts and planks in one piece, and one sheet pinned to it ---- */
   const c = Object.assign(document.createElement('canvas'), { width: W, height: H }),
-    g = c.getContext('2d'),
+    ctx = c.getContext('2d'),
     map = new THREE.CanvasTexture(c)
   map.colorSpace = THREE.SRGBColorSpace
   map.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy())
@@ -76,24 +76,24 @@ export default function boards(game) {
       key = all.map(m => m.name).join('/')
     if (key === wrote) return
     wrote = key
-    g.fillStyle = '#f7f9f9'
-    g.fillRect(0, 0, W, H)
-    g.fillStyle = '#ff7a1a'
-    g.fillRect(0, 0, W, 128)
-    g.fillStyle = '#182329'
-    g.textAlign = 'left'
-    g.textBaseline = 'middle'
-    g.font = '800 84px Hanken'
-    g.fillText('Games', 40, 70)
+    ctx.fillStyle = '#f7f9f9'
+    ctx.fillRect(0, 0, W, H)
+    ctx.fillStyle = '#ff7a1a'
+    ctx.fillRect(0, 0, W, 128)
+    ctx.fillStyle = '#182329'
+    ctx.textAlign = 'left'
+    ctx.textBaseline = 'middle'
+    ctx.font = '800 84px Hanken'
+    ctx.fillText('Games', 40, 70)
     // With many games the names shrink, and past eight the last line says there are more.
     const rows =
         all.length > 8 ? [...all.slice(0, 7).map(m => m.name), `And ${all.length - 7} more`] : all.map(m => m.name),
       step = Math.min(110, (H - 160) / Math.max(1, rows.length))
     rows.forEach((name, i) => {
       let size = Math.min(80, step * 0.74)
-      do g.font = `650 ${size}px Hanken`
-      while (g.measureText(name).width > W - 80 && (size -= 2) > 14)
-      g.fillText(name, 40, 152 + step * (i + 0.5))
+      do ctx.font = `650 ${size}px Hanken`
+      while (ctx.measureText(name).width > W - 80 && (size -= 2) > 14)
+      ctx.fillText(name, 40, 152 + step * (i + 0.5))
     })
     map.needsUpdate = true
   }

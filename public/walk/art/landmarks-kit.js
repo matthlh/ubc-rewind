@@ -4,7 +4,7 @@ import { seeded } from '../engine/maths.js'
 
 export const TAU = Math.PI * 2
 export const rand = n => seeded(n, 311.7)
-export const C = {
+export const COLOURS = {
   rust: [0.17, 0.068, 0.034],
   concrete: [0.42, 0.41, 0.38],
   old: [0.3, 0.29, 0.265],

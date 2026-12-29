@@ -16,19 +16,19 @@ export default async function make(game) {
 
   /* ---------- Clock ---------- */
   let ahead = 0,
-    t = vancouver(Date.now())
+    time = vancouver(Date.now())
   game.clock = {
     get minutes() {
-      return ((t % 1440) + 1440) % 1440
+      return ((time % 1440) + 1440) % 1440
     },
     get day() {
-      return weekday(Math.floor(t / 1440))
+      return weekday(Math.floor(time / 1440))
     },
     get wave() {
-      return wave(t)
+      return wave(time)
     },
     get t() {
-      return t
+      return time
     },
     // Minutes ahead of the real time, or 0.
     get ahead() {
@@ -44,7 +44,7 @@ export default async function make(game) {
     game.clock.skip = null
     return {
       update() {
-        t = vancouver(Date.now())
+        time = vancouver(Date.now())
       },
     }
   }
@@ -61,7 +61,7 @@ export default async function make(game) {
   function skip() {
     if (fading) return
     const back = ahead !== 0,
-      next = back ? null : nextChange(t)
+      next = back ? null : nextChange(time)
     if (!back && !next) return
     // Look away for a moment, so nobody is seen popping in or out.
     const view = game.canvas.style
@@ -71,9 +71,9 @@ export default async function make(game) {
         ahead = back ? 0 : next.at + 0.55 - vancouver(Date.now())
         fading = 0
         view.opacity = ''
-        const same = next && Math.floor(next.at / 1440) === Math.floor(t / 1440),
+        const same = next && Math.floor(next.at / 1440) === Math.floor(time / 1440),
           // A weekday alone would do for this week. After a break it can be a long way off.
-          far = next && next.at - t > 6 * 1440,
+          far = next && next.at - time > 6 * 1440,
           day =
             next &&
             new Date(next.at * 6e4).toLocaleDateString('en-CA', {
@@ -133,19 +133,20 @@ export default async function make(game) {
       dodge: () => dodge(slot),
       // For pairs.js: they stop for an emote with you, or get on with their day. False if they can't just now.
       join(on) {
-        const p = slot.person
-        if (!p || slot.limp || (on && (p.id === chat.id || ![WALK, TALK, QUEUE].includes(p.mode)))) return false
+        const person = slot.person
+        if (!person || slot.limp || (on && (person.id === chat.id || ![WALK, TALK, QUEUE].includes(person.mode))))
+          return false
         if (on) hush(slot)
-        p.pair = on
-        return crowd.chat(p, on ? 25 : 0)
+        person.pair = on
+        return crowd.chat(person, on ? 25 : 0)
       },
     }
     if (!bodies++)
       room = Math.max(phone ? 6 : 14, Math.min(phone ? 10 : 34, Math.round((phone ? 130 : 440) / meshes.length)))
     return slot
   }
-  function wear(p) {
-    const { row } = p
+  function wear(person) {
+    const { row } = person
     let slot = idle[row].pop()
     if (!slot && bodies > ROWS + room) {
       // Enough bodies already, but none of theirs is free. Making one beats handing them someone else's clothes.
@@ -156,12 +157,12 @@ export default async function make(game) {
       }
     }
     slot ??= build(row)
-    slot.person = p
+    slot.person = person
     slot.act = null
-    p.near = slot
-    slot.body.position.set(p.x, p.y, p.z)
-    slot.body.rotation.set(0, p.yaw, 0)
-    slot.body.scale.setScalar(p.tall)
+    person.near = slot
+    slot.body.position.set(person.x, person.y, person.z)
+    slot.body.rotation.set(0, person.yaw, 0)
+    slot.body.scale.setScalar(person.tall)
     // Limp bodies draw their own shadow. Everyone else's comes from the far figures.
     scene.add(slot.body)
     near.push(slot)
@@ -199,13 +200,13 @@ export default async function make(game) {
       most,
       reach,
       seen: (x, z) => inFront(x, z, 0.45, 140),
-      event: (p, what) => {
+      event: (person, what) => {
         if (what === 'reset') return
         if (what === 'gone') {
-          if (p.near) shed(p.near)
+          if (person.near) shed(person.near)
           return
         }
-        if (p.near) react(p.near, what)
+        if (person.near) react(person.near, what)
       },
     })
     game.people = crowd
@@ -213,22 +214,22 @@ export default async function make(game) {
 
   /* ---------- Shoves and dodges ---------- */
   function shove(slot, vx, vz, power) {
-    const p = slot.person,
+    const person = slot.person,
       { body } = slot
-    if (!p || body.userData.limp || p.mode === LIMP) return
+    if (!person || body.userData.limp || person.mode === LIMP) return
     // Sitting down, you cannot step back to catch yourself, so any real push has you off the bench.
-    const seated = p.mode === SIT && power > 0.3
+    const seated = person.mode === SIT && power > 0.3
     if ((power >= TUMBLE || seated) && game.ragdoll) {
       hush(slot)
-      crowd.fall(p)
+      crowd.fall(person)
       body.rotation.x = body.rotation.z = 0
       for (const m of slot.meshes) m.castShadow = true
       slot.limp = true
       game.ragdoll(body, { vx, vy: seated ? 1.9 : 0.5 + power * 1.3, vz }, (x, z) => {
         slot.limp = false
         for (const m of slot.meshes) m.castShadow = false
-        if (slot.person !== p) return
-        crowd.rise(p, x, z)
+        if (slot.person !== person) return
+        crowd.rise(person, x, z)
         say(slot, pick('up'), true)
       })
       const other = near.find(
@@ -237,26 +238,26 @@ export default async function make(game) {
           s.person &&
           !s.bubble &&
           s.person.mode !== LIMP &&
-          length(s.person.x - p.x, s.person.z - p.z) < 9,
+          length(s.person.x - person.x, s.person.z - person.z) < 9,
       )
       if (other && Math.random() < 0.6) later(other, pick('witness'), 1.1)
       return
     }
     const v = length(vx, vz) || 1,
       k = Math.min(3.4, 1 + v * 0.5) / v
-    crowd.nudge(p, vx * k, vz * k)
+    crowd.nudge(person, vx * k, vz * k)
     say(slot, pick('stumble'), true)
   }
   function dodge(slot) {
-    const p = slot.person
-    if (!p || p.mode === LIMP || p.mode === SIT || p.hop > 0) return
+    const person = slot.person
+    if (!person || person.mode === LIMP || person.mode === SIT || person.hop > 0) return
     // Off to whichever side of your line they are already on.
     const fx = -Math.sin(me.yaw),
       fz = -Math.cos(me.yaw),
-      side = (p.z - me.pos.z) * fx - (p.x - me.pos.x) * fz >= 0 ? 1 : -1
-    p.hop = 0.42
-    p.wx -= fz * side * 3.6
-    p.wz += fx * side * 3.6
+      side = (person.z - me.pos.z) * fx - (person.x - me.pos.x) * fz >= 0 ? 1 : -1
+    person.hop = 0.42
+    person.wx -= fz * side * 3.6
+    person.wz += fx * side * 3.6
     if (Math.random() < 0.6) say(slot, pick('dodge'), true)
   }
 
@@ -301,17 +302,17 @@ export default async function make(game) {
   const later = (slot, text, wait, reply = null) =>
     waiting.push({ slot, id: slot.person?.id, text, at: clock + wait, reply })
   function react(slot, what) {
-    const p = slot.person
-    if (clock < nextReact || p.waved > clock || (slot.bubble && what !== 'bump')) return
+    const person = slot.person
+    if (clock < nextReact || person.waved > clock || (slot.bubble && what !== 'bump')) return
     if (what === 'runby' && Math.random() < 0.6) {
-      p.waved = clock + 5
+      person.waved = clock + 5
       return
     }
-    p.waved = clock + 9
+    person.waved = clock + 9
     nextReact = clock + 1.2
     // Whatever they were saying to each other is forgotten.
     for (let k = waiting.length - 1; k >= 0; k--)
-      if (waiting[k].reply && waiting[k].slot.person?.group === p.group) waiting.splice(k, 1)
+      if (waiting[k].reply && waiting[k].slot.person?.group === person.group) waiting.splice(k, 1)
     say(slot, pick(what), true)
   }
 
@@ -348,7 +349,7 @@ export default async function make(game) {
   const together = p => near.filter(s => s.person?.group && s.person.group === p.group)
   const factsOf = (p, more) =>
     voices.facts(p, {
-      day: today(t),
+      day: today(time),
       doing: doingNow(p),
       size: Math.max(1, together(p).length),
       look: looks[p.row],
@@ -497,17 +498,17 @@ export default async function make(game) {
     far.set(i, p, p.y, p.row, fade, ACTS[p.act] ?? 0)
   }
   function showNear(slot, dt) {
-    const p = slot.person,
+    const person = slot.person,
       { body } = slot,
-      sway = p.stagger > 0 ? p.stagger * 0.24 : 0
-    body.position.set(p.x, p.y, p.z)
-    body.rotation.set(sway ? Math.sin(clock * 13) * sway : 0, p.yaw, sway ? Math.cos(clock * 11) * sway : 0)
-    if (slot.act !== p.act) {
-      slot.act = p.act
-      body.userData.seat = p.act === 'sit' ? 0.47 : 0
-      body.userData.pose(p.act)
+      sway = person.stagger > 0 ? person.stagger * 0.24 : 0
+    body.position.set(person.x, person.y, person.z)
+    body.rotation.set(sway ? Math.sin(clock * 13) * sway : 0, person.yaw, sway ? Math.cos(clock * 11) * sway : 0)
+    if (slot.act !== person.act) {
+      slot.act = person.act
+      body.userData.seat = person.act === 'sit' ? 0.47 : 0
+      body.userData.pose(person.act)
     }
-    stroll(body, p.speed, dt, p.d2, onView(p))
+    stroll(body, person.speed, dt, person.d2, onView(person))
   }
   function bubbles() {
     for (const s of near) if (s.bubble && (clock > s.until || s.person.d2 > 500)) hush(s)
@@ -524,14 +525,14 @@ export default async function make(game) {
     const start = performance.now()
     clock += dt
     frames++
-    t = vancouver(Date.now()) + ahead
+    time = vancouver(Date.now()) + ahead
     view.x = -Math.sin(me.yaw)
     view.z = -Math.cos(me.yaw)
     if (!prepare(start)) return
     you.x = me.pos.x
     you.z = me.pos.z
     you.speed = me.speed
-    crowd.step(dt, t, you)
+    crowd.step(dt, time, you)
     const { people } = crowd
     for (const p of people) if (p.dressed !== p.id) dress(p)
     if (clock - sorting > 0.12) {
@@ -547,13 +548,13 @@ export default async function make(game) {
     const seen = i
     look()
     for (const slot of near) {
-      const p = slot.person
+      const person = slot.person
       if (slot.body.userData.limp) {
-        detail(slot.body, p.d2)
+        detail(slot.body, person.d2)
         continue
       }
-      stand(p)
-      show(i++, p)
+      stand(person)
+      show(i++, person)
       showNear(slot, dt)
     }
     far.done(seen, i)

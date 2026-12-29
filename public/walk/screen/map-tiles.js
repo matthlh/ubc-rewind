@@ -89,8 +89,8 @@ export const flat = poly => poly.map(r => r.flatMap(v => [v.x, v.y]))
 export function shapesOf({ campus, world, buildings, project }) {
   const out = [],
     add = (ink, rings, more) => rings[0]?.length > 5 && out.push({ ink, rings, box: boxOf(rings), ...more })
-  for (const { geometry: g } of campus.forest?.features ?? [])
-    for (const poly of g.type === 'Polygon' ? [g.coordinates] : g.coordinates)
+  for (const { geometry: ctx } of campus.forest?.features ?? [])
+    for (const poly of ctx.type === 'Polygon' ? [ctx.coordinates] : ctx.coordinates)
       add(
         'forest',
         poly.map(r => r.flatMap(([lng, lat]) => project(lng, lat))),
@@ -102,11 +102,11 @@ export function shapesOf({ campus, world, buildings, project }) {
   for (const b of buildings) for (const poly of b.polys) add(b.home ? 'home' : 'place', flat(poly), { b })
   return out
 }
-export function trace(g, rings) {
+export function trace(ctx, rings) {
   for (const r of rings) {
-    g.moveTo(r[0], r[1])
-    for (let i = 2; i < r.length; i += 2) g.lineTo(r[i], r[i + 1])
-    g.closePath()
+    ctx.moveTo(r[0], r[1])
+    for (let i = 2; i < r.length; i += 2) ctx.lineTo(r[i], r[i + 1])
+    ctx.closePath()
   }
 }
 
@@ -139,9 +139,9 @@ export class Tiles {
     return [...got].sort((a, b) => a - b)
   }
   // The coast comes from the height of the ground.
-  coast(g, x, z, size) {
-    g.fillStyle = INK.land
-    g.fillRect(x, z, size, size)
+  coast(ctx, x, z, size) {
+    ctx.fillStyle = INK.land
+    ctx.fillRect(x, z, size, size)
     if (this.land.flat) return
     const n = 65,
       step = size / (n - 1),
@@ -158,8 +158,8 @@ export class Tiles {
       }
     if (!any) return
     q.putImageData(dots, 0, 0)
-    g.imageSmoothingEnabled = true
-    g.drawImage(c, x - step / 2, z - step / 2, size + step, size + step)
+    ctx.imageSmoothingEnabled = true
+    ctx.drawImage(c, x - step / 2, z - step / 2, size + step, size + step)
   }
   render(level, i, j) {
     const k = LEVELS[level],
@@ -167,11 +167,11 @@ export class Tiles {
       x = i * size,
       z = j * size,
       canvas = Object.assign(document.createElement('canvas'), { width: TILE, height: TILE }),
-      g = canvas.getContext('2d')
-    g.setTransform(k, 0, 0, k, -x * k, -z * k)
-    this.coast(g, x, z, size)
-    g.lineWidth = Math.max(0.35, 0.9 / k)
-    g.strokeStyle = INK.edge
+      ctx = canvas.getContext('2d')
+    ctx.setTransform(k, 0, 0, k, -x * k, -z * k)
+    this.coast(ctx, x, z, size)
+    ctx.lineWidth = Math.max(0.35, 0.9 / k)
+    ctx.strokeStyle = INK.edge
     const near = this.within(x, z, size, 0)
       .map(n => this.shapes[n])
       .filter(({ box: b }) => b[2] > x && b[0] < x + size && b[3] > z && b[1] < z + size)
@@ -181,48 +181,48 @@ export class Tiles {
       // Trees shade the ground but not the roofs.
       if (s.b && !leaves) {
         leaves = true
-        this.plant(g, x, z, size)
+        this.plant(ctx, x, z, size)
       }
-      g.beginPath()
-      trace(g, s.rings)
-      g.fillStyle = INK[s.ink]
-      g.fill('evenodd')
-      if (s.b) g.stroke()
+      ctx.beginPath()
+      trace(ctx, s.rings)
+      ctx.fillStyle = INK[s.ink]
+      ctx.fill('evenodd')
+      if (s.b) ctx.stroke()
     }
-    if (!leaves) this.plant(g, x, z, size)
+    if (!leaves) this.plant(ctx, x, z, size)
     return canvas
   }
-  plant(g, x, z, size) {
-    g.globalAlpha = 0.5
-    g.fillStyle = INK.tree
-    g.beginPath()
+  plant(ctx, x, z, size) {
+    ctx.globalAlpha = 0.5
+    ctx.fillStyle = INK.tree
+    ctx.beginPath()
     for (const n of this.within(x - 3, z - 3, size + 6, 1)) {
       const [a, b] = this.trees[n]
-      g.moveTo(a + 2.4, b)
-      g.arc(a, b, 2.4, 0, 7)
+      ctx.moveTo(a + 2.4, b)
+      ctx.arc(a, b, 2.4, 0, 7)
     }
-    g.fill()
-    g.globalAlpha = 1
+    ctx.fill()
+    ctx.globalAlpha = 1
   }
   // Copies the map into place. Squares not drawn yet are asked for, and a rougher one stands in until then.
-  draw(g, v) {
+  draw(ctx, v) {
     const level = levelFor(v.scale),
       size = TILE / LEVELS[level],
       lap = 0.6 / v.scale
-    g.save()
-    g.fillStyle = INK.land
-    g.fillRect(0, 0, v.w, v.h)
-    g.translate(v.cx, v.cy)
-    g.rotate(v.turn)
-    g.scale(v.scale, v.scale)
-    g.translate(-v.x, -v.z)
+    ctx.save()
+    ctx.fillStyle = INK.land
+    ctx.fillRect(0, 0, v.w, v.h)
+    ctx.translate(v.cx, v.cy)
+    ctx.rotate(v.turn)
+    ctx.scale(v.scale, v.scale)
+    ctx.translate(-v.x, -v.z)
     for (const [i, j] of squares(v, level)) {
       const key = `${level}/${i}/${j}`,
         tile = this.done.get(key)
       if (tile) {
         this.done.delete(key)
         this.done.set(key, tile)
-        g.drawImage(tile, i * size, j * size, size + lap, size + lap)
+        ctx.drawImage(tile, i * size, j * size, size + lap, size + lap)
         continue
       }
       this.asked.set(key, [level, i, j])
@@ -233,7 +233,7 @@ export class Tiles {
           rough = this.done.get(`${level - up}/${a}/${b}`)
         if (!rough) continue
         const part = TILE / n
-        g.drawImage(
+        ctx.drawImage(
           rough,
           (i - a * n) * part,
           (j - b * n) * part,
@@ -247,7 +247,7 @@ export class Tiles {
         break
       }
     }
-    g.restore()
+    ctx.restore()
   }
   // Draws one square that is wanted, so no single frame does much. True if it drew something.
   work() {

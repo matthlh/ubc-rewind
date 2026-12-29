@@ -1,6 +1,7 @@
 // Roofs: what they are made of, the edges that hang over, and the boxes on top.
 // Colours are measured from space (scripts/scan-roofs.py). The material and the equipment are worked out from shape, use and colour.
-import { seeded } from '../engine/maths.js'
+import { inShape } from '../engine/lines.js'
+import { addTo, QUAD, seeded } from '../engine/maths.js'
 
 export const KIND = { plain: 0, gravel: 1, felt: 2, membrane: 3, shingle: 4, metal: 5, planted: 6, parking: 7 }
 const rand = n => seeded(n, 311.7)
@@ -17,6 +18,13 @@ export function heading(walls) {
   return Math.atan2(y, x) / 4
 }
 
+// What a flat roof is made of. plants: how much of it is green. bright: how much light it gives back, 0 to 1.
+function flatKind(building, part, plants, bright) {
+  if (building.use === 'Parking' && part.size > 400) return KIND.parking
+  if (plants > 0.42 && part.size > 140) return KIND.planted
+  if (bright > 0.27) return KIND.membrane
+  return bright < 0.095 ? KIND.felt : KIND.gravel
+}
 export function roofing(b, p, s, plant, square) {
   // Little tilted bits of a big flat roof are the same roof, not a different one.
   const main = b.parts.reduce((m, q) => (q.size > m.size ? q : m)),
@@ -29,20 +37,7 @@ export function roofing(b, p, s, plant, square) {
   if (seen) {
     const [r, g, bl, plants] = seen,
       bright = r * 0.3 + g * 0.6 + bl * 0.1
-    kind =
-      b.use === 'Parking' && flat && p.size > 400
-        ? KIND.parking
-        : !flat
-          ? b.home || p.size < 200
-            ? KIND.shingle
-            : KIND.metal
-          : plants > 0.42 && p.size > 140
-            ? KIND.planted
-            : bright > 0.27
-              ? KIND.membrane
-              : bright < 0.095
-                ? KIND.felt
-                : KIND.gravel
+    kind = flat ? flatKind(b, p, plants, bright) : b.home || p.size < 200 ? KIND.shingle : KIND.metal
     // Leaves hanging over a roof tint it green from above. Unless it really is planted, take that back out.
     const calm = kind === KIND.planted ? 0 : Math.min(1, plants * 2.5 + 0.15),
       lift = Math.max(0.035, bright * 0.74) / Math.max(bright, 0.01)
@@ -64,7 +59,7 @@ export function roofing(b, p, s, plant, square) {
 }
 
 const push = (to, corners, normal, color, look, year, deep, uv) => {
-  for (const i of [0, 1, 2, 0, 2, 3]) {
+  for (const i of QUAD) {
     const c = corners[i]
     to.position.push(...c)
     to.normal.push(...normal)
@@ -82,13 +77,7 @@ export function eaves(to, p, sides, { kind, cover, uv, trim, year, deep, seed })
   const out = 0.42,
     thick = 0.16,
     meet = new Map()
-  for (const e of sides)
-    if (!e.next)
-      for (const v of [e.a, e.b]) {
-        const k = `${v.x},${v.y}`
-        if (!meet.has(k)) meet.set(k, [])
-        meet.get(k).push(e)
-      }
+  for (const e of sides.filter(e => !e.next)) for (const v of [e.a, e.b]) addTo(meet, `${v.x},${v.y}`, e)
   // Where two hanging edges meet, run both out to a shared corner.
   const reach = v => {
     const [e, f] = meet.get(`${v.x},${v.y}`)
@@ -119,134 +108,93 @@ export function eaves(to, p, sides, { kind, cover, uv, trim, year, deep, seed })
   return true
 }
 
-function holds(p, x, z) {
-  let hit = false
-  for (const ring of p.rings)
-    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++)
-      if (
-        ring[i].y > z !== ring[j].y > z &&
-        x < ((ring[j].x - ring[i].x) * (z - ring[i].y)) / (ring[j].y - ring[i].y) + ring[i].x
-      )
-        hit = !hit
-  return hit
-}
-
+const times = (colour, k) => colour.map(v => v * k)
 // Air handlers, fans, ducts, vents and skylights. Real roofs are covered in them, but no open map says where, so these are guesses.
-export function equipment(to, b, square, deep) {
+export function equipment(to, building, square, deep) {
   if (
-    b.home ||
-    b.use === 'Parking' ||
-    /Clock Tower|Museum of Anth|House of Learning|Chan Centre|Stadium|Pavilion Garden/.test(b.name)
+    building.home ||
+    building.use === 'Parking' ||
+    /Clock Tower|Museum of Anth|House of Learning|Chan Centre|Stadium|Pavilion Garden/.test(building.name)
   )
     return
   const c = Math.cos(square),
     n = Math.sin(square),
-    labs = /Lab|Scien|Chem|Bio|Phys|Pharm|Hospital|Hennings|Wesbrook|Medical|Engineering|AERL|TRIUMF/.test(b.name)
+    labs = /Lab|Scien|Chem|Bio|Phys|Pharm|Hospital|Hennings|Wesbrook|Medical|Engineering|AERL|TRIUMF/.test(
+      building.name,
+    )
   const box = (x, y, z, w, h, d, color, u = 0, v = 0) => {
     const p = (i, j, k) => {
       const s = u + (i * w) / 2,
         t = v + (j * d) / 2
       return [x + s * c - t * n, y + k * h, z + s * n + t * c]
     }
-    push(to, [p(-1, -1, 1), p(-1, 1, 1), p(1, 1, 1), p(1, -1, 1)], [0, 1, 0], color, [0, 0], b.year, deep)
-    push(to, [p(1, -1, 0), p(1, -1, 1), p(1, 1, 1), p(1, 1, 0)], [c, 0, n], color, [0, 0], b.year, deep)
-    push(to, [p(-1, 1, 0), p(-1, 1, 1), p(-1, -1, 1), p(-1, -1, 0)], [-c, 0, -n], color, [0, 0], b.year, deep)
-    push(to, [p(1, 1, 0), p(1, 1, 1), p(-1, 1, 1), p(-1, 1, 0)], [-n, 0, c], color, [0, 0], b.year, deep)
-    push(to, [p(-1, -1, 0), p(-1, -1, 1), p(1, -1, 1), p(1, -1, 0)], [n, 0, -c], color, [0, 0], b.year, deep)
+    push(to, [p(-1, -1, 1), p(-1, 1, 1), p(1, 1, 1), p(1, -1, 1)], [0, 1, 0], color, [0, 0], building.year, deep)
+    push(to, [p(1, -1, 0), p(1, -1, 1), p(1, 1, 1), p(1, 1, 0)], [c, 0, n], color, [0, 0], building.year, deep)
+    push(to, [p(-1, 1, 0), p(-1, 1, 1), p(-1, -1, 1), p(-1, -1, 0)], [-c, 0, -n], color, [0, 0], building.year, deep)
+    push(to, [p(1, 1, 0), p(1, 1, 1), p(-1, 1, 1), p(-1, 1, 0)], [-n, 0, c], color, [0, 0], building.year, deep)
+    push(to, [p(-1, -1, 0), p(-1, -1, 1), p(1, -1, 1), p(1, -1, 0)], [n, 0, -c], color, [0, 0], building.year, deep)
   }
   const metal = [0.3, 0.31, 0.32],
     dark = [0.05, 0.053, 0.056],
     pale = [0.42, 0.43, 0.42],
     glass = [0.12, 0.17, 0.2]
-  for (const [i, p] of b.parts.entries()) {
-    if (p.tilt > 0.03 || p.size < 160 || p.top - b.floor < 4) continue
-    const want = Math.min(26, Math.round(p.size / (labs ? 95 : 210))),
+  // Each of these stands at (x, y, z). r(n): this one's own nth number from 0 to 1.
+  const airHandler = (x, y, z, r) => {
+    const w = 2 + r(4) * 1.6,
+      d = 1.5 + r(5) * 0.6,
+      h = 1.1 + r(6) * 0.7,
+      tone = times(metal, 0.8 + r(7) * 0.4)
+    box(x, y, z, w * 0.92, 0.2, d * 0.92, dark)
+    box(x, y + 0.2, z, w, h, d, tone)
+    box(x, y + 0.35, z, w * 0.7, h * 0.6, d + 0.03, times(dark, 2.2))
+    for (const s of w > 2.7 ? [-1, 1] : [0]) {
+      box(x, y + 0.2 + h, z, 0.95, 0.14, 0.95, tone, s * w * 0.24)
+      box(x, y + 0.34 + h, z, 0.78, 0.02, 0.78, dark, s * w * 0.24)
+    }
+    if (r(8) > 0.5) box(x, y + 0.35, z, 1.9, 0.42, 0.5, times(pale, 0.8), w / 2 + 0.9)
+  }
+  const skylight = (x, y, z) => {
+    box(x, y, z, 1.35, 0.3, 1.35, pale)
+    box(x, y + 0.3, z, 1.2, 0.1, 1.2, glass)
+  }
+  const chimney = (x, y, z, r) => {
+    const h = labs ? 1.6 + r(4) * 1.5 : 0.7
+    box(x, y, z, 0.7, 0.25, 0.7, metal)
+    box(x, y + 0.25, z, 0.34, h, 0.34, metal)
+    box(x, y + 0.25 + h, z, 0.5, 0.08, 0.5, dark)
+  }
+  const vents = (x, y, z, r) => {
+    for (const s of [-0.5, 0, 0.5]) box(x, y, z, 0.11, 0.55 + r(5 + s) * 0.3, 0.11, times(dark, 1.6), s)
+  }
+  for (const [i, part] of building.parts.entries()) {
+    if (part.tilt > 0.03 || part.size < 160 || part.top - building.floor < 4) continue
+    const want = Math.min(26, Math.round(part.size / (labs ? 95 : 210))),
       used = [],
-      seed = i * 97 + b.walls.length * 13 + Math.round(p.size)
+      seed = i * 97 + building.walls.length * 13 + Math.round(part.size)
     for (let k = 0, placed = 0; k < want * 6 && placed < want; k++) {
       const r = q => rand(seed + k * 7.31 + q * 53.7),
-        x = p.box[0] + (p.box[1] - p.box[0]) * r(1),
-        z = p.box[2] + (p.box[3] - p.box[2]) * r(2),
+        x = part.box[0] + (part.box[1] - part.box[0]) * r(1),
+        z = part.box[2] + (part.box[3] - part.box[2]) * r(2),
         pick = r(3),
-        big = pick < 0.4,
-        room = big ? 3.4 : 1.8
-      if (!holds(p, x, z) || used.some(u => Math.hypot(u[0] - x, u[1] - z) < room + u[2])) continue
-      if (
-        [0, 1, 2, 3, 4, 5, 6, 7].some(a => {
-          const qx = x + Math.cos(a * 0.785) * room,
-            qz = z + Math.sin(a * 0.785) * room
-          return (
-            !holds(p, qx, qz) ||
-            b.parts.some(
-              q =>
-                q !== p &&
-                q.top > p.top + 0.3 &&
-                qx > q.box[0] &&
-                qx < q.box[1] &&
-                qz > q.box[2] &&
-                qz < q.box[3] &&
-                holds(q, qx, qz),
-            )
-          )
-        })
-      )
-        continue
+        room = pick < 0.4 ? 3.4 : 1.8
+      if (used.some(u => Math.hypot(u[0] - x, u[1] - z) < room + u[2]) || !hasRoom(building, part, x, z, room)) continue
       used.push([x, z, room])
       placed++
-      const y = p.top
-      if (big) {
-        const w = 2 + r(4) * 1.6,
-          d = 1.5 + r(5) * 0.6,
-          h = 1.1 + r(6) * 0.7,
-          tone = metal.map(v => v * (0.8 + r(7) * 0.4))
-        box(x, y, z, w * 0.92, 0.2, d * 0.92, dark)
-        box(x, y + 0.2, z, w, h, d, tone)
-        box(
-          x,
-          y + 0.35,
-          z,
-          w * 0.7,
-          h * 0.6,
-          d + 0.03,
-          dark.map(v => v * 2.2),
-        )
-        for (const s of w > 2.7 ? [-1, 1] : [0]) {
-          box(x, y + 0.2 + h, z, 0.95, 0.14, 0.95, tone, s * w * 0.24)
-          box(x, y + 0.34 + h, z, 0.78, 0.02, 0.78, dark, s * w * 0.24)
-        }
-        if (r(8) > 0.5)
-          box(
-            x,
-            y + 0.35,
-            z,
-            1.9,
-            0.42,
-            0.5,
-            pale.map(v => v * 0.8),
-            w / 2 + 0.9,
-          )
-      } else if (pick < 0.62) {
-        box(x, y, z, 1.35, 0.3, 1.35, pale)
-        box(x, y + 0.3, z, 1.2, 0.1, 1.2, glass)
-      } else if (pick < 0.85) {
-        const h = labs ? 1.6 + r(4) * 1.5 : 0.7
-        box(x, y, z, 0.7, 0.25, 0.7, metal)
-        box(x, y + 0.25, z, 0.34, h, 0.34, metal)
-        box(x, y + 0.25 + h, z, 0.5, 0.08, 0.5, dark)
-      } else
-        for (const s of [-0.5, 0, 0.5])
-          box(
-            x,
-            y,
-            z,
-            0.11,
-            0.55 + r(5 + s) * 0.3,
-            0.11,
-            dark.map(v => v * 1.6),
-            s,
-          )
+      const place = pick < 0.4 ? airHandler : pick < 0.62 ? skylight : pick < 0.85 ? chimney : vents
+      place(x, part.top, z, r)
     }
   }
+}
+// Is there open roof all round this spot, with no higher part of the building in the way?
+function hasRoom(building, part, x, z, room) {
+  const isOpen = (qx, qz) =>
+    inShape(part.rings, qx, qz) &&
+    !building.parts.some(
+      ({ box, rings, top }) =>
+        top > part.top + 0.3 && qx > box[0] && qx < box[1] && qz > box[2] && qz < box[3] && inShape(rings, qx, qz),
+    )
+  if (!inShape(part.rings, x, z)) return false
+  return [0, 1, 2, 3, 4, 5, 6, 7].every(a => isOpen(x + Math.cos(a * 0.785) * room, z + Math.sin(a * 0.785) * room))
 }
 
 export function roofMaterial(material) {

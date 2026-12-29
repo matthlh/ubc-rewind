@@ -37,7 +37,7 @@ export const base = ROUND.map(r => r[1])
 const glass = glazed({ bay: 2.2, storey: 3.2, frame: 0.7, glass: [0.95, 1.05, 1.02] }),
   black = made(TEXTURE.concrete, [0.22, 0.22, 0.23], { seed: 0.6 })
 
-export function build(k) {
+export function build(kit) {
   const top = p => [...p, roof(p[0])]
   ROUND.forEach(([a, inA, foldA, headA], i) => {
     const [b, inB, foldB, headB] = ROUND[(i + 1) % ROUND.length],
@@ -48,9 +48,9 @@ export function build(k) {
         [long, 8],
         [0, 8],
       ]
-    k.face([[...a, foldA], [...b, foldB], top(b), top(a)], WHITE, { kind: KIND.metal, at })
+    kit.face([[...a, foldA], [...b, foldB], top(b), top(a)], WHITE, { kind: KIND.metal, at })
     // Underneath it folds back to the glass, in two flat pieces.
-    k.face(
+    kit.face(
       [
         [...inA, headA],
         [...inB, headB],
@@ -59,7 +59,7 @@ export function build(k) {
       UNDER,
       { kind: KIND.metal, at },
     )
-    k.face(
+    kit.face(
       [
         [...inA, headA],
         [...b, foldB],
@@ -68,10 +68,10 @@ export function build(k) {
       UNDER,
       { kind: KIND.metal, at: [at[0], at[2], at[3]] },
     )
-    const sill = [inA, inB].map(p => Math.max(k.ground(...p) + 0.3, 88.6)),
-      foot = Math.min(k.ground(...inA), k.ground(...inB)) - 0.6
-    k.wall(inA, inB, foot, sill, black)
-    k.wall(inA, inB, sill, [headA, headB], glass)
+    const sill = [inA, inB].map(p => Math.max(kit.ground(...p) + 0.3, 88.6)),
+      foot = Math.min(kit.ground(...inA), kit.ground(...inB)) - 0.6
+    kit.wall(inA, inB, foot, sill, black)
+    kit.wall(inA, inB, sill, [headA, headB], glass)
   })
   const at = ring => ({ kind: KIND.metal, at: ring.map(([e, s]) => [s, e]) }),
     // Flat pieces between the folds, each with its corners on the edge of the roof.
@@ -81,10 +81,10 @@ export function build(k) {
     [valleyS, ridgeS, ridgeN, valleyN],
     [ridgeS, se, ne, ridgeN],
   ])
-    k.face(ring.map(top), WHITE, at(ring))
+    kit.face(ring.map(top), WHITE, at(ring))
   // The south edge bends a little between the ridge and the south-east corner.
   const bend = ROUND[3][0]
-  k.face([top(ridgeS), top(bend), top(se)], WHITE, at([ridgeS, bend, se]))
+  kit.face([top(ridgeS), top(bend), top(se)], WHITE, at([ridgeS, bend, se]))
   // A low raised part on the flat side.
   const raised = [
     [4, 8],
@@ -92,6 +92,6 @@ export function build(k) {
     [21, 61],
     [4, 61],
   ]
-  for (const [a, b] of sides(raised)) k.strip(a, b, 96.2, 97.1, UNDER)
-  k.lid(raised, 97.1, [0.6, 0.61, 0.62], { kind: KIND.membrane })
+  for (const [a, b] of sides(raised)) kit.strip(a, b, 96.2, 97.1, UNDER)
+  kit.lid(raised, 97.1, [0.6, 0.61, 0.62], { kind: KIND.membrane })
 }

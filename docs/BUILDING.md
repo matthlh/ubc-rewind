@@ -37,11 +37,12 @@ A file ending in `-logic.js` has the rules of something and draws nothing, so te
 | --- | --- |
 | `sunlight.js`, `sharpness.js`, `herd.js` | What keeps it fast: shadows, how many pixels to draw, and many copies of one shape |
 | `graphics.js`, `graphics-logic.js` | Low, Medium and High, which one Auto picks, and the limit of 60 frames a second, or 30 on Low, on the start screen and in the menu. The numbers for each level are in `LEVELS` |
-| `maths.js`, `mask.js` | Small sums, and asking whether a spot is on a lawn |
-| `shapes.js`, `sounds.js`, `page.js` | Simple coloured shapes, short sounds and page elements to build a feature from |
+| `maths.js`, `mask.js` | Small sums that many files need, such as going part of the way from one point to another, and asking whether a spot is on a lawn |
+| `shapes.js`, `sounds.js`, `page.js` | Simple coloured shapes, paint that lies on the ground, short sounds and page elements to build a feature from |
+| `shader.js` | A line several drawing effects share, so they know where on campus each dot is |
 | `store.js` | What this browser remembers between visits |
 | `again.js` | Trying a download again when it drops |
-| `breathe.js`, `lines.js` | Letting the page breathe while campus is built, and shapes on the map |
+| `breathe.js`, `lines.js` | Letting the page breathe while campus is built, and shapes on the map: which one a spot is inside, and whether two lines cross |
 
 **`ground/`** The land and what grows or stands on it.
 
@@ -81,6 +82,7 @@ A file ending in `-logic.js` has the rules of something and draws nothing, so te
 | `people.js`, `person.js`, `limbs*.js` | Other players, bodies, walking and gestures. `person.js` is one body by itself, so the start screen can use it early |
 | `first-look.js`, `look.js` | You on the start screen while campus loads, with **New look**. `look.js` is how it and the campus talk to each other |
 | `costumes*.js`, `wardrobe.js` | Hats and outfits: the list and how you get each one, their shapes, trying them on, and **New look** |
+| `mirror.js` | The small picture of you that you can drag round, on the start screen and in the wardrobe |
 | `shove.js` | Pushing and falling over |
 | `emotes.js` | The emote wheel |
 | `pairs*.js` | High fives, daps and rock paper scissors. `pairs-logic.js` has the timing, where hands meet and how picks stay secret |
@@ -152,22 +154,22 @@ A file ending in `-logic.js` has the rules of something and draws nothing, so te
 | `meet/` | Introduces friends to whoever is hosting. `room.mjs` is the rules, `worker.mjs` runs them on Cloudflare, `node.mjs` anywhere else |
 | `Dockerfile`, `compose.yaml`, `.env.example`, `scripts/*-server.sh` | For running the server online. See [HOSTING.md](HOSTING.md) |
 | `test/` | `files.test.mjs` finds imports that go nowhere, or that nothing uses. `helpers/` reads the campus files and starts a server for tests |
-| `scripts/` | Turns open data into `public/campuses/`. See [README-scans.md](../scripts/README-scans.md) |
+| `scripts/` | Turns open data into `public/campuses/`. `shared.mjs` has what these scripts share: reading and writing campus files, trees and open maps. See [README-scans.md](../scripts/README-scans.md) |
 | `data/` | Uploads and the database. Not in git. Back this up |
 
 To add a feature, make a file in the folder of `public/walk/` it belongs to, that exports `make(game)`, then add it to the list in `mods.js`. To put an app on the phone, push `{ id, name, open(el) }` to `game.apps`. To add a game to the boards and the Games app, push `{ id, name, about, start() }` to `game.modes`.
 
 To pin a Reddit post for everyone, add its address to `posts` for that place in `ubcv.spots.json`. The game shows it through Reddit’s own embed, so the author keeps the credit, and a deleted post disappears here too.
 
-Run `npm test` before you push, and `npm run format` to tidy the code.
+Run `npm test` before you push. To format your changes, run `npx prettier --write <files>` with the files you edited.
 
 ## Memory on phones
 
-A phone closes and reloads a page that uses too much memory, without saying why. In desktop Safari's engine set up like a phone, the game used about 2.5 GB, and now uses about 1.2 GB, with a peak near 1.6 GB while loading (2026-12-27). What keeps it there:
+A phone may close and reload a page if it uses too much memory. It doesn’t say why. In a desktop Safari engine configured to behave like a phone, memory use fell from about 2.5 GB to 1.2 GB. It peaked near 1.6 GB while loading (2026-12-27). Here’s how we keep memory use down.
 
-- `sendOnce` in `land.js` lets go of a shape's points once the graphics chip has them. Use it for big shapes that never change and that nothing reads later.
-- Phones and **Low** load the ground and wall photos at half size.
-- Big pictures are drawn in small pieces and copied into place, because smooth edges take four times the memory while drawing.
+- `sendOnce` in `land.js` lets go of a shape's points once the graphics chip has them. Use it for large shapes that never change and whose points nothing needs to read later.
+- On phones and at **Low** graphics settings, the game loads ground and wall photos at half size.
+- The game draws large pictures in small pieces and copies them into place. Smooth edges take four times as much memory while drawing.
 - `mask.js` draws a strip at a time and keeps one bit for each square metre.
 
 ## Where the map ends
@@ -183,25 +185,25 @@ You can walk all of campus, Wesbrook Village, UBC Farm, Acadia Park, the streets
 
 We stopped there because the detailed ground, roads and trees stop soon after, and Vancouver itself would be a second city to build. The line is `EDGE` in `edge-logic.js`. Close to it you slow down and turn along it, and a short note says what lies beyond. Nobody hits a wall or sees the ground end. `test/edge.test.mjs` walks into it from all round.
 
-The one empty place inside the line was the streets east of campus. 448 houses, shops and flats now stand there.
+The streets east of campus were the last empty area inside the map boundary. They now have 448 houses, shops and flats.
 
 ## Wreck Beach
 
-Trails 3, 4, 6 and 7 go down to the sand, and the sand joins them all. `test/beach.test.mjs` walks from Main Mall to the sand and back up, and looks for spots you could get stuck in.
+Trails 3, 4, 6 and 7 all lead to the sand. You can walk between them along the beach. `test/beach.test.mjs` walks from Main Mall to the sand and back up, and looks for spots you could get stuck in.
 
 Wreck Beach is on Musqueam territory. UBC says its Vancouver campus is on the [traditional, ancestral and unceded territory of the Musqueam people](https://indigenous.ubc.ca/indigenous-engagement/musqueam-and-ubc). The game shows no text about this yet. If you add some, keep it this plain and link a source.
 
 - **Real:** the ground, the trails' routes, the toilets' places, and 99 logs and 56 boulders, each where a laser scan saw it in 2016. The two concrete towers held searchlights for the [Point Grey battery](https://vancouvergunners.ca/point-grey-fort.html) in the Second World War.
-- **Guessed:** how wide the trails are, how the stairs and toilets look, and the first tower, which trees hide from the scan. It uses the second tower's shape. The towers are covered in street art that keeps changing, so ours is only patches of colour. The tide never moves.
+- **Guessed:** how wide the trails are, how the stairs and toilets look, and the first tower, which trees hide from the scan. It uses the second tower's shape. The street art on the towers keeps changing. Our models show only patches of colour. The tide never moves.
 - Everyone on the beach has clothes on.
 
 ## Cars
 
 Lanes, speed limits, crossings, stop signs and car parks come from OpenStreetMap, moved to sit on the road drawn from UBC's plan. Cars keep right and stop for people, crossings, the 99 and each other. There are more around class changes and few at night, and their lights follow the real sun in Vancouver.
 
-- **Guessed:** how many cars there are, what they look like, and which parking stalls are full. The cars are no real make.
+- **Guessed:** how many cars there are, what they look like, and which parking stalls are full. The cars don’t represent real makes.
 - **Simplified:** no traffic lights. Cars take turns at every junction. Nobody drives faster than 54 km/h.
-- Each player sees different cars, like the students. Only the ones near you exist.
+- Each player sees their own cars and students. The game only creates the ones nearby.
 
 ## What is real and what is guessed
 
@@ -209,7 +211,7 @@ Lanes, speed limits, crossings, stop signs and car parks come from OpenStreetMap
 
 **Guessed:** the bus’s look, its speed and how long it waits, most walls and windows, going by age and use. About 80 looks in `NAMED` in `facade.js` were matched by eye to photos. The last 17 are simple on purpose: one wall, its colour and one kind of window. The Saltwater residences are all white, though some of the real ones are dark grey or rust. One look covers a whole building, so where a real one has a different front, like the wood columns on the Doug Mitchell arena or the blue braces on Neville Scarfe, ours does not. Also guessed: the colours and windows of the houses east of campus, 260 trees that hide the end of the scanned ground in the north, lamp and bench designs, shrubs, building signs, class start times, and how many students are about.
 
-**Simplified:** outdoor art. Shapes and sizes follow the makers, museums and galleries linked on each card, but they are models, not copies. Works by Indigenous artists show who and what each figure is, in plain carved shapes, and leave out painted and engraved designs we could not follow closely. Nobody from these Nations has checked them yet. If one is wrong or should not be here, take it out.
+**Simplified:** outdoor art. Shapes and sizes follow the makers, museums and galleries linked on each card, but they are models, not copies. Works by Indigenous artists show who and what each figure is, in plain carved shapes, and leave out painted and engraved designs we could not follow closely. Nobody from these Nations has reviewed the models yet. Remove any model that is wrong or should not be here.
 
 **The fountain:** the pool’s size is from UBC’s survey. The wooden seat, the gap in it, the curved bench, the sunken ring, the letters and the arcs of jets are measured from [UBC’s photo from above](https://planning.ubc.ca/about-us/film-outdoor-events-outdoor-signage/location-library/martha-piper-plaza) and [photos from the ground](https://vancouverfountains.com/fountain/178). Guessed: how many jets there are and how high they go, which half of the bench is wood, and the exact size of the letters.
 
@@ -249,7 +251,7 @@ They have no more detail than that on purpose, to keep the game fast. Together t
 - You can go inside one building, the Abdul Ladha Science Student Centre, and only its ground floor. The one way through a building is the bus road under Exchange Residence. Its place is real, its width and height are estimates.
 - 33 buildings, mostly newer than the scans, are flat-topped blocks.
 - Honouring Ancestors and Cycle of Life show only a name, because we found no picture of them. Eleven of the twelve Native Hosts signs are missing, because we could not tell which Nation is on which.
-- We found no photo of the True North Tower, so how it looks is a guess.
+- We couldn’t find a photo of the True North Tower. Its appearance is our best estimate.
 - Some building years are renovation dates.
 - A few buildings, including the Gage towers, send no students out, because their doors cannot be reached on the mapped paths.
 - Each player sees different students, and a bike you move only moves for you.
@@ -261,7 +263,7 @@ They have no more detail than that on purpose, to keep the game fast. Together t
 
 ## The photo form
 
-A button to send a photo is on the start screen and in the `Esc` menu once `PHOTO_FORM` in `public/lib.js` has the form's link. Without a link it stays hidden. What the form asks is in [PHOTO-FORM.md](PHOTO-FORM.md).
+Add the form’s link to `PHOTO_FORM` in `public/lib.js` to show the photo button on the start screen and in the `Esc` menu. With no link, the button stays hidden. See [PHOTO-FORM.md](PHOTO-FORM.md) for the questions on the form.
 
 ## Paused
 
@@ -269,7 +271,7 @@ Rewind: turn back the year and campus un-builds itself, back to 1911. It is buil
 
 ## Add a campus
 
-Add an entry to `campuses/sources.json` and the same id and names to `CAMPUSES` in `public/lib.js`, then run `npm run build:campus -- <id>`. The builder expects UBC's field names (`BLDG_UID`, `NAME`, `OCCU_DATE`, `BLDG_HEIGHT` and so on), so another university needs a small field mapping first.
+Add an entry to `campuses/sources.json` and put the same ID and names in `CAMPUSES` in `public/lib.js`. Then run `npm run build:campus -- <id>`. The builder expects UBC's field names (`BLDG_UID`, `NAME`, `OCCU_DATE`, `BLDG_HEIGHT` and so on), so another university needs a small field mapping first.
 
 ## Before you put the server online
 

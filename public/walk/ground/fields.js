@@ -2,7 +2,7 @@
 // scripts/scan-extras.py. The lines follow each sport's usual sizes, shrunk to fit, since nobody maps the paint.
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { pairs } from '../engine/maths.js'
+import { onWay, pairs, piecesOf, QUAD } from '../engine/maths.js'
 
 const arc = (x, y, r, from, to) => {
   const n = Math.max(4, Math.ceil((Math.abs(to - from) * r) / 1.2))
@@ -22,8 +22,8 @@ const TAU = Math.PI * 2
 
 // Every line of a sport on a field L long and W wide, measured from its middle. Lines that stay inside the field.
 export function markings(sport, L, W) {
-  const l = L / 2,
-    w = W / 2,
+  const halfLong = L / 2,
+    halfWide = W / 2,
     out = [],
     both = f => {
       for (const s of [-1, 1]) f(s)
@@ -31,49 +31,49 @@ export function markings(sport, L, W) {
   if (sport === 'soccer') {
     const k = Math.min(1, W / 62, L / 92)
     out.push(
-      rect(-l, -w, l, w),
+      rect(-halfLong, -halfWide, halfLong, halfWide),
       [
-        [0, -w],
-        [0, w],
+        [0, -halfWide],
+        [0, halfWide],
       ],
       arc(0, 0, 9.15 * k, 0, TAU),
     )
     both(s => {
       out.push(
         [
-          [s * l, -20.16 * k],
-          [s * (l - 16.5 * k), -20.16 * k],
-          [s * (l - 16.5 * k), 20.16 * k],
-          [s * l, 20.16 * k],
+          [s * halfLong, -20.16 * k],
+          [s * (halfLong - 16.5 * k), -20.16 * k],
+          [s * (halfLong - 16.5 * k), 20.16 * k],
+          [s * halfLong, 20.16 * k],
         ],
         [
-          [s * l, -9.16 * k],
-          [s * (l - 5.5 * k), -9.16 * k],
-          [s * (l - 5.5 * k), 9.16 * k],
-          [s * l, 9.16 * k],
+          [s * halfLong, -9.16 * k],
+          [s * (halfLong - 5.5 * k), -9.16 * k],
+          [s * (halfLong - 5.5 * k), 9.16 * k],
+          [s * halfLong, 9.16 * k],
         ],
       )
       const a = Math.acos(5.5 / 9.15)
-      out.push(arc(s * (l - 11 * k), 0, 9.15 * k, (s > 0 ? Math.PI : 0) - a, (s > 0 ? Math.PI : 0) + a))
+      out.push(arc(s * (halfLong - 11 * k), 0, 9.15 * k, (s > 0 ? Math.PI : 0) - a, (s > 0 ? Math.PI : 0) + a))
     })
   } else if (sport === 'rugby') {
-    const goal = Math.min(l - 6, 50)
-    out.push(rect(-l, -w, l, w), [
-      [0, -w],
-      [0, w],
+    const goal = Math.min(halfLong - 6, 50)
+    out.push(rect(-halfLong, -halfWide, halfLong, halfWide), [
+      [0, -halfWide],
+      [0, halfWide],
     ])
     both(s => {
       for (const d of [goal, goal - 22])
         out.push([
-          [s * d, -w],
-          [s * d, w],
+          [s * d, -halfWide],
+          [s * d, halfWide],
         ])
-      for (let y = -w; y < w; y += 6)
+      for (let y = -halfWide; y < halfWide; y += 6)
         out.push([
           [s * 10, y],
-          [s * 10, Math.min(w, y + 3)],
+          [s * 10, Math.min(halfWide, y + 3)],
         ])
-      for (const y of [w - 5, w - 15])
+      for (const y of [halfWide - 5, halfWide - 15])
         for (let x = 2; x < goal; x += 8)
           out.push(
             [
@@ -104,24 +104,24 @@ export function markings(sport, L, W) {
         ]),
       )
   } else if (sport === 'field_hockey') {
-    out.push(rect(-l, -w, l, w), [
-      [0, -w],
-      [0, w],
+    out.push(rect(-halfLong, -halfWide, halfLong, halfWide), [
+      [0, -halfWide],
+      [0, halfWide],
     ])
     both(s => {
       out.push([
-        [s * (l - 22.9), -w],
-        [s * (l - 22.9), w],
+        [s * (halfLong - 22.9), -halfWide],
+        [s * (halfLong - 22.9), halfWide],
       ])
       const a = s > 0 ? Math.PI / 2 : -Math.PI / 2
       out.push([
-        ...arc(s * l, s * 1.83, 14.63, a, a + Math.PI / 2),
-        ...arc(s * l, -s * 1.83, 14.63, a + Math.PI / 2, a + Math.PI),
+        ...arc(s * halfLong, s * 1.83, 14.63, a, a + Math.PI / 2),
+        ...arc(s * halfLong, -s * 1.83, 14.63, a + Math.PI / 2, a + Math.PI),
       ])
     })
   } else if (sport === 'basketball') {
-    const a = Math.min(l - 0.4, 14.3),
-      b = Math.min(w - 0.3, 7.6)
+    const a = Math.min(halfLong - 0.4, 14.3),
+      b = Math.min(halfWide - 0.3, 7.6)
     out.push(
       rect(-a, -b, a, b),
       [
@@ -149,16 +149,16 @@ export function markings(sport, L, W) {
       ])
     })
   } else if (sport === 'tennis') {
-    const s1 = w * 0.75
+    const s1 = halfWide * 0.75
     out.push(
-      rect(-l, -w, l, w),
+      rect(-halfLong, -halfWide, halfLong, halfWide),
       [
-        [-l, -s1],
-        [l, -s1],
+        [-halfLong, -s1],
+        [halfLong, -s1],
       ],
       [
-        [-l, s1],
-        [l, s1],
+        [-halfLong, s1],
+        [halfLong, s1],
       ],
       [
         [-6.4, 0],
@@ -228,25 +228,20 @@ export function layFields({ scene, land, walls, fields, lanes = [] }) {
       lay(...f.map(i => [all[i].x, all[i].y]), up, colour)
   }
   const stroke = (line, wide, colour, up = 0.055) => {
-    for (let i = 1; i < line.length; i++) {
-      const a = line[i - 1],
-        b = line[i],
-        len = Math.hypot(b[0] - a[0], b[1] - a[1])
-      if (len < 0.02) continue
-      const nx = ((-(b[1] - a[1]) / len) * wide) / 2,
-        nz = (((b[0] - a[0]) / len) * wide) / 2,
-        n = Math.ceil(len / 6)
+    for (const { a, b, length, dx, dz } of piecesOf(line)) {
+      if (length < 0.02) continue
+      const n = Math.ceil(length / 6)
+      const corner = ([px, pz], side) => {
+        const x = px - ((dz * wide) / 2) * side,
+          z = pz + ((dx * wide) / 2) * side
+        return [x, land.at(x, z) + up, z]
+      }
       for (let k = 0; k < n; k++) {
-        const p = t => [a[0] + ((b[0] - a[0]) * t) / n, a[1] + ((b[1] - a[1]) * t) / n],
-          v = (q, s) => {
-            const x = q[0] + nx * s,
-              z = q[1] + nz * s
-            return [x, land.at(x, z) + up, z]
-          },
-          p0 = p(k),
-          p1 = p(k + 1)
-        for (const c of [v(p0, -1), v(p0, 1), v(p1, 1), v(p0, -1), v(p1, 1), v(p1, -1)]) {
-          paint.position.push(...c)
+        const from = onWay(a, b, k, n),
+          to = onWay(a, b, k + 1, n),
+          corners = [corner(from, -1), corner(from, 1), corner(to, 1), corner(to, -1)]
+        for (const i of QUAD) {
+          paint.position.push(...corners[i])
           paint.color.push(...colour)
         }
       }
@@ -265,9 +260,10 @@ export function layFields({ scene, land, walls, fields, lanes = [] }) {
   }
 
   const seen = []
-  fields.forEach(([kind, sport, surface, [cx, cz, turn, L, W], ...rings], n) => {
+  fields.forEach(([kind, sport, surface, [cx, cz, turn, long, wide], ...rings], n) => {
     const c = Math.cos(turn),
       s = Math.sin(turn),
+      // From metres along and across the field, to where that is on campus.
       at = ([u, v]) => [cx + u * c - v * s, cz + u * s + v * c],
       colour = colourOf(kind, sport, surface)
     // Two sports often share one field. Lay it once and paint both sets of lines, the second in yellow.
@@ -278,139 +274,130 @@ export function layFields({ scene, land, walls, fields, lanes = [] }) {
       covers.push(rings)
     }
     if (kind === 'track') return
-    if (sport === 'baseball' || sport === 'softball') {
-      // Home plate is the square corner of the field: the corner of its box that the outline reaches.
-      const outline = pairs(rings[0]),
-        corner = [
-          [-1, -1],
-          [1, -1],
-          [1, 1],
-          [-1, 1],
-        ]
-          .map(([a, b]) => ({
-            a,
-            b,
-            d: Math.min(
-              ...outline.map(p => {
-                const q = at([(a * L) / 2, (b * W) / 2])
-                return Math.hypot(p[0] - q[0], p[1] - q[1])
-              }),
-            ),
-          }))
-          .sort((p, q) => p.d - q.d)[0]
-      const home = [corner.a * (L / 2 - 4), corner.b * (W / 2 - 4)],
-        base = sport === 'baseball' ? 27.4 : 18.3,
-        u = -corner.a,
-        v = -corner.b,
-        on = (a, b) => at([home[0] + u * a, home[1] + v * b])
-      const fan = [
-        on(0, 0),
-        ...Array.from({ length: 13 }, (_, i) => {
-          const a = ((i / 12) * Math.PI) / 2
-          return on(Math.cos(a) * base * 1.45, Math.sin(a) * base * 1.45)
-        }),
-      ]
-      for (let i = 2; i < fan.length; i++) lay(fan[0], fan[i - 1], fan[i], 0.04, CLAY)
-      const inner = [on(3, 3), on(base - 3, 3), on(base - 3, base - 3), on(3, base - 3)],
-        green = colour ?? [0.09, 0.15, 0.04]
-      lay(inner[0], inner[1], inner[2], 0.048, green)
-      lay(inner[0], inner[2], inner[3], 0.048, green)
-      const mound = arc(home[0] + u * base * 0.47, home[1] + v * base * 0.47, 2.6, 0, TAU).map(at)
-      for (let i = 2; i < mound.length; i++) lay(mound[0], mound[i - 1], mound[i], 0.056, CLAY)
-      stroke([on(0, 0), on(W * 0.8, 0)], 0.1, WHITE, 0.062)
-      stroke([on(0, 0), on(0, W * 0.8)], 0.1, WHITE, 0.062)
-      for (const p of [on(0, 0), on(base, 0), on(base, base), on(0, base)])
-        posts.push(new THREE.BoxGeometry(0.4, 0.06, 0.4).rotateY(-turn).translate(p[0], land.at(...p) + 0.08, p[1]))
-      return
-    }
-    for (const line of markings(sport, L - 0.3, W - 0.3))
+    const field = { sport, cx, cz, turn, long, wide, at, colour }
+    if (sport === 'baseball' || sport === 'softball') return diamond(field, pairs(rings[0]))
+    for (const line of markings(sport, long - 0.3, wide - 0.3))
       stroke(
         line.map(at),
         sport === 'basketball' || sport === 'tennis' ? 0.06 : 0.12,
         shared ? [0.62, 0.5, 0.1] : WHITE,
       )
-    if (sport === 'soccer' || sport === 'field_hockey')
-      for (const e of [-1, 1]) {
-        const k = Math.min(1, W / 62),
-          half = (sport === 'soccer' ? 3.66 : 1.83) * k,
-          tall = (sport === 'soccer' ? 2.44 : 2.14) * Math.max(0.8, k),
-          deep = 1.6
-        const [a, b, a2, b2] = [
-            [(e * L) / 2, -half],
-            [(e * L) / 2, half],
-            [e * (L / 2 + deep), -half],
-            [e * (L / 2 + deep), half],
-          ].map(at),
-          y = land.at(...a)
-        pole(...a, tall)
-        pole(...b, tall)
-        bar(a[0], y + tall, a[1], b[0], y + tall, b[1])
-        bar(a[0], y + tall, a[1], a2[0], y + 0.05, a2[1], 0.02)
-        bar(b[0], y + tall, b[1], b2[0], y + 0.05, b2[1], 0.02)
-        bar(a2[0], y + 0.05, a2[1], b2[0], y + 0.05, b2[1], 0.02)
-        const v = (p, h) => [p[0], y + h, p[1]]
-        nets.push(
-          [v(a, tall), v(b, tall), v(b2, 0.05), v(a2, 0.05)],
-          [v(a, 0), v(a, tall), v(a2, 0.05), v(a2, 0.05)],
-          [v(b, 0), v(b, tall), v(b2, 0.05), v(b2, 0.05)],
-        )
-        for (const p of [a, b]) walls.block(p[0], p[1], 0.12)
-      }
-    if ((sport === 'rugby' || sport === 'canadian_football') && !shared)
-      for (const e of [-1, 1]) {
-        const goal = sport === 'rugby' ? Math.min(L / 2 - 6, 50) : 55 * Math.min(0.9144, L / 152, W / 66),
-          half = sport === 'rugby' ? 2.8 : 2.82,
-          [a, b, m] = [
-            [e * goal, -half],
-            [e * goal, half],
-            [e * goal, 0],
-          ].map(at),
-          y = land.at(...m)
-        if (sport === 'rugby') {
-          pole(...a, 11, 0.07)
-          pole(...b, 11, 0.07)
-          for (const p of [a, b]) walls.block(p[0], p[1], 0.15)
-        } else {
-          pole(...m, 3.05, 0.11)
-          pole(...a, 9, 0.05, 3.05)
-          pole(...b, 9, 0.05, 3.05)
-          walls.block(m[0], m[1], 0.2)
-        }
-        bar(a[0], y + 3.05, a[1], b[0], y + 3.05, b[1], 0.06)
-      }
-    if (sport === 'basketball')
-      for (const e of L > 20 ? [-1, 1] : [1]) {
-        const edge = Math.min(L / 2 - 0.4, 14.3),
-          foot = at([e * (edge + 0.7), 0]),
-          rim = at([e * (edge - 1.6), 0])
-        // hoops.js draws them, and hoop-logic.js has what a ball does there.
-        hoops.push([...rim, Math.atan2(rim[0] - foot[0], rim[1] - foot[1])])
-      }
-    if (sport === 'tennis') {
-      const [a, b] = [
-          [0, -W / 2 - 0.9],
-          [0, W / 2 + 0.9],
-        ].map(at),
-        y = land.at(...a)
-      pole(...a, 1.07)
-      pole(...b, 1.07)
-      nets.push([
-        [a[0], y + 0.02, a[1]],
-        [b[0], y + 0.02, b[1]],
-        [b[0], y + 1, b[1]],
-        [a[0], y + 1, a[1]],
-      ])
-      for (let i = 0; i <= 12; i++) walls.block(a[0] + ((b[0] - a[0]) * i) / 12, a[1] + ((b[1] - a[1]) * i) / 12, 0.3)
-    }
-    if (sport === 'table_tennis') {
-      const y = land.at(cx, cz)
-      posts.push(
-        new THREE.BoxGeometry(2.74, 0.06, 1.52).rotateY(-turn).translate(cx, y + 0.76, cz),
-        new THREE.BoxGeometry(0.4, 0.74, 1.1).rotateY(-turn).translate(cx, y + 0.37, cz),
-      )
-      walls.block(cx, cz, 0.9)
-    }
+    if (sport === 'soccer' || sport === 'field_hockey') for (const end of [-1, 1]) netGoal(field, end)
+    if ((sport === 'rugby' || sport === 'canadian_football') && !shared) for (const end of [-1, 1]) uprights(field, end)
+    if (sport === 'basketball') for (const end of long > 20 ? [-1, 1] : [1]) hoop(field, end)
+    if (sport === 'tennis') tennisNet(field)
+    if (sport === 'table_tennis') tennisTable(field)
   })
+  // Home plate is the square corner of the field: the corner of its box that the outline reaches.
+  function homeCorner({ long, wide, at }, outline) {
+    const away = ([a, b]) => {
+      const [x, z] = at([(a * long) / 2, (b * wide) / 2])
+      return Math.min(...outline.map(p => Math.hypot(p[0] - x, p[1] - z)))
+    }
+    return [[-1, -1], [1, -1], [1, 1], [-1, 1]].sort((p, q) => away(p) - away(q))[0] // prettier-ignore
+  }
+  function diamond(field, outline) {
+    const { sport, turn, long, wide, at, colour } = field,
+      [a, b] = homeCorner(field, outline),
+      home = [a * (long / 2 - 4), b * (wide / 2 - 4)],
+      base = sport === 'baseball' ? 27.4 : 18.3,
+      // From metres along the two lines that leave home plate.
+      on = (first, third) => at([home[0] - a * first, home[1] - b * third])
+    const fan = [on(0, 0)]
+    for (let i = 0; i <= 12; i++) {
+      const angle = ((i / 12) * Math.PI) / 2
+      fan.push(on(Math.cos(angle) * base * 1.45, Math.sin(angle) * base * 1.45))
+    }
+    for (let i = 2; i < fan.length; i++) lay(fan[0], fan[i - 1], fan[i], 0.04, CLAY)
+    const inner = [on(3, 3), on(base - 3, 3), on(base - 3, base - 3), on(3, base - 3)],
+      green = colour ?? [0.09, 0.15, 0.04]
+    lay(inner[0], inner[1], inner[2], 0.048, green)
+    lay(inner[0], inner[2], inner[3], 0.048, green)
+    const mound = arc(home[0] - a * base * 0.47, home[1] - b * base * 0.47, 2.6, 0, TAU).map(at)
+    for (let i = 2; i < mound.length; i++) lay(mound[0], mound[i - 1], mound[i], 0.056, CLAY)
+    stroke([on(0, 0), on(wide * 0.8, 0)], 0.1, WHITE, 0.062)
+    stroke([on(0, 0), on(0, wide * 0.8)], 0.1, WHITE, 0.062)
+    for (const p of [on(0, 0), on(base, 0), on(base, base), on(0, base)])
+      posts.push(new THREE.BoxGeometry(0.4, 0.06, 0.4).rotateY(-turn).translate(p[0], land.at(...p) + 0.08, p[1]))
+  }
+  function netGoal({ sport, long, wide, at }, end) {
+    const k = Math.min(1, wide / 62),
+      half = (sport === 'soccer' ? 3.66 : 1.83) * k,
+      tall = (sport === 'soccer' ? 2.44 : 2.14) * Math.max(0.8, k),
+      deep = 1.6
+    const [a, b, backA, backB] = [
+        [(end * long) / 2, -half],
+        [(end * long) / 2, half],
+        [end * (long / 2 + deep), -half],
+        [end * (long / 2 + deep), half],
+      ].map(at),
+      y = land.at(...a)
+    pole(...a, tall)
+    pole(...b, tall)
+    bar(a[0], y + tall, a[1], b[0], y + tall, b[1])
+    bar(a[0], y + tall, a[1], backA[0], y + 0.05, backA[1], 0.02)
+    bar(b[0], y + tall, b[1], backB[0], y + 0.05, backB[1], 0.02)
+    bar(backA[0], y + 0.05, backA[1], backB[0], y + 0.05, backB[1], 0.02)
+    const v = (p, h) => [p[0], y + h, p[1]]
+    nets.push(
+      [v(a, tall), v(b, tall), v(backB, 0.05), v(backA, 0.05)],
+      [v(a, 0), v(a, tall), v(backA, 0.05), v(backA, 0.05)],
+      [v(b, 0), v(b, tall), v(backB, 0.05), v(backB, 0.05)],
+    )
+    for (const p of [a, b]) walls.block(p[0], p[1], 0.12)
+  }
+  // Rugby has two tall posts. Football has one that splits in two.
+  function uprights({ sport, long, wide, at }, end) {
+    const rugby = sport === 'rugby',
+      goal = rugby ? Math.min(long / 2 - 6, 50) : 55 * Math.min(0.9144, long / 152, wide / 66),
+      half = rugby ? 2.8 : 2.82,
+      [a, b, middle] = [
+        [end * goal, -half],
+        [end * goal, half],
+        [end * goal, 0],
+      ].map(at),
+      y = land.at(...middle)
+    if (rugby) {
+      pole(...a, 11, 0.07)
+      pole(...b, 11, 0.07)
+      for (const p of [a, b]) walls.block(p[0], p[1], 0.15)
+    } else {
+      pole(...middle, 3.05, 0.11)
+      pole(...a, 9, 0.05, 3.05)
+      pole(...b, 9, 0.05, 3.05)
+      walls.block(middle[0], middle[1], 0.2)
+    }
+    bar(a[0], y + 3.05, a[1], b[0], y + 3.05, b[1], 0.06)
+  }
+  // hoops.js draws them, and hoop-logic.js has what a ball does there.
+  function hoop({ long, at }, end) {
+    const edge = Math.min(long / 2 - 0.4, 14.3),
+      foot = at([end * (edge + 0.7), 0]),
+      rim = at([end * (edge - 1.6), 0])
+    hoops.push([...rim, Math.atan2(rim[0] - foot[0], rim[1] - foot[1])])
+  }
+  function tennisNet({ wide, at }) {
+    const a = at([0, -wide / 2 - 0.9]),
+      b = at([0, wide / 2 + 0.9]),
+      y = land.at(...a)
+    pole(...a, 1.07)
+    pole(...b, 1.07)
+    nets.push([
+      [a[0], y + 0.02, a[1]],
+      [b[0], y + 0.02, b[1]],
+      [b[0], y + 1, b[1]],
+      [a[0], y + 1, a[1]],
+    ])
+    for (let i = 0; i <= 12; i++) walls.block(...onWay(a, b, i, 12), 0.3)
+  }
+  function tennisTable({ cx, cz, turn }) {
+    const y = land.at(cx, cz)
+    posts.push(
+      new THREE.BoxGeometry(2.74, 0.06, 1.52).rotateY(-turn).translate(cx, y + 0.76, cz),
+      new THREE.BoxGeometry(0.4, 0.74, 1.1).rotateY(-turn).translate(cx, y + 0.37, cz),
+    )
+    walls.block(cx, cz, 0.9)
+  }
   for (const l of lanes) stroke(pairs(l), 0.06, WHITE)
 
   const mesh = (o, order, factor, rough) => {
@@ -480,7 +467,7 @@ export function layFields({ scene, land, walls, fields, lanes = [] }) {
           [u, v],
           [0, v],
         ]
-      for (const i of [0, 1, 2, 0, 2, 3]) {
+      for (const i of QUAD) {
         position.push(...q[i])
         uv.push(...t[i])
       }

@@ -10,6 +10,7 @@ import { readGraphics } from './engine/graphics.js'
 import { growGrass } from './ground/grass.js'
 import { matCorners } from './play/volley-logic.js'
 import { Herds, still } from './engine/herd.js'
+import { projector } from './engine/maths.js'
 import { raiseLandmarks } from './art/landmarks.js'
 import { layFloors } from './buildings/inside-logic.js'
 import { groundPhotos, Land, layLand, mountains } from './ground/land.js'
@@ -109,7 +110,7 @@ for (const p of Object.values(photos)) p.catch(() => {})
 loading(0.03, 'Fetching the campus')
 for (const f of files) f.then?.(() => loading(0.03 + (0.32 * ++landed) / files.length)).catch(() => {})
 const [campus, world, scan, tones, street, land, extras, roads] = await first
-const project = (lng, lat) => [(lng - world.origin[0]) * world.scale[0], (world.origin[1] - lat) * world.scale[1]]
+const project = projector(world)
 const unproject = (x, z) => [world.origin[0] + x / world.scale[0], world.origin[1] - z / world.scale[1]]
 loading(0.36, 'Hanging the sky')
 await breathe()

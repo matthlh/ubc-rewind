@@ -239,7 +239,7 @@ export default function make(game) {
   if (game.id !== 'ubcv') return {}
   const { scene, land, walls, me, state, others, calm } = game
   let ways = null,
-    it = null,
+    squirrel = null,
     drawn = null
   fetch(`/campuses/${game.id}.paths.json`)
     .then(r => (r.ok ? r.json() : null))
@@ -258,7 +258,7 @@ export default function make(game) {
       .filter(([x, z, h, kind]) => !kind && h > 11 && Math.hypot(x - LAWN.x, z - LAWN.z) < 27)
       .map(([x, z, h]) => ({ x, z, h }))
     // It runs right up to a tree, so the tree it is going to is not in its way.
-    it = new Squirrel({ trees, grass, open: (x, z) => open(x, z) || it?.tree?.near(x, z) })
+    squirrel = new Squirrel({ trees, grass, open: (x, z) => open(x, z) || squirrel?.tree?.near(x, z) })
     for (const t of trees) t.near = (x, z) => Math.hypot(x - t.x, z - t.z) < 0.9
     drawn = model()
     drawn.mesh.scale.setScalar(SIZE)
@@ -278,9 +278,9 @@ export default function make(game) {
     nextFlick = 3
   function draw(dt, far) {
     const { mesh, of, nut } = drawn,
-      { mode } = it,
-      fast = it.speed > 4,
-      going = it.speed > 0.05 && ['hop', 'come', 'dash'].includes(mode),
+      { mode } = squirrel,
+      fast = squirrel.speed > 4,
+      going = squirrel.speed > 0.05 && ['hop', 'come', 'dash'].includes(mode),
       onTree = ['up', 'cling', 'down'].includes(mode),
       shape = SHAPES[going ? 'run' : onTree ? 'cling' : mode === 'come' ? 'stand' : mode] ?? SHAPES.stand
     clock += dt
@@ -293,7 +293,7 @@ export default function make(game) {
     }
     // Hops: both back feet push together, then both front ones land. Little arcs pottering, long ones in a hurry.
     const length = fast ? 0.62 : 0.26
-    beat = going || mode === 'up' || mode === 'down' ? (beat + (it.speed * dt) / (onTree ? 0.3 : length)) % 1 : 0
+    beat = going || mode === 'up' || mode === 'down' ? (beat + (squirrel.speed * dt) / (onTree ? 0.3 : length)) % 1 : 0
     let rise = 0
     if (going) {
       const s = Math.sin(beat * Math.PI * 2),
@@ -309,7 +309,7 @@ export default function make(game) {
         of[`foot${e}`].rotation.x += (s * 0.6 - 0.1) * big
       }
       for (let i = 0; i < 5; i++) of[`tail${i}`].rotation.x += Math.sin(beat * Math.PI * 2 - 0.9 - i * 0.7) * 0.2 * big
-    } else if (onTree && it.speed > 0.05) {
+    } else if (onTree && squirrel.speed > 0.05) {
       const s = Math.sin(beat * Math.PI * 2)
       for (const e of [-1, 1]) {
         of[`arm${e}`].rotation.x += s * e * 0.5
@@ -343,22 +343,22 @@ export default function make(game) {
       of.tail4.rotation.y += f * 0.5
     }
     // Where it is, standing on the ground or on the bark.
-    const y = land.at(it.x, it.z)
+    const y = land.at(squirrel.x, squirrel.z)
     if (onTree) {
-      out.set(Math.sin(it.round), 0, Math.cos(it.round))
+      out.set(Math.sin(squirrel.round), 0, Math.cos(squirrel.round))
       ahead.set(0, mode === 'down' ? 1 : -1, 0) // its tail end
       side.crossVectors(out, ahead)
       want.setFromRotationMatrix(frame.makeBasis(side, out, ahead))
       mesh.quaternion.slerp(want, 1 - Math.exp(-dt * 12))
-      mesh.position.set(it.x, land.at(it.tree.x, it.tree.z) - 0.08 + it.up + 0.12, it.z)
+      mesh.position.set(squirrel.x, land.at(squirrel.tree.x, squirrel.tree.z) - 0.08 + squirrel.up + 0.12, squirrel.z)
     } else {
       const s = 0.12,
-        dx = Math.sin(it.yaw) * s,
-        dz = Math.cos(it.yaw) * s,
-        slope = Math.atan2(land.at(it.x - dx, it.z - dz) - land.at(it.x + dx, it.z + dz), s * 2)
-      want.setFromEuler(spin.set(slope, it.yaw, 0))
+        dx = Math.sin(squirrel.yaw) * s,
+        dz = Math.cos(squirrel.yaw) * s,
+        slope = Math.atan2(land.at(squirrel.x - dx, squirrel.z - dz) - land.at(squirrel.x + dx, squirrel.z + dz), s * 2)
+      want.setFromEuler(spin.set(slope, squirrel.yaw, 0))
       mesh.quaternion.slerp(want, 1 - Math.exp(-dt * 16))
-      mesh.position.set(it.x, y + rise * SIZE, it.z)
+      mesh.position.set(squirrel.x, y + rise * SIZE, squirrel.z)
     }
     mesh.castShadow = far < 30
   }
@@ -373,37 +373,37 @@ export default function make(game) {
   function stop() {
     petting = 0
     if (me.act === 'pet') me.act = ''
-    it.leave()
+    squirrel.leave()
   }
   function pet() {
-    if (me.act || !it.tame(mine)) return
+    if (me.act || !squirrel.tame(mine)) return
     game.hands?.drop()
     petting = 4.8
-    it.pet({ ...mine })
+    squirrel.pet({ ...mine })
     me.act = 'pet'
     me.vx = me.vz = 0
   }
   game.squirrel = {
     get it() {
-      return it
+      return squirrel
     },
   }
   return {
     offer() {
       if (petting) return { text: 'Get up', d: 0, act: stop }
-      if (!it || me.act || game.ride?.kind || game.cairn?.up || me.up > 0.3) return null
-      const d = Math.hypot(it.x - me.pos.x, it.z - me.pos.z)
+      if (!squirrel || me.act || game.ride?.kind || game.cairn?.up || me.up > 0.3) return null
+      const d = Math.hypot(squirrel.x - me.pos.x, squirrel.z - me.pos.z)
       // It will not wait about, so it comes before the stone.
-      return it.tame(mine) ? { text: 'Pet the squirrel', d: d - 1.5, act: pet } : null
+      return squirrel.tame(mine) ? { text: 'Pet the squirrel', d: d - 1.5, act: pet } : null
     },
     move(dt, { f, s, jump }) {
       if (petting && (Math.hypot(f, s) > 0.1 || jump)) stop()
     },
     update(dt) {
       const far = Math.hypot(me.pos.x - LAWN.x, me.pos.z - LAWN.z)
-      if (!it) {
+      if (!squirrel) {
         if (far < SEE && ways && state.started) wake()
-        if (!it) return
+        if (!squirrel) return
       }
       drawn.mesh.visible = far < SEE
       if (far > SEE) return
@@ -415,15 +415,15 @@ export default function make(game) {
           const { position: at, rotation } = p.body
           folk.push({ x: at.x, z: at.z, yaw: rotation.y, speed: p.speed ?? 0, petting: p.act === 'pet' })
         }
-      it.step(Math.min(dt, 0.1), folk)
+      squirrel.step(Math.min(dt, 0.1), folk)
       if (petting) {
         petting -= dt
-        const way = Math.atan2(me.pos.x - it.x, me.pos.z - it.z)
+        const way = Math.atan2(me.pos.x - squirrel.x, me.pos.z - squirrel.z)
         me.yaw += wrap(way - me.yaw) * (1 - Math.exp(-dt * 5))
         // Look down at it, unless you asked for less motion.
         if (!calm) me.pitch += (-1.38 - me.pitch) * (1 - Math.exp(-dt * 4))
-        if (!['come', 'pet'].includes(it.mode) || petting <= 0 || me.act !== 'pet') stop()
-        else if (it.mode === 'pet' && (rustle -= dt) < 0) {
+        if (!['come', 'pet'].includes(squirrel.mode) || petting <= 0 || me.act !== 'pet') stop()
+        else if (squirrel.mode === 'pet' && (rustle -= dt) < 0) {
           rustle = 0.87 // once a stroke
           note(1500, 900, 0.09, { type: 'triangle', loud: 0.006 })
         }

@@ -1,6 +1,6 @@
 // When classes change, who leaves which building, and the way they walk. No drawing here, so it can be tested without a browser.
 // Everything follows from the time and a fixed seed, so two people standing in the same place see much the same crowd.
-import { chance, mix } from '../engine/maths.js'
+import { addTo, chance, mix } from '../engine/maths.js'
 import { partOfYear } from './term-dates.js'
 
 /* ---------- Vancouver time ---------- */
@@ -190,6 +190,37 @@ export function bustle(t) {
 /* ---------- The walking network ---------- */
 export const PACE = [1, 1, 0.62, 1.1, 1, 1, 1] // speed on each kind of path
 const COST = [1, 0.74, 1.2, 1, 1.3, 1.6, 1.4] // people drift towards the malls
+// A heap: the point with the lowest rank is always first. This takes the first one off, and lets the last one sink into its
+// place. size: how many are left.
+function sink(heap, rank, size) {
+  const last = heap[size],
+    its = rank[size]
+  let i = 0
+  for (;;) {
+    let child = i * 2 + 1
+    if (child >= size) break
+    if (child + 1 < size && rank[child + 1] < rank[child]) child++
+    if (rank[child] >= its) break
+    heap[i] = heap[child]
+    rank[i] = rank[child]
+    i = child
+  }
+  heap[i] = last
+  rank[i] = its
+}
+// Adds a point at the end, place i, and lets it rise to where it belongs.
+function rise(heap, rank, i, point, its) {
+  while (i) {
+    const parent = (i - 1) >> 1
+    if (rank[parent] <= its) break
+    heap[i] = heap[parent]
+    rank[i] = rank[parent]
+    i = parent
+  }
+  heap[i] = point
+  rank[i] = its
+}
+
 export class Network {
   constructor(file) {
     this.kinds = file.kinds
@@ -256,40 +287,17 @@ export class Network {
     rank[0] = 0
     let size = 1
     while (size) {
-      // Take the nearest point off the heap, and let the last one sink into its place.
-      const n = heap[0],
-        d = rank[0],
-        last = heap[--size],
-        ld = rank[size]
-      let i = 0
-      for (;;) {
-        let c = i * 2 + 1
-        if (c >= size) break
-        if (c + 1 < size && rank[c + 1] < rank[c]) c++
-        if (rank[c] >= ld) break
-        heap[i] = heap[c]
-        rank[i] = rank[c]
-        i = c
-      }
-      heap[i] = last
-      rank[i] = ld
-      if (d > far[n]) continue
-      for (let k = from[n], end = from[n + 1]; k < end; k++) {
-        const o = to[k],
-          c = Math.fround(d + cost[k]) // rounded like `far`, or a tie is queued again and again
-        if (c >= far[o]) continue
-        far[o] = c
-        next[o] = out[k]
-        let i = size++
-        while (i) {
-          const p = (i - 1) >> 1
-          if (rank[p] <= c) break
-          heap[i] = heap[p]
-          rank[i] = rank[p]
-          i = p
-        }
-        heap[i] = o
-        rank[i] = c
+      const nearest = heap[0],
+        d = rank[0]
+      sink(heap, rank, --size)
+      if (d > far[nearest]) continue
+      for (let k = from[nearest], end = from[nearest + 1]; k < end; k++) {
+        const other = to[k],
+          sum = Math.fround(d + cost[k]) // rounded like `far`, or a tie is queued again and again
+        if (sum >= far[other]) continue
+        far[other] = sum
+        next[other] = out[k]
+        rise(heap, rank, size++, other, sum)
       }
     }
     this.trees.set(goal, next)
@@ -334,16 +342,22 @@ export const TEACH = 0,
   HUB = 1,
   HOME = 2,
   BUS = 3
+// Where people who are not off to a class go, by the time of day: [below this roll of the dice, go here].
+const WHERE = {
+  night: [[0.72, HOME], [0.9, HUB], [1, BUS]], // prettier-ignore
+  late: [[0.26, TEACH], [0.44, HUB], [0.74, HOME], [1, BUS]], // prettier-ignore
+  rush: [[0.5, TEACH], [0.7, HUB], [0.86, HOME], [1, BUS]], // prettier-ignore
+  day: [[0.4, TEACH], [0.68, HUB], [0.9, HOME], [1, BUS]], // prettier-ignore
+}
+const whereTo = (times, roll) => times.find(([below]) => roll < below)[1]
+
 export class Plan {
   // places: building properties. stops: [x, z, turn, shelter, name] from the street file.
   constructor(net, places, stops = [], benches = []) {
     this.net = net
     const doorsOf = new Map(),
       list = (this.sources = [])
-    net.doors.forEach((d, i) => {
-      if (!doorsOf.has(d.building)) doorsOf.set(d.building, [])
-      doorsOf.get(d.building).push(i)
-    })
+    net.doors.forEach((door, i) => addTo(doorsOf, door.building, i))
     for (const p of places) {
       const doors = doorsOf.get(p.id)
       if (!doors) continue
@@ -461,7 +475,7 @@ export class Plan {
       ago = change ? minute - change.at : 99
     const rush = ago > -4 && ago < 6,
       night = hour > 19 || hour < 7,
-      late = hour > 15.7
+      times = night ? WHERE.night : hour > 15.7 ? WHERE.late : rush ? WHERE.rush : WHERE.day
     for (let i = from; i < Math.min(to, this.sources.length); i++) {
       const s = this.sources[i],
         r = chance(mix(minute, i)),
@@ -471,37 +485,7 @@ export class Plan {
           size = u < 0.57 ? 1 : u < 0.85 ? 2 : u < 0.96 ? 3 : 4,
           pick = r()
         const toClass = (rush && !s.teach) || (rush && s.teach && ago < 1 && pick < 0.2)
-        let kind = toClass
-          ? TEACH
-          : night
-            ? pick < 0.72
-              ? HOME
-              : pick < 0.9
-                ? HUB
-                : BUS
-            : late
-              ? pick < 0.26
-                ? TEACH
-                : pick < 0.44
-                  ? HUB
-                  : pick < 0.74
-                    ? HOME
-                    : BUS
-              : rush
-                ? pick < 0.5
-                  ? TEACH
-                  : pick < 0.7
-                    ? HUB
-                    : pick < 0.86
-                      ? HOME
-                      : BUS
-                : pick < 0.4
-                  ? TEACH
-                  : pick < 0.68
-                    ? HUB
-                    : pick < 0.9
-                      ? HOME
-                      : BUS
+        let kind = toClass ? TEACH : whereTo(times, pick)
         let goal = this.choose(kind, i, r())
         if (goal < 0) goal = this.choose((kind = HOME), i, r())
         if (goal < 0) goal = this.choose((kind = HUB), i, r())

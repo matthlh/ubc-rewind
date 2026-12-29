@@ -47,7 +47,7 @@ const stone = made(TEXTURE.stone, [1.05, 1.08, 1.12], { seed: 0.4 }),
 const metal = at => ({ kind: KIND.metal, at })
 
 // Grey ribbed metal through points in the order you see them from outside, left to right, smooth where it bends.
-function ribbed(k, path, y0, y1, middle) {
+function ribbed(kit, path, y0, y1, middle) {
   let m = 0
   for (let i = 0; i + 1 < path.length; i++) {
     const [a, b] = [path[i], path[i + 1]],
@@ -63,7 +63,7 @@ function ribbed(k, path, y0, y1, middle) {
         [m + l, y1],
         [m, y1],
       ]
-    k.face(
+    kit.face(
       [
         [...a, y0],
         [...b, y0],
@@ -86,29 +86,29 @@ const arch = (from, to, spring, crown, n) =>
     return [from + (to - from) * t, spring + (crown - spring) * Math.sin(Math.PI * t) ** 0.8]
   })
 
-export function build(k) {
-  stoneBase(k)
-  front(k)
-  ends(k)
-  back(k)
-  over(k)
+export function build(kit) {
+  stoneBase(kit)
+  front(kit)
+  ends(kit)
+  back(kit)
+  over(kit)
 }
 
-function stoneBase(k) {
+function stoneBase(kit) {
   const ring = [
       [B0, FRONT],
       [B1, FRONT],
       [B1, W],
       [B0, W],
     ],
-    foot = (a, b) => Math.min(k.ground(...a), k.ground(...b)) - 0.6
+    foot = (a, b) => Math.min(kit.ground(...a), kit.ground(...b)) - 0.6
   for (const [a, b] of sides(ring)) {
     // The back is one wall down to the ground.
     if (a[1] === W && b[1] === W) continue
     const front = a[1] < 0 && b[1] < 0,
       holes = front ? [{ s0: MID - B0 - 5.5, s1: MID - B0 + 5.5, y0: 88.8, y1: 91.6, look: doors }] : []
-    k.facade(a, b, foot(a, b), 91.7, stone, holes)
-    k.wall(a, b, 91.7, 93, slots)
+    kit.facade(a, b, foot(a, b), 91.7, stone, holes)
+    kit.wall(a, b, 91.7, 93, slots)
   }
   const eave = [
     [B0 - 0.6, FRONT - 0.7],
@@ -116,38 +116,38 @@ function stoneBase(k) {
     [B1 + 0.6, W - 0.1],
     [B0 - 0.6, W - 0.1],
   ]
-  k.slab(eave, 93, DECK, [0.5, 0.49, 0.47], { top: null })
-  k.lid(eave, DECK, [0.13, 0.19, 0.08], { kind: KIND.planted })
-  k.box(MID - 5.6, MID + 5.6, -12.2, FRONT + 0.1, 91.6, 92.2, [0.62, 0.62, 0.6])
+  kit.slab(eave, 93, DECK, [0.5, 0.49, 0.47], { top: null })
+  kit.lid(eave, DECK, [0.13, 0.19, 0.08], { kind: KIND.planted })
+  kit.box(MID - 5.6, MID + 5.6, -12.2, FRONT + 0.1, 91.6, 92.2, [0.62, 0.62, 0.6])
 }
 
 // The glass front is on the east, so left to right from outside is south to north.
-function front(k) {
-  k.wall([S, E], [M1 - 0.6, E], DECK, EAVE, green)
-  k.wall([M0 + 0.6, E], [N, E], DECK, EAVE, green)
+function front(kit) {
+  kit.wall([S, E], [M1 - 0.6, E], DECK, EAVE, green)
+  kit.wall([M0 + 0.6, E], [N, E], DECK, EAVE, green)
   const bend = (from, to) =>
     [0, 0.25, 0.5, 0.75, 1].map(t => [
       from + (to - from) * Math.sin((t * Math.PI) / 2),
       E + 2.2 * (1 - Math.cos((t * Math.PI) / 2)),
     ])
-  ribbed(k, bend(M1 - 0.6, MID + 4.6), DECK, EAVE + 0.4, [M1 - 0.6, E + 2.2])
-  ribbed(k, bend(M0 + 0.6, MID - 4.6).reverse(), DECK, EAVE + 0.4, [M0 + 0.6, E + 2.2])
-  k.wall([MID + 4.6, E + 2.2], [MID - 4.6, E + 2.2], DECK, SPRING + 0.4, clear)
+  ribbed(kit, bend(M1 - 0.6, MID + 4.6), DECK, EAVE + 0.4, [M1 - 0.6, E + 2.2])
+  ribbed(kit, bend(M0 + 0.6, MID - 4.6).reverse(), DECK, EAVE + 0.4, [M0 + 0.6, E + 2.2])
+  kit.wall([MID + 4.6, E + 2.2], [MID - 4.6, E + 2.2], DECK, SPRING + 0.4, clear)
   for (const s of [10.4, 16.4, 22.4, 28.4])
     for (const u of [MID + s, MID - s]) {
-      k.bar([u, E - 1, DECK + 1], [u, E - 1, EAVE + 0.5], 0.14, 1.1, FIN)
-      for (const y of [95.4, 99.8, 104.2, EAVE + 0.4]) k.bar([u, E + 0.1, y], [u, E - 1.9, y], 0.22, 0.22, GREY)
+      kit.bar([u, E - 1, DECK + 1], [u, E - 1, EAVE + 0.5], 0.14, 1.1, FIN)
+      for (const y of [95.4, 99.8, 104.2, EAVE + 0.4]) kit.bar([u, E + 0.1, y], [u, E - 1.9, y], 0.22, 0.22, GREY)
     }
-  k.strip([S, E - 0.1], [N, E - 0.1], EAVE - 0.35, EAVE + 0.1, GREY)
+  kit.strip([S, E - 0.1], [N, E - 0.1], EAVE - 0.35, EAVE + 0.1, GREY)
 }
 
-function ends(k) {
+function ends(kit) {
   for (const way of [-1, 1]) {
     const s = way < 0 ? N : S,
       // Written for the north end, and turned round for the south one.
       run = path => (way < 0 ? path : [...path].reverse()),
       wall = (w0, w1, y0, y1, style) =>
-        k.wall(
+        kit.wall(
           ...run([
             [s, w0],
             [s, w1],
@@ -157,7 +157,7 @@ function ends(k) {
           style,
         )
     ribbed(
-      k,
+      kit,
       run([
         [s, E],
         [s, -3],
@@ -172,10 +172,10 @@ function ends(k) {
         const t = (i / 10) * Math.PI
         return [s + way * Math.sin(t) * 3.2, -3.2 * Math.cos(t)]
       }),
-      foot = Math.min(...tower.map(p => k.ground(...p))) - 0.6
-    ribbed(k, run(tower), foot, EAVE + 1.4, [s, 0])
-    k.lid(tower, EAVE + 1.4, GREY)
-    k.strip(
+      foot = Math.min(...tower.map(p => kit.ground(...p))) - 0.6
+    ribbed(kit, run(tower), foot, EAVE + 1.4, [s, 0])
+    kit.lid(tower, EAVE + 1.4, GREY)
+    kit.strip(
       ...run([
         [s, 3.2],
         [s, -3.2],
@@ -187,16 +187,16 @@ function ends(k) {
   }
 }
 
-function back(k) {
-  const foot = (a, b) => Math.min(k.ground(...a), k.ground(...b)) - 0.6
-  const wall = (a, b, y1) => k.wall(a, b, foot(a, b), y1, beige)
+function back(kit) {
+  const foot = (a, b) => Math.min(kit.ground(...a), kit.ground(...b)) - 0.6
+  const wall = (a, b, y1) => kit.wall(a, b, foot(a, b), y1, beige)
   wall([N, W], [M0, W], EAVE)
   wall([M1, W], [S, W], EAVE)
   wall([M0, W], [M0, BAY], SPRING)
   wall([M1, BAY], [M1, W], SPRING)
   wall([M0, BAY], [M1, BAY], SPRING)
   // Dark strips of window between the bay's middle and its sides, and one band near the top.
-  for (const s of [M0 + 3.4, M1 - 4.2]) k.strip([s, BAY + 0.05], [s + 0.8, BAY + 0.05], 90, 108.5, DARK)
+  for (const s of [M0 + 3.4, M1 - 4.2]) kit.strip([s, BAY + 0.05], [s + 0.8, BAY + 0.05], 90, 108.5, DARK)
   // Small square windows stood on their corners.
   for (const [from, to] of [
     [N + 3, M0 - 2.6],
@@ -206,7 +206,7 @@ function back(k) {
       for (const y of [94.6, 98.6, 102.6]) {
         const s = from + ((to - from) * i) / 5,
           r = 0.62
-        k.face(
+        kit.face(
           [
             [s, W + 0.05, y - r],
             [s + r, W + 0.05, y],
@@ -218,8 +218,8 @@ function back(k) {
       }
 }
 
-function over(k) {
-  k.lid(
+function over(kit) {
+  kit.lid(
     [
       [N, E],
       [S, E],
@@ -241,16 +241,16 @@ function over(k) {
       [s1, W],
       [s0, W],
     ]
-    for (const [a, b] of sides(room)) k.wall(a, b, EAVE, 109.9, green)
+    for (const [a, b] of sides(room)) kit.wall(a, b, EAVE, 109.9, green)
     const [a, b] = s0 < 0 ? [s0 - 1.6, s1 + 0.6] : [s1 + 1.6, s0 - 0.6].reverse()
-    k.box(a, b, -4.6, W + 0.4, 109.9, ROOF, GREY, { kind: KIND.metal })
+    kit.box(a, b, -4.6, W + 0.4, 109.9, ROOF, GREY, { kind: KIND.metal })
   }
   // The vault, a band of glass at a time.
   const line = arch(M0, M1, SPRING, CROWN, 10),
     back = BAY - 0.05
   for (let i = 0; i + 1 < line.length; i++) {
     const [[s0, y0], [s1, y1]] = [line[i], line[i + 1]]
-    k.face(
+    kit.face(
       [
         [s0, back, y0],
         [s1, back, y1],
@@ -259,11 +259,11 @@ function over(k) {
       ],
       PANE,
     )
-    if (i) k.bar([s0, back, y0 + 0.05], [s0, E + 2.2, y0 + 0.05], 0.12, 0.12, WHITE)
+    if (i) kit.bar([s0, back, y0 + 0.05], [s0, E + 2.2, y0 + 0.05], 0.12, 0.12, WHITE)
   }
   for (const w of [E + 2.2, 1, 5, 9, back])
     for (let i = 0; i + 1 < line.length; i++)
-      k.bar([line[i][0], w, line[i][1] + 0.08], [line[i + 1][0], w, line[i + 1][1] + 0.08], 0.16, 0.16, WHITE)
+      kit.bar([line[i][0], w, line[i][1] + 0.08], [line[i + 1][0], w, line[i + 1][1] + 0.08], 0.16, 0.16, WHITE)
   // Its two rounded ends.
   for (const [w, way] of [
     [E + 2.2, -1],
@@ -271,7 +271,7 @@ function over(k) {
   ])
     for (let i = 0; i + 1 < line.length; i++) {
       const [p, q] = way > 0 ? [line[i], line[i + 1]] : [line[i + 1], line[i]]
-      k.face(
+      kit.face(
         [
           [p[0], w, SPRING - 0.1],
           [q[0], w, SPRING - 0.1],
@@ -290,7 +290,7 @@ function over(k) {
   const spot = (r, i) => [rows[r][1][i][0], rows[r][0], rows[r][1][i][1]]
   for (let r = 0; r < 3; r++)
     for (let i = 0; i <= 10; i++) {
-      if (i < 10) k.bar(spot(r, i), spot(r, i + 1), 0.16, 0.2, WHITE)
-      if (r < 2) k.bar(spot(r, i), spot(r + 1, i), 0.14, 0.18, WHITE)
+      if (i < 10) kit.bar(spot(r, i), spot(r, i + 1), 0.16, 0.2, WHITE)
+      if (r < 2) kit.bar(spot(r, i), spot(r + 1, i), 0.14, 0.18, WHITE)
     }
 }

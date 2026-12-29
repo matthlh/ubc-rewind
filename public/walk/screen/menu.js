@@ -117,16 +117,16 @@ export default function menu(game) {
     function ask(code) {
       asking = code
       show()
-      say.textContent = code ? 'Press the new key. Esc cancels.' : hello
+      say.textContent = code ? 'Press the key you want to use, or Esc to cancel.' : hello
     }
     const reset = el('button', {
       type: 'button',
       className: 'quiet',
-      textContent: 'Put them all back',
+      textContent: 'Reset keys',
       onclick: () => {
         resetKeys()
         ask('')
-        say.textContent = 'All keys are back to how they were.'
+        say.textContent = 'Your keys are back to their defaults.'
       },
     })
     const button = code => {
@@ -312,7 +312,7 @@ export default function menu(game) {
       if (typeof done === 'function') tidy = done
     } catch (e) {
       console.error(`The menu page ${chosen} did not open`, e)
-      root.replaceChildren(el('p', { className: 'hint', textContent: 'This page did not open. Try again.' }))
+      root.replaceChildren(el('p', { className: 'hint', textContent: 'Couldn’t open this page. Try again.' }))
     }
     if (narrow.matches) buttons.get(chosen)?.scrollIntoView({ block: 'start' })
   }

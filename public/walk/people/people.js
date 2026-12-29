@@ -106,21 +106,21 @@ export class Others {
     this.quit()
     this.join(this.campus, this.name, this.look)
   }
-  hear(m) {
-    if (m.t === 'who') {
-      this.leave(m.id)
-      const body = makePerson(m.look, false, m.wear)
-      if (m.name) body.add(label(m.name))
+  hear(message) {
+    if (message.t === 'who') {
+      this.leave(message.id)
+      const body = makePerson(message.look, false, message.wear)
+      if (message.name) body.add(label(message.name))
       body.visible = false
       this.scene.add(body)
-      this.people.set(m.id, {
+      this.people.set(message.id, {
         ...{ body, to: null, speed: 0, ping: null },
-        ...{ name: m.name, look: m.look, wear: m.wear ?? '', voice: Boolean(m.voice) },
+        ...{ name: message.name, look: message.look, wear: message.wear ?? '', voice: Boolean(message.voice) },
       })
     }
-    if (m.t === 'bye') this.leave(m.id)
-    if (m.t === 'all')
-      for (const [id, x, y, z, r, a = ''] of m.people) {
+    if (message.t === 'bye') this.leave(message.id)
+    if (message.t === 'all')
+      for (const [id, x, y, z, r, a = ''] of message.people) {
         const p = this.people.get(id)
         if (p) {
           p.body.userData.pose((p.act = a))
@@ -128,11 +128,11 @@ export class Others {
         }
         if (p) p.to = { x, y: y + this.land.at(x, z), z, r }
       }
-    if (m.t === 'say') {
-      const p = this.people.get(m.id)
+    if (message.t === 'say') {
+      const p = this.people.get(message.id)
       if (p) {
         if (p.bubble) drop(p.bubble)
-        p.bubble = label(m.text, { size: 22 })
+        p.bubble = label(message.text, { size: 22 })
         p.bubble.position.y += 0.55
         p.body.add(p.bubble)
         clearTimeout(p.timer)
@@ -142,26 +142,26 @@ export class Others {
         }, 7000)
       }
     }
-    if (m.t === 'wear') {
-      const p = this.people.get(m.id)
-      p?.body.userData.dress(m.wear)
-      if (p) p.wear = m.wear
+    if (message.t === 'wear') {
+      const p = this.people.get(message.id)
+      p?.body.userData.dress(message.wear)
+      if (p) p.wear = message.wear
     }
-    if (m.t === 'look') {
-      const p = this.people.get(m.id)
-      p?.body.userData.become(m.look)
-      if (p) p.look = m.look
+    if (message.t === 'look') {
+      const p = this.people.get(message.id)
+      p?.body.userData.become(message.look)
+      if (p) p.look = message.look
     }
-    if (m.t === 'room') this.id = m.id
-    if (m.t === 'pings')
-      for (const [id, ms] of m.of) {
+    if (message.t === 'room') this.id = message.id
+    if (message.t === 'pings')
+      for (const [id, ms] of message.of) {
         const p = id === this.id ? this : this.people.get(id)
         if (p) p.ping = ms
       }
-    if (m.t === 'do') this.onDo?.(m.id, m)
-    if (m.t === 'memory') this.onMemory(m.memory)
+    if (message.t === 'do') this.onDo?.(message.id, message)
+    if (message.t === 'memory') this.onMemory(message.memory)
     this.onCount(this.people.size)
-    for (const ear of this.ears) ear(m)
+    for (const ear of this.ears) ear(message)
   }
   leave(id) {
     const p = this.people.get(id)
@@ -171,8 +171,8 @@ export class Others {
       this.people.delete(id)
     }
   }
-  send(m) {
-    if (this.ws?.readyState === 1) this.ws.send(JSON.stringify(m))
+  send(message) {
+    if (this.ws?.readyState === 1) this.ws.send(JSON.stringify(message))
   }
   async loadGhosts(campus) {
     const trails = await (await api(`/api/trails?campus=${campus}`)).json()

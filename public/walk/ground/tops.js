@@ -1,5 +1,7 @@
 // The flat tops you can jump up onto: benches, bins, low walls, logs and parked cars. you.js asks for them through
 // game.perches. No drawing here, so tests can run it.
+import { addTo, eachSquare } from '../engine/maths.js'
+
 const CELL = 8
 
 // Where (x, z) is on a thing that is turned by turn: across it, then along it.
@@ -18,12 +20,9 @@ export class Tops {
   // the place on it if it is not flat.
   add(thing) {
     const r = Math.hypot(thing.wide, thing.long)
-    for (let i = Math.floor((thing.x - r) / CELL); i <= Math.floor((thing.x + r) / CELL); i++)
-      for (let j = Math.floor((thing.z - r) / CELL); j <= Math.floor((thing.z + r) / CELL); j++) {
-        const k = `${i},${j}`
-        if (!this.cells.has(k)) this.cells.set(k, [])
-        this.cells.get(k).push(thing)
-      }
+    eachSquare([thing.x - r, thing.x + r, thing.z - r, thing.z + r], CELL, (i, j) =>
+      addTo(this.cells, `${i},${j}`, thing),
+    )
   }
   // How far off the ground the highest top is here, or 0.
   at(x, z) {

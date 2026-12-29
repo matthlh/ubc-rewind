@@ -63,7 +63,7 @@ export function readGraphics(phone) {
       store.set(CHOICE, (choice = id))
       use()
       if (graphics.level.smooth !== opened.smooth || graphics.level.small !== opened.small)
-        toast('Some of this changes the next time you open the game.')
+        toast('Some graphics settings take effect when you next open the game.')
     },
   })
   return graphics

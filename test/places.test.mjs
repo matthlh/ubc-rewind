@@ -1,19 +1,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as THREE from 'three'
-import { readFileSync } from 'node:fs'
-import { gunzipSync } from 'node:zlib'
 import { inside, readBuildings } from '../public/walk/buildings/campus.js'
 import { Land } from '../public/walk/ground/land.js'
 import { markings } from '../public/walk/ground/fields.js'
 import { PLACES } from '../public/walk/art/landmarks.js'
 import { LANDMARKS } from '../public/walk/art/landmarks-data.js'
+import { read, unpack } from './helpers/campus.mjs'
 
-const read = name => JSON.parse(readFileSync(new URL(`../public/campuses/${name}.json`, import.meta.url)))
-const unpack = name => {
-  const b = gunzipSync(readFileSync(new URL(`../public/campuses/ubcv.${name}.gz`, import.meta.url)))
-  return new Int16Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length))
-}
 const extras = read('ubcv.extras'),
   campus = read('ubcv'),
   before = campus.buildings.features.length

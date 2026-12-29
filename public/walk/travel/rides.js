@@ -1,6 +1,7 @@
 // Bikes, shared scooters and longboards: where they stand, how you ride them, and the ones other people are on.
+import { shapeFinder } from '../engine/lines.js'
 import { clamp, smooth, wrap } from '../engine/maths.js'
-import { bump, finder, KINDS, layRides, newRide, PAINTS, pedalling, ride, scrape } from './rides-logic.js'
+import { bump, KINDS, layRides, newRide, PAINTS, pedalling, ride, scrape } from './rides-logic.js'
 import { makeVehicle, material, parked } from './rides-models.js'
 import { makeSound } from './rides-sound.js'
 
@@ -49,7 +50,7 @@ export default function make(game) {
     doors: world.doors,
     buildings,
     open: clear,
-    road: finder(world.hard.filter(h => h[0] === 'road')),
+    road: shapeFinder(world.hard.filter(h => h[0] === 'road')),
   })
   const REACH = phone ? 45 : 95,
     CLOSE = phone ? 5 : 9,
@@ -196,21 +197,25 @@ export default function make(game) {
     loose.splice(loose.indexOf(o), 1)
   }
   const spot = { x: 0, z: 0 }
+  // Falls onto its side, and bounces once or twice.
+  function topple(o, dt) {
+    const side = Math.sign(o.flat)
+    if (!side) {
+      o.falling = false
+      return
+    }
+    o.w += side * 8.5 * Math.sin(Math.abs(o.a) + 0.12) * dt
+    o.a += o.w * dt
+    if (o.a * side < Math.abs(o.flat)) return
+    o.a = o.flat
+    if (Math.abs(o.w) > 1.6) {
+      o.w *= -0.28
+      sound.thud(0.35)
+    } else o.falling = false
+  }
   function settle(o, dt) {
-    if (o.falling) {
-      const side = Math.sign(o.flat)
-      if (side) {
-        o.w += side * 8.5 * Math.sin(Math.abs(o.a) + 0.12) * dt
-        o.a += o.w * dt
-        if (o.a * side >= Math.abs(o.flat)) {
-          o.a = o.flat
-          if (Math.abs(o.w) > 1.6) {
-            o.w *= -0.28
-            sound.thud(0.35)
-          } else o.falling = false
-        }
-      } else o.falling = false
-    } else o.a += (o.flat - o.a) * (1 - Math.exp(-dt * 9))
+    if (o.falling) topple(o, dt)
+    else o.a += (o.flat - o.a) * (1 - Math.exp(-dt * 9))
     const v = Math.hypot(o.vx, o.vz)
     if (v > 0.05) {
       spot.x = o.x
@@ -238,7 +243,7 @@ export default function make(game) {
     warm = 0,
     fov = 0,
     hinting = 0
-  const soft = finder(world.soft),
+  const soft = shapeFinder(world.soft),
     shift = new THREE.Vector3(),
     eye = new THREE.Vector3(),
     gaze = new THREE.Vector3(),
@@ -324,7 +329,7 @@ export default function make(game) {
     }, 9000)
   }
   function letGo() {
-    const c = cur
+    const mount = cur
     cur = null
     me.act = ''
     body.userData.pose('')
@@ -333,8 +338,8 @@ export default function make(game) {
     info.hidden = bellButton.hidden = offButton.hidden = true
     document.body.classList.remove('rolling', 'riding')
     sound.hush()
-    me.yaw = wrap(c.cam + c.off)
-    return c
+    me.yaw = wrap(mount.cam + mount.off)
+    return mount
   }
   // Step off to the left, or to the right if something is there.
   function stepAside(fx, fz) {
@@ -352,19 +357,19 @@ export default function make(game) {
   }
   function getOff() {
     const c = letGo(),
-      s = c.s,
-      [fx, fz] = forward(s.yaw),
-      v = Math.max(0, s.v)
+      motion = c.s,
+      [fx, fz] = forward(motion.yaw),
+      v = Math.max(0, motion.v)
     const { x, z } = me.pos
     stepAside(fx, fz)
     me.vx = fx * v * 0.6
     me.vz = fz * v * 0.6
     // Jump off at speed and it goes on without you, then falls over.
-    leave(c.v, c.from, x, z, s.yaw, {
+    leave(c.v, c.from, x, z, motion.yaw, {
       fall: v > 2.5 && c.kind !== 'board' ? -1 : 0,
       vx: v > 0.5 ? fx * v * 0.7 : 0,
       vz: v > 0.5 ? fz * v * 0.7 : 0,
-      tip: s.lean,
+      tip: motion.lean,
     })
   }
   // For games built on top: get on a fresh one wherever you stand, and off again.
@@ -400,15 +405,15 @@ export default function make(game) {
       return sound.thud(1)
     }
     const c = letGo(),
-      s = c.s,
-      [fx, fz] = forward(s.yaw),
-      v = s.v
+      motion = c.s,
+      [fx, fz] = forward(motion.yaw),
+      v = motion.v
     sound.crash()
-    leave(c.v, c.from, me.pos.x, me.pos.z, s.yaw, {
-      fall: s.lean < 0 ? -1 : 1,
+    leave(c.v, c.from, me.pos.x, me.pos.z, motion.yaw, {
+      fall: motion.lean < 0 ? -1 : 1,
       vx: -fx * 0.8,
       vz: -fz * 0.8,
-      tip: s.lean,
+      tip: motion.lean,
     })
     me.vx = me.vz = 0
     if (!game.ragdoll) return stepAside(fx, fz)
@@ -495,20 +500,20 @@ export default function make(game) {
       return true
     }
     if (!cur) return false
-    const c = cur,
-      s = c.s,
-      k = c.k
+    const mount = cur,
+      motion = mount.s,
+      kind = mount.k
     // The map or an invite moved you somewhere else.
-    if (Math.hypot(me.pos.x - c.x, me.pos.z - c.z) > 3) {
-      Object.assign(s, newRide(me.yaw))
-      c.cam = c.shown = me.yaw
-      c.off = 0
+    if (Math.hypot(me.pos.x - mount.x, me.pos.z - mount.z) > 3) {
+      Object.assign(motion, newRide(me.yaw))
+      mount.cam = mount.shown = me.yaw
+      mount.off = 0
     }
-    const looked = wrap(me.yaw - c.shown)
-    c.off = clamp(c.off + looked, -2.7, 2.7)
-    c.idle = Math.abs(looked) > 1e-4 ? 0 : c.idle + dt
-    if (c.idle > 0.9 && s.v > 0.8) c.off *= Math.exp(-dt * 1.9)
-    const [fx, fz] = forward(s.yaw),
+    const looked = wrap(me.yaw - mount.shown)
+    mount.off = clamp(mount.off + looked, -2.7, 2.7)
+    mount.idle = Math.abs(looked) > 1e-4 ? 0 : mount.idle + dt
+    if (mount.idle > 0.9 && motion.v > 0.8) mount.off *= Math.exp(-dt * 1.9)
+    const [fx, fz] = forward(motion.yaw),
       { x, z } = me.pos
     if ((asked -= dt) < 0) {
       asked = 0.15
@@ -526,18 +531,18 @@ export default function make(game) {
       slope: (land.at(x + fx * 0.7, z + fz * 0.7) - land.at(x - fx * 0.7, z - fz * 0.7)) / 1.4,
       air: me.up > 0.01,
     })
-    if (me.vy > k.hop) me.vy = k.hop
-    ride(s, ask, k, dt)
-    const vx = (me.vx = s.dx / dt),
-      vz = (me.vz = s.dz / dt)
+    if (me.vy > kind.hop) me.vy = kind.hop
+    ride(motion, ask, kind, dt)
+    const vx = (me.vx = motion.dx / dt),
+      vz = (me.vz = motion.dz / dt)
     game.glide(dt)
     const edge = me.vx !== vx || me.vz !== vz
     // Your body fits, but the front wheel sticks out ahead of it.
-    if (s.v > 0) {
-      const [nx, nz] = forward(s.yaw),
-        ox = (nose.x = me.pos.x + nx * k.front),
-        oz = (nose.z = me.pos.z + nz * k.front)
-      walls.push(nose, k.wheel, state.year)
+    if (motion.v > 0) {
+      const [nx, nz] = forward(motion.yaw),
+        ox = (nose.x = me.pos.x + nx * kind.front),
+        oz = (nose.z = me.pos.z + nz * kind.front)
+      walls.push(nose, kind.wheel, state.year)
       if (Math.hypot(nose.x - ox, nose.z - oz) > 0.002) {
         walls.step(me.pos, nose.x - ox, nose.z - oz, 0.38, buildings, state.year)
         me.pos.y = land.at(me.pos.x, me.pos.z) + me.up
@@ -545,33 +550,39 @@ export default function make(game) {
     }
     const gx = me.pos.x - x,
       gz = me.pos.z - z,
-      hit = edge ? 0 : bump(s, s.dx, s.dz, gx, gz)
-    if (edge) s.v = Math.min(s.v, 0.3)
+      hit = edge ? 0 : bump(motion, motion.dx, motion.dz, gx, gz)
+    if (edge) motion.v = Math.min(motion.v, 0.3)
     else if (hit > THROW) {
       crash(-0.25)
       return true
     } else if (hit > 0.05) {
       if (hit > 1.5) sound.thud(hit / 5)
-      scrape(s, s.dx, s.dz, gx, gz)
+      scrape(motion, motion.dx, motion.dz, gx, gz)
     }
     if (meet(performance.now())) return true
-    if (c.air && !ask.air) sound.thud(0.4)
-    c.air = ask.air
-    c.x = me.pos.x
-    c.z = me.pos.z
-    const speed = Math.abs(s.v)
-    if (s.drive > 0 && s.v > 0.05) c.crank = (c.crank - s.went * pedalling(s.v)) % 6.283185
-    c.bars +=
-      (clamp(speed > 1 ? Math.atan((s.rate * (k.front + k.back)) / speed) : ask.turn * 0.4, -0.45, 0.45) - c.bars) *
+    if (mount.air && !ask.air) sound.thud(0.4)
+    mount.air = ask.air
+    mount.x = me.pos.x
+    mount.z = me.pos.z
+    const speed = Math.abs(motion.v)
+    if (motion.drive > 0 && motion.v > 0.05) mount.crank = (mount.crank - motion.went * pedalling(motion.v)) % 6.283185
+    mount.bars +=
+      (clamp(speed > 1 ? Math.atan((motion.rate * (kind.front + kind.back)) / speed) : ask.turn * 0.4, -0.45, 0.45) -
+        mount.bars) *
       (1 - Math.exp(-dt * 12))
-    c.roll += (s.lean + (speed < 0.3 ? 0.05 : 0) - c.roll) * (1 - Math.exp(-dt * 12))
-    c.v.turn(s.went, c.bars, null, tilt(c.roll))
-    body.userData.crank = c.crank
-    body.userData.kick = s.stroke
-    sound.ride(c.kind, speed, Math.abs(s.went), { coast: !s.drive, slide: s.skid, drive: s.drive, air: ask.air })
+    mount.roll += (motion.lean + (speed < 0.3 ? 0.05 : 0) - mount.roll) * (1 - Math.exp(-dt * 12))
+    mount.v.turn(motion.went, mount.bars, null, tilt(mount.roll))
+    body.userData.crank = mount.crank
+    body.userData.kick = motion.stroke
+    sound.ride(mount.kind, speed, Math.abs(motion.went), {
+      coast: !motion.drive,
+      slide: motion.skid,
+      drive: motion.drive,
+      air: ask.air,
+    })
     // Main places the camera by me.yaw. After that it goes back to the way you are heading, which is what others see.
-    c.cam += wrap(s.yaw - c.cam) * (1 - Math.exp(-dt * (warm > 0.2 ? 3 : 6)))
-    me.yaw = c.cam + c.off
+    mount.cam += wrap(motion.yaw - mount.cam) * (1 - Math.exp(-dt * (warm > 0.2 ? 3 : 6)))
+    me.yaw = mount.cam + mount.off
     return true
   }
 
@@ -580,16 +591,16 @@ export default function make(game) {
     let want = base,
       near = 0.2
     if (cur) {
-      const c = cur,
-        root = c.v.root,
-        view = c.cam + c.off,
-        pace = calm ? 0 : clamp(c.s.v / 12, 0, 1.3)
-      place(root, c.kind, me.pos.x, me.pos.z, c.s.yaw, c.kind === 'board' ? 0 : c.roll, me.up)
+      const mount = cur,
+        root = mount.v.root,
+        view = mount.cam + mount.off,
+        pace = calm ? 0 : clamp(mount.s.v / 12, 0, 1.3)
+      place(root, mount.kind, me.pos.x, me.pos.z, mount.s.yaw, mount.kind === 'board' ? 0 : mount.roll, me.up)
       // Pedals go where the feet are, if the body is moving its own.
-      c.v.spin(body.userData.pedal ?? c.crank)
+      mount.v.spin(body.userData.pedal ?? mount.crank)
       body.position.copy(root.position)
       body.rotation.copy(root.rotation)
-      body.rotation.z = c.kind === 'board' ? tilt(c.roll) : c.roll
+      body.rotation.z = mount.kind === 'board' ? tilt(mount.roll) : mount.roll
       if (me.third) {
         gaze.set(0, 0, 1).applyEuler(camera.rotation)
         const flat = Math.hypot(gaze.x, gaze.z) || 1,
@@ -598,21 +609,21 @@ export default function make(game) {
         const px = me.pos.x + gaze.x * far,
           pz = me.pos.z + gaze.z * far
         camera.position.set(px, Math.max(land.at(px, pz) + 0.35, root.position.y + 1.75 + gaze.y * far), pz)
-        camera.rotation.set(me.pitch - 0.06, view, calm ? 0 : c.roll * 0.12, 'YXZ')
+        camera.rotation.set(me.pitch - 0.06, view, calm ? 0 : mount.roll * 0.12, 'YXZ')
         want += pace * 8
       } else {
-        const [y, z, tip] = EYES[c.kind]
+        const [y, z, tip] = EYES[mount.kind]
         eye.set(0, y, z)
-        if (calm) eye.applyAxisAngle(THREE.Object3D.DEFAULT_UP, c.s.yaw)
+        if (calm) eye.applyAxisAngle(THREE.Object3D.DEFAULT_UP, mount.s.yaw)
         else eye.applyEuler(root.rotation)
         camera.position.copy(root.position).add(eye)
         // That spot is inside your own chest, so anything closer than arm's length is not drawn.
         // Look down or behind you and your eyes slide to where your head really is, to see your own front properly.
         const head = body.userData.bones.head,
           down = head
-            ? c.kind === 'board'
+            ? mount.kind === 'board'
               ? 1
-              : Math.max(smooth(0.3, 0.62, -me.pitch), smooth(0.6, 1.1, Math.abs(c.off)))
+              : Math.max(smooth(0.3, 0.62, -me.pitch), smooth(0.6, 1.1, Math.abs(mount.off)))
             : 0
         if (down) {
           body.updateMatrixWorld(true)
@@ -623,7 +634,12 @@ export default function make(game) {
           camera.position.lerp(eye, down)
         }
         near = head ? 0.5 - 0.3 * down : 0.2
-        camera.rotation.set(clamp(me.pitch - tip, -1.45, 1.35), view, calm ? 0 : c.roll * 0.45 * Math.cos(c.off), 'YXZ')
+        camera.rotation.set(
+          clamp(me.pitch - tip, -1.45, 1.35),
+          view,
+          calm ? 0 : mount.roll * 0.45 * Math.cos(mount.off),
+          'YXZ',
+        )
         want += 8 + pace * 5
       }
     }

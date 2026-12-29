@@ -1,5 +1,6 @@
 // Where people start, where the E stands, and where it may be carried. The walk and the server both use these.
 import { room } from '../art/quiet.js'
+import { addTo, eachSquare } from '../engine/maths.js'
 
 // The engineers' cairn: its place, how tall it is, and how much room it takes up. It stands on the three-sided concrete base
 // UBC surveyed, turned the same way, with one corner pointing east.
@@ -68,12 +69,13 @@ export class Ways {
       const [a, b, w] = [edges[i] * 2, edges[i + 1] * 2, edges[i + 2]],
         e = [nodes[a] / 10, nodes[a + 1] / 10, nodes[b] / 10, nodes[b + 1] / 10, w / 20],
         pad = e[4] + 3
-      for (let x = Math.floor((Math.min(e[0], e[2]) - pad) / CELL); x <= (Math.max(e[0], e[2]) + pad) / CELL; x++)
-        for (let z = Math.floor((Math.min(e[1], e[3]) - pad) / CELL); z <= (Math.max(e[1], e[3]) + pad) / CELL; z++) {
-          const k = `${x},${z}`
-          if (!this.cells.has(k)) this.cells.set(k, [])
-          this.cells.get(k).push(e)
-        }
+      const box = [
+        Math.min(e[0], e[2]) - pad,
+        Math.max(e[0], e[2]) + pad,
+        Math.min(e[1], e[3]) - pad,
+        Math.max(e[1], e[3]) + pad,
+      ]
+      eachSquare(box, CELL, (i, j) => addTo(this.cells, `${i},${j}`, e))
     }
   }
   // Metres from here to the edge of the nearest path. Below 0 is on it, and past 3 it stops counting.

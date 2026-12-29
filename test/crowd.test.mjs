@@ -1,24 +1,19 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync, statSync } from 'node:fs'
-import { gunzipSync } from 'node:zlib'
 import { inside, readBuildings, Walls } from '../public/walk/buildings/campus.js'
 import { changesOn, localTime, Network, nextChange, Plan, vancouver, wave } from '../public/walk/crowd/crowd-plan.js'
 import { Crowd, LIMP, SIT, Solid, TALK, WALK } from '../public/walk/crowd/crowd-walk.js'
+import { inFlatRing } from '../public/walk/engine/lines.js'
 import { LINES, NAMES, spoken } from '../public/walk/crowd/crowd-talk.js'
+import { file, read, treeList } from './helpers/campus.mjs'
 
-const at = name => new URL(`../public/campuses/${name}`, import.meta.url),
-  read = name => JSON.parse(readFileSync(at(name)))
-const file = read('ubcv.paths.json'),
-  campus = read('ubcv.json'),
-  street = read('ubcv.street.json'),
-  net = new Network(file),
-  world = read('ubcv.world.json')
-const buildings = readBuildings(campus, world, read('ubcv.scan.json'))
-const packed = gunzipSync(readFileSync(at('ubcv.trees.gz'))),
-  ints = new Int16Array(packed.buffer.slice(packed.byteOffset, packed.byteOffset + packed.length)),
-  trees = []
-for (let i = 0; i < ints.length; i += 4) trees.push([ints[i] / 10, ints[i + 1] / 10, ints[i + 2] / 10])
+const paths = read('ubcv.paths'),
+  campus = read('ubcv'),
+  street = read('ubcv.street'),
+  net = new Network(paths),
+  world = read('ubcv.world')
+const buildings = readBuildings(campus, world, read('ubcv.scan'))
+const trees = treeList()
 const walls = new Walls(buildings, trees)
 const solid = new Solid(walls),
   plan = new Plan(
@@ -30,14 +25,7 @@ const solid = new Solid(walls),
 const indoors = (x, z) =>
   buildings.find(b => x > b.box[0] && x < b.box[1] && z > b.box[2] && z < b.box[3] && inside(b, x, z))
 const pools = world.pools.map(([, r]) => r)
-const wet = (x, z) =>
-  pools.some(r => {
-    let hit = false
-    for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2)
-      if (r[i + 1] > z !== r[j + 1] > z && x < ((r[j] - r[i]) * (z - r[i + 1])) / (r[j + 1] - r[i + 1]) + r[i])
-        hit = !hit
-    return hit
-  })
+const wet = (x, z) => pools.some(ring => inFlatRing(ring, x, z))
 // 2026-10-14 is a Wednesday in term
 const wed = (h, m) => localTime(2026, 10, 14, h, m),
   sun = (h, m) => localTime(2026, 10, 18, h, m)
@@ -49,11 +37,11 @@ const over = (t, minutes) => {
 }
 
 test('the path file is small, credited and all in one piece', () => {
-  assert.ok(statSync(at('ubcv.paths.json')).size < 300e3)
-  for (const [n] of [...file.doors, ...file.benches, ...file.stops])
+  assert.ok(file('ubcv.paths.json').length < 300e3)
+  for (const [n] of [...paths.doors, ...paths.benches, ...paths.stops])
     assert.ok(Number.isInteger(n) && n < net.count, 'every door, bench and stop is on the network')
-  assert.match(file.credit, /OpenStreetMap/)
-  assert.match(file.credit, /ODbL|Open Database/)
+  assert.match(paths.credit, /OpenStreetMap/)
+  assert.match(paths.credit, /ODbL|Open Database/)
   const seen = new Uint8Array(net.count),
     queue = [0]
   seen[0] = 1
@@ -76,7 +64,7 @@ test('the path file is small, credited and all in one piece', () => {
 test('paths stay out of buildings and fountains', () => {
   let metres = 0,
     wrong = 0
-  const link = file.kinds.indexOf('link')
+  const link = paths.kinds.indexOf('link')
   for (let e = 0; e < net.edges; e++) {
     if (net.kind[e] === link) continue
     const { x, z } = net,

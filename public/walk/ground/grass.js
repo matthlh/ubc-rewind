@@ -44,12 +44,12 @@ export function growGrass({ scene, herds, world, land, uniforms, phone, covers =
   if (!lawns.length) return { follow() {} }
   // Turf and courts are mapped as lawn too. Nothing grows through them.
   const lawn = mask(lawns, covers),
-    R = phone ? 9 : 19,
+    radius = phone ? 9 : 19,
     step = phone ? 0.4 : 0.27,
     // The lawn is planted in square tiles, each worked out once and kept while you are near.
     side = 10,
     tile = side * step,
-    max = Math.ceil((2 * R) / tile + 2) ** 2 * side * side
+    max = Math.ceil((2 * radius) / tile + 2) ** 2 * side * side
   const g = tuft(),
     at = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4).setUsage(THREE.DynamicDrawUsage),
     middle = { value: new THREE.Vector2() }
@@ -70,7 +70,7 @@ export function growGrass({ scene, herds, world, land, uniforms, phone, covers =
         `vec3 transformed = position;
       { vH = position.y; float r2 = fract(at.w * 97.3); vShade = .75 + r2 * .5;
         transformed.xz += vH * vH * .1 * vec2(sin(uTime * 1.9 + at.x * .9 + at.z * .4), cos(uTime * 1.4 + at.z));
-        transformed *= vec3(1.15, (.055 + r2 * .045) * clamp((${R.toFixed(1)} - distance(at.xz, uMiddle)) / 5., 0., 1.), 1.15);
+        transformed *= vec3(1.15, (.055 + r2 * .045) * clamp((${radius.toFixed(1)} - distance(at.xz, uMiddle)) / 5., 0., 1.), 1.15);
         float c = cos(at.w * 6.28), n = sin(at.w * 6.28);
         transformed = vec3(c * transformed.x + n * transformed.z, transformed.y, c * transformed.z - n * transformed.x) + at.xyz; }`,
       )
@@ -143,7 +143,7 @@ export function growGrass({ scene, herds, world, land, uniforms, phone, covers =
       if (cell === `${i},${j}`) return
       cell = `${i},${j}`
       const next = new Map(),
-        reach = Math.ceil(R / tile)
+        reach = Math.ceil(radius / tile)
       for (let a = i - reach; a <= i + reach; a++)
         for (let b = j - reach; b <= j + reach; b++) {
           const k = `${a},${b}`

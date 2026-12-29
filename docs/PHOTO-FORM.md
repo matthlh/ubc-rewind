@@ -1,6 +1,6 @@
 # The photo form
 
-What the Google Form where people send photos of UBC asks. The form was made on 2026-12-27.
+This is the wording and setup for the UBC photo submission form, created on 2026-12-27.
 
 ## Title
 
@@ -29,9 +29,9 @@ UBC Rewind is unofficial and isn't run by UBC.
 ## Good to know
 
 - **A file upload question makes people sign in to Google.** Anyone without a Google account can't send a photo this way.
-- **The files land in the Google Drive of whoever made the form**, and use up its storage. The form stops taking files at 1 GB in total, which can be raised in its settings.
+- **The files land in the Google Drive of whoever made the form**, and use up its storage. The form stops accepting files at 1 GB in total. You can raise that limit in its settings.
 - **Keep the answers and the Drive folder private.** Google records the name and email of everyone who uploads, even when they leave the credit empty.
 
 ## In the game
 
-The form's link is `PHOTO_FORM` in `public/lib.js`. Make it empty to hide the button.
+Set `PHOTO_FORM` in `public/lib.js` to the form’s link. Leave it empty to hide the button.

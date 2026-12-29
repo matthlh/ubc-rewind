@@ -1,7 +1,7 @@
 // How cars drive: in their own lane on the right, one at a time through a junction, stopping for people, the 99 and each
 // other. Only the ones near you exist. No drawing here, so tests can run it.
 import { Line } from './bus-logic.js'
-import { apart as away, wrap } from '../engine/maths.js'
+import { addTo, apart as away, wrap } from '../engine/maths.js'
 
 export const KINDS = [
   { name: 'hatchback', long: 4.05, wide: 1.76, high: 1.5 },
@@ -78,8 +78,7 @@ export class Roads {
     if (!this.paths) {
       this.paths = new Map()
       const add = (j, line, from, to) => {
-        if (!this.paths.has(j)) this.paths.set(j, [])
-        for (let s = 0; s <= line.length; s += 1) this.paths.get(j).push({ ...line.at(s), from, to })
+        for (let s = 0; s <= line.length; s += 1) addTo(this.paths, j, { ...line.at(s), from, to })
       }
       for (const l of this.lanes) {
         if (l.j < 0) continue
@@ -152,6 +151,17 @@ export class Roads {
 //   bus      null, or { body: [{ x, z }], ahead: [{ x, z }] }: where the 99 is, and where it is about to be
 //   want     how many cars there should be
 //   hidden   (x, z) => true if you would not see a car appear there
+// Is this person on the crossing, or walking up to it? crossing: its middle, and which way the road goes there.
+function isCrossing(p, crossing) {
+  const [fx, fz] = [-Math.sin(crossing.yaw), -Math.cos(crossing.yaw)],
+    [x, z] = [p.x - crossing.x, p.z - crossing.z],
+    along = Math.abs(x * fx + z * fz),
+    side = x * -fz + z * fx,
+    step = p.vx * -fz + p.vz * fx
+  if (along >= 2.4) return false
+  return Math.abs(side) < 4 || (Math.abs(side) < 8.5 && step * side < -0.4 * Math.abs(side))
+}
+
 export class Traffic {
   constructor(roads, random = Math.random) {
     this.roads = roads
@@ -299,17 +309,8 @@ export class Traffic {
         end = d + piece.line.length
       for (const s of piece.cross ?? []) {
         if (d + s < 0.5 || d + s > see) continue
-        const c = piece.line.at(s),
-          [fx, fz] = [-Math.sin(c.yaw), -Math.cos(c.yaw)]
-        for (const p of folk) {
-          const [x, z] = [p.x - c.x, p.z - c.z],
-            along = Math.abs(x * fx + z * fz),
-            side = x * -fz + z * fx,
-            step = p.vx * -fz + p.vz * fx
-          // On the crossing, or walking up to it.
-          if (along < 2.4 && (Math.abs(side) < 4 || (Math.abs(side) < 8.5 && step * side < -0.4 * Math.abs(side))))
-            until(d + s - 3.2, 'crossing')
-        }
+        const crossing = piece.line.at(s)
+        if (folk.some(p => isCrossing(p, crossing))) until(d + s - 3.2, 'crossing')
       }
       if (piece.link && piece.j >= 0 && d > -0.5 && i >= mine) {
         // Whoever is behind another car waits their turn.

@@ -33,7 +33,7 @@ export const BONES = [
   ['thumbL', 'handL', -0.162, 0.838, -0.036],
   ['thumbR', 'handR', 0.162, 0.838, -0.036],
 ]
-const B = Object.fromEntries(BONES.map(([name], i) => [name, i]))
+const BONE = Object.fromEntries(BONES.map(([name], i) => [name, i]))
 const INVERSES = BONES.map(([, , x, y, z]) => new THREE.Matrix4().makeTranslation(-x, -y, -z))
 const SLOTS = [
     'top',
@@ -58,7 +58,7 @@ const SLOTS = [
     'gear2',
     'gear3',
   ],
-  S = Object.fromEntries(SLOTS.map((name, i) => [name, i]))
+  SLOT = Object.fromEntries(SLOTS.map((name, i) => [name, i]))
 // How many corners a round thing gets, against a full shape: for people close by, and for the rough shape further off.
 const COARSE = Boolean(globalThis.matchMedia?.('(pointer: coarse)').matches),
   FINE = COARSE ? 0.7 : 1,
@@ -229,30 +229,30 @@ const cache = new Map(),
 /* ---------- Clothes ---------- */
 const spine = (x, y) => {
   const k = smooth(0.98, 1.2, y)
-  return [B.hips, 1 - k, B.chest, k]
+  return [BONE.hips, 1 - k, BONE.chest, k]
 }
 // Skirts and coats hang from the hips and get pushed along by whichever leg is under them.
 const drape = (x, y) => {
   if (y > 0.98) return spine(x, y)
   const k = smooth(0.95, 0.6, y) * 0.86,
     right = smooth(-0.09, 0.09, x)
-  return [B.hips, 1 - k, B.thighL, k * (1 - right), B.thighR, k * right]
+  return [BONE.hips, 1 - k, BONE.thighL, k * (1 - right), BONE.thighR, k * right]
 }
 const arm = s => {
-  const u = s < 0 ? B.armL : B.armR,
+  const u = s < 0 ? BONE.armL : BONE.armR,
     f = u + 1
   return (x, y) => {
     const c = smooth(1.41, 1.47, y) * 0.55,
       k = smooth(1.175, 1.085, y)
-    return c > 0 ? [u, 1 - c, B.chest, c] : [u, 1 - k, f, k]
+    return c > 0 ? [u, 1 - c, BONE.chest, c] : [u, 1 - k, f, k]
   }
 }
 const leg = s => {
-  const u = s < 0 ? B.thighL : B.thighR
+  const u = s < 0 ? BONE.thighL : BONE.thighR
   return (x, y) => {
     const c = smooth(0.86, 0.95, y) * 0.7,
       k = smooth(0.56, 0.45, y)
-    return c > 0 ? [u, 1 - c, B.hips, c] : [u, 1 - k, u + 1, k]
+    return c > 0 ? [u, 1 - c, BONE.hips, c] : [u, 1 - k, u + 1, k]
   }
 }
 
@@ -274,7 +274,12 @@ function wrapScarf(m, on, deep) {
     knit = (path, out, bands) => {
       const step = (path.length - 1) / bands
       for (let i = 0; i < bands; i++)
-        m.sweep(path.slice(i * step, (i + 1) * step + 1), on, { slot: i % 2 ? S.gear2 : S.gear, seg: 8, box: 3, out })
+        m.sweep(path.slice(i * step, (i + 1) * step + 1), on, {
+          slot: i % 2 ? SLOT.gear2 : SLOT.gear,
+          seg: 8,
+          box: 3,
+          out,
+        })
     }
   knit(loop, (x, y, z) => [x, 0, z], 8)
   knit(end, () => [0, 0, -1], 2)
@@ -290,7 +295,7 @@ function hangTote(m, on) {
       [-0.08, 1.085, 0.2, 0.162, 0.012],
     ],
     on,
-    { slot: S.bag, seg: 18, box: 7 },
+    { slot: SLOT.bag, seg: 18, box: 7 },
   )
   m.sweep(
     [
@@ -308,12 +313,12 @@ function hangTote(m, on) {
       [-0.19, 1.05, 0.18, 0.014, 0.004],
     ],
     on,
-    { slot: S.bag, seg: 5, shade: 0.85, out: (x, y, z) => [x * 0.6, y - 1.3, z] },
+    { slot: SLOT.bag, seg: 5, shade: 0.85, out: (x, y, z) => [x * 0.6, y - 1.3, z] },
   )
 }
 
 function buildBody({ top, bottom, bag, slight, outfit, hood, hands = 'skin', arms = 'top', scarf }, detail) {
-  const m = new Shape(detail),
+  const shape = new Shape(detail),
     w = slight ? 0.92 : 1,
     loose = { hoodie: 0.014, crew: 0.012, jacket: 0.011, tee: 0.004, coat: 0.013 }[top],
     long = top === 'coat'
@@ -358,8 +363,8 @@ function buildBody({ top, bottom, bag, slight, outfit, hood, hands = 'skin', arm
     return lerp(f0, f1, q) * Math.sqrt(Math.max(0.02, 1 - (x / lerp(a0, a1, q)) ** 2))
   }
   if (long) {
-    m.tube(wear, drape, { seg: 26 })
-    m.sweep(
+    shape.tube(wear, drape, { seg: 26 })
+    shape.sweep(
       [
         [0.012, 0.57, -0.17, 0.006, 0.004],
         [0.012, 0.8, -0.149, 0.006, 0.004],
@@ -369,15 +374,19 @@ function buildBody({ top, bottom, bag, slight, outfit, hood, hands = 'skin', arm
         [0.012, 1.36, -0.131, 0.006, 0.004],
       ],
       drape,
-      { slot: S.top, shade: 0.5, seg: 4, out: () => [0, 0, -1] },
+      { slot: SLOT.top, shade: 0.5, seg: 4, out: () => [0, 0, -1] },
     )
     for (const y of [0.88, 1.0, 1.12, 1.24])
-      m.egg(0.04, y, -0.1395 + Math.abs(y - 1.1) * -0.03, 0.011, 0.011, 0.005, drape, { slot: S.dark, seg: 8, rows: 4 })
+      shape.egg(0.04, y, -0.1395 + Math.abs(y - 1.1) * -0.03, 0.011, 0.011, 0.005, drape, {
+        slot: SLOT.dark,
+        seg: 8,
+        rows: 4,
+      })
   } else {
     const hem = { hoodie: 0.915, crew: 0.915, jacket: 0.905, tee: 0.9 }[top],
       g = top === 'tee' ? 0.012 : 0.008,
       wide = (0.178 * (1 + w)) / 2 + g
-    m.tube(
+    shape.tube(
       [
         [0, hem, 0.004, wide, 0.12 + g, 0.124 + g],
         [0, hem + 0.012, 0.004, wide + 0.003, 0.124 + g, 0.127 + g],
@@ -388,7 +397,7 @@ function buildBody({ top, bottom, bag, slight, outfit, hood, hands = 'skin', arm
       { seg: 26 },
     )
     if (top !== 'tee')
-      m.tube(
+      shape.tube(
         [
           [0, hem - 0.024, 0.004, wide - 0.012, 0.115, 0.118],
           [0, hem - 0.02, 0.004, wide + 0.001, 0.123 + g, 0.126 + g],
@@ -396,7 +405,7 @@ function buildBody({ top, bottom, bag, slight, outfit, hood, hands = 'skin', arm
           [0, hem + 0.028, 0.004, wide - 0.01, 0.115, 0.118],
         ],
         spine,
-        { seg: 26, slot: S.top, shade: 0.8 },
+        { seg: 26, slot: SLOT.top, shade: 0.8 },
       )
   }
   // Collar, zip, hood and pocket: the bits you see when you look down at yourself.
@@ -408,17 +417,17 @@ function buildBody({ top, bottom, bag, slight, outfit, hood, hands = 'skin', arm
       }),
     outward = (x, y, z) => [x, 0, z - 0.01]
   if (top === 'tee' || top === 'crew')
-    m.sweep(round(0.066, 1.492, 0.008, -Math.PI, Math.PI, 0.007, 0.011, 0.022), spine, {
-      slot: S.top,
+    shape.sweep(round(0.066, 1.492, 0.008, -Math.PI, Math.PI, 0.007, 0.011, 0.022), spine, {
+      slot: SLOT.top,
       shade: 0.8,
       out: outward,
     })
   if (top === 'hoodie') {
-    m.sweep(round(0.083, 1.485, 0.012, -2.75 + Math.PI * 2, 0.35, 0.026, 0.036, 0.022), spine, {
+    shape.sweep(round(0.083, 1.485, 0.012, -2.75 + Math.PI * 2, 0.35, 0.026, 0.036, 0.022), spine, {
       seg: 10,
       out: outward,
     })
-    m.sweep(
+    shape.sweep(
       [
         [0, 1.5, 0.1, 0.05, 0.024],
         [0, 1.46, 0.135, 0.1, 0.034],
@@ -429,7 +438,7 @@ function buildBody({ top, bottom, bag, slight, outfit, hood, hands = 'skin', arm
       spine,
       { seg: 12, out: () => [0, 0, 1], shade: 0.94 },
     )
-    m.sweep(
+    shape.sweep(
       [
         [0, 0.985, -0.122, 0.125, 0.013],
         [0, 1.0, -0.126, 0.13, 0.016],
@@ -441,7 +450,7 @@ function buildBody({ top, bottom, bag, slight, outfit, hood, hands = 'skin', arm
       { seg: 14, box: 3, out: () => [0, 0, -1], shade: 0.9 },
     )
     for (const s of [-1, 1])
-      m.sweep(
+      shape.sweep(
         [
           [s * 0.036, 1.45, -0.092, 0.0035, 0.0035],
           [s * 0.042, 1.4, -0.127, 0.0035, 0.0035],
@@ -449,27 +458,27 @@ function buildBody({ top, bottom, bag, slight, outfit, hood, hands = 'skin', arm
           [s * 0.043, 1.27, -0.143, 0.005, 0.005],
         ],
         spine,
-        { seg: 5, slot: S.trim, out: () => [0, 0, -1] },
+        { seg: 5, slot: SLOT.trim, out: () => [0, 0, -1] },
       )
   }
   if ((top === 'jacket' && !hood) || long) {
-    m.tube(
+    shape.tube(
       [
         [0, 1.46, 0.004, 0.07, 0.075, 0.07],
         [0, 1.5, 0.006, 0.062, 0.06, 0.064],
         [0, 1.515, 0.008, 0.057, 0.054, 0.06],
       ],
       spine,
-      { slot: S.under, seg: 16 },
+      { slot: SLOT.under, seg: 16 },
     )
-    m.sweep(
+    shape.sweep(
       round(long ? 0.078 : 0.072, 1.505, 0.01, 0.42, Math.PI * 2 - 0.42, 0.01, long ? 0.04 : 0.032, 0.014),
       spine,
       { seg: 8, box: 3, out: (x, y, z) => [x, 0.25, z], shade: 0.92 },
     )
   }
   if (top === 'jacket' && !hood)
-    m.sweep(
+    shape.sweep(
       [
         [0, 0.935, -0.143, 0.006, 0.003],
         [0, 1.0, -0.131, 0.007, 0.004],
@@ -480,7 +489,7 @@ function buildBody({ top, bottom, bag, slight, outfit, hood, hands = 'skin', arm
         [0, 1.45, -0.103, 0.007, 0.004],
       ],
       spine,
-      { slot: S.trim, seg: 4, out: () => [0, 0, -1] },
+      { slot: SLOT.trim, seg: 4, out: () => [0, 0, -1] },
     )
   // Arms and hands
   for (const s of [-1, 1]) {
@@ -489,9 +498,9 @@ function buildBody({ top, bottom, bag, slight, outfit, hood, hands = 'skin', arm
       bare = top === 'tee',
       t = bare ? 0 : loose,
       k = slight ? 0.88 : 1,
-      hand = s < 0 ? B.handL : B.handR,
+      hand = s < 0 ? BONE.handL : BONE.handR,
       grip = hand + 1,
-      thumb = s < 0 ? B.thumbL : B.thumbR
+      thumb = s < 0 ? BONE.thumbL : BONE.thumbR
     const sleeve = [
       [1.464, 0.012],
       [1.456, 0.032],
@@ -510,7 +519,7 @@ function buildBody({ top, bottom, bag, slight, outfit, hood, hands = 'skin', arm
       [0.885, 0.0275],
     ]
     const tube = (rows, more, look) =>
-      m.tube(
+      shape.tube(
         rows.map(([y, r]) => [
           x - s * Math.max(0, y - 1.4) * 0.5,
           y,
@@ -525,21 +534,21 @@ function buildBody({ top, bottom, bag, slight, outfit, hood, hands = 'skin', arm
       tube(
         sleeve.filter(r => r[0] < 1.36),
         0,
-        { slot: S.skin },
+        { slot: SLOT.skin },
       )
       tube([...sleeve.filter(r => r[0] > 1.27), [1.225, 0.06], [1.215, 0.061], [1.213, 0.05]], 0.006, {
-        slot: S[arms],
+        slot: SLOT[arms],
       })
     } else {
-      tube([...sleeve.slice(0, -2), [0.915, 0.038], [0.905, 0.034]], t, { slot: S[arms] })
-      m.tube(
+      tube([...sleeve.slice(0, -2), [0.915, 0.038], [0.905, 0.034]], t, { slot: SLOT[arms] })
+      shape.tube(
         [
           [x, 0.925, 0, 0.037, 0.039],
           [x, 0.92, 0, 0.042, 0.044],
           [x, 0.885, 0, 0.038, 0.04],
           [x, 0.88, 0, 0.03, 0.032],
         ],
-        s < 0 ? B.foreL : B.foreR,
+        s < 0 ? BONE.foreL : BONE.foreR,
         { shade: 0.8 },
       )
     }
@@ -548,7 +557,7 @@ function buildBody({ top, bottom, bag, slight, outfit, hood, hands = 'skin', arm
       const q = smooth(0.9, 0.86, y)
       return [hand - 1, 1 - q, hand, q]
     }
-    m.tube(
+    shape.tube(
       [
         [x, 0.91, 0, 0.022, 0.028],
         [x, 0.87, 0, 0.0205, 0.0275],
@@ -559,7 +568,7 @@ function buildBody({ top, bottom, bag, slight, outfit, hood, hands = 'skin', arm
         [x, 0.771, 0.001, 0.009, 0.036],
       ],
       wrist,
-      { slot: S[hands], seg: 14, box: 2.5 },
+      { slot: SLOT[hands], seg: 14, box: 2.5 },
     )
     for (const [i, [z, r, l]] of [
       [-0.031, 0.0088, 0.074],
@@ -567,7 +576,7 @@ function buildBody({ top, bottom, bag, slight, outfit, hood, hands = 'skin', arm
       [0.0105, 0.009, 0.077],
       [0.031, 0.008, 0.06],
     ].entries())
-      m.sweep(
+      shape.sweep(
         [
           [x, 0.79, z, r, r],
           [x - s * 0.001, 0.776, z, r * 1.04, r * 1.04],
@@ -577,9 +586,9 @@ function buildBody({ top, bottom, bag, slight, outfit, hood, hands = 'skin', arm
           [x - s * 0.028, 0.776 - l, z * 0.92, r * 0.3, r * 0.3],
         ],
         grip,
-        { slot: S[hands], seg: 7, out: () => [1, 0, 0], shade: 0.97 + (i % 2) * 0.03 },
+        { slot: SLOT[hands], seg: 7, out: () => [1, 0, 0], shade: 0.97 + (i % 2) * 0.03 },
       )
-    m.sweep(
+    shape.sweep(
       [
         [x - s * 0.004, 0.858, -0.018, 0.013, 0.013],
         [x - s * 0.008, 0.838, -0.036, 0.0135, 0.0135],
@@ -589,12 +598,12 @@ function buildBody({ top, bottom, bag, slight, outfit, hood, hands = 'skin', arm
         [x - s * 0.024, 0.762, -0.066, 0.003, 0.003],
       ],
       (px, y) => (y > 0.848 ? [hand, 1] : [hand, smooth(0.822, 0.848, y), thumb, 1 - smooth(0.822, 0.848, y)]),
-      { slot: S[hands], seg: 8, out: () => [1, 0, 0] },
+      { slot: SLOT[hands], seg: 8, out: () => [1, 0, 0] },
     )
   }
   // Legs and shoes
   if (bottom !== 'skirt')
-    m.tube(
+    shape.tube(
       [
         [0, 0.822, 0.01, 0.02, 0.03, 0.04],
         [0, 0.835, 0.008, 0.07, 0.066, 0.085],
@@ -607,12 +616,12 @@ function buildBody({ top, bottom, bag, slight, outfit, hood, hands = 'skin', arm
       (x, y) => {
         const k = smooth(0.9, 0.8, y) * 0.5,
           r = smooth(-0.05, 0.05, x)
-        return [B.hips, 1 - k, B.thighL, k * (1 - r), B.thighR, k * r]
+        return [BONE.hips, 1 - k, BONE.thighL, k * (1 - r), BONE.thighR, k * r]
       },
-      { slot: S.legs, seg: 22 },
+      { slot: SLOT.legs, seg: 22 },
     )
   else
-    m.tube(
+    shape.tube(
       [
         [0, 0.5, 0.008, 0.19, 0.15, 0.15],
         [0, 0.505, 0.008, 0.225, 0.182, 0.186],
@@ -624,12 +633,12 @@ function buildBody({ top, bottom, bag, slight, outfit, hood, hands = 'skin', arm
         [0, 1.01, 0.004, 0.138, 0.09, 0.09],
       ],
       drape,
-      { slot: S.legs, seg: 26 },
+      { slot: SLOT.legs, seg: 26 },
     )
   for (const s of [-1, 1]) {
     const x = s * 0.092,
       on = leg(s),
-      foot = s < 0 ? B.footL : B.footR,
+      foot = s < 0 ? BONE.footL : BONE.footR,
       toe = foot + 1
     const limb = [
       [0.94, 0.04, 0.055],
@@ -657,7 +666,7 @@ function buildBody({ top, bottom, bag, slight, outfit, hood, hands = 'skin', arm
         ]
       : limb.slice(0, 5)
     const tube = (rows, more, slot, look = {}) =>
-      m.tube(
+      shape.tube(
         rows.map(([y, a, z]) => [x, y, 0.012 * smooth(0.5, 0.36, y) * smooth(0.12, 0.3, y), a + more, z + more]),
         on,
         { slot, seg: 16, ...look },
@@ -677,10 +686,10 @@ function buildBody({ top, bottom, bag, slight, outfit, hood, hands = 'skin', arm
           [0.081, 0.05, 0.055],
         ],
         0.007,
-        S.legs,
+        SLOT.legs,
       )
     else if (bottom === 'slim') {
-      tube([...upper, ...limb.slice(5, 13), [0.19, 0.04, 0.044], [0.15, 0.039, 0.043]], 0.004, S.legs)
+      tube([...upper, ...limb.slice(5, 13), [0.19, 0.04, 0.044], [0.15, 0.039, 0.043]], 0.004, SLOT.legs)
       tube(
         [
           [0.165, 0.036, 0.04],
@@ -689,10 +698,11 @@ function buildBody({ top, bottom, bag, slight, outfit, hood, hands = 'skin', arm
           [0.12, 0.034, 0.038],
         ],
         0.003,
-        S.legs,
+        SLOT.legs,
         { shade: 0.8 },
       )
-    } else tube([[bottom === 'skirt' ? 0.66 : 0.78, 0.04, 0.04], ...limb.slice(bottom === 'skirt' ? 6 : 5)], 0, S.shin)
+    } else
+      tube([[bottom === 'skirt' ? 0.66 : 0.78, 0.04, 0.04], ...limb.slice(bottom === 'skirt' ? 6 : 5)], 0, SLOT.shin)
     if (bottom === 'shorts')
       tube(
         [
@@ -704,7 +714,7 @@ function buildBody({ top, bottom, bag, slight, outfit, hood, hands = 'skin', arm
           [0.528, 0.07, 0.075],
         ],
         0.006,
-        S.legs,
+        SLOT.legs,
       )
     if (bottom !== 'trousers')
       tube(
@@ -715,7 +725,7 @@ function buildBody({ top, bottom, bag, slight, outfit, hood, hands = 'skin', arm
           [0.08, 0.034, 0.04],
         ],
         0,
-        bottom === 'slim' ? S.under : S.sole,
+        bottom === 'slim' ? SLOT.under : SLOT.sole,
       )
     const step = (px, y, z) => {
         const k = smooth(-0.09, -0.14, z)
@@ -723,7 +733,7 @@ function buildBody({ top, bottom, bag, slight, outfit, hood, hands = 'skin', arm
       },
       lip = s * 0.004
     // Upper, then a sole that wraps up a little at the sides.
-    m.sweep(
+    shape.sweep(
       [
         [x, 0.03, 0.078, 0.012, 0.02],
         [x, 0.042, 0.073, 0.028, 0.036],
@@ -738,9 +748,9 @@ function buildBody({ top, bottom, bag, slight, outfit, hood, hands = 'skin', arm
         [x, 0.024, -0.192, 0.012, 0.01],
       ],
       step,
-      { slot: S.shoe, seg: 14, box: 2.4, flat: true },
+      { slot: SLOT.shoe, seg: 14, box: 2.4, flat: true },
     )
-    m.sweep(
+    shape.sweep(
       [
         [x, 0.015, 0.086, 0.014, 0.014],
         [x, 0.015, 0.08, 0.032, 0.015],
@@ -753,32 +763,32 @@ function buildBody({ top, bottom, bag, slight, outfit, hood, hands = 'skin', arm
         [x, 0.015, -0.201, 0.012, 0.013],
       ],
       step,
-      { slot: S.sole, seg: 12, box: 4, flat: true },
+      { slot: SLOT.sole, seg: 12, box: 4, flat: true },
     )
-    m.sweep(
+    shape.sweep(
       [
         [x, 0.092, 0.036, 0.034, 0.012],
         [x, 0.095, 0.005, 0.038, 0.012],
         [x, 0.088, -0.022, 0.033, 0.01],
       ],
       foot,
-      { slot: S.shoe, shade: 0.8, seg: 10 },
+      { slot: SLOT.shoe, shade: 0.8, seg: 10 },
     )
-    m.sweep(
+    shape.sweep(
       [
         [x, 0.1, -0.026, 0.013, 0.006],
         [x, 0.089, -0.05, 0.015, 0.005],
         [x + lip, 0.07, -0.088, 0.017, 0.004],
       ],
       foot,
-      { slot: S.sole, shade: 0.92, seg: 6, box: 4 },
+      { slot: SLOT.sole, shade: 0.92, seg: 6, box: 4 },
     )
   }
-  if (scarf) wrapScarf(m, spine, deep)
-  if (bag === 'tote') hangTote(m, spine)
+  if (scarf) wrapScarf(shape, spine, deep)
+  if (bag === 'tote') hangTote(shape, spine)
   else if (bag) {
-    const chest = B.chest
-    m.tube(
+    const chest = BONE.chest
+    shape.tube(
       [
         [0, 1.02, 0.2, 0.1, 0.04, 0.05],
         [0, 1.03, 0.2, 0.135, 0.07, 0.075],
@@ -789,9 +799,9 @@ function buildBody({ top, bottom, bag, slight, outfit, hood, hands = 'skin', arm
         [0, 1.445, 0.185, 0.06, 0.03, 0.026],
       ],
       chest,
-      { slot: S.bag, seg: 22, box: 3.4 },
+      { slot: SLOT.bag, seg: 22, box: 3.4 },
     )
-    m.tube(
+    shape.tube(
       [
         [0, 1.06, 0.285, 0.08, 0.02, 0.02],
         [0, 1.07, 0.285, 0.11, 0.03, 0.032],
@@ -800,10 +810,10 @@ function buildBody({ top, bottom, bag, slight, outfit, hood, hands = 'skin', arm
         [0, 1.24, 0.275, 0.07, 0.02, 0.01],
       ],
       chest,
-      { slot: S.bag, shade: 0.8, seg: 16, box: 3.2 },
+      { slot: SLOT.bag, shade: 0.8, seg: 16, box: 3.2 },
     )
     for (const s of [-1, 1])
-      m.sweep(
+      shape.sweep(
         [
           [0.07, 1.4, 0.15, 0.02, 0.007],
           [0.085, 1.45, 0.1, 0.023, 0.007],
@@ -825,14 +835,14 @@ function buildBody({ top, bottom, bag, slight, outfit, hood, hands = 'skin', arm
         ),
         chest,
         {
-          slot: S.bag,
+          slot: SLOT.bag,
           shade: 0.9,
           seg: 6,
           box: 4,
           out: (x, y, z) => [x * (y > 1.44 ? 0.2 : 1), Math.max(0, y - 1.38) * 5, z],
         },
       )
-    m.sweep(
+    shape.sweep(
       [
         [-0.035, 1.435, 0.165, 0.008, 0.004],
         [-0.02, 1.468, 0.165, 0.008, 0.004],
@@ -840,11 +850,12 @@ function buildBody({ top, bottom, bag, slight, outfit, hood, hands = 'skin', arm
         [0.035, 1.435, 0.165, 0.008, 0.004],
       ],
       chest,
-      { slot: S.bag, seg: 5, out: (x, y) => [x, y - 1.42, 0] },
+      { slot: SLOT.bag, seg: 5, out: (x, y) => [x, y - 1.42, 0] },
     )
   }
-  if (outfit) OUTFIT_SHAPES[outfit](m, { B, S, spine, drape, arm, leg, deep, wear, loose, thin: slight ? 0.88 : 1 })
-  return m
+  if (outfit)
+    OUTFIT_SHAPES[outfit](shape, { BONE, SLOT, spine, drape, arm, leg, deep, wear, loose, thin: slight ? 0.88 : 1 })
+  return shape
 }
 
 const SKULL = [0.0755, 0.121, 0.097],
@@ -868,14 +879,14 @@ function face(dx, dy, dz) {
   return [CENTRE[0] + x, CENTRE[1] + y, CENTRE[2] + z]
 }
 function buildHead({ hair, hat, slight, gear, over, hood, outfit }, detail) {
-  const m = new Shape(detail),
-    on = B.head,
+  const shape = new Shape(detail),
+    on = BONE.head,
     neck = (x, y) => {
       const k = smooth(1.48, 1.57, y)
-      return [B.chest, 1 - k, on, k]
+      return [BONE.chest, 1 - k, on, k]
     },
     r = slight ? 0.046 : 0.053
-  m.tube(
+  shape.tube(
     [
       [0, 1.44, 0.012, r * 1.25, r * 1.1],
       [0, 1.49, 0.012, r * 1.06, r * 1.04],
@@ -884,17 +895,17 @@ function buildHead({ hair, hat, slight, gear, over, hood, outfit }, detail) {
       [0, 1.64, 0.01, r * 0.9, r * 0.9],
     ],
     neck,
-    { slot: S.skin, seg: 14 },
+    { slot: SLOT.skin, seg: 14 },
   )
-  m.ball(face, on, {
-    slot: S.skin,
+  shape.ball(face, on, {
+    slot: SLOT.skin,
     seg: 30,
     rows: 24,
     shade: (x, y, z) =>
       1 - 0.2 * smooth(-0.6, -0.95, y) - (z < 0 ? 0.1 * bump(Math.abs(x), y, 0, 0.4, 0.07, 0, 0.16) : 0),
   })
   // Nose
-  m.sweep(
+  shape.sweep(
     [
       [0, 1.712, -0.082, 0.0085, 0.006],
       [0, 1.697, -0.0885, 0.0085, 0.0085],
@@ -904,12 +915,12 @@ function buildHead({ hair, hat, slight, gear, over, hood, outfit }, detail) {
       [0, 1.658, -0.093, 0.006, 0.004],
     ],
     on,
-    { slot: S.skin, seg: 10, out: () => [0, 0, -1] },
+    { slot: SLOT.skin, seg: 10, out: () => [0, 0, -1] },
   )
   for (const s of [-1, 1]) {
-    m.egg(s * 0.0305, 1.7005, -0.0755, 0.0145, 0.0105, 0.011, on, { slot: S.white, seg: 12, rows: 8 })
-    m.egg(s * 0.0302, 1.7, -0.0838, 0.0068, 0.0076, 0.0035, on, { slot: S.dark, seg: 10, rows: 6 })
-    m.sweep(
+    shape.egg(s * 0.0305, 1.7005, -0.0755, 0.0145, 0.0105, 0.011, on, { slot: SLOT.white, seg: 12, rows: 8 })
+    shape.egg(s * 0.0302, 1.7, -0.0838, 0.0068, 0.0076, 0.0035, on, { slot: SLOT.dark, seg: 10, rows: 6 })
+    shape.sweep(
       [
         [s * 0.0155, 1.7035, -0.0835, 0.0025, 0.0025],
         [s * 0.023, 1.7095, -0.086, 0.0035, 0.003],
@@ -918,9 +929,9 @@ function buildHead({ hair, hat, slight, gear, over, hood, outfit }, detail) {
         [s * 0.046, 1.7035, -0.073, 0.002, 0.002],
       ],
       on,
-      { slot: S.skin, shade: 0.72, seg: 6, out: () => [0, 0, -1] },
+      { slot: SLOT.skin, shade: 0.72, seg: 6, out: () => [0, 0, -1] },
     )
-    m.sweep(
+    shape.sweep(
       [
         [s * 0.013, 1.7205, -0.089, 0.0035, 0.0025],
         [s * 0.026, 1.7255, -0.0895, 0.004, 0.003],
@@ -928,15 +939,15 @@ function buildHead({ hair, hat, slight, gear, over, hood, outfit }, detail) {
         [s * 0.05, 1.719, -0.073, 0.0015, 0.0015],
       ],
       on,
-      { slot: S.hair, shade: 0.85, seg: 6, out: () => [0, 0, -1] },
+      { slot: SLOT.hair, shade: 0.85, seg: 6, out: () => [0, 0, -1] },
     )
-    m.ball(
+    shape.ball(
       (x, y, z) => [s * (0.0755 + x * s * 0.009 + Math.max(0, z) * 0.008), 1.69 + y * 0.03, 0.006 + z * 0.017],
       on,
-      { slot: S.skin, shade: 0.93, seg: 10, rows: 8 },
+      { slot: SLOT.skin, shade: 0.93, seg: 10, rows: 8 },
     )
   }
-  m.sweep(
+  shape.sweep(
     [
       [-0.024, 1.6375, -0.083, 0.002, 0.002],
       [-0.012, 1.6355, -0.0935, 0.0042, 0.004],
@@ -945,11 +956,11 @@ function buildHead({ hair, hat, slight, gear, over, hood, outfit }, detail) {
       [0.024, 1.6375, -0.083, 0.002, 0.002],
     ],
     on,
-    { slot: S.lip, seg: 8, out: () => [0, 0, -1] },
+    { slot: SLOT.lip, seg: 8, out: () => [0, 0, -1] },
   )
   // Hair is a shell that dives under the skin below the hairline.
   const shell = (line, thick, look, spread = 0) =>
-    m.ball(
+    shape.ball(
       (x, y, z) => {
         const az = Math.atan2(Math.abs(x), -z) / Math.PI,
           edge = line(az),
@@ -989,13 +1000,13 @@ function buildHead({ hair, hat, slight, gear, over, hood, outfit }, detail) {
         0.03 * (covered && y > 0.25 ? 0.2 : 1) + Math.sin(x * 23) * Math.sin(y * 21 + 1) * Math.sin(z * 22 + 2) * 0.008,
     ],
   }[hair]
-  if (!hood) shell(styles[0], styles[1], { slot: S.hair, ...styles[2], shade: (x, y) => 0.9 + 0.1 * y }, styles[3])
+  if (!hood) shell(styles[0], styles[1], { slot: SLOT.hair, ...styles[2], shade: (x, y) => 0.9 + 0.1 * y }, styles[3])
   const flow = (x, y) => {
     const k = smooth(1.42, 1.6, y)
-    return [B.chest, 1 - k, on, k]
+    return [BONE.chest, 1 - k, on, k]
   }
   if (!hood && hair === 'long')
-    m.sweep(
+    shape.sweep(
       [
         [0, 1.72, 0.07, 0.06, 0.03],
         [0, 1.64, 0.078, 0.08, 0.032],
@@ -1006,10 +1017,10 @@ function buildHead({ hair, hat, slight, gear, over, hood, outfit }, detail) {
         [0, 1.295, 0.127, 0.05, 0.005],
       ],
       flow,
-      { slot: S.hair, seg: 16, box: 2.4, out: () => [0, 0, 1], shade: 0.88 },
+      { slot: SLOT.hair, seg: 16, box: 2.4, out: () => [0, 0, 1], shade: 0.88 },
     )
   if (!hood && hair === 'tail')
-    m.sweep(
+    shape.sweep(
       [
         // Under a costume hat it is tied lower, clear of the brim.
         ...(gear && !over
@@ -1029,11 +1040,11 @@ function buildHead({ hair, hat, slight, gear, over, hood, outfit }, detail) {
         [0, 1.47, 0.138, 0.006, 0.005],
       ],
       flow,
-      { slot: S.hair, seg: 10, out: (x, y) => [0, y > 1.7 ? 1 : 0, 1], shade: 0.9 },
+      { slot: SLOT.hair, seg: 10, out: (x, y) => [0, y > 1.7 ? 1 : 0, 1], shade: 0.9 },
     )
   if (!hood && hair === 'bun')
-    m.egg(0, covered ? 1.69 : 1.775, covered ? 0.12 : 0.092, 0.036, 0.034, 0.033, on, {
-      slot: S.hair,
+    shape.egg(0, covered ? 1.69 : 1.775, covered ? 0.12 : 0.092, 0.036, 0.034, 0.033, on, {
+      slot: SLOT.hair,
       seg: 14,
       rows: 10,
       shade: 0.9,
@@ -1042,10 +1053,10 @@ function buildHead({ hair, hat, slight, gear, over, hood, outfit }, detail) {
     shell(
       hat === 'cap' ? line(0.44, 0.42, 0.3, 0.12) : line(0.36, 0.3, 0.1, 0.02),
       (x, y) => (hat === 'cap' ? 0.02 : 0.021 + 0.012 * Math.max(0, y)),
-      { slot: S.hat },
+      { slot: SLOT.hat },
     )
   const band = (y0, y1, grow, look) =>
-    m.tube(
+    shape.tube(
       [
         [0, y0 - 0.002, 0.001, 0.083, 0.104],
         [0, y0, 0.001, 0.084 + grow, 0.105 + grow],
@@ -1053,11 +1064,11 @@ function buildHead({ hair, hat, slight, gear, over, hood, outfit }, detail) {
         [0, y1 + 0.003, 0.001, 0.078, 0.098],
       ].map(([x, y, z, a, b]) => [x, y, z, a, b, b + 0.006]),
       on,
-      { slot: S.hat, seg: 26, ...look },
+      { slot: SLOT.hat, seg: 26, ...look },
     )
   if (hat === 'beanie') band(1.718, 1.757, 0.012, { shade: 0.82 })
   if (hat === 'cap')
-    m.sweep(
+    shape.sweep(
       [
         [0, 1.752, -0.075, 0.07, 0.006],
         [0, 1.753, -0.1, 0.076, 0.0055],
@@ -1066,19 +1077,19 @@ function buildHead({ hair, hat, slight, gear, over, hood, outfit }, detail) {
         [0, 1.739, -0.166, 0.02, 0.003],
       ],
       on,
-      { slot: S.hat, shade: 0.85, seg: 14 },
+      { slot: SLOT.hat, shade: 0.85, seg: 14 },
     )
-  if (hood) HOOD_SHAPES[outfit](m, { S, on, neck, shell, line })
-  if (gear) HAT_SHAPES[gear](m, { S, on })
+  if (hood) HOOD_SHAPES[outfit](shape, { SLOT, on, neck, shell, line })
+  if (gear) HAT_SHAPES[gear](shape, { SLOT, on })
   // Everything above the neck was drawn round 1.692. Set it down on the shoulders at its real size.
-  for (let i = 0; i < m.at.length; i += 3) {
-    const k = smooth(1.5, 1.58, m.at[i + 1]),
+  for (let i = 0; i < shape.at.length; i += 3) {
+    const k = smooth(1.5, 1.58, shape.at[i + 1]),
       big = 1 + 0.07 * k
-    m.at[i] *= big
-    m.at[i + 1] = lerp(m.at[i + 1], CENTRE[1] - SIT + (m.at[i + 1] - CENTRE[1]) * big, k)
-    m.at[i + 2] *= big
+    shape.at[i] *= big
+    shape.at[i + 1] = lerp(shape.at[i + 1], CENTRE[1] - SIT + (shape.at[i + 1] - CENTRE[1]) * big, k)
+    shape.at[i + 2] *= big
   }
-  return m
+  return shape
 }
 
 /* ---------- Colours ---------- */
@@ -1206,7 +1217,7 @@ const paint = s => {
       vTint = texelFetch(boneTexture, ivec2(spot % wide, spot / wide), 0); vTint.rgb *= tint.y;
       vRest = position; vCloth = tint.x == 4. ? 2. : tint.x < 2.5 && tint.x != 1. ? 1. : 0.;
       int slot = int(tint.x + .5), pull = int(skinIndex.x);
-      vPlace = slot == ${S.bag} ? 3. : slot == ${S.hat} || slot == ${S.cap} ? 4. : slot == ${S.skin} ? 0. : pull >= ${B.armL} && pull <= ${B.gripR} ? 2. : slot == ${S.legs} && pull >= ${B.thighL} ? 5. : slot == ${S.top} ? 1. : 0.;`,
+      vPlace = slot == ${SLOT.bag} ? 3. : slot == ${SLOT.hat} || slot == ${SLOT.cap} ? 4. : slot == ${SLOT.skin} ? 0. : pull >= ${BONE.armL} && pull <= ${BONE.gripR} ? 2. : slot == ${SLOT.legs} && pull >= ${BONE.thighL} ? 5. : slot == ${SLOT.top} ? 1. : 0.;`,
     )
   // Cloth gets folds, deepest at the elbows, knees and waist. They fade out before they would shimmer.
   s.fragmentShader = s.fragmentShader
@@ -1267,7 +1278,7 @@ export function shapePerson(root, look, ghost, wear = '') {
   const joints = {}
   const bones = BONES.map(([name, parent, x, y, z]) => {
     const b = (joints[name] = new THREE.Bone()),
-      p = BONES[B[parent]] ?? [0, 0, 0, 0, 0]
+      p = BONES[BONE[parent]] ?? [0, 0, 0, 0, 0]
     b.name = name
     b.position.set(x - p[2], y - p[3], z - p[4])
     ;(parent ? joints[parent] : root).add(b)

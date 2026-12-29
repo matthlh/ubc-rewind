@@ -16,7 +16,7 @@ export function playGame(n) {
   Object.assign(SETTER, COURT.set)
 }
 export const NET = { top: 2.43, low: 1.43, half: 4.75, pole: 5.25, thick: 0.05 }
-export const R = 0.105,
+export const RADIUS = 0.105,
   STEP = 1 / 120,
   FALL = 9.8
 const AIR = 0.0192, // how much the air slows it, for every m/s squared: 270 g, 21 cm across
@@ -49,7 +49,7 @@ const flat = () => 0
 
 /* ---------- Flight ---------- */
 export class Ball {
-  constructor(u = 0, y = R, w = 0, vu = 0, vy = 0, vw = 0, spin = 0) {
+  constructor(u = 0, y = RADIUS, w = 0, vu = 0, vy = 0, vw = 0, spin = 0) {
     Object.assign(this, { u, y, w, vu, vy, vw, spin, down: false, knock: 0 })
   }
   get speed() {
@@ -103,7 +103,7 @@ export class Ball {
     }
     if (hit) heard?.(hit)
     else if (u * this.u < 0 && this.y < NET.low && Math.abs(this.w) < NET.pole) heard?.('under')
-    const low = ground(this.u, this.w) + R
+    const low = ground(this.u, this.w) + RADIUS
     if (this.y > low + 0.03) this.down = false
     if (this.y > low) return
     this.y = low
@@ -135,35 +135,35 @@ export class Ball {
     const { u, y, w } = this
     for (const s of [-1, 1]) {
       const d = Math.hypot(u, w - s * NET.pole)
-      if (y > NET.top + 0.12 || d >= R + NET.thick || !d) continue
+      if (y > NET.top + 0.12 || d >= RADIUS + NET.thick || !d) continue
       const nu = u / d,
         nw = (w - s * NET.pole) / d,
         into = this.vu * nu + this.vw * nw
-      this.u = nu * (R + NET.thick)
-      this.w = s * NET.pole + nw * (R + NET.thick)
+      this.u = nu * (RADIUS + NET.thick)
+      this.w = s * NET.pole + nw * (RADIUS + NET.thick)
       if (into < 0) {
         this.vu -= nu * into * 1.6
         this.vw -= nw * into * 1.6
       }
       return 'pole'
     }
-    if (Math.abs(w) > NET.half || Math.abs(u) >= R) return ''
+    if (Math.abs(w) > NET.half || Math.abs(u) >= RADIUS) return ''
     const up = y - NET.top
     if (up >= 0) {
       // On the tape: it can go either way from there.
       const d = Math.hypot(u, up)
-      if (d >= R) return ''
+      if (d >= RADIUS) return ''
       const nu = d ? u / d : -Math.sign(this.vu),
         ny = d ? up / d : 0
-      this.u = nu * R
-      this.y = NET.top + ny * R
+      this.u = nu * RADIUS
+      this.y = NET.top + ny * RADIUS
       this.off(nu, ny, 0.35, 0.86)
       return 'tape'
     }
-    if (y < NET.low - R * 0.5) return ''
+    if (y < NET.low - RADIUS * 0.5) return ''
     // Into the net: it gives, and the ball drops down it.
     const side = Math.sign(from) || -Math.sign(this.vu) || 1
-    this.u = side * R
+    this.u = side * RADIUS
     if (this.vu * side < 0) {
       this.knock = Math.max(this.knock, Math.abs(this.vu))
       this.vu *= -0.14
@@ -177,7 +177,7 @@ export class Ball {
 
 // Where a ball will be when it comes down to a height, with no net in the way: { u, w, t, top, over }, or null if it never
 // is that high again. over is how high it is as it crosses the net, if it does.
-export function fall(ball, y = R, most = 5) {
+export function fall(ball, y = RADIUS, most = 5) {
   const b = ball.copy ? ball.copy() : new Ball(ball.u, ball.y, ball.w, ball.vu, ball.vy, ball.vw, ball.spin)
   let top = b.y,
     over = null
@@ -198,7 +198,7 @@ export function fall(ball, y = R, most = 5) {
 /* ---------- Sending it somewhere ---------- */
 // Up to apex, and down on (to.u, to.w) at height to.y.
 export function loft(from, to, apex) {
-  const y = to.y ?? R,
+  const y = to.y ?? RADIUS,
     high = Math.max(apex, from.y + 0.15, y + 0.15)
   let vy = Math.sqrt(2 * FALL * (high - from.y)),
     t = vy / FALL + Math.sqrt((2 * (high - y)) / FALL),
@@ -240,7 +240,7 @@ const pick = ({ u, y, w }) => ({ u, y, w })
 // A hit that wants to go over. If it would catch the net it goes a bit deeper, then a bit slower. room: metres over the tape.
 export function spike(from, to, speed, spin = 0.8, room = 0.1) {
   const s = Math.sign(to.u) || 1,
-    clears = v => v.over !== null && v.over > NET.top + R + room
+    clears = v => v.over !== null && v.over > NET.top + RADIUS + room
   let best = null
   for (let v = speed; v > 6; v *= 0.93) {
     for (let deep = Math.abs(to.u); deep <= Math.max(Math.abs(to.u), 8.4) + 1e-6; deep += 0.8) {
@@ -441,13 +441,14 @@ export function blocked(ball, was, b) {
   if (Math.abs(b.u) > BLOCK.near || b.up < 0.12 || ball.vu * s <= 0) return null
   const before = (was.u - at) * s,
     after = (ball.u - at) * s
-  if (before > R * 0.5 || after < -R) return null
-  if (Math.abs(ball.w - b.w) > BLOCK.half + R * 0.6 || ball.y > top + R || ball.y < top - BLOCK.low) return null
+  if (before > RADIUS * 0.5 || after < -RADIUS) return null
+  if (Math.abs(ball.w - b.w) > BLOCK.half + RADIUS * 0.6 || ball.y > top + RADIUS || ball.y < top - BLOCK.low)
+    return null
   const edge = (ball.w - b.w) / BLOCK.half,
     fast = Math.hypot(ball.vu, ball.vy, ball.vw),
     timing = clamp(b.up / BLOCK.leap),
     out = { y: ball.y, w: ball.w, spin: 0 },
-    past = at + s * R // clear of the hands, so they touch it once
+    past = at + s * RADIUS // clear of the hands, so they touch it once
   if (Math.abs(edge) > BLOCK.square)
     return {
       ...{ ...out, how: 'out', u: past },

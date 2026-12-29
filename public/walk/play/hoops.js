@@ -94,19 +94,19 @@ function string() {
 }
 function star() {
   const c = Object.assign(document.createElement('canvas'), { width: 64, height: 64 }),
-    g = c.getContext('2d'),
-    glow = g.createRadialGradient(32, 32, 0, 32, 32, 30)
+    ctx = c.getContext('2d'),
+    glow = ctx.createRadialGradient(32, 32, 0, 32, 32, 30)
   glow.addColorStop(0, '#fff')
   glow.addColorStop(0.25, '#fffc')
   glow.addColorStop(1, '#fff0')
-  g.fillStyle = glow
-  g.beginPath()
+  ctx.fillStyle = glow
+  ctx.beginPath()
   for (let i = 0; i < 8; i++) {
     const r = i % 2 ? 8 : 31,
       a = (i * Math.PI) / 4
-    g.lineTo(32 + Math.sin(a) * r, 32 + Math.cos(a) * r)
+    ctx.lineTo(32 + Math.sin(a) * r, 32 + Math.cos(a) * r)
   }
-  g.fill()
+  ctx.fill()
   return new THREE.CanvasTexture(c)
 }
 
