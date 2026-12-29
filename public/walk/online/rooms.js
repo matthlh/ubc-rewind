@@ -207,12 +207,12 @@ export function makeRooms({
       if (row === me.row) return
       Object.assign(me, { x: at[0], z: at[2], row, moved: pulse })
     },
-    // Something you did that others should see, like a push: a short name, up to six numbers, and maybe who it was aimed at.
+    // Something you did that others should see, like a push: a short name, up to seven numbers, and maybe who it was aimed at.
     do(me, message) {
       const now = Date.now()
       if (!word(message.k) || now <= me.did) return
       me.did = Math.max(me.did, now - 300) + 100 // ten a second, or three at once when a slow line catches up
-      const n = (Array.isArray(message.n) ? message.n : []).slice(0, 6).map(v => (near(v) ? v : 0))
+      const n = (Array.isArray(message.n) ? message.n : []).slice(0, 7).map(v => (near(v) ? v : 0))
       // What it changes in this lobby, if it is something everyone shares: whether to pass it on, and who else to tell what.
       const { pass, back = [], all: everyone = [] } = props.act(me.lobby, me, message.k, n),
         said = { t: 'do', id: me.id, k: message.k, n, to: Number.isInteger(message.to) ? message.to : 0 }

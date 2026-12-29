@@ -271,7 +271,7 @@ test('in, out, on the line, and into the net', () => {
   assert.ok(V.won([15, 13]) && !V.won([15, 14]) && V.won([17, 15]) && !V.won([14, 3]))
 })
 
-test('a state survives the trip in six numbers the server lets through, and nonsense does not', () => {
+test('a state survives the trip in seven numbers the server lets through, and nonsense does not', () => {
   for (let i = 0; i < 400; i++) {
     const r = (a, b) => a + Math.random() * (b - a),
       whole = n => Math.floor(Math.random() * n),
@@ -286,9 +286,10 @@ test('a state survives the trip in six numbers the server lets through, and nons
         },
         ...{ touches: whole(5), first: whole(2), counts: whole(2) === 1, why: whole(7), seq: whole(10000) },
         score: [whole(20), whole(20)],
+        turns: [whole(7) - 1, whole(7) - 1],
       },
       n = JSON.parse(JSON.stringify(V.pack(m)))
-    assert.ok(n.length === 6 && n.every(v => Number.isFinite(v) && Math.abs(v) < 5000))
+    assert.ok(n.length === 7 && n.every(v => Number.isFinite(v) && Math.abs(v) < 5000))
     const back = V.unpack(n)
     for (const k of ['u', 'y', 'w', 'vu', 'vy', 'vw', 'spin']) close(back.ball[k], m.ball[k], 0.0051, k)
     delete back.ball
@@ -307,7 +308,7 @@ test('a state survives the trip in six numbers the server lets through, and nons
   const say = (k, n) => fair()(JSON.stringify({ t: 'do', id: 3, k, n })),
     good = V.pack({
       ...{ ball: new Ball(1, 2, 3), phase: 'live', kind: 'bump', who: 0, by: 3, side: 0, touches: 1, first: 0 },
-      ...{ counts: true, why: 0, score: [2, 3], seq: 9 },
+      ...{ counts: true, why: 0, score: [2, 3], seq: 9, turns: [0, -1] },
     })
   assert.ok(say('volley', good))
   assert.equal(say('volley', Array(6).fill(4000)), null)
@@ -753,17 +754,47 @@ test('whoever only watches is not on a team, and whoever steps onto the court is
   assert.ok(!T.plays({ u: -13.5, w: 0 }, true) && !T.plays({ u: 0, w: 7 }, true))
 })
 
-test('people take turns to serve, and a serve nobody hits goes to the next one', () => {
-  const people = [8, 3, 5].map(n => ({ id: `p${n}`, n, side: n === 5 ? 1 : 0 })),
+test('the serve goes round the whole team, people and bots alike, in one order', () => {
+  const people = [
+      { id: 'p8', n: 8, side: 0, role: 1 },
+      { id: 'p3', n: 3, side: 0, role: 4 },
+    ],
     folk = T.lineup(people, T.makeBots(), true),
-    alone = T.lineup(people, T.makeBots(), true, [2, 1])
-  assert.deepEqual([0, 1, 2, 3].map(points => T.server(folk, 0, points).n), [3, 8, 3, 8]) // prettier-ignore
-  assert.ok(T.server(T.lineup([], T.makeBots(), true), 0, 7).bot)
-  // The next person, then a bot, so that two who are away do not hand it back and forth.
-  assert.equal(T.server(folk, 0, 0, 3).n, 8)
-  const bot = T.server(folk, 0, 0, 8)
-  assert.ok(bot.bot && bot.side === 0 && bot.on)
-  // With no bots it goes round, and with nobody else there is no one.
-  assert.equal(T.server(alone, 0, 0, 8).n, 3)
-  assert.equal(T.server(alone, 1, 0, 5), undefined)
+    next = (side, turn, all = folk) => T.server(all, side, turn, true)
+  // Before the first serve it is the first of them. After that whoever has it keeps it until it goes on.
+  assert.equal(T.server(folk, 1, -1).role, 0)
+  assert.equal(next(1, -1).role, 0, 'a side that wins the serve for the first time')
+  assert.equal(T.server(folk, 0, 1).id, 'p8')
+  const round = []
+  for (let i = 0, turn = 1; i < 7; i++) round.push((turn = next(0, turn).role))
+  assert.deepEqual(round, [2, 3, 4, 5, 0, 1, 2])
+  assert.deepEqual([next(0, 3).id, next(0, 0).id, next(0, 1).bot], ['p3', 'p8', true])
+  // With fewer on the team it skips the spots nobody has, also when the one whose turn it was has gone.
+  const few = T.lineup([{ id: 'p8', n: 8, side: 0, role: 5 }], T.makeBots(), true, [3, 0])
+  assert.deepEqual(few.map(p => p.role).sort(), [0, 1, 5])
+  assert.deepEqual([next(0, 1, few).role, next(0, 5, few).role, T.server(few, 0, 3).role], [5, 0, 5])
+  assert.equal(T.server(few, 1, 2), undefined, 'nobody there')
+  const alone = T.lineup([{ id: 'p8', n: 8, side: 0, role: 2 }], T.makeBots(), true, [1, 0])
+  assert.equal(next(0, 2, alone).id, 'p8')
+  T.playGame(1)
+  try {
+    const two = T.lineup([{ id: 'p8', n: 8, side: 0, role: 1 }], T.makeBots(), true)
+    assert.deepEqual([next(0, 1, two).bot, next(0, 0, two).id], [true, 'p8'], 'on the beach the two take turns')
+  } finally {
+    T.playGame(0)
+  }
+})
+test('whose turn it is to serve goes with the state, and without it the rest still counts', () => {
+  const state = turns =>
+    V.pack({
+      ...{ ball: new Ball(1, 2, 3), phase: 'held', kind: '', who: 3, by: 3, side: 0, touches: 0, first: 0 },
+      ...{ counts: true, why: 0, score: [2, 3], seq: 9, turns },
+    })
+  for (const a of [-1, 0, 3, 5]) for (const b of [-1, 0, 5]) assert.deepEqual(V.unpack(state([a, b])).turns, [a, b])
+  // A server that has not been updated yet cuts the last number off.
+  const old = V.unpack(state([2, 4]).slice(0, 6))
+  assert.ok(old.score[1] === 3 && !('turns' in old))
+  const say = n => fair()(JSON.stringify({ t: 'do', id: 3, k: 'volley', n }))
+  assert.deepEqual(say(state([2, 4])).n, state([2, 4]))
+  for (const bad of [-1, 7, 70, 100, 12.5, 4000]) assert.equal(say([...state([2, 4]).slice(0, 6), bad]), null, `${bad}`)
 })

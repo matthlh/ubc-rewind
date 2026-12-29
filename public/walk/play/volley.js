@@ -78,6 +78,7 @@ export default function make(game) {
     Object.assign(match, {
       ...{ ball: new Ball(START.u, RADIUS, START.w), phase: 'idle', kind: '', who: 0, by: 0, owner: 0, seq: 0 },
       ...{ rally: V.rally(), first: 0, counts: false, why: 0, score: [0, 0], since: 0, fell: 0, asked: 0, down: null },
+      turns: [-1, -1],
     })
     match.ball.down = true
   }
@@ -220,8 +221,10 @@ export default function make(game) {
     const { why, ...rally } = V.touched(match.rally, side, id, kind)
     if (alone(side) && kind !== 'lift') rally.last = null
     match.ball.put(go)
-    if (kind === 'serve') match.counts = true
-    else if (match.phase === 'held') match.counts = false
+    if (kind === 'serve') {
+      match.counts = true
+      match.turns = turnOf(folk.find(p => p.id === id))
+    } else if (match.phase === 'held') match.counts = false
     match.rally = rally
     change({ phase: 'live', kind, who })
     felt(kind)
@@ -242,6 +245,8 @@ export default function make(game) {
   // A rally is over. Whoever looks after the ball says so.
   function point(to, why) {
     if (match.counts) match.score = match.score.map((n, i) => n + (i === to ? 1 : 0))
+    // They win the serve back: it goes on to the next one on their team.
+    if (match.counts && to !== match.first) match.turns = turnOf(T.server(folk, to, match.turns[to], true))
     change({ phase: 'dead', first: match.counts ? to : match.first, why, kind: '' })
     announce()
   }
@@ -254,20 +259,24 @@ export default function make(game) {
     note(won ? 523 : 330, won ? 523 : 330, 0.12, { type: 'triangle', loud: 0.05 })
     note(won ? 784 : 262, won ? 784 : 262, 0.2, { type: 'triangle', loud: 0.05, wait: 0.12 })
   }
-  // The next serve: to a person if there is one on that side, taking turns.
+  // Whose turn it is to serve on each side, once it is p's.
+  const turnOf = p => match.turns.map((t, i) => (i === p?.side ? p.role : t))
   function nextServe() {
     if (V.won(match.score)) match.score = [0, 0]
     // A side with nobody on it does not serve.
     if (!folk.some(p => p.side === match.first)) match.first = 1 - match.first
     const side = match.first
     match.rally = { ...V.rally(), side }
-    give(T.server(folk, side, match.score[0] + match.score[1]))
+    give(T.server(folk, side, match.turns[side]))
   }
-  const give = p => change({ phase: 'held', kind: '', ...(p?.bot ? { who: p.slot } : p && { by: p.n }) })
+  const give = p =>
+    change({ phase: 'held', kind: '', turns: turnOf(p), ...(p?.bot ? { who: p.slot } : p && { by: p.n }) })
   // Whoever has the ball does not serve. Everyone at the court works out the same next one.
   function passOn() {
-    const next = T.server(folk, match.rally.side, match.score[0] + match.score[1], match.by)
-    next ? give(next) : lay()
+    const { side } = match.rally,
+      had = folk.find(p => p.id === key(match.by)),
+      next = T.server(folk, side, had?.role ?? match.turns[side], true)
+    next && next !== had ? give(next) : lay()
   }
   function lay(u = START.u, w = START.w) {
     match.ball.put({ u, y: ground(u, w) + RADIUS, w, vu: 0, vy: 0, vw: 0, spin: 0 })
@@ -1040,9 +1049,9 @@ export default function make(game) {
             // Whoever picks it up plays, even from behind the line. A friend hears that before they hear who has the ball.
             playing = true
             gather()
-            match.score = clock - match.since > 90 ? [0, 0] : match.score
+            if (clock - match.since > 90) Object.assign(match, { score: [0, 0], turns: [-1, -1] })
             match.rally = { ...V.rally(), side: side() }
-            change({ phase: 'held', kind: '', first: side() })
+            change({ phase: 'held', kind: '', first: side(), turns: turnOf(myself()) })
             note(300, 520, 0.09, { loud: 0.03 })
             // The first time, you pick your position before you play.
             if (known.seen) return

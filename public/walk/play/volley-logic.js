@@ -538,7 +538,7 @@ export function chance(ball, side, n) {
 }
 
 /* ---------- Over the line ---------- */
-// Six numbers, each two in one: a signed part up to 4999, and a part after the point up to 9999.
+// Six numbers, each two in one: a signed part up to 4999, and a part after the point up to 9999. And a seventh for the serve.
 export const BOTS = 12
 export const PHASES = ['idle', 'held', 'live', 'dead']
 const join = (p, q) => clamp(Math.round(p), -4999, 4998) + clamp(Math.round(q), 0, 9999) / 1e4
@@ -546,8 +546,9 @@ const part = v => {
   const p = Math.floor(v + 5e-5)
   return [p, Math.round((v - p) * 1e4)]
 }
-// m: { ball, phase, kind, who, by, side, touches, first, counts, why, score, seq }. who: 0 for the sender or by, 1 to 12 for a
-// bot. by: which player holds or touched it. first: who served, 0 or 1.
+// m: { ball, phase, kind, who, by, side, touches, first, counts, why, score, seq, turns }. who: 0 for the sender or by, 1 to 12 for
+// a bot. by: which player holds or touched it. first: who served, 0 or 1. turns: for each side the spot on the team, 0 to 5, whose
+// turn it is to serve there, or -1 before their first one.
 export const pack = m => [
   join(m.ball.vu * 100, m.ball.u * 100 + 5000),
   join(m.ball.vy * 100, m.ball.y * 100 + 1000),
@@ -555,11 +556,15 @@ export const pack = m => [
   join(m.ball.spin * 1000, ((KINDS.indexOf(m.kind) * (BOTS + 1) + m.who) * 5 + m.touches) * WHY.length + m.why),
   join(m.score[0] * 100 + m.score[1], m.seq % 10000),
   join(PHASES.indexOf(m.phase) * 1000 + m.side * 100 + m.first * 10 + (m.counts ? 1 : 0), m.by % 10000),
+  (m.turns[0] + 1) * 10 + m.turns[1] + 1,
 ]
-// null when any of it makes no sense: it may come from somebody else's browser.
+// null when any of it makes no sense: it may come from somebody else's browser. Without turns if there were only six: a game
+// server from before the seventh cuts it off, and it updates itself later than the site does.
 export function unpack(n) {
-  if (!Array.isArray(n) || n.length !== 6 || !n.every(v => Number.isFinite(v) && Math.abs(v) < 5000)) return null
+  if (!Array.isArray(n) || n.length < 6 || n.length > 7) return null
+  if (!n.every(v => Number.isFinite(v) && Math.abs(v) < 5000)) return null
   const [[vu, u], [vy, y], [vw, w], [spin, what], [points, seq], [state, by]] = n.map(part),
+    turns = n.length > 6 ? { turns: [Math.floor(n[6] / 10) - 1, (n[6] % 10) - 1] } : {},
     why = what % WHY.length,
     touches = Math.floor(what / WHY.length) % 5,
     hand = Math.floor(what / WHY.length / 5),
@@ -571,9 +576,10 @@ export function unpack(n) {
     score = [Math.floor(points / 100), points % 100],
     ball = new Ball(u / 100 - 50, y / 100 - 10, w / 100 - 50, vu / 100, vy / 100, vw / 100, spin / 1000)
   if (kind === undefined || !phase || state < 0 || points < 0) return null
+  if (turns.turns && (!Number.isInteger(n[6]) || !turns.turns.every(t => t >= -1 && t < 6))) return null
   if (side > 1 || first > 1 || state % 10 > 1 || Math.max(...score) > 40 || Math.abs(ball.spin) > 1) return null
   if (Math.abs(ball.u) > 30 || Math.abs(ball.w) > 30 || ball.y < -3 || ball.y > 30 || ball.speed > 40) return null
-  return { ball, phase, kind, who, by, side, touches, first, counts: state % 10 === 1, why, score, seq }
+  return { ball, phase, kind, who, by, side, touches, first, counts: state % 10 === 1, why, score, seq, ...turns }
 }
 // Is a message newer than what we have? The numbers go round after 9999. With two at once, the lower id wins on every screen.
 export function newer(seq, from, mine, owner) {

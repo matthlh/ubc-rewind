@@ -65,6 +65,7 @@ test('a lobby in a browser: only someone at the court can set the volleyball sco
         counts: true,
         why: 1,
         score: [14, 0],
+        turns: [-1, 3],
         seq,
       }),
     heard = k => a.find('do').filter(m => m.k === k && m.id === b.id).length

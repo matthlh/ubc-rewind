@@ -165,15 +165,14 @@ export const inReach = p => Math.abs(p.u) < 13 && Math.abs(p.w) < 6.2
 // You join by stepping onto the court, and are in until you walk away from it. Next to it, as on a bench, you only watch.
 // joined: they play already.
 export const plays = (p, joined) => inReach(p) && (joined || V.inside(p.u, p.w))
-// Who serves for a side: people before bots, taking turns by the points played. after: the n of a person who had the ball and did
-// not serve. Then it is the next person, then a bot, then the people before them. Gives nobody if there is no one else.
-export function server(folk, side, points, after = null) {
-  const team = folk.filter(p => p.side === side),
-    people = team.filter(p => !p.bot).sort((a, b) => a.n - b.n),
-    bots = team.filter(p => p.bot),
-    turn = list => list[points % list.length]
-  if (after === null) return turn(people) ?? turn(bots)
-  return people.find(p => p.n > after) ?? turn(bots) ?? people.find(p => p.n < after)
+// Who serves for a side. The serve goes round the whole team in the order of ROLES, people and bots alike, and whoever has it keeps
+// it while their side wins. turn: the spot of whoever has it, or -1 before that side's first serve. past: it goes on, to whoever
+// comes after them. A spot that nobody has is left out. Gives nobody if there is no one on that side.
+export function server(folk, side, turn, past = false) {
+  const many = ROLES.length,
+    from = turn < 0 ? 0 : turn + (past ? 1 : 0),
+    wait = p => (((p.role - from) % many) + many) % many
+  return folk.filter(p => p.side === side).sort((a, b) => wait(a) - wait(b))[0]
 }
 
 /* ---------- Who has which job ---------- */

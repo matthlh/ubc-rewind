@@ -128,6 +128,7 @@ const rally = seq =>
     counts: true,
     why: 1,
     score: [14, 0],
+    turns: [2, 4],
     seq,
   })
 test('the volleyball score and the teams come only from someone at the court', async t => {
@@ -155,7 +156,8 @@ test('the volleyball score and the teams come only from someone at the court', a
   await wait(150)
   await acts(b, ['volley', ...rally(102)], ['teams', 1, 2, 2, 7])
   await until(() => from('volley', b.id) && from('teams', b.id), 'the volley and the teams')
-  assert.deepEqual(V.unpack(did(a, 'volley', b.id)[0].n)?.seq, 102)
+  const got = V.unpack(did(a, 'volley', b.id)[0].n)
+  assert.deepEqual([got?.seq, got?.turns], [102, [2, 4]], 'all of it')
   // Nonsense is not passed on, even from the court.
   await acts(b, ['volley', 1, 2, 3], ['teams', 1, 2, 2, 8, 9])
   await wait(300)

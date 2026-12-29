@@ -83,7 +83,7 @@ export class Props {
     return [said(0, 'e', [g.e.x, g.e.z, g.e.turn, 0, 0])]
   }
   // Someone did something. Returns { pass, back, all }: whether to pass it on, what to tell only them, and what to tell
-  // everyone. n is already up to six plain numbers.
+  // everyone. n is already up to seven plain numbers.
   act(key, me, k, n) {
     const does = this[`do_${k}`]
     return does ? does.call(this, this.of(key), me, n, this.now()) : { pass: true }

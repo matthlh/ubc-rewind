@@ -4,6 +4,7 @@ import { fair } from '../../public/walk/online/fair.js'
 import { makePerson } from '../../public/walk/people/person.js'
 import make from '../../public/walk/play/volley.js'
 import { toCourt, toWorld } from '../../public/walk/play/volley-logic.js'
+import { playGame } from '../../public/walk/play/volley-team.js'
 
 const pen = new Proxy(
   {},
@@ -45,9 +46,16 @@ const page = Object.assign(new Part('document'), {
 globalThis.document ??= page
 globalThis.addEventListener ??= () => {}
 export { page }
+// The same luck every time, so that a test that passes keeps passing.
+let luck = 1
+Math.random = () => (luck = (luck * 16807) % 2147483647) / 2147483647
+export const lucky = n => (luck = n)
 
+// Which game is played is kept once for everyone here, where each browser has its own: so everyone in a test plays the same one,
+// and a new player starts at six a side.
 // Someone at the court. id: who they are. at: [u, w]. known: how often they have done things, for the hints.
 export function player({ id = 1, at = [-5, 0], phone = false, known = { seen: 1 } } = {}) {
+  playGame(0)
   const [x, z] = toWorld(...at),
     canvas = new Part('canvas'),
     hud = new Part('hud'),
@@ -84,8 +92,7 @@ export function player({ id = 1, at = [-5, 0], phone = false, known = { seen: 1 
       wire: [], // who hears what this one says
       said: [],
       tell(k, n, to = 0) {
-        // Through the server's scissors and a friend's browser, as when somebody hosts.
-        const m = JSON.parse(JSON.stringify({ t: 'do', id, k, n: n.slice(0, SEVEN), to }))
+        const m = JSON.parse(JSON.stringify({ t: 'do', id, k, n, to }))
         game.said.push(m)
         for (const p of game.wire) if (!to || to === p.id) p.inbox.push(m)
       },
@@ -116,6 +123,7 @@ export function player({ id = 1, at = [-5, 0], phone = false, known = { seen: 1 
     },
     run(dt = 1 / 60) {
       for (const m of self.inbox.splice(0)) {
+        // As when a player hosts the lobby.
         const good = fairly(JSON.stringify(m))
         if (good) mod.hear(m.id, good)
       }
@@ -153,8 +161,6 @@ export function player({ id = 1, at = [-5, 0], phone = false, known = { seen: 1 
     },
   })
 }
-// The server passes on this many numbers of each message.
-const SEVEN = 7
 // They can see and hear each other.
 export function together(...all) {
   for (const a of all)
