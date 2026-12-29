@@ -44,10 +44,10 @@ export const gazeOf = me => (me.front ? me.gaze : me.yaw)
 // every frame. It is small, and no quicker at a run than at a walk: three times this, at four bobs a second, made a player dizzy.
 // The camera only does it while it is your eyes, so not when you see yourself.
 const BOB = 0.007,
-  STEPS = 2.3 // radians of the bob for each metre walked
+  RATE = 2.3 // radians of the bob for each metre walked
 export const bobStep = (speed, dt) => Math.min(speed, WALK) * dt
 export const eyeBob = ({ walked, speed, seen, calm }) =>
-  calm || seen ? 0 : Math.sin(walked * STEPS) * BOB * Math.min(1, speed / WALK)
+  calm || seen ? 0 : Math.sin(walked * RATE) * BOB * Math.min(1, speed / WALK)
 
 const FAR = 2.7, // metres from you
   ROOM = 1.6, // with less than this in front of you, it goes round to the side
