@@ -371,6 +371,6 @@ test('the right button opens no menu while you play, and does anywhere else', ()
 test('the second touch says you can jump for it, three times at most', () => {
   const says = known => second({ known }).lines
   assert.match(says({}), /overhead to set/, 'how to set comes first')
-  assert.match(says({ set: 3, air: 2 }), /Or jump: click to set, right-click to drop it over/)
+  assert.match(says({ set: 3, air: 2 }), /Jump: click to set, or right-click to drop it over/)
   assert.doesNotMatch(says({ set: 3, air: 3 }), /jump/)
 })

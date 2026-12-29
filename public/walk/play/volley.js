@@ -776,7 +776,7 @@ export default function make(game) {
           `${tap[0].toUpperCase() + tap.slice(1)} while it is overhead to set${known.sharp ? ` ${V.SETS[call].name.toLowerCase()}` : ''}`,
         ) ||
         (second()
-          ? hint('air', `Or jump: ${tap} to set, ${phone ? 'hold Hit' : 'right-click'} to drop it over the net`)
+          ? hint('air', `Jump: ${tap} to set, or ${phone ? 'hold Hit' : 'right-click'} to drop it over the net`)
           : '')
       )
     if (plan.kind === 'spike') return hint('spike', `Jump, then ${tap} to hit it`)
@@ -995,7 +995,7 @@ export default function make(game) {
         ['Jump set', `${leap} for the second touch, then ${tap}. It goes to the same player as a set from the ground`],
         [
           'Dump',
-          `${leap} for the second touch, then ${phone ? 'hold Hit' : 'right-click, or hold the button,'} to drop it just over the net on the side you face`,
+          `${leap} for the second touch, then ${phone ? 'hold Hit' : 'right-click or hold the button'} to drop it just over the net on the side you face`,
         ],
         ['Your position', 'Pick it on the card before this one. The thin ring on the ground is where to stand'],
         ['Hit', `${leap}, then ${tap}. Look down to hit it shorter`],
