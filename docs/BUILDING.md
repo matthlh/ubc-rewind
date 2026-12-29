@@ -49,6 +49,7 @@ A file ending in `-logic.js` has the rules of something and draws nothing, so te
 | File | What it does |
 | --- | --- |
 | `land.js`, `trees.js`, `grass.js`, `sky.js` | Ground, sea, mountains, trees, grass and sky |
+| `weather.js`, `weather-logic.js` | Live weather: asking for it, and the rain, snow, grey sky and fog. `weather-logic.js` reads the answer, decides when to ask again, and how many drops each graphics level gets. Sets `game.weather` |
 | `street.js`, `fields.js` | Lamps and benches, and sports fields |
 | `edge.js`, `edge-logic.js` | Where the map ends, and how it turns you back |
 | `beach.js` | Wreck Beach: sand, trails, stairs, logs and the old searchlight towers |
@@ -235,6 +236,16 @@ They have no more detail than that on purpose, to keep the game fast. Together t
 **Roofs:** small ragged pieces of the scan are laid level at the height of their middle, so a few real small slopes may be flatter than they should be, for example on Life Sciences.
 
 **Inside the Abdul Ladha Science Student Centre:** rooms 103, 104 and 105 are real first-floor meeting rooms, and [the Science Undergraduate Society lists](https://sus.ubc.ca/alssc/meeting-rooms/) the chairs, screens and whiteboards in them. The desks, printer and lift are real too ([SUS](https://sus.ubc.ca/alssc/about/)), and the look inside and out follows [the architect’s photos](https://jdarch.ca/project/abdul-ladha-science-student-centre/). Guessed: which corner each room is in, every size, where the furniture, printer, lift and stairs stand, the closed rooms at the back, the north and west sides, and the belt across the stairs. To correct any of it, change `inside-data.js`.
+
+**Live weather:** each player's browser asks [Open-Meteo](https://open-meteo.com/) what the weather is at one fixed spot on campus (`PLACE` in `weather-logic.js`, the same spot the cars' sun uses), never where the player is. Open-Meteo sees the player's network address, as any site a browser opens does. The switch **Live weather** in Settings stops it.
+
+- **Source and terms:** Open-Meteo needs no key and no account. Its [terms](https://open-meteo.com/en/terms) allow free use only when it is non-commercial, and give "private or non-profit websites or apps that do not have subscriptions or advertising" as an example. They ask for fewer than 10,000 calls a day, 5,000 an hour and 600 a minute, and say Open-Meteo may collect network addresses for technical reasons and deletes its logs after 90 days (read 2026-12-28). If the game ever gets adverts or a paid part, this needs their paid plan or another source.
+- **Licence and credit:** the data are [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Open-Meteo's [licence page](https://open-meteo.com/en/licence) asks for a link "next to any location Open-Meteo data are displayed", and gives "Weather data by Open-Meteo.com" as the wording. The game shows it with the reading in the **Weather** app on the phone (`CREDIT` in `weather-logic.js`). Keep it if you move the reading.
+- **Polite:** one request at most every 15 minutes for each browser, counting earlier visits and tries that failed, none while the tab is hidden, the browser is offline or the switch is off, and it gives up after 8 seconds. The last answer is kept in the browser for an hour. After that, or when anything goes wrong, campus has a clear day and the game says nothing.
+- **Not checked:** the machine this was written on could not reach Open-Meteo, so no real answer has been seen. The request, the fields in the answer, the weather codes and that a page on another site may ask (CORS) are written from memory of Open-Meteo's [documentation](https://open-meteo.com/en/docs), and the answer in `test/weather.test.mjs` is written by hand in that shape. Open the game once with the browser's network tab open before trusting it.
+- **Guessed:** how hard each weather code rains or snows, how many drops there are, how fast they fall, how thick the fog gets, how grey the sky and the picture turn, and which way rain leans in wind: the wind's speed is real, its direction is not asked for. None of the drawing has been seen on a screen.
+- **Left out:** the sun stays as bright under cloud, because the sun belongs to `sunlight.js`. Rain falls through roofs and trees when you stand outside under them. Thunderstorms are rain with no lightning. Snow does not settle. Skipping the clock ahead keeps today's weather.
+- Other features can read `game.weather`: `{ kind, cloud, rain, snow, fog, windKmh, tempC, at, live }`. `kind` is `clear`, `cloud`, `fog`, `rain` or `snow`, the four after it go from 0 to 1, `tempC` is `null` when unknown, and `live` is false when the weather is not known or is switched off.
 
 **Rides:** their speeds, like walking and running, are tuned for feel, not measured.
 

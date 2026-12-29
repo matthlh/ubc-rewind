@@ -62,9 +62,16 @@ Press `I`, or the **Phone** button on a touch screen.
 | Photos | What people left, and which buildings are still blank. Orange ones have something |
 | Leave something | Leaves a photo, clip or note right where you stand |
 | Games | Everything you can play |
-| Settings | Graphics, look speed, whether people can push you, and which version you are playing |
+| Weather | What the weather over campus is right now, and where the report comes from |
+| Settings | Graphics, look speed, live weather, whether people can push you, and which version you are playing |
 
 The round map at the top left turns as you look around and shows where the 99 is. N marks north. Click the map to open it fully.
+
+## Weather
+
+Campus has the weather Vancouver really has right now: rain, snow, a grey sky or fog. It is checked about every 15 minutes, and it stays out of buildings you walk into. If the report can’t be fetched, you get a clear day. Skipping the clock ahead with `N` doesn’t change it.
+
+To get the report, your browser asks a weather service called Open-Meteo about campus. It is never told where you are, but like any website it sees your network address. To stop that, press `Esc`, then **Settings**, and turn **Live weather** off. Campus then always has a clear day.
 
 ## Things to pick up
 

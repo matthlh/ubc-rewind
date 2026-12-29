@@ -46,6 +46,9 @@
 //   ragdoll                null until shove.js sets it: ragdoll(body, { vx, vy, vz }, onUp). Makes a makePerson body fall over,
 //                          then stand up where it landed; onUp(x, z) runs when it is standing again. Always call as game.ragdoll?.()
 //   traffic                set by cars.js: cars is a list of { x, z, yaw, v, body: 3 points along it }
+//   weather                set by weather.js: the real weather over campus now. kind is 'clear', 'cloud', 'fog', 'rain' or 'snow'.
+//                          cloud, rain, snow and fog go from 0 to 1. windKmh, tempC (null if unknown), at (when it was fetched,
+//                          in ms) and live, false when it is not known or switched off: then it is a clear day
 //   others.ears            functions that hear every message from the server: others.ears.push(m => ...)
 //   lobby                  set by lobby.js when there is a server: id (yours), room, open, host, locked, hushed, mutes, blocks,
 //                          name(id), go(room), start() for a new private one, and changed, a Set of functions to call
@@ -114,6 +117,7 @@ import pairs from './people/pairs.js'
 import timebar from './crowd/timebar.js'
 import bus from './travel/bus.js'
 import edge from './ground/edge.js'
+import weather from './ground/weather.js'
 import cars from './travel/cars.js'
 import lobby from './online/lobby.js'
 import voice from './online/voice.js'
@@ -141,6 +145,7 @@ export const MODS = [
   pairs,
   timebar,
   edge,
+  weather,
   cars,
   lobby,
   voice,
