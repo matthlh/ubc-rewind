@@ -41,6 +41,23 @@ test('a limit of 30 does not look like a slow computer', () => {
   assert.ok(s.ratio < 1.25)
 })
 
+test('a very slow computer draws fewer pixels, and one long frame changes nothing', () => {
+  // Part of each frame's time goes with the number of pixels. 160, 200 and 310 ms at full sharpness.
+  for (const pixels of [150, 190, 300]) {
+    const s = new Sharpness(1)
+    for (let t = 0; t < 30000;) {
+      const ms = 10 + pixels * s.ratio ** 2
+      s.frame(ms, (t += ms), 1000 / 30)
+    }
+    assert.equal(s.ratio, 0.7, `${pixels + 10} ms`)
+  }
+  for (const gap of [1000 / 60, 1000 / 30])
+    for (const long of [160, 900, 60000]) {
+      const s = new Sharpness(1)
+      for (let i = 1; i < 600; i++) assert.equal(s.frame(i % 100 ? gap : long, i * gap, gap), false, `${long} ms`)
+    }
+})
+
 test('picking another level starts from its own sharpness', () => {
   const s = new Sharpness(1.75)
   s.limit(1)
