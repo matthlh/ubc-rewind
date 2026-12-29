@@ -70,8 +70,8 @@ function start(where, room = true) {
     },
     page() {
       const node = game.rewind.control(),
-        named = text => all(node).find(n => n.tag === 'button' && n.textContent === text && !n.hidden)
-      return { press: text => named(text).onclick(), has: text => Boolean(named(text)) }
+        find = text => all(node).find(n => n.tag === 'button' && n.textContent === text && !n.hidden)
+      return { find, press: text => find(text).onclick(), has: text => Boolean(find(text)) }
     },
   }
 }
@@ -149,6 +149,18 @@ test('the Friends page asks before it leaves a public lobby', async t => {
   await g.go(MINE)
   g.wait(1)
   assert.ok(g.state.year < 2020)
+})
+test('holding Enter on the Friends page is one press, and one press still counts', () => {
+  const stopped = repeat => {
+    let no = false
+    const answer = start(PUBLIC)
+      .page()
+      .find('Rewind campus')
+      .onkeydown({ repeat, preventDefault: () => (no = true) })
+    return no || answer === false // a browser takes false for a no as well
+  }
+  assert.ok(stopped(true))
+  assert.ok(!stopped(false))
 })
 test('the start screen names the first year there is', () => {
   for (const file of ['index.html', 'walk/start.js']) {

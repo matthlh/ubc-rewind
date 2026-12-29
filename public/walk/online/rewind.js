@@ -77,8 +77,10 @@ export default function rewind(game) {
       go = el('button', {
         type: 'button',
         className: 'people-button',
-        // Holding Enter presses a button over and over.
-        onkeydown: e => e.repeat && e.preventDefault(),
+        // Holding Enter presses a button over and over. In braces, as giving back false would stop the first press too.
+        onkeydown: e => {
+          if (e.repeat) e.preventDefault()
+        },
         onclick: () => {
           if (!sure) return ask(true)
           // A double click or tap is one press, not a yes.
