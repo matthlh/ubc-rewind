@@ -361,7 +361,7 @@ export default async function make(game) {
     const s = near
     if (!s) return
     find(s)
-    if (!s.toy) return open(s)
+    if (!s.toy) return (game.award?.('read-board'), open(s))
     s.uses = (s.uses ?? 0) + 1
     if (s.toy.act(s.uses) === false) s.uses--
   }
