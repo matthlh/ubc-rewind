@@ -109,6 +109,8 @@ export default function guide(game) {
     void box.offsetWidth
     box.classList.add('next')
     box.hidden = false
+    dark()
+    out = false
     light()
   }
   function ticked() {
@@ -119,19 +121,29 @@ export default function guide(game) {
   onKeys(() => day.on && say())
 
   /* ---------- The light and the ring ---------- */
-  let lit = null // where our own light leads, so that one you set yourself is left alone
+  let lit = null, // where our own light leads, so that one you set yourself is left alone
+    out = false // whether you put ours out yourself, so it stays out until the next card
   function dark() {
     if (lit && game.waypoint.at === lit) game.waypoint.clear()
     lit = null
   }
+  // Every frame, because you may wander off, or be done with a light of your own.
   function light() {
-    const stop = STOPS[day.card.light]
-    dark()
-    if (!stop || !game.waypoint || game.waypoint.at) return
-    const to = stop === STOPS.nest ? door : stop
-    if (distance(me.pos, to) < FAR) return
-    game.waypoint.set({ x: to.x, z: to.z, name: stop.name })
-    lit = game.waypoint.at
+    const stop = STOPS[day.card.light],
+      { waypoint } = game
+    if (!stop || !waypoint) return
+    if (waypoint.at) {
+      if (waypoint.at !== lit) lit = null
+      return
+    }
+    const to = stop === STOPS.nest ? door : stop,
+      near = distance(me.pos, to) < FAR
+    // Near a stop it goes out by itself. Anywhere else, that was you.
+    if (lit && !near) out = true
+    lit = null
+    if (near || out) return
+    waypoint.set({ x: to.x, z: to.z, name: stop.name })
+    lit = waypoint.at
   }
   // The thing a card means, for items.js to draw a ring around.
   function meant(now) {
@@ -207,6 +219,7 @@ export default function guide(game) {
         else if (what === 'next') show()
         else if (what === 'over') stop()
         else fillTo(day.full)
+        if (day.on && !day.done) light()
         mark(meant(now))
       }
       // From the ride on they wait at the Nest, and by the E otherwise.
