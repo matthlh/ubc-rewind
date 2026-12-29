@@ -1,10 +1,13 @@
 // Achievements: what you have done, kept in this browser. The list is achievements-data.js.
 // Other files call game.award?.(id) when something happens, and game.count?.(id, n) for anything that adds up. See mods.js.
 import { ALONE } from '../../api.js'
-import { ACHIEVEMENTS, FACULTIES, PLACES } from './achievements-data.js'
+import { ACHIEVEMENTS, BEACH, BUS_STOP, FACULTIES, PLACES } from './achievements-data.js'
+import { HINTS } from './achievements-hints.js'
+import { ITEMS } from './items-logic.js'
 import { closest } from '../buildings/campus.js'
 import { COSTUMES } from '../people/costumes.js'
 import { LANDMARKS } from '../art/landmarks-data.js'
+import { compass } from '../engine/maths.js'
 
 const KEEP = 'rewind-progress'
 const plain = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {})
@@ -93,6 +96,12 @@ export const howTo = c =>
 
 const far = (a, n) => (a.unit === 'km' ? (n / 1000).toFixed(1).replace(/\.0$/, '') : Math.floor(n))
 
+const RIDES = [
+  ['bike', 'bike'],
+  ['scooter', 'scooter'],
+  ['board', 'longboard'],
+]
+
 export default function make(game) {
   const { el, $, me, body, land, store, state, project, buildings } = game
   const list = ACHIEVEMENTS.filter(a => !(ALONE && a.online))
@@ -128,16 +137,97 @@ export default function make(game) {
     shown = now + 4800
   }
 
+  /* ---------- Where to go for one ---------- */
+  const nearest = list =>
+    list.reduce((best, p) => {
+      const d = Math.hypot(p.x - me.pos.x, p.z - me.pos.z)
+      return best && best.d <= d ? best : { ...p, d }
+    }, null)
+  // In front of the building's door, or the middle of it.
+  function front(b, name = b.name, say = name) {
+    const d = b.doors.find(d => d.main) ?? b.doors[0],
+      [x0, x1, z0, z1] = b.box
+    return d ? { name, say, x: d.x + d.nx * 2, z: d.z + d.nz * 2 } : { name, say, x: (x0 + x1) / 2, z: (z0 + z1) / 2 }
+  }
+  const ride = (kind, name) => {
+    const p = game.ride?.nearest(kind)
+    return p && { ...p, name, say: `The nearest ${name.toLowerCase()}` }
+  }
+  // Where they lie at first. Someone may have carried one off since.
+  const pickUp = (name, wanted) =>
+    nearest(
+      ITEMS.filter(([kind]) => wanted(kind)).map(([, x, z]) => ({ x, z, name, say: 'The nearest place to look' })),
+    )
+  // Three works are called Untitled, which says nothing as a place to go.
+  const unread = (id, works) => nearest(works.filter(l => l.name !== 'Untitled' && !progress.has(id, l.name)))
+  const faculty = () =>
+    nearest(
+      faculties
+        .filter(b => !progress.has('faculties', b.id))
+        .map(b => front(b, b.name, `${b.name}, for ${FACULTIES[b.id]},`)),
+    )
+  const cairn = () => game.cairn && { x: game.cairn.x, z: game.cairn.z, name: 'Engineers’ Cairn', say: 'The cairn' }
+  const works = LANDMARKS.filter(l => l.about)
+  const WHERE = {
+    'ride-bike': () => ride('bike', 'Bike'),
+    'ride-scooter': () => ride('scooter', 'Scooter'),
+    'ride-board': () => ride('board', 'Longboard'),
+    'ride-99': () => ({ ...BUS_STOP, say: 'The stop at UBC Exchange' }),
+    'clock-tower': () => front(byId.get('VBL10376'), 'Ladner Clock Tower', 'The clock tower'),
+    'found-wreck-beach': () => BEACH,
+    farm: () => front(byId.get('VBL10245'), 'UBC Farm'),
+    faculties: faculty,
+    art: () => unread('art', works),
+    'indigenous-art': () =>
+      unread(
+        'indigenous-art',
+        works.filter(l => l.nation),
+      ),
+    cairn,
+    'carried-e': cairn,
+    'first-throw': () => pickUp('Something to throw', kind => kind !== 'marker'),
+    'first-drawing': () => pickUp('Marker', kind => kind === 'marker'),
+  }
+  function tipFor(a) {
+    const rides = RIDES.filter(([kind]) => !progress.has('rides', kind)).map(([, name]) => name)
+    const hint = HINTS[a.id]?.({ phone: game.phone, key: game.keyName, rides })
+    if (!hint) return null
+    const place = here && WHERE[a.of ?? a.id]?.()
+    if (!place) return { text: hint }
+    const dx = place.x - me.pos.x,
+      dz = place.z - me.pos.z,
+      d = Math.max(10, Math.round(Math.hypot(dx, dz) / 10) * 10)
+    return { text: `${hint} ${place.say ?? place.name} is ${d} m ${compass(dx, dz)} of you.`, place }
+  }
+  const wayButton = ({ x, z, name }) =>
+    el('button', {
+      type: 'button',
+      textContent: 'Show the way',
+      ariaLabel: `Show the way to ${name}`,
+      onclick: () => {
+        game.waypoint.set({ x, z, name })
+        // This page can be in a card, on the phone or in the menu.
+        game.closePhone?.()
+        if ($('card').open) $('card').close()
+        game.closeMenu?.()
+      },
+    })
+
   /* ---------- The page ---------- */
   function page(into) {
     const shown = list.filter(a => !a.retired || progress.done.has(a.id)),
       got = shown.filter(a => progress.done.has(a.id)).length
+    // Several can share a hint. Only the first of them says it.
+    const said = new Set()
     const row = a => {
       const done = progress.done.has(a.id),
         goal = a.goal ?? 1,
         n = progress.of(a),
         gift = COSTUMES.find(c => c.id === a.gives),
-        hidden = a.secret && !done
+        hidden = a.secret && !done,
+        tip = !done && !hidden ? tipFor(a) : null,
+        fresh = tip && !said.has(tip.text)
+      if (fresh) said.add(tip.text)
       return el(
         'li',
         { className: done ? 'done' : '' },
@@ -150,6 +240,8 @@ export default function make(game) {
               !hidden &&
               el('em', { textContent: `${far(a, n)} of ${far(a, goal)}${a.unit ? ` ${a.unit}` : ''}` }),
         !done && goal > 1 && !hidden && el('progress', { max: goal, value: n, ariaLabel: a.name }),
+        fresh && el('span', { className: 'tip', textContent: tip.text }),
+        fresh && tip.place && game.waypoint && wayButton(tip.place),
       )
     }
     into.replaceChildren(

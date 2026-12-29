@@ -1,4 +1,5 @@
 import { CAMPUSES, MAX_UPLOAD } from './lib.js'
+import { viewOf } from './walk/screen/record-data.js'
 
 // The game runs in one of three ways:
 //   its own server sent this page (npm start)     players and what they leave are both on that server
@@ -110,6 +111,7 @@ export function readForm(data, places, old = [], now = new Date()) {
       facing,
       year,
       kind,
+      view: viewOf(kind, text('view', 10)),
       body,
       author: text('author', 60),
       media: blob ? id : null,

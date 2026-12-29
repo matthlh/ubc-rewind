@@ -21,8 +21,11 @@
 #menu nav {
   flex: none;
   width: 290px;
-  padding: 30px 0;
+  /* No padding on top: a sticky button would stop below it, with the options showing above. */
+  padding: 0 0 30px;
   overflow: auto;
+  overscroll-behavior: contain;
+  scroll-padding-top: 62px;
   background: var(--ink);
   color: #fff;
 }
@@ -36,7 +39,7 @@
   }
 }
 #menu nav > h2 {
-  margin: 0 28px 20px;
+  margin: 30px 28px 20px;
   font-size: 2.2rem;
   line-height: 1;
   letter-spacing: -0.04em;
@@ -66,7 +69,11 @@
 #menu nav > button:hover {
   background: #2c3c44;
 }
+/* The way back to the game stays at the top, however far down a page goes. */
 #menu nav > .play {
+  position: sticky;
+  top: 0;
+  z-index: 2;
   margin-bottom: 10px;
   background: var(--stamp);
   color: #1d0d00;
@@ -222,11 +229,11 @@
   #menu nav {
     width: 100%;
     max-height: calc(100dvh - 40px);
-    padding: 22px 0 max(12px, env(safe-area-inset-bottom));
+    padding: 0 0 max(12px, env(safe-area-inset-bottom));
     border-radius: 14px 14px 0 0;
   }
   #menu nav > h2 {
-    margin: 0 20px 14px;
+    margin: 22px 20px 14px;
     font-size: 1.7rem;
   }
   #menu nav > button {
@@ -236,11 +243,15 @@
     width: 100%;
     padding: 4px 20px 22px;
     color: var(--ink);
+    /* The menu does the scrolling here. As a scroller of its own, the page could swallow a swipe. */
+    overflow: visible;
+    overscroll-behavior: auto;
   }
   #menu section[id] > h2 {
     display: none;
   }
-  .keys-say {
+  .keys-say,
+  #menu .wardrobe .you {
     position: static;
   }
   .keys-all {
@@ -249,7 +260,7 @@
 }
 @media (max-height: 560px) {
   #menu nav {
-    padding-block: 14px;
+    padding-block: 0 14px;
   }
   #menu nav > h2 {
     display: none;
@@ -261,7 +272,8 @@
 }
 @media (pointer: coarse) {
   .key,
-  .plain {
+  .plain,
+  .earned-list button {
     min-height: 44px;
   }
 }
@@ -281,7 +293,12 @@
   font-weight: 600;
   cursor: pointer;
 }
-.switch + .switch {
+/* What the chosen answer means, under its own setting. */
+.menu-set .hint {
+  padding-bottom: 10px;
+}
+.switch + .switch,
+.menu-set .hint + .switch {
   border-top: 1px solid #d3dcdf;
 }
 .switch input[type='checkbox'] {
@@ -336,10 +353,25 @@
   outline-offset: 2px;
 }
 
+/* Achievements: the way to where one is. */
+.earned-list button {
+  grid-column: 1 / -1;
+  justify-self: start;
+  margin-top: 6px;
+  border: 1px solid #9fafb5;
+  border-radius: 8px;
+  background: #fff;
+  padding: 5px 12px;
+  font-weight: 600;
+}
+.earned-list button:hover {
+  border-color: var(--ink);
+}
+
 /* Showing a new player around. A bar fills along the bottom, and a tick covers the card when a step is done. */
 .hud .guide {
   right: 18px;
-  top: 18px;
+  top: 72px; /* under Suggestions */
   width: 300px;
   padding: 12px 16px 20px;
   border-radius: 12px;
@@ -383,6 +415,12 @@
 }
 .guide small:empty {
   display: none;
+}
+.guide .primary {
+  width: 100%;
+  min-height: 44px;
+  margin-top: 8px;
+  padding: 8px 14px;
 }
 .guide-bar {
   position: absolute;
@@ -433,10 +471,15 @@
     stroke-dashoffset: 1;
   }
 }
-/* Under the time bar, once the two would touch. */
+/* Under achievement notices too, once the two would touch. */
 @media (max-width: 1090px) {
   .hud .guide {
-    top: 72px;
+    top: 168px;
+  }
+}
+@media (max-width: 1090px) and (max-height: 560px) {
+  .guide small {
+    display: none;
   }
 }
 #start .check {

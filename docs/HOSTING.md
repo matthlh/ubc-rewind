@@ -112,7 +112,9 @@ sudo tail -50 /var/log/cloud-init-output.log
 
 **Voice** is on in private lobbies only. **Photos and notes** are off, until there is a way to check them.
 
-**Not tested:** real people from many networks at once, a full 100, and the server updating itself on Amazon. Every pull request runs the same script on the same version of Ubuntu, asks the server how it is, and updates it.
+**The server updates itself on Amazon.** On 28 December 2026 a new version reached `main` while nobody was playing, and the server was running it about six minutes later. Every pull request also runs the same script on the same version of Ubuntu, asks the server how it is, and updates it.
+
+**Not tested:** real people from many networks at once, a full 100, and an update that has to wait for people to finish playing.
 
 The rest of this page is about other places to run the server, and running it well.
 

@@ -1,7 +1,7 @@
 /* Emotes for two: a few words above the prompt, and the three signs to pick from. */
 .hud .pair-say {
   left: 50%;
-  bottom: calc(26% + 12px);
+  bottom: calc(var(--offer) + 12px);
   transform: translateX(-50%);
   width: max-content;
   max-width: 88vw;
@@ -15,7 +15,7 @@
 }
 .hud .pair-pick {
   left: 50%;
-  bottom: calc(26% - 50px);
+  bottom: calc(var(--offer) - 50px);
   transform: translateX(-50%);
   display: flex;
   gap: 8px;

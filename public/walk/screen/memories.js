@@ -50,6 +50,10 @@ export function makeMemories(game) {
       keep(m.id, null)
       return true
     },
+    // Who will see what you leave, said before you leave it.
+    seenBy: SOLO
+      ? 'Only you will see this. It is saved in this browser and not sent to anyone.'
+      : 'Everyone on this server will be able to see this.',
     only: SOLO ? 'Only you can see it, because this version saves to your browser.' : '',
   }
 }

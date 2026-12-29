@@ -29,7 +29,7 @@ Needs Node 24 or newer.
 - Don't invent jokes, quotes or facts. Signs and boards use real r/UBC posts.
 - Indigenous works get no jokes, and every fact needs a source. When you add one, add it to `public/walk/art/quiet.js` too.
 - Keep the screen quiet. Extras go in the `Esc` menu or the phone.
-- Rewind is paused. Leave `REWIND` off and don't build on it.
+- Rewind works in a private lobby, where the host sets the year, and for a player by themselves. The public lobby stays in the current year.
 - Say what is real and what is guessed in `docs/BUILDING.md`.
 - The README is a demo for people who have never seen the game: keep it short. How to play goes in `docs/MANUAL.md`, technical notes in the rest of `docs/`.
 

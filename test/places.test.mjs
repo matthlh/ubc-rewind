@@ -6,7 +6,11 @@ import { Land } from '../public/walk/ground/land.js'
 import { markings } from '../public/walk/ground/fields.js'
 import { PLACES } from '../public/walk/art/landmarks.js'
 import { LANDMARKS } from '../public/walk/art/landmarks-data.js'
-import { read, unpack } from './helpers/campus.mjs'
+import { projector } from '../public/walk/engine/maths.js'
+import { onMap } from '../public/walk/ground/edge-logic.js'
+import { NAMES, OPEN, SUGGESTED } from '../public/walk/screen/map-names.js'
+import { knownAs, placeAt, placesOf, search, spotOf } from '../public/walk/screen/map-places.js'
+import { land as beachLand, read, unpack } from './helpers/campus.mjs'
 
 const extras = read('ubcv.extras'),
   campus = read('ubcv'),
@@ -165,5 +169,106 @@ test('works on walls hang on a wall', () => {
     const p = find(kind),
       behind = d => buildings.some(b => inside(b, p.x - Math.sin(p.turn) * d, p.z - Math.cos(p.turn) * d))
     assert.ok(behind(1), `${p.name || kind} floats in front of its wall`)
+  }
+})
+
+/* ---- finding places on the map ---- */
+
+const project = projector(read('ubcv.world')),
+  boards = read('ubcv.spots').places,
+  byId = new Map(buildings.map(b => [b.id, b])),
+  middle = ({ box: [x0, x1, z0, z1] }) => [(x0 + x1) / 2, (z0 + z1) / 2]
+const places = placesOf({
+  buildings,
+  landmarks: true,
+  land: beachLand(),
+  // spots.js finds each board clear ground nearby. The rough spot is close enough here.
+  mods: [
+    {
+      spots: boards.map(p => {
+        const [x, z] = p.at ? project(...p.at) : middle(byId.get(p.building))
+        return { p, mark: { x, z } }
+      }),
+    },
+  ],
+})
+const first = text => search(places, text)[0]?.name
+
+test('every nickname belongs to a building or a landmark on campus', () => {
+  for (const key of Object.keys(NAMES))
+    assert.ok(byId.has(key) || LANDMARKS.some(p => p.name === key), `nothing is called ${key}`)
+  for (const id of Object.keys(OPEN))
+    assert.ok(
+      boards.some(p => p.id === id && p.at),
+      id,
+    )
+  // No name leads to two places.
+  const all = places.flatMap(p => [...(p.also ?? []), ...(p.tucked ? [] : (p.words ?? []))])
+  assert.equal(new Set(all.map(n => n.toLowerCase())).size, all.length)
+})
+
+test('what students call a place finds it first', () => {
+  for (const [text, name] of [
+    ['wreck beach', 'Wreck Beach'],
+    ['Wreck Beach stairs', 'Trail 6'],
+    ['ikb', 'Irving K. Barber Learning Centre'],
+    ['nest', 'AMS Student Nest'],
+    ['the nest', 'AMS Student Nest'],
+    ['the e', 'Engineers’ Cairn'],
+    ['koerner', 'Walter C. Koerner Library'],
+    ['buch', 'Buchanan Building'],
+    ['sauder', 'Henry Angus Building'],
+    ['bus loop', 'UBC Exchange'],
+    ['fountain', 'Martha Piper Fountain'],
+    ['rose garden', 'Rose Garden'],
+    ['knoll', 'The Knoll'],
+    ['basketball', 'Basketball hoop'],
+    ['hoop', 'Basketball hoop'],
+    ['volleyball', 'Volleyball court'],
+    ['the pit', 'r/UBC board: the Pit'],
+  ])
+    assert.equal(first(text), name, text)
+  for (const [key, { also = [], words = [] }] of Object.entries(NAMES))
+    for (const n of [...also, ...words]) assert.equal(first(n), byId.get(key)?.name ?? key, n)
+})
+
+test('boards come up by name, nearest first, and are not written on the map', () => {
+  const [x, z] = middle(byId.get('VBL10407')),
+    found = search(places, 'r/UBC board', 8, { x, z }),
+    far = found.map(p => Math.hypot(p.x - x, p.z - z))
+  assert.equal(found.length, 8)
+  assert.ok(found.every(p => p.tucked))
+  assert.deepEqual(
+    far,
+    [...far].sort((a, b) => a - b),
+  )
+  const p = places.find(p => p.id === 'board-skate')
+  assert.ok(!placeAt([p], p.x, p.z, 5))
+})
+
+test('another name is shown only when it explains the match', () => {
+  const angus = places.find(p => p.id === 'VBL10067')
+  assert.equal(knownAs(angus, 'saud'), 'Sauder')
+  assert.equal(knownAs(angus, 'angus'), '')
+  assert.equal(knownAs(angus, ''), '')
+})
+
+test('every suggested place is on the map', () => {
+  assert.ok(SUGGESTED.length <= 6)
+  for (const name of SUGGESTED) assert.equal(places.filter(p => p.name === name).length, 1, name)
+})
+
+test('places that are not buildings stand in the open, and so do you when you go there', () => {
+  const own = places.filter(p => /^(trail-|wreck-|hoop|volleyball|open-)/.test(p.id))
+  assert.equal(own.length, 4 + 1 + 2 + 3)
+  for (const p of own)
+    for (const back of [0, p.mark.back]) {
+      const [x, z] = [p.x + Math.sin(p.mark.turn) * back, p.z + Math.cos(p.mark.turn) * back]
+      assert.ok(onMap(x, z), p.name)
+      assert.ok(!buildings.some(b => inside(b, x, z)), p.name)
+    }
+  for (const b of places.filter(p => p.b)) {
+    const { x, z } = spotOf(b)
+    assert.ok(!inside(b.b, x, z), `the way to ${b.name} ends inside it`)
   }
 })
