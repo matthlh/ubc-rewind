@@ -1,5 +1,5 @@
 // Developer tools: fly, go fast, jump anywhere, make clones, and see what a frame costs.
-// Open with the ` key, or start with ?dev in the address. Extra settings: ?dev&fly&speed=5&clones=20
+// Only there with ?dev in the address. Then ` closes and opens it. Extra settings: ?dev&fly&speed=5&clones=20
 import { length, wrap } from '../engine/maths.js'
 import { drop, makePerson, stroll } from '../people/people.js'
 
@@ -46,8 +46,10 @@ export function readSpot(text) {
 }
 
 export default function make(game) {
-  const { THREE, me, land, walls, el, cheat, state, keys } = game,
-    ask = new URLSearchParams(globalThis.location?.search ?? '')
+  const ask = new URLSearchParams(globalThis.location?.search ?? '')
+  // Players get none of this, not even the keys.
+  if (!ask.has('dev')) return {}
+  const { THREE, me, land, walls, el, cheat, state, keys } = game
   let open = false,
     flying = false,
     act = 'wander',
@@ -420,7 +422,6 @@ export default function make(game) {
   let started = false
   function begin() {
     started = true
-    if (!ask.has('dev')) return
     toggle(true)
     if (Number(ask.get('speed')) > 0) cheat.speed = Math.min(60, Number(ask.get('speed')))
     if (ask.has('fly')) fly(true)
