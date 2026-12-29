@@ -246,7 +246,7 @@ test('indoors it stays in the room, under the ceiling', () => {
   assert.ok(spots > 200, `${spots} spots`)
 })
 
-test('it goes down with you when you sit, lie down or do push-ups, and comes back up', () => {
+test('it goes down with you when you sit, lie down, do push-ups or pet the squirrel, and comes back up', () => {
   const g = game(),
     { me, camera } = g,
     // How high up on you the middle of the screen is, once the camera has settled.
@@ -261,6 +261,7 @@ test('it goes down with you when you sit, lie down or do push-ups, and comes bac
   const standing = middle('')
   assert.ok(standing > 1.3)
   assert.ok(middle('sit') < 1.1)
+  assert.ok(middle('pet') < 0.9)
   assert.ok(middle('pushups') < 0.7)
   assert.ok(middle('lie') < 0.6)
   assert.ok(camera.position.y >= land.at(camera.position.x, camera.position.z) + 0.29)

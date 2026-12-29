@@ -49,8 +49,9 @@ const FAR = 2.7, // metres from you
   UP = 0.32,
   DOWN = 0.8
 
-// How much lower your face is on the ground than standing, in metres, so the camera in front goes down with you.
-export const SINK = { sit: 0.45, pushups: 0.9, lie: 1 }
+// How much lower your face is than standing, in metres, so the camera in front goes down with you.
+// Sitting is less on a chair and more on the ground, so this is in between.
+export const SINK = { sit: 0.45, pet: 0.7, pushups: 0.9, lie: 1 }
 
 // How far round from straight ahead there is room, in radians. free(a) is the metres free that way, and was where it is now.
 // It stays on the side it is on, unless the other one is much closer.
