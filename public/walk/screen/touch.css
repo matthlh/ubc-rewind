@@ -54,6 +54,13 @@
   #hud .where:has(#company:not(:empty)) #about {
     display: none;
   }
+  /* While you are led somewhere, that one line is how far it is. */
+  #hud .where:has(.way:not([hidden])) :is(#about, #company) {
+    display: none;
+  }
+  #hud .where .way:not([hidden]) {
+    margin-top: 0;
+  }
   /* When they don't all fit under each other, the rest start a second column to the left. */
   #hud .acts {
     inset: calc(var(--top) + 124px) var(--right) auto auto;
