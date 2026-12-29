@@ -10,6 +10,7 @@ import {
   clearWay,
   DIVE,
   FIRST,
+  FriendsGull,
   GAP,
   Gull,
   isFood,
@@ -307,6 +308,70 @@ test('the wraps are last in the list, and a server that does not know them yet s
     assert.deepEqual(props.act('lobby', me, k, n), {}, k)
 })
 
+// The gull after someone's food, on their screen and on a friend's, each drawing at their own speed.
+function both({ seed = 1, fps = 25, spared = () => '', secs = 20 } = {}) {
+  const gull = new Gull({ random: seeded(seed) }),
+    theirs = new FriendsGull(),
+    places = [new Map(), new Map()],
+    sent = [],
+    walk = t => person({ x: t * 1.3, hx: t * 1.3 + 0.1 })
+  gull.out = 500
+  while (gull.mode === 'away') gull.step(DT, walk(0))
+  sent.push(gull.news('spot'))
+  assert.ok(theirs.told(sent[0]))
+  const keep = (map, g, t) => map.set(Math.round(t * 1000), [g.x, g.y, g.z, g.mode])
+  let next = 0
+  for (let i = 1; i <= secs * 60; i++) {
+    const t = i / 60,
+      what = gull.step(DT, { ...walk(t), spared: spared(t) }),
+      news = what && gull.news(what)
+    while (next + 1 / fps <= t + 1e-9) theirs.step(1 / fps, walk((next += 1 / fps)))
+    if (news) {
+      sent.push(news)
+      theirs.told(news)
+    }
+    if (i % 60 === 0) {
+      keep(places[0], gull, t)
+      keep(places[1], theirs, t)
+    }
+  }
+  return { gull, theirs, places, sent }
+}
+test('a friend sees the same gull in the same place, from two messages for each theft', () => {
+  for (const seed of [1, 2, 3]) {
+    const { gull, theirs, places, sent } = both({ seed })
+    assert.equal(sent.length, 2)
+    for (const n of sent) assert.ok(n.length <= 6 && n.every(v => Number.isFinite(v) && Math.abs(v) < 5000))
+    for (const [t, [x, y, z, mode]] of places[0]) {
+      const q = places[1].get(t)
+      if (mode === 'away' && q[3] === 'away') continue
+      assert.ok(Math.hypot(q[0] - x, q[1] - y, q[2] - z) < 0.8, `${mode} and ${q[3]} at ${t}`)
+    }
+    assert.deepEqual([gull.seen, theirs.seen], [false, false])
+    assert.ok(
+      [...places[1].values()].some(p => p[3] === 'off'),
+      'with the food',
+    )
+  }
+})
+test('a friend sees it leave with nothing when you save your food', () => {
+  const { theirs, places, sent } = both({ spared: t => (t > 4 ? 'crouched' : '') })
+  assert.equal(sent.length, 2)
+  assert.ok([...places[1].values()].some(p => p[3] === 'flee') && ![...places[1].values()].some(p => p[3] === 'off'))
+  assert.ok(!theirs.seen)
+})
+test('a gull whose owner says nothing more flies off by itself, and nonsense brings none', () => {
+  const { sent } = both(),
+    lost = new FriendsGull()
+  lost.told(sent[0])
+  for (let t = 0; t < 14; t += DT) lost.step(DT, person())
+  assert.ok(!lost.seen)
+  for (const n of [[], [0, 0, NaN, 0, 0, 1], [7, 0, 0, 0, 0, 1], [1, 0, 0, 0], [0, 0, 1, 1, 1, 90]]) {
+    assert.ok(!lost.told(n))
+    assert.ok(!lost.seen)
+  }
+})
+
 /* ---------- gulls.js itself, with a stand-in for the game. Nothing is drawn, so this shows what it does, not how it looks ---------- */
 // A game with you standing outside, holding kind. Math.random is 0 here, so a gull comes as soon as it may.
 function world(t, kind = 'wrap') {
@@ -472,4 +537,31 @@ test('in the game: a new lobby sends the gull away', t => {
 
 test('another campus gets no gulls', () => {
   assert.deepEqual(gulls({ id: 'somewhere-else' }), {})
+})
+
+test('in the game: a friend beside you sees it come, and fly off with a copy of your wrap', t => {
+  const w = world(t),
+    friend = world(t, 'cone'),
+    mine = w.hands.item
+  w.game.tell = (k, n) => friend.mod.hear(4, { k, n })
+  // Your body and your wrap, on the friend's screen.
+  friend.game.others = { people: new Map([[4, { body: { visible: true, position: w.game.me.pos } }]]) }
+  friend.hands.list = [{ by: 4, kind: 'wrap', x: 0.1, y: 31.3, z: -0.5, mesh: mine.mesh }]
+  const run = secs => {
+    for (let i = 0; i < secs * 10; i++) {
+      w.wait(0.1)
+      friend.wait(0.1)
+    }
+  }
+  run(FIRST + ARRIVE + 1)
+  assert.equal(birds(friend).length, 1)
+  const [a] = birds(w),
+    [b] = birds(friend)
+  assert.ok(a.position.distanceTo(b.position) < 1.5, 'a tenth of a second behind, at most')
+  run(WARN + DIVE)
+  assert.equal(birds(friend).length, 2, 'the bird, and what it carries')
+  assert.equal(friend.homes, 0, 'nothing of theirs is taken')
+  assert.deepEqual(friend.toasts, [])
+  run(5)
+  assert.equal(friend.shown.size, 0, 'and then there is nothing left of it')
 })

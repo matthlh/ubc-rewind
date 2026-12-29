@@ -1,6 +1,7 @@
 // Gulls that take food out of your hands, anywhere outdoors. Only the rules are here: when one takes an interest, how long
 // it warns you, what saves your food, the path it flies and how long before another comes. gulls.js draws the bird.
-// Each player has their own gull, as with the squirrel, so nothing here is sent to anyone.
+// Whoever holds the food runs the gull that is after it, and tells the others when it comes and how it leaves. That is all
+// they need to see the same bird: see FriendsGull.
 // Every number below is tuned by guess. None of it is measured from real gulls.
 import { room } from '../art/quiet.js'
 import { KINDS } from './items-logic.js'
@@ -59,6 +60,9 @@ export function clearWay(x, z, toX, toZ) {
 }
 // Turns away from the way it would like to go, nearest first.
 const TURNS = [0, 0.5, -0.5, 1, -1, 1.6, -1.6, 2.3, -2.3, Math.PI]
+
+// How a message to the others begins.
+const [COMES, TOOK, LEFT] = [0, 1, 2]
 
 const ease = k => k * k * (3 - 2 * k)
 
@@ -183,6 +187,12 @@ export class Gull {
     this.z = lerp(this.from[2], this.to[2], k)
     return k < 1 ? null : this.turn('away', 'gone')
   }
+  // What to tell everyone about something that just happened, as up to six numbers, or null.
+  news(what) {
+    if (what === 'spot') return [COMES, this.a, ...this.from, this.slow]
+    if (what === 'take' || what === 'miss' || what === 'left') return [what === 'take' ? TOOK : LEFT, ...this.to]
+    return null
+  }
   turn(mode, what) {
     this.mode = mode
     this.t = 0
@@ -197,5 +207,47 @@ export class Gull {
     this.x = p[0]
     this.y = p[1]
     this.z = p[2]
+  }
+}
+
+/* ---------- Somebody else's ---------- */
+// The gull after a friend's food. It flies the same path round them as it does on their screen, and they say how it ends.
+export class FriendsGull extends Gull {
+  // Returns what happened, as step() does, or null if that makes no sense.
+  told([what, ...n]) {
+    if (!n.every(Number.isFinite)) return null
+    if (what === COMES && n.length === 5 && n[4] >= 1 && n[4] <= 2) {
+      this.a = n[0]
+      this.slow = n[4]
+      this.set(this.from, n[1], n[2], n[3])
+      this.at(this.from)
+      return this.turn('come', 'spot')
+    }
+    if ((what !== TOOK && what !== LEFT) || n.length !== 3 || !['come', 'circle', 'dive'].includes(this.mode))
+      return null
+    this.set(this.from, this.x, this.y, this.z)
+    this.set(this.to, ...n)
+    if (Math.hypot(n[0] - this.x, n[2] - this.z) > 60) return this.turn('away', 'gone')
+    return what === TOOK ? this.turn('off', 'take') : this.turn('flee', 'left')
+  }
+  step(dt, you) {
+    if (!this.seen) return null
+    this.t += dt
+    if (this.mode === 'off' || this.mode === 'flee') return this.away()
+    const { x, y, z } = this,
+      what = this[this.mode](you, dt)
+    if (clearWay(x, z, this.x, this.z)) return what
+    Object.assign(this, { x, y, z })
+    return this.leave('flee', 'left')
+  }
+  // It waits at their hand to hear whether it got the food, but not for long.
+  dive(you) {
+    const long = DIVE * this.slow
+    if (this.t < long) return super.dive(you)
+    if (this.t > long + 2) return this.leave('flee', 'left')
+    this.x = you.hx
+    this.y = you.hy
+    this.z = you.hz
+    return null
   }
 }
