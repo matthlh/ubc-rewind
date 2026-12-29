@@ -15,6 +15,7 @@ import {
   KINDS,
   loose,
   meets,
+  Misses,
   REACH,
   throwSpeed,
 } from '../public/walk/play/items-logic.js'
@@ -305,6 +306,37 @@ test('you can catch your own, but not as it leaves your hand, and not something 
   }
   assert.ok(got)
   assert.ok(!loose(new Flight('basketball', 0, 11.5, 0, 0.9, 0.4, 0)), 'put down')
+})
+
+test('a missed catch says why, twice at most, and only if you tried', () => {
+  const pass = (m, t, tried) => {
+    const coming = { flight: {}, in: AHEAD, jump: false, ...tried }
+    m.follow(coming, false, t)
+    if (tried) m.press(coming)
+    assert.equal(m.follow(null, true, t + 0.3), null, 'not while your hands are up')
+    return m.follow(null, false, t + 1)
+  }
+  assert.equal(pass(new Misses(), 0, { in: EARLY + 0.1 }), 'early')
+  assert.equal(pass(new Misses(), 0, { in: 0.3, jump: true }), 'jump')
+  assert.equal(pass(new Misses(), 0, { in: 0.3 }), null, 'in time, but it went elsewhere')
+
+  const late = new Misses()
+  assert.equal(late.late(0), null, 'nothing went by')
+  assert.equal(pass(late, 0), null, 'never tried')
+  assert.equal(late.late(1.2), 'late')
+  assert.equal(late.late(1.3), null, 'once each')
+  pass(late, 5)
+  assert.equal(late.late(9), null, 'too long after')
+
+  const caught = new Misses()
+  caught.follow({ flight: {}, in: 0.3, jump: false }, false, 0)
+  caught.forget()
+  assert.equal(caught.follow(null, false, 1), null)
+  assert.equal(caught.late(1.1), null)
+
+  const often = new Misses(),
+    said = [1, 2, 3, 4].map(n => pass(often, n * 10, { in: EARLY + 0.1 }))
+  assert.deepEqual(said, ['early', 'early', null, null])
 })
 
 // The server's side, with a clock of our own. Ann throws the disc from where it lies toward Bo and Cy.

@@ -1,5 +1,5 @@
 // The graphics level this browser uses, and changing it while you play. main.js asks for it before anything is drawn.
-import { below, isLevel, LEVELS, levelOf, Pace, retry, Struggle, suits } from './graphics-logic.js'
+import { below, isLevel, LEVELS, levelOf, meaning, Pace, retry, Struggle, suits } from './graphics-logic.js'
 import { store } from './store.js'
 
 const CHOICE = 'rewind-graphics', // what the player picked: 'auto' or a level
@@ -59,6 +59,7 @@ export function readGraphics(phone) {
     name: 'Graphics',
     choices: () => [['auto', `Auto (${LEVELS[found].name})`], ...Object.entries(LEVELS).map(([id, l]) => [id, l.name])],
     on: () => choice,
+    about: () => meaning(choice, phone),
     set(id) {
       store.set(CHOICE, (choice = id))
       use()

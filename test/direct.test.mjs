@@ -93,6 +93,21 @@ test('a lobby in a browser: the first in is the host, and stays it', t => {
   a.say({ t: 'report', to: b.id, why: 'spam' })
   assert.equal(a.find('told')[0].no, 'nobody')
 })
+test('a lobby in a browser: the host’s year reaches friends, and nobody else can set one', t => {
+  const { enter } = lobby(),
+    a = enter('a'),
+    b = enter('b'),
+    hear = fair(),
+    heard = m => hear(JSON.stringify(m)).year
+  a.say({ t: 'year', year: 1950 })
+  b.say({ t: 'year', year: 1930 })
+  assert.equal(heard(b.find('rules').at(-1)), 1950)
+  const c = enter('c')
+  t.after(() => [a, b, c].forEach(p => p.line.gone()))
+  assert.equal(heard(c.find('room')[0]), 1950, 'also for someone who comes later')
+  for (const year of [1950.5, 1800, 9999, '1950', null, undefined])
+    assert.equal(heard({ t: 'rules', host: 1, year }), 0, `${year} is no year, so today's`)
+})
 test('a friend cannot start other lobbies in it, and only so many fit', t => {
   const { rooms, enter } = lobby(),
     all = 'abcdefghij'.split('').map(l => enter(l))

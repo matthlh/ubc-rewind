@@ -4,8 +4,8 @@ This guide covers the controls and activities in [UBC Rewind](https://ubc-rewind
 
 ## Start
 
-1. Open the game and press **Start walking**. Tick the box under it for a short tour. While campus loads, press **New look** until you see someone you like.
-2. Click the game to look around with your mouse. Press `Esc` to open the menu and find the controls and settings.
+1. Open the game and press **Start walking**. Keep **Show me around first** ticked for a short tour. It ends with something to try first, and `G` skips it. While campus loads, press **New look** until you see someone you like.
+2. Move your mouse to look around. If nothing turns, click the game once. `Esc` gives you the mouse back and opens the menu, with the controls and settings.
 3. When you see an **orange marker**, walk up to it and press `E`.
 
 ## Controls
@@ -46,6 +46,7 @@ To change a key, press `Esc`, open **Keybinds** and click the key you want to ch
 | `O` | Achievements |
 | `L` | Spots you have found, and the way to the next one |
 | `N` | Skip to the next class change. Again to come back |
+| `R` | Rewind campus. See [Rewind](#rewind) for who can |
 | `G` | Skip the tour |
 | `B` | Suggest something, or report a bug. It already says where you are standing. There is a button at the top of the screen too |
 | `Esc` | Menu: invite friends, people, keys, wardrobe and settings. Send a photo, a suggestion or a bug here too |
@@ -58,20 +59,37 @@ Press `I`, or the **Phone** button on a touch screen.
 
 | App | What it does |
 | --- | --- |
-| Map | Shows where you are and which way you face. Search or tap a place, then press **Go there** |
-| Photos | What people left, and which buildings are still blank. Orange ones have something |
+| Map | Shows where you are and which way you face. Search or tap a place, then press **Go there** to be there at once, or **Show the way** to walk |
+| Photos | The photo record of campus, year by year: which well-known buildings have a photo and which views are missing. Orange places on the map have something |
+| Friends | Invite people, see who is here, and [rewind campus](#rewind) |
 | Leave something | Leaves a photo, clip or note right where you stand |
 | Games | Everything you can play |
-| Settings | Graphics, look speed, whether people can push you, and which version you are playing |
+| Settings | Graphics, with a line on what each level means, look speed, whether people can push you, and which version you are playing |
 
 The round map at the top left turns as you look around and shows where the 99 is. N marks north. Click the map to open it fully.
 
+Search knows short names such as IKB, the Nest and the E. It also finds Wreck Beach and its trails, the basketball hoop, the volleyball court and the r/UBC boards. Zoom in to see the names of other players.
+
+**Show the way** puts a column of light over the place, an orange dot or arrow on the round map, and the distance under the name of where you are. It goes when you are within 15 m. To end it sooner, open the Map app and press **Stop showing the way**. Only you see it.
+
+## Rewind
+
+Turn campus back as far as 1911, and only the UBC buildings that were up by then are left. The houses and apartments around campus stay, because we don't know when they were built. They look the way they do in the game today, so it is a rough picture of what stood where, not of how it looked.
+
+- **With `R`.** The years run back until you press it again. At 1911 they run forward.
+- **On your phone.** Open **Friends** and drag the slider under **Rewind campus**. It is on the **Friends** page in the menu too.
+- **By yourself,** only you see it.
+- **In a private lobby,** the host sets the year and everyone sees it, also friends who join later. Nobody else can change it. **Friends** shows them which year it is. A new lobby starts in this year.
+- **In a public lobby,** campus is always in this year.
+
+While campus is in another year, that year shows beside the time at the top. With the **Time bar** off, it is under the name of the place.
+
 ## Things to pick up
 
-Look around campus for balls, discs, backpacks, notebooks, coffee cups, cones and markers. Press `E` to pick one up. After a while, it returns to where you found it.
+Look around campus for balls, discs, backpacks, notebooks, coffee cups, cones and markers. A thin ring shows which one `E` picks up. After a while, it returns to where you found it.
 
-- **Throw.** Balls bounce, roll downhill and knock people over.
-- **Catch.** Press `E` or click as something flies to you. Press a little before it reaches you. If you press too early, you’ll miss it. Jump for the high ones. Then throw it straight back.
+- **Throw.** Hold the button and a bar fills to show how hard. Balls bounce, roll downhill and knock people over.
+- **Catch.** Press `E` or click as something flies to you. Press a little before it reaches you. If you press too early, you’ll miss it. Jump for the high ones. The first times you miss, a line says why. Then throw it straight back.
 - **Draw.** A marker works on walls and on the ground. It runs dry, then slowly fills up again. Drawings fade after 4 minutes. Nobody can draw within 25 m of Indigenous works.
 - **Security.** Draw where a guard can see you and they take the marker and walk you away. You can outrun them.
 
@@ -109,7 +127,7 @@ The **99** runs its real route to the bus loop. When it stops, walk up to the fr
 - **Knock people over.** They’ll get back up, though they won’t be happy about it.
 - **High five someone.** Press `T` next to a friend or a student and pick **High five**, **Dap** or **Rock paper scissors**. They press `E` to join in. Press `E` at the last moment to pull your hand away.
 - **Talk to students.** They say where they are going and what is on today, and point you to spots you have not found. Friends talk to each other too.
-- **Go inside.** The Abdul Ladha Science Student Centre on East Mall is open. Walk in through either open door, find room 104, and press `E` by a chair to sit down. The whiteboards work with the marker.
+- **Go inside.** The Abdul Ladha Science Student Centre on East Mall is open. Walk in through either open door, find room 104, and press `E` by a chair to sit down. The whiteboards work with the marker. The other buildings can’t be entered. Stop at one of their doors and the game says so.
 - **Ride on a car roof.** Jump on while it waits, then hold on.
 - **Find every spot.** There are 79 around campus.
 - **Pin a Reddit post.** Each board shows r/UBC posts about that spot. To pin one, copy the post’s address and paste it into the board.
@@ -117,8 +135,9 @@ The **99** runs its real route to the bus loop. When it stops, walk up to the fr
 - **Look at the art.** Press `E` beside a sculpture or pole to read who made it and where the facts come from.
 - **Change how you look.** Press `Esc`, then **Wardrobe**, then **New look** until you see someone you like. The game remembers.
 - **Dress up.** There are [10 hats and 7 outfits](costumes.png). Some stand around campus and some come with achievements. Press `Esc`, then **Wardrobe**, to see what is left and where to look.
-- **Earn achievements.** Ride the 99, visit every faculty, walk 20 km. Three are secret.
+- **Earn achievements.** Ride the 99, visit every faculty, walk 20 km. Three are secret. Press `O` to see how to go about the ones you have left, and roughly how far away they are.
 - **Walk down to Wreck Beach.** Trails 3, 4, 6 and 7 all reach the sand.
+- **Fill in the photo record.** Press `I`, then **Photos**. Pick a year and a building, then add a view it is missing. Once a building has photos from two years, you can compare them.
 - **Leave your mark.** Stand by a wall, press `I`, then **Leave something**. Your photo stays on that wall.
 
 ![The Engineers' Cairn on Main Mall](engineers-e.jpg)
@@ -136,12 +155,13 @@ Press **Start walking** and you're in a **public lobby** with whoever else is pl
 | Who can join | Anyone | People with the link |
 | Voice | No | Yes |
 | Host | Nobody | You, if you started it |
+| [Rewind](#rewind) | No | The host sets the year |
 
-- **If you're the host,** you can lock the lobby, and mute or kick someone. If you leave, whoever has been there longest takes over.
+- **If you're the host,** you can lock the lobby, mute or kick someone, and [rewind campus](#rewind) for everyone in it. If you leave, whoever has been there longest takes over.
 - **Voice:** you hear people near you from the start. Press `Y` to turn your microphone on, and again to turn it off. The closer you are, the louder. Voice connects you straight to each other, so people in the lobby could find your network address (IP). Only invite people you trust.
 - **Someone being awful?** Press `Esc`, then **Friends**, then **Mute**. **Block** and **Report** are under **More**.
 
-Notes and photos are saved in your own browser, so only you see them.
+Notes and photos are saved in your own browser, so only you see them. To help fix the 3D buildings, send photos to us with the photo form too. The form for adding a photo has a link to it.
 
 **If the server is down,** the **Friends** page has **Host a lobby** instead. That one runs in your browser for up to 9 friends, and closes when you close the game. Everyone connects straight to you, so you could each find the other's network address. Some school and work Wi-Fi blocks it, so try home Wi-Fi or phone data.
 
@@ -163,5 +183,5 @@ To start with cheats on, add them to the address: `?dev&fly&speed=5&clones=20`
 ## Stuck?
 
 - **Slow, or is your computer getting hot?** Press `Esc`, then **Settings**, and set **Graphics** to **Low**. Closing other tabs helps too. On **Auto**, the game picks for you and turns itself down if it can’t keep up. A day later it tries a level higher again.
-- **Mouse won’t look around?** Click the picture.
+- **Mouse won’t look around?** Click the game once. `Esc` gives you the mouse back.
 - **Fell in the sea or got wedged?** Press `M`, tap a building and press **Go there**.

@@ -1,7 +1,7 @@
 /* What the person in front of you is saying, just above what E does. */
 .hud .said {
   left: 50%;
-  bottom: calc(26% + 12px);
+  bottom: calc(var(--offer) + 12px);
   transform: translateX(-50%);
   width: max-content;
   max-width: min(520px, 88vw);

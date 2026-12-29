@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { below, LEVELS, levelOf, Pace, retry, Struggle, suits } from '../public/walk/engine/graphics-logic.js'
+import { below, LEVELS, levelOf, meaning, Pace, retry, Struggle, suits } from '../public/walk/engine/graphics-logic.js'
 import { Sharpness } from '../public/walk/engine/sharpness.js'
 
 // How many frames are drawn in ten seconds on a screen this fast, give or take what screens are off by.
@@ -102,4 +102,14 @@ test('each level draws no more than the one above it', () => {
       // The trees are planted with room for this many, and looked up in squares this wide.
       assert.ok(b.trees.room <= LEVELS.high.trees.room && b.trees.reach <= LEVELS.high.trees.reach)
     }
+})
+
+test('what a level means is said for each one, with its real limit', () => {
+  for (const phone of [true, false]) {
+    for (const id of Object.keys(LEVELS)) assert.match(meaning(id, phone), new RegExp(`Up to ${LEVELS[id].fps} frames`))
+    assert.ok(meaning('auto', phone).length > 20)
+  }
+  // On a phone High draws no further than Medium, so it must not say so.
+  assert.equal(levelOf('high', true).trees.full, levelOf('medium', true).trees.full)
+  assert.doesNotMatch(meaning('high', true), /furthest/)
 })

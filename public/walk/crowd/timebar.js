@@ -1,6 +1,7 @@
 // The bar at the top: the time on campus, what is happening now, and the day as a line with a gap at every class change.
 // The students follow the same clock, so when it says classes just let out, you can see it.
 import { modesOf } from '../play/board.js'
+import { pastYear } from '../online/rewind-logic.js'
 import { sayTime, vancouver } from './crowd-plan.js'
 import { classesOn, moment, placeOf, shortDate, shortDay } from './timebar-logic.js'
 
@@ -11,6 +12,7 @@ export default function timebar(game) {
   const span = className => el('span', { className }),
     time = el('strong'),
     day = span('time-day'),
+    year = span('time-year'), // only when campus is not in today's
     line = span('time-line'),
     then = span('time-then'),
     thenText = span(''),
@@ -26,7 +28,7 @@ export default function timebar(game) {
   hint.setAttribute('aria-hidden', 'true')
   then.append(thenText, thenKey)
   hint.append(hintKey, ' skip ahead')
-  bar.append(el('div', { className: 'time-at' }, time, ' ', day), line, then, hint, track)
+  bar.append(el('div', { className: 'time-at' }, time, ' ', day, ' ', year), line, then, hint, track)
   $('hud').append(bar)
 
   const wanted = () => store.get(SAVED, true) !== false
@@ -75,6 +77,7 @@ export default function timebar(game) {
       skips = Boolean(game.clock?.skip)
     write(time, sayTime(t))
     write(day, d === Math.floor(real / 1440) ? shortDay(d) : shortDate(d))
+    write(year, pastYear(game.state) || '')
     write(line, m.line)
     // Skipped ahead, this isn't the real time. The time turns orange, and this says how to get back.
     write(thenText, ahead ? 'Back to now' : m.then)
@@ -95,6 +98,7 @@ export default function timebar(game) {
       // A game has its score in this spot.
       const up = on && !modesOf(game).some(m => m.playing?.())
       show(bar, up)
+      game.timeShown = up
       if (up) draw()
     },
   }

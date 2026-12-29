@@ -4,6 +4,7 @@ import { cleanWear } from '../people/costumes.js'
 import { fits } from '../people/pairs-logic.js'
 import { MOST } from './ping.js'
 import { unpack, unpackPlace, unpackTeams } from '../play/volley-logic.js'
+import { isYear } from './rewind-logic.js'
 import { clean, line } from './words.js'
 
 const number = v => typeof v === 'number' && Math.abs(v) < 1e6, // also false for NaN
@@ -72,7 +73,12 @@ const KNOWN = {
   unsaid: m => ({ why: m.why === 'hushed' ? 'hushed' : 'slow' }),
   told: m => ({ no: word(m.no) ? m.no : 'nobody' }),
 }
-const rules = m => ({ host: id(m.host) ? m.host : 0, locked: m.locked === true, hushed: ids(m.hushed) })
+const rules = m => ({
+  host: id(m.host) ? m.host : 0,
+  locked: m.locked === true,
+  year: isYear(m.year) ? m.year : 0,
+  hushed: ids(m.hushed),
+})
 // Where to look for a way to another browser: only the kinds of address that are for that.
 export const servers = v =>
   list(v, 8)
