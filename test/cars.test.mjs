@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { darkness, howMany, KINDS, Roads, Traffic } from '../public/walk/travel/cars-logic.js'
-import { drive, LENGTH, newBus, routeOf } from '../public/walk/travel/bus-logic.js'
+import { busAt, LENGTH, routeOf, timetable } from '../public/walk/travel/bus-logic.js'
 import { localTime, traffic, wave } from '../public/walk/crowd/crowd-plan.js'
 import { onMap } from '../public/walk/ground/edge-logic.js'
 import { inRing } from '../public/walk/engine/lines.js'
@@ -157,28 +157,21 @@ test('a car lets people walk onto a crossing', () => {
   assert.ok(car.s > s || car.pieces[1] !== lane, 'and then goes')
 })
 
-test('cars and the 99 share the road', () => {
+test('the 99 waits for nobody, so cars keep out of its way', () => {
   const route = routeOf(read('ubcv.bus')),
+    table = timetable(route),
     { line } = route
   let met = 0
-  for (const [i, from] of [0.1, 0.35, 0.6].entries()) {
-    const bus = newBus(line.length * from),
-      t = new Traffic(roads, dice(21 + i)),
-      start = bus.s
+  for (const [i, from] of [20, 150, 320].entries()) {
+    const t = new Traffic(roads, dice(21 + i))
     for (let k = 0; k < 30 * 75; k++) {
-      const body = [],
+      const bus = busAt(table, from + k / 30),
+        body = [],
         ahead = []
       for (let d = 0; d <= LENGTH; d += 1.6) body.push(line.at(bus.s - d))
-      for (let d = 1.6; d < 5 + bus.v * 3.2; d += 1.6) ahead.push(line.at(bus.s + d))
+      for (let d = 1.6; d < 5 + bus.v * 4.5; d += 1.6) ahead.push(line.at(bus.s + d))
       const you = body[0]
       t.update(1 / 30, { you, people: [], bus: { body, ahead }, want: 16, hidden: (x, z) => far({ x, z }, you) > 200 })
-      // The same rule as in bus.js: it waits for anything in its way.
-      let gap = Infinity
-      for (const c of t.cars)
-        for (const p of c.body)
-          for (let d = 1; d <= 26; d += 1.5) if (far(line.at(bus.s + d), p) < 1.75) gap = Math.min(gap, d - 2)
-      drive(bus, route, 1 / 30, gap)
-      if (bus.gone) break
       if (k % 5 === 0)
         for (const c of t.cars) {
           const near = Math.min(...c.body.flatMap(p => body.map(b => far(p, b))))
@@ -189,9 +182,32 @@ test('cars and the 99 share the road', () => {
           )
         }
     }
-    assert.ok(bus.gone || bus.s - start > 200, `the bus went ${(bus.s - start).toFixed()} m`)
   }
   assert.ok(met > 20, `they met ${met} times`)
+})
+test('a car in front of the 99 gets out of its lane, and comes back once it has gone by', () => {
+  const t = new Traffic(roads, dice(5)),
+    lane = roads.lanes.filter(l => !l.inside && l.next.length).sort((a, b) => b.line.length - a.line.length)[0],
+    car = t.add(lane, 60),
+    at = s => lane.line.at(s)
+  let most = 0
+  for (let k = 0, s = 20; k < 30 * 14; k++, s += 9.4 / 30) {
+    const body = [],
+      ahead = []
+    for (let d = 0; d <= LENGTH; d += 1.6) body.push(at(s - d))
+    for (let d = 1.6; d < 5 + 9.4 * 4.5; d += 1.6) ahead.push(at(s + d))
+    t.update(1 / 30, { you: car, people: [], bus: s < 160 ? { body, ahead } : null, want: 0, hidden: () => false })
+    if (s < 160)
+      for (const p of car.body)
+        assert.ok(
+          body.every(b => far(p, b) > 2.2),
+          `under the bus at ${s} m`,
+        )
+    most = Math.max(most, car.aside)
+  }
+  assert.ok(most > 2.5)
+  assert.equal(car.aside, 0)
+  assert.ok(car.v > 1, 'and drives on')
 })
 
 test('more cars around class changes, hardly any at night', () => {

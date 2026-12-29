@@ -1,14 +1,26 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { drive, LENGTH, Line, newBus, routeOf } from '../public/walk/travel/bus-logic.js'
+import {
+  busAt,
+  drive,
+  keepUp,
+  LENGTH,
+  Line,
+  LOOP,
+  newBus,
+  routeOf,
+  SEATS,
+  seatFor,
+  timetable,
+} from '../public/walk/travel/bus-logic.js'
 import { Walls } from '../public/walk/buildings/campus.js'
 import { buildings, read } from './helpers/campus.mjs'
 
 const route = routeOf(read('ubcv.bus'))
-const run = (bus, until, gap) => {
+const run = (bus, until) => {
   let t = 0
   while (!until(bus) && t < 1200) {
-    drive(bus, route, 0.05, gap?.(bus, t))
+    drive(bus, route, 0.05)
     t += 0.05
   }
   return t
@@ -38,8 +50,6 @@ test('the 99 stops at its four real stops, in order, and then leaves', () => {
     return b.gone > 0
   })
   assert.deepEqual(seen, route.stops)
-  run(bus, b => b.gone <= 0)
-  assert.equal(bus.s, LENGTH, 'the next one comes')
 })
 
 test('it never goes too fast, or jerks', () => {
@@ -53,22 +63,82 @@ test('it never goes too fast, or jerks', () => {
   })
 })
 
-test('it waits for people on the road, and lets you off when asked', () => {
-  const bus = newBus(300)
-  bus.v = 9
-  run(
-    bus,
-    () => bus.v < 0.05,
-    b => 340 - b.s,
-  )
-  assert.ok(bus.s < 340 && bus.s > 330, `stopped at ${bus.s}`)
-  const other = newBus(300)
-  other.v = 9
-  other.hail = true
-  const t = run(other, b => b.wait > 0)
-  assert.ok(t < 8)
-  run(other, b => b.s > 420)
-  assert.ok(other.s > 420, 'and drives on')
+/* ---------- The same for everyone ---------- */
+const table = timetable(route)
+
+test('two browsers with the same clock have the bus in the same place, however fast they draw', () => {
+  const start = 1_798_500_000 // seconds on the shared clock
+  const watch = (fps, late) => {
+    const seen = new Map()
+    let at = 0
+    for (let i = 0; i <= 700 * fps; i++) {
+      const real = start + late + i / fps
+      at = keepUp(at, real, 1 / fps)
+      const whole = Math.round(real - start)
+      if (Math.abs(real - start - whole) < 1e-6) seen.set(whole, busAt(table, at).s)
+    }
+    return seen
+  }
+  const a = watch(60, 0),
+    b = watch(7, 0),
+    c = watch(20, 300) // came in five minutes later
+  for (const [t, s] of a) {
+    if (b.has(t)) assert.ok(Math.abs(b.get(t) - s) < 0.01, `${t} s: ${s} and ${b.get(t)}`)
+    if (c.has(t)) assert.ok(Math.abs(c.get(t) - s) < 0.01, `${t} s: ${s} and ${c.get(t)}`)
+  }
+})
+
+test('one loop fits in the time it has, and the next one is the same', () => {
+  const stops = new Set()
+  let away = 0,
+    was = null
+  for (let t = 0; t < LOOP; t += 0.1) {
+    const bus = busAt(table, t),
+      again = busAt(table, t + 41 * LOOP)
+    assert.ok(Math.abs(bus.s - again.s) < 0.01 && Boolean(bus.gone) === Boolean(again.gone))
+    if (bus.gone) away += 0.1
+    else if (bus.v < 0.05) for (const s of route.stops) if (Math.abs(s.s - bus.s) < 1) stops.add(s)
+    if (was && !was.gone && !bus.gone) {
+      assert.ok(bus.s >= was.s && bus.s - was.s < 1, 'it never jumps')
+      assert.ok(bus.v <= 9.6)
+    }
+    was = bus
+  }
+  assert.equal(stops.size, route.stops.length, 'it stops at every stop')
+  assert.ok(away > 10 && away < 60, `off campus for ${away} s`)
+})
+
+test('a clock that is put right is caught up with, and never runs backwards', () => {
+  let at = 1000
+  // Half a second behind the real time, then half a second ahead of it.
+  for (const off of [0.5, -0.5]) {
+    let real = at + off
+    for (let i = 0; i < 300; i++) {
+      real += 1 / 60
+      const next = keepUp(at, real, 1 / 60)
+      assert.ok(next >= at && next - at < 0.06, `${next - at} s in a frame`)
+      at = next
+    }
+    assert.ok(Math.abs(at - real) < 0.01)
+  }
+  assert.equal(keepUp(at, at + 90, 1 / 60), at + 90, 'a tab that was asleep')
+})
+
+test('everyone aboard has a seat of their own', () => {
+  for (const [i, a] of SEATS.entries())
+    for (const b of SEATS.slice(0, i)) assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1]) > 0.4)
+  assert.ok(SEATS.length >= 20)
+  const taken = new Map()
+  for (let id = 1; id <= SEATS.length; id++) taken.set(id, seatFor(id, taken))
+  assert.equal(new Set(taken.values()).size, SEATS.length)
+  assert.ok(seatFor(999, taken) < SEATS.length, 'a full bus still has room')
+  // Two who got on in the same moment both took the first one. The one who was here first keeps it.
+  const both = new Map([
+    [4, 0],
+    [9, 0],
+  ])
+  assert.equal(seatFor(4, both), 0)
+  assert.equal(seatFor(9, both), 1)
 })
 
 test('nothing is built across the route', () => {
