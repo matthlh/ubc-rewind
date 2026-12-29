@@ -17,12 +17,13 @@ More than one person works on this, each with their own Claude. Claudes don't sh
 
 Needs Node 24 or newer.
 
-| Command          | What it does                                           |
-| ---------------- | ------------------------------------------------------ |
-| `npm install`    | Once, after cloning                                    |
-| `npm start`      | Runs the game with its server at http://localhost:4173 |
-| `npm test`       | All the tests                                          |
-| `npm run format` | Tidies the code. GitHub checks it on the pull request  |
+| Command               | What it does                                                                                           |
+| --------------------- | ------------------------------------------------------------------------------------------------------ |
+| `npm install`         | Once, after cloning                                                                                    |
+| `npm start`           | Runs the game with its server at http://localhost:4173                                                 |
+| `PORT=4181 npm start` | Runs this folder's copy on a spare port. A worktree needs it: the app's previews serve the main folder |
+| `npm test`            | All the tests                                                                                          |
+| `npm run format`      | Tidies the code. GitHub checks it on the pull request                                                  |
 
 ## House rules
 
