@@ -493,10 +493,11 @@ export default function make(game) {
 
   /* ---------- Those the game moves ---------- */
   // From 0 to 1. Your own partner is steady, and the other side gets better as you pull ahead and eases off if you fall behind.
-  const skill = b => {
+  // block: how good they are at the net. Your own side is not as good there, or the other side would hardly ever score with a hit.
+  const skill = (b, block = false) => {
     const sides = new Set(humans.map(h => h.side))
     if (sides.size !== 1) return 0.55
-    if (sides.has(b.side)) return 0.7
+    if (sides.has(b.side)) return block ? 0.2 : 0.7
     return clamp(0.42 + (match.score[1 - b.side] - match.score[b.side]) * 0.06, 0.2, 0.85)
   }
   const strikeBot = (b, name, seconds) => {

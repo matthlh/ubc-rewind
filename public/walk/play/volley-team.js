@@ -304,7 +304,7 @@ export function blockers(plan, folk, seq, skill) {
       ? null
       : folk.find(p => p.side === side && !p.bot && Math.abs(p.u) < 1.6 && Math.abs(p.w - w) < 1.4),
     up = line.slice(0, (plan.t > 0.95 ? 2 : 1) - (first ? 1 : 0)).map(b => {
-      const good = skill(b),
+      const good = skill(b, true),
         reads = (beach() ? 0.95 : plan.t < 0.75 ? 0.57 : plan.t < 1.25 ? 0.75 : 0.87) * Math.min(1, 0.55 + good * 0.75)
       return {
         b,
