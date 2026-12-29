@@ -117,6 +117,8 @@ A file ending in `-logic.js` has the rules of something and draws nothing, so te
 | `hoops.js`, `hoop-logic.js` | Basketball: the hoops, nets, sparkles and shot meter, and how a ball meets the board, ring and pole |
 | `volley*.js`, `volley.css` | Volleyball: `volley-logic.js` has the flight, net, blocks, the sets you can call, timing, rules, score and messages, `volley-team.js` has the spots a side, six indoors and two on the beach, and how the players without a person choose and move, `volley-court.js` draws the court, and `volley.js` is playing it |
 | `squirrel.js`, `squirrel-logic.js` | The squirrel by the E: what it looks like and petting it, and what it does and when it runs |
+| `night-animals.js`, `night-animals-logic.js` | The raccoon and the coyote that turn up near you after dark: what they look like, and when one comes, where it walks, how it keeps away from people and when it leaves. `isNight()` in the logic file is the one place that says what night is |
+| `gulls.js`, `gulls-logic.js` | The gull that takes food out of your hands anywhere outdoors: the bird, its cries and sending the food back to its place, and when it comes, how long it warns you, what saves your food and how long it then stays away. It uses the bird from `toys.js` |
 | `spots.js`, `toys.js` | Boards for r/UBC posts, and things you can play with. The list is `public/campuses/ubcv.spots.json` |
 
 **`online/`** Playing together. The server runs some of these files too, so they never touch the page.
@@ -146,6 +148,7 @@ A file ending in `-logic.js` has the rules of something and draws nothing, so te
 | `map-names.js` | Other names that search knows for places, the places that are not buildings, and the ones suggested before you type. Each nickname was checked on 2026-12-28 and found in real use. Sauder and Thunderbird Arena only help search, because each is one part of its building and not another name for it |
 | `waypoint.js`, `waypoint-logic.js` | Showing the way to one place: the light over it, the distance, and when you are there |
 | `guide.js`, `guide-logic.js` | Showing a new player around, what ticks off each step, and how full its bar is |
+| `phone-timetable.js`, `timetable-logic.js` | The Timetable app: your own classes, the walk from each to the next, and walking it. `timetable-logic.js` checks what was typed, puts a day in order, finds the way and says which changes are tight. Kept only in this browser, through `engine/store.js`. See [Your timetable](#your-timetable) |
 | `phone.js`, `phone.css` | The phone: its case, home screen and dock (`DOCK`), and opening apps |
 | `start-view*.js` | The picture behind the start screen: you, standing on the E. Then the short move into your own eyes, left out for anyone who asks for less motion |
 | `mouse-hint.js` | The line that says a click takes the mouse and `Esc` gives it back, shown once on a computer |
@@ -215,6 +218,24 @@ Lanes, speed limits, crossings, stop signs and car parks come from OpenStreetMap
 - **Simplified:** no traffic lights. Cars take turns at every junction. Nobody drives faster than 54 km/h.
 - Each player sees their own cars and students. The game only creates the ones nearby.
 
+## Your timetable
+
+A player types in their own classes: days, start and end, a building from the game's own list, and a name if they like. A timetable says where a person will be and when, so:
+
+- **It is saved only on the player's device**, under `rewind-timetable`, through `engine/store.js`. It is never sent to the server, to other players, into invite links or into reports. No message between players was added for it, so there is nothing in `online/fair.js`. `test/timetable.test.mjs` runs the app with a game where touching `tell`, `others`, `memories`, `invite`, `report`, `lobby` or `voice` throws, and checks that the only thing it asks the web for is the campus's own file of paths, with nothing sent along.
+- **Nothing is read from UBC's systems.** No sign-in and no import. Classes are typed in by hand.
+- **Clear my timetable** asks once, then leaves nothing in the browser.
+
+The walk between two classes uses the same paths and route finder as the students (`Network` in `crowd-plan.js`, from `ubcv.paths.json`). It tries every pair of doors of the two buildings and keeps the shortest. Like the students, it leans towards the malls, so it is a sensible way and not always the very shortest. 61 of the 432 buildings in `ubcv.json` have no door on the paths. A change to or from one of those says "No path found", and a walk leaves that class out.
+
+While a walk is on, the app gives `waypoint.js` one class at a time: the light, the dot or arrow and the distance are all its. It leads to 1 m outside the door the walk ends at. The app moves on when you are within 18 m of any door of the building, just before the waypoint would end by itself at 15 m from its spot, so there is one message and not two. If you stop the way in the Map app, or are shown the way somewhere else, the walk ends too. The orange line on the maps is the app's `way()`, drawn by `drawWay()` in `map-marks.js`: the paths from the class before. For the first class it starts where the player stands, if a path is within 60 m (`wayFrom`).
+
+The paths, doors and routes are always today's. In a [rewound](#rewind) year, a walk still leads to where the building stands now, even if it is not up yet.
+
+- **Real:** building names and codes, doors and paths, all from the campus files. The time between two classes is worked out from the times the player typed.
+- **Guessed:** the real walking pace, 1.4 m/s (about 5 km/h), `REAL_WALK` in `timetable-logic.js`. It is a round number for an ordinary adult walk, not measured on campus and not from a UBC source, so every time shown with it says "about". A change is called tight with 2 minutes or less to spare (`SPARE`), and you have reached a class within 18 m of any of its doors (`REACH`). Both are guesses.
+- Not checked against a source, so not stated anywhere in the game: how long UBC leaves between classes.
+
 ## What is real and what is guessed
 
 **Real, from open data:** ground heights, building footprints and most roof shapes, paths, roads, doors, the 99’s route and stops, field positions, most tree positions, where landmarks stand.
@@ -261,6 +282,16 @@ They have no more detail than that on purpose, to keep the game fast. Together t
 **Students on days off:** not real, on purpose. Holidays, breaks and weekends have the same everyday crowd as a day in term, so campus never looks empty (the owner’s choice, 2026-12-28). The real campus is much quieter then. Still real: UBC’s term dates and holidays (`term-dates.js`), what the bar at the top says about them, and that classes only change on days with classes. Guessed: how busy each hour is, class start times, and that weekdays in exams and in summer are a little quieter. Cars still thin out on days off, which is a guess too (`traffic` in `crowd-plan.js`).
 
 **How many students are drawn:** at most 120 around you on Low, 200 on Medium and 300 on High, and 80 on every phone (`crowd` in `LEVELS`, `graphics-logic.js`). These numbers are guessed: nobody has measured what a student costs to draw. If the level drops while you play, the ones furthest off fade out over about a minute.
+
+**Raccoons and coyotes at night:** after dark, outdoors, a raccoon or a coyote sometimes turns up 26 to 44 m from you. There are never more than two, never two coyotes, and one at a time on a phone. Each player sees their own. They never come at anyone: `test/night-animals.test.mjs` checks that no step brings one nearer to a player who is close. They stay out of every quiet place in `quiet.js`, and 6 m clear of its edge. The game shows no words about them. Night is `isNight()` in `night-animals-logic.js`: it follows day and night (`game.daylight`) when that is in the game, and otherwise the same sun as the car lights, on the game's clock.
+
+- **Real, each from a page read on 2026-12-28:** Metro Vancouver says its regional parks are habitat and travel corridors for wildlife including coyotes, that coyotes are active all year, and that people should never feed coyotes or try to get close to wildlife ([Wildlife Safety](https://metrovancouver.org/services/regional-parks/wildlife-safety)). The forest at the edge of our map is one of those parks, Pacific Spirit. The Stanley Park Ecology Society says coyotes are well adapted to living in cities and naturally scared of people, and can become bold and aggressive if people feed them ([Co-Existing with Coyotes](https://stanleyparkecology.ca/ecology/co-existing-with-coyotes/)). The Province says raccoons are not normally aggressive and rarely injure people, but can be dangerous when threatened or cornered, and that nobody should put food out for them ([Managing raccoon pests](https://www2.gov.bc.ca/gov/content/environment/pesticides-pest-management/managing-pests/animals/raccoons)). So in the game a coyote keeps well away and leaves if you come at it, and nobody can feed, pet or catch either animal.
+- **Not checked:** that coyotes and raccoons are seen on campus itself, and that they are about mostly at night. UBC's own pages on campus wildlife ([Coexisting with wildlife on campus](https://facilities.ubc.ca/?p=10717), [Coexisting with coyotes](https://srs.ubc.ca/?p=20678)) would not open for the tool we read pages with, so nothing here is taken from them. Read them, and correct this, before saying anything about campus wildlife to players.
+- **Guessed:** how both animals look, their sizes and colours, how many there are and how often one comes, where they walk, every speed and distance, and how long one stays. Their speeds are set against the game's walking and running, which are much faster than real ones.
+- **Left out on purpose:** a cornered animal only stands still and then goes from sight. Nothing in the game bites, chases or frightens.
+- **Missing or wrong:** cars do not see them, and they may cross a road. They keep away from students and guards as they do from players, but students take no notice of them. They do not climb, and there are no pups, dens or sounds.
+
+**The gulls:** the gull that takes your food is made up, and so is how it behaves. How long food has to be out, how long it circles first, and how long it stays away afterwards are tuned by guess, not taken from real gulls. We name no species. The five wraps and their places are made up too. A wrap or a coffee cup counts as food: that is `food` in `KINDS` in `items-logic.js`. Each player sees their own gull, and what it takes goes back to its place for everyone, the way a marker does when a guard takes it. It never comes indoors, on a ride or the 99, during a game, or within 12 m of the quiet areas round Indigenous works. The bird itself keeps out of those areas too, all the way from flying in to flying off (`clearWay` in `gulls-logic.js`). It does fly through buildings and trees. It stays away at night (`game.daylight`). Without day and night in the game, it comes at any hour: `asleep` in `gulls-logic.js` is the one place to change that.
 
 **What students say:** made-up small talk. The building names, floors, distances, bus stops and dates in it come from the game’s data. Floor counts may include basements. Building years are left out because some are renovation dates. Students never name the buildings in `leaveAlone`.
 

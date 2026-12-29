@@ -48,6 +48,7 @@ export const HINTS = {
     phone
       ? 'Pick up a marker, then tap Draw by a wall or on the ground.'
       : `Pick up a marker with ${key('KeyE')}, then click a wall or the ground to draw.`,
+  'gull-took': () => 'Carry a wrap or a coffee cup around outside for a while, and don’t crouch when one comes.',
   'carried-e': () => 'Lift it and walk 10 m. It takes 2 to 4 people when others are around.',
   'first-voice': ({ phone, key }) =>
     phone

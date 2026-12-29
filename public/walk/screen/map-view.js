@@ -7,10 +7,12 @@ import {
   drawDot,
   drawPerson,
   drawPin,
+  drawWay,
   drawYou,
   keepIn,
   measure,
   spacer,
+  wayAt,
   writeName,
   writePlate,
 } from './map-marks.js'
@@ -85,6 +87,7 @@ export function campusMap(game, { pick, over, people = true, marks = true, above
     tiles.forget()
     tiles.draw(ctx, v)
     over?.(ctx, v, map)
+    if (people) drawWay(ctx, v, wayAt(game), 4 * ratio)
     if (selected?.b) {
       ctx.save()
       ctx.translate(v.cx, v.cy)

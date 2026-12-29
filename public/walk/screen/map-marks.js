@@ -90,6 +90,31 @@ export function drawArrow(g, x, y, toX, toY, size = 7) {
   g.restore()
 }
 export const busAt = game => game.mods.find(m => m.where)?.where() ?? null
+// The way a feature is taking you along, if any: the first way() that answers. See mods.js.
+export function wayAt(game) {
+  for (const m of game.mods) {
+    const line = m.way?.()
+    if (line) return line
+  }
+  return null
+}
+// line is [x, z, x, z, ...] in metres and v is a map's view. wide is in the canvas's pixels.
+export function drawWay(g, v, line, wide = 4) {
+  if (!line || line.length < 4) return
+  g.save()
+  g.translate(v.cx, v.cy)
+  g.rotate(v.turn)
+  g.scale(v.scale, v.scale)
+  g.translate(-v.x, -v.z)
+  g.beginPath()
+  g.moveTo(line[0], line[1])
+  for (let i = 2; i < line.length; i += 2) g.lineTo(line[i], line[i + 1])
+  g.lineWidth = wide / v.scale
+  g.lineJoin = g.lineCap = 'round'
+  g.strokeStyle = INK.mark
+  g.stroke()
+  g.restore()
+}
 
 // Breaks a name into short lines.
 export function linesOf(name, most = 17) {

@@ -5,6 +5,7 @@
 //   update(dt, now)  runs every frame.
 //   offer()          { text, d, act } for the E key and the on-screen prompt, or null. d is metres away.
 //   where()          { x, z, yaw } to be drawn as the 99 on the maps, or null. Only bus.js has it.
+//   way()            the way you are taking the player along, as [x, z, x, z, ...], drawn on the maps, or null. See also waypoint
 //   hear(id, m)      another player sent game.others.send({ t: 'do', k: 'name', n: [up to 6 numbers], to: playerId }). m has k, n and to.
 //
 //   fresh()          you are in a lobby, maybe a new one. Forget what other players did. What is different here comes next.
@@ -104,12 +105,15 @@ import limbs from './people/limbs.js'
 import minimap from './screen/minimap.js'
 import waypoint from './screen/waypoint.js'
 import phone from './screen/phone.js'
+import timetable from './screen/phone-timetable.js'
 import emotes from './people/emotes.js'
 import crouch from './people/crouch.js'
 import jump from './people/jump.js'
 import items from './play/items.js'
 import hoops from './play/hoops.js'
 import squirrel from './play/squirrel.js'
+import nightAnimals from './play/night-animals.js'
+import gulls from './play/gulls.js'
 import volley from './play/volley.js'
 import marker from './play/marker.js'
 import security from './play/security.js'
@@ -167,11 +171,14 @@ export const MODS = [
   hoops,
   volley,
   squirrel,
+  nightAnimals,
+  gulls,
   marker,
   security,
   carry,
   board,
   phone,
+  timetable,
   minimap,
   waypoint,
   guide,
