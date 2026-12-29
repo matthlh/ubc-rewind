@@ -1,9 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as THREE from 'three'
+import { STARTS } from '../public/walk/play/carry-logic.js'
 import makeGuide from '../public/walk/screen/guide.js'
 import { CARDS, ERRANDS, SKIPPED } from '../public/walk/screen/guide-cards.js'
-import { BESIDE, closer, findBall, FirstDay, STOPS, swung } from '../public/walk/screen/guide-logic.js'
+import { BESIDE, closer, findBall, FirstDay, STOPS, swung, TALK } from '../public/walk/screen/guide-logic.js'
 import { ITEMS } from '../public/walk/play/items-logic.js'
 import { onRing } from '../public/walk/screen/minimap.js'
 import { FIVE, hands, momentOf, Pair } from '../public/walk/people/pairs-logic.js'
@@ -264,6 +265,15 @@ test('with the ball put down again, the words go back to picking it up', () => {
   assert.deepEqual(says(), ['throw-basketball', 'pick-up-basketball'])
   d.then({ holding: 'basketball', ball: Infinity })
   assert.deepEqual(says(), ['throw-basketball', 'throw-basketball'])
+})
+
+test('the first errand is done from talking distance, and not from where you start', () => {
+  const d = begin()
+  d.then({ guide: TALK + 0.1 })
+  assert.ok(d.day.full < 1)
+  d.then({ guide: TALK })
+  assert.equal(d.day.full, 1)
+  for (const s of STARTS) assert.ok(Math.hypot(s.x - STOPS.e.x, s.z - STOPS.e.z) > TALK + 0.5)
 })
 
 test('it can be left at any time and started again from the first errand', () => {

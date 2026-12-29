@@ -18,7 +18,8 @@ export const STOPS = {
   e: { x: 132.1, z: 373.5, yaw: -2.83, name: 'The E' },
   nest: { x: 213.2, z: -78.3, yaw: 3.14, name: 'AMS Student Nest' },
 }
-export const BESIDE = 3.2, // metres from the guide that count as being with them
+export const TALK = 4.5, // metres from the guide that finish the first card: close enough to talk
+  BESIDE = 3.2, // metres from the guide that count as being with them
   SHORT = 100 // metres to a bike that is still worth the walk
 const TICKED = 1.15, // seconds a finished card stays
   GONE = 4 // seconds without a ball or a bike before the card for it is left out
@@ -30,7 +31,7 @@ export const closer = (from, now, reach = 1.6, most = 0.85) =>
 const BALL = 'basketball'
 // How far along each card is, from 0 to 1. was is how things stood when it came.
 const DOING = {
-  'walk-to-guide': (was, now) => (now.guide <= BESIDE ? 1 : closer(was.guide, now.guide, BESIDE, 1)),
+  'walk-to-guide': (was, now) => (now.guide <= TALK ? 1 : closer(was.guide, now.guide, TALK, 1)),
   'pick-up-basketball': (was, now) => (now.holding === BALL ? 1 : closer(was.ball, now.ball)),
   // Only a real throw. Putting it down is not one.
   'throw-basketball': (was, now) => (now.thrown > was.thrown ? 1 : 0),
