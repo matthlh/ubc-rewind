@@ -55,7 +55,7 @@ export function makeSuggest(game) {
         el('label', {}, el('span', { textContent: 'What should we add, change or fix?' }), words),
         el('p', {
           className: 'hint',
-          textContent: `We also get where you’re standing: near ${near()}. Other players can’t see it.`,
+          textContent: `We also get where your character is standing in the game: near ${near()}. Other players can’t see it.`,
         }),
         wrong,
         send,

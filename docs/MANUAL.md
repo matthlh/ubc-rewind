@@ -94,7 +94,7 @@ During a game such as volleyball, there is an entry to quit it too.
 
 ### Suggestions
 
-Press `B`, or the button at the top of the screen, and write what we should add, change or fix. It takes up to 1000 characters. Where you are standing is sent with it. Other players can’t see it. If the server can’t take it, a form opens instead.
+Press `B`, or the button at the top of the screen, and write what we should add, change or fix. It takes up to 1000 characters. Your character’s position in the game is sent with it. Other players can’t see it. If the server can’t take it, a form opens instead.
 
 ## Your phone
 
@@ -130,8 +130,8 @@ Turn campus back as far as 1911, and only the UBC buildings that were up by then
 - **With `R`.** The years run back until you press it again. At 1911 they run forward.
 - **On your phone.** Open **Private server** and drag the slider under **Rewind campus**. It is on the **Private server** page in the menu too.
 - **By yourself,** only you see it.
-- **In a private server,** the host sets the year and everyone sees it, also friends who join later. Nobody else can change it. The **Private server** page shows them which year it is. A new server starts in this year.
-- **In the public server,** campus is always in this year.
+- **In a private server,** the host sets the year and everyone sees it, also friends who join later. Nobody else can change it. The **Private server** page shows them which year it is. A new server starts in the current year.
+- **In the public server,** campus is always in the current year.
 
 While campus is in another year, that year shows beside the time at the top. With the **Time bar** off, it is under the name of the place.
 
@@ -153,7 +153,7 @@ The sun in the sky and the shadows stay where they are all day. Only the light c
 
 ### Setting the time
 
-Press `I` and open **Time**. On a phone or tablet, you can also tap the time at the top of the screen. On a computer, clicking it works while the game doesn’t have your mouse. Drag the slider to an hour, or press **Next class change**. **Now** goes back to the real time. The sun and the students follow. While it isn’t the real time, the time at the top is orange.
+Press `I` and open **Time**. On a phone or tablet, you can also tap the time at the top of the screen. On a computer, click it when the mouse pointer is visible. Drag the slider to an hour, or press **Next class change**. **Now** goes back to the real time. The sun and the students follow. While it isn’t the real time, the time at the top is orange.
 
 - **By yourself,** you set your own.
 - **In a private server,** the host sets it for everyone.
