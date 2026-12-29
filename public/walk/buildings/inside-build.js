@@ -665,8 +665,8 @@ export function buildInside(inn, breathe) {
   // A flat stretch of wall with the windows in it left open.
   function stretch(way, at, a, b, y0, y1, look, foot = y0) {
     const holes = (table.windows ?? []).filter(w => w[0] === way && Math.abs(w[1] - at) < 0.02).map(w => w.slice(2, 6))
-    // The tower is cast in bands: a smooth one, then one with a pattern standing out of it.
-    const bands = look === 'concrete' ? [0, 1.45, 2.85, 4.25, 5.65, 7.3] : [y0, y1]
+    // Concrete is cast in bands: a smooth one, then one with a pattern standing out of it.
+    const bands = look === 'concrete' ? table.bands : [y0, y1]
     for (let i = 0; i + 1 < bands.length; i++) {
       const [low, high] = [Math.max(y0, bands[i]), Math.min(y1, bands[i + 1])]
       if (high - low < 0.01) continue
@@ -813,12 +813,12 @@ export function buildInside(inn, breathe) {
   // Beams across the whole room, and one along each side to carry them.
   function timberRoof() {
     const high = inn.rooms.find(r => r.domes).high,
-      [z0, z1] = [0.2, 11.76]
+      [x0, x1, z0, z1] = table.timber
     for (const x of table.beams)
       for (const f of boxFaces(x - 0.09, x + 0.09, high - 0.4, high, z0, z1))
         if (f.n[1] <= 0 && !f.n[2]) sheet(f, WHITE, { size: 2.2, patch: 'timber', each: true, along: true })
     for (const z of [z0 + 0.09, z1 - 0.09])
-      for (const f of boxFaces(0.2, 26, high - 0.62, high - 0.4, z - 0.09, z + 0.09))
+      for (const f of boxFaces(x0, x1, high - 0.62, high - 0.4, z - 0.09, z + 0.09))
         if (f.n[1] <= 0 && !f.n[0]) sheet(f, WHITE, { size: 2.2, patch: 'timber', each: true, along: true })
   }
   function roundDuct({ from, to, z, y, r }) {
@@ -935,8 +935,8 @@ export function buildInside(inn, breathe) {
   // The edge of a floor upstairs where it is open to the stairs.
   function edgeOf({ base }) {
     if (!stairs) return
-    const { to, side } = stairs
-    sheet(upright('n', side[1], to, 9.6, base - 0.6, base), PAINT.white, { size: 1.2, foot: 0 })
+    const { to, side, edge } = stairs
+    sheet(upright('n', side[1], to, edge, base - 0.6, base), PAINT.white, { size: 1.2, foot: 0 })
     sheet(upright('e', to, ...side, base - 0.3, base), PAINT.white, { size: 1.2, foot: 0 })
   }
   // One of the big windows, with a hole for the door if it has one.

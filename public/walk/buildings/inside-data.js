@@ -327,12 +327,15 @@ export const INSIDES = {
     pinboard: [15.1, 16.4, 1.5, 3.2],
     // The fire bell on the same wall: x, y and how wide it is from its middle.
     bell: [14.6, 3.6, 0.13],
-    // The timber ceiling has a beam at each of these x, and one along each side.
+    // The timber ceiling: x from, x to, z from, z to. It has a beam at each of these x, and one along each side.
+    timber: [0.2, 26, 0.2, 11.76],
     beams: Array.from({ length: 19 }, (_, i) => 0.9 + i * 1.4),
-    // The round duct under it: x from, x to, z, how high its middle is and how wide.
+    // The concrete tower is cast in bands, with a joint at each of these heights.
+    bands: [0, 1.45, 2.85, 4.25, 5.65, ROOF],
+    // The round duct under the timber: x from, x to, z, how high its middle is and how wide.
     duct: { from: 0.6, to: 21.5, z: 6.3, y: 6.45, r: 0.3 },
-    // The stairs climb from `from` to `to`.
-    stairs: { from: 10.2, to: 4.2, side: [0.2, 1.9], rise: UP },
+    // The stairs climb from `from` to `to`. The floor upstairs is open beside them as far as `edge`.
+    stairs: { from: 10.2, to: 4.2, side: [0.2, 1.9], rise: UP, edge: 9.6 },
     // Two storeys of glass: across and up are where the bars go. Leaves room for a door below `head`, between door[0] and door[1].
     glass: [
       { face: 'e', at: 26.1, from: 0, to: 12, across: 3, high: 10.5, door: [4, 5.33], head: 2.33 },
