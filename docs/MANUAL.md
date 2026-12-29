@@ -53,7 +53,7 @@ To change a key, press `Esc`, open **Keybinds** and click the key you want to ch
 | `O` | Achievements |
 | `L` | Spots you have found, and the way to the next one |
 | `N` | Skip to the next class change. Again to come back |
-| `R` | Rewind campus. See [Rewind](#rewind) for who can |
+| `R` | Rewind campus. In a public lobby, hold it. See [Rewind](#rewind) for who can |
 | `G` | Skip your first day |
 | `B` | Suggest something, or report a bug. It already says where you are standing. There is a button at the top of the screen too |
 | `Esc` | Menu: invite friends, people, keys, wardrobe and settings. Send a photo, a suggestion or a bug here too |
@@ -90,10 +90,10 @@ Search knows short names such as IKB, the Nest and the E. It also finds Wreck Be
 Turn campus back as far as 1911, and only the UBC buildings that were up by then are left. The houses and apartments around campus stay, because we don't know when they were built. They look the way they do in the game today, so it is a rough picture of what stood where, not of how it looked.
 
 - **With `R`.** The years run back until you press it again. At 1911 they run forward.
-- **On your phone.** Open **Friends** and drag the slider under **Rewind campus**. It is on the **Friends** page in the menu too.
+- **On your phone.** Open **Friends** and drag the slider under **Rewind campus**. In a public lobby there is a **Rewind campus** button instead. Both are on the **Friends** page in the menu too.
 - **By yourself,** only you see it.
 - **In a private lobby,** the host sets the year and everyone sees it, also friends who join later. Nobody else can change it. **Friends** shows them which year it is. A new lobby starts in this year.
-- **In a public lobby,** campus is always in this year.
+- **In a public lobby,** campus is always in this year. Hold `R` for two seconds to leave it and start a private lobby, where the years start running back by themselves. Let go sooner and you stay. The button on the **Friends** page does the same, and asks first.
 
 While campus is in another year, that year shows beside the time at the top. With the **Time bar** off, it is under the name of the place.
 
@@ -149,7 +149,7 @@ The **99** runs its real route to the bus loop. When it stops, walk up to the fr
 - **Play basketball.** There is a hoop by the E. Pick up a basketball, look at the hoop, hold the left button and let go at about half. It bounces off the board and the ring.
 - **Play volleyball, six a side indoors or two a side on the beach.** The court is on Main Mall, behind the hoop. Press `P` there, or tap **Setup**, to pick your position, to choose Beginner or Advanced, to change the game, and to add or drop bots on each side. Step onto the court to join in, or pick up the ball. If you only want to watch, stay off the court or use a bench. The thin ring on the ground is where to stand. `E` picks up the ball and `Q` puts it down. To serve, stand behind the back line and click: that is an easy one that always goes in. Or hold the button for a moment to toss the ball up, jump when the ring on the ground turns gold, and click as the ball comes down. The better your timing, the harder it is to pass, and a badly timed one can miss. Click to pass a low ball to the setter. Click under a high one to set it. In Beginner the timing is easy and the game picks who hits. In Advanced your timing counts for more, and you pick who you set with `1` left, `2` middle, `3` right or `4` pipe, whichever way you face, so you can set behind you. Press the same one again for a high set, or in the middle for a 51, 31 or 61. When you hit, that is the set you want. Jump and click to hit. On your side's second touch, a click in the air is a jump set, to the same player as from the ground, and a right-click, or holding the button, is a dump: the ball drops just over the net on the side you face. On a phone, hold **Hit** to dump. Jump at the net just before they hit to block: well timed, the ball goes straight down, and early or late it bounces up or flies out off your hands. On the beach one of you blocks and the other stays back, so be at the net if you want to block, and your partner goes up when you are not. Hold the button to send the ball over. Everyone on a team serves in turn, bots too: you keep the serve while your side wins, and the next one has it when you win it back. If somebody does not serve for 20 seconds, the ball goes to the next player on their side. Press `E` at a net pole for the rules.
 - **Pet the squirrel.** A black squirrel lives by the E. Walk up slowly and press `E`. Run at it and it goes up a tree.
-- **Raccoons and coyotes at night.** With **Real daylight** on in Settings, a raccoon or a coyote sometimes turns up near you outdoors after dark. With it off they never come, because it is never night. A coyote watches you from a distance and trots off if you come closer. A raccoon goes about its business and moves off when you get close. Follow or run at either and it leaves. You can't feed, pet or catch them. Real ones are wild animals too: Metro Vancouver asks people [never to feed coyotes or try to get close to wildlife](https://metrovancouver.org/services/regional-parks/wildlife-safety). Each player sees their own.
+- **Raccoons and coyotes at night.** A raccoon or a coyote sometimes turns up outdoors near you during Vancouver's real night, whether **Real daylight** is on or off in Settings. With **Real daylight** off, campus stays lit like an afternoon whatever the hour, so they can turn up while the screen looks like day. A coyote watches you from a distance and trots off if you come closer. A raccoon goes about its business and moves off when you get close. Follow or run at either and it leaves. You can't feed, pet or catch them. Real ones are wild animals too: Metro Vancouver asks people [never to feed coyotes or try to get close to wildlife](https://metrovancouver.org/services/regional-parks/wildlife-safety). Each player sees their own.
 - **Survive a class change.** The paths fill up when classes let out, around 2:50 for example. The crowd thins out afterward.
 - **Knock people over.** They’ll get back up, though they won’t be happy about it.
 - **High five someone.** Hold `T` next to a friend or a student, point at **High five**, **Dap** or **Rock paper scissors**, and let go. They press `E` to join in. Press `E` at the last moment to pull your hand away.
@@ -185,7 +185,7 @@ If you open a friend's link after they have left, the game says that nobody is t
 | Who can join | Anyone | People with the link |
 | Voice | No | Yes |
 | Host | Nobody | You, if you started it |
-| [Rewind](#rewind) | No | The host sets the year |
+| [Rewind](#rewind) | No, but holding `R` starts a private lobby | The host sets the year |
 
 - **If you're the host,** you can lock the lobby, mute or kick someone, and [rewind campus](#rewind) for everyone in it. If you leave, whoever has been there longest takes over.
 - **Voice:** the game asks once if you want to hear people near you. Voice connects you straight to each other, so people in the lobby could find your network address (IP). Nothing connects until you press **Hear people**, or turn your microphone on with `Y`. Press `Y` again to turn it off. The closer you are, the louder. To change your mind, use **Hear people nearby** in Settings. Only invite people you trust.
