@@ -49,6 +49,7 @@ export default async function make(game) {
     seats: 0,
     host: 0,
     locked: false,
+    year: 0, // the year campus is in here. 0 is today's, as in any public lobby
     hushed: [],
     mutes: [],
     blocks: [],
@@ -131,7 +132,17 @@ export default async function make(game) {
     others.quit()
     lost = 0
     want = {}
-    Object.assign(lobby, { id: 0, room: '', open: true, host: 0, locked: false, hushed: [], mutes: [], gone: [] })
+    Object.assign(lobby, {
+      id: 0,
+      room: '',
+      open: true,
+      host: 0,
+      locked: false,
+      year: 0,
+      hushed: [],
+      mutes: [],
+      gone: [],
+    })
     for (const mod of game.mods) mod.fresh?.()
     showRoom()
     change()
@@ -192,7 +203,7 @@ export default async function make(game) {
       lost = 0
       if (others.ws.hosting) keep({ code: message.room, key: others.ws.key })
       const { t: _, name, pass: __, moved, ...rest } = message
-      Object.assign(lobby, { mutes: [], blocks: [], gone: [], ...rest, mine: name })
+      Object.assign(lobby, { year: 0, mutes: [], blocks: [], gone: [], ...rest, mine: name })
       // Nothing carries over from the last lobby. The server says next what is different in this one.
       for (const mod of game.mods) mod.fresh?.()
       showRoom()
@@ -203,7 +214,8 @@ export default async function make(game) {
         )
     } else if (message.t === 'rules') {
       const was = lobby.host
-      Object.assign(lobby, { host: message.host, locked: message.locked, hushed: message.hushed })
+      const { host, locked, year = 0, hushed } = message
+      Object.assign(lobby, { host, locked, year, hushed })
       if (message.host !== was && message.host === lobby.id && was) toast('You’re the host now.')
     } else if (message.t === 'shut') Object.assign(lobby, { mutes: message.mutes, blocks: message.blocks })
     else if (message.t === 'no') return closed(message)

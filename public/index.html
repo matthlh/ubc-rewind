@@ -4,7 +4,10 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>UBC Rewind</title>
-    <meta name="description" content="Explore UBC and discover what other players have left around campus." />
+    <meta
+      name="description"
+      content="Explore UBC’s Vancouver campus in 3D with friends. Carry off the E, ride the 99 and walk down to Wreck Beach."
+    />
     <!-- What a shared link shows. Discord and the rest need the whole address of the picture. -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="UBC Rewind" />
@@ -52,7 +55,7 @@
 
     <main id="start">
       <h1>UBC Rewind</h1>
-      <p id="pitch">Walk around campus, see what others have left and add something of your own.</p>
+      <p id="pitch">Carry off the E, ride the 99 and walk down to Wreck Beach with friends.</p>
       <noscript><p>The game needs JavaScript. Switch it on, or try an up-to-date browser.</p></noscript>
       <form id="enter">
         <label for="name">Your name (optional)</label>
@@ -102,19 +105,9 @@
       <i class="dot" aria-hidden="true"></i>
       <button class="prompt" id="prompt" hidden></button>
       <div class="acts" id="acts"></div>
-      <div class="tape" id="tape" hidden>
-        <button id="rewind" aria-label="Rewind campus">
-          <svg viewBox="0 0 24 16" width="22" height="15" aria-hidden="true">
-            <path d="M12 1v14L1 8zM23 1v14L12 8z" fill="currentColor" />
-          </svg>
-        </button>
-        <output id="year"></output>
-        <input id="slider" type="range" step="1" aria-label="Year" />
-      </div>
       <p class="keys" id="keys">
         <span id="loose">Click to look around</span> <kbd data-key="KeyW KeyA KeyS KeyD">W A S D</kbd> walk
-        <kbd data-key="KeyE">E</kbd> use <kbd data-key="KeyI">I</kbd> phone
-        <span id="rewind-key" hidden><kbd>R</kbd> rewind</span> <kbd>Esc</kbd> menu
+        <kbd data-key="KeyE">E</kbd> use <kbd data-key="KeyI">I</kbd> phone <kbd>Esc</kbd> menu
       </p>
       <form id="talk" hidden>
         <input
