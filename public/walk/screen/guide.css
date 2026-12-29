@@ -1,0 +1,73 @@
+/* What the first day and quests add to their card in the corner, which is in menu.css, and the card before a new player walks. */
+.guide-picks {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 8px;
+  margin-top: 10px;
+}
+.guide-picks[hidden] {
+  display: none;
+}
+.guide-picks button {
+  min-height: 38px;
+  padding: 6px 8px;
+  border: 1.5px solid #9fafb5;
+  border-radius: 9px;
+  background: none;
+  color: inherit;
+  font-weight: 600;
+}
+.guide-picks button:hover {
+  border-color: var(--ink);
+}
+@media (pointer: coarse) {
+  .guide-picks button {
+    min-height: 44px;
+  }
+}
+
+#card .welcome {
+  padding: 0;
+  gap: 16px;
+}
+.welcome-pick {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(104px, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.welcome-pick legend {
+  padding: 0 0 6px;
+  font-weight: 600;
+}
+.welcome-pick label {
+  position: relative;
+}
+.welcome-pick input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.welcome-pick span {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  min-height: 44px;
+  border: 1.5px solid #9fafb5;
+  border-radius: 9px;
+  text-align: center;
+  line-height: 1.15;
+}
+.welcome-pick :checked + span {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: #fff;
+}
+.welcome-pick :focus-visible + span {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}

@@ -22,7 +22,6 @@ export const STOPS = {
 export const BESIDE = 3.2, // metres from the guide that count as being with them
   SHORT = 100 // metres to a bike that is still worth the walk
 const TICKED = 1.15, // seconds a finished card stays
-  LAST = 20, // and the last one
   GONE = 4 // seconds without a ball or a bike before the card for it is left out
 
 // Getting nearer to something. It stops short of full: being there is not doing it.
@@ -91,7 +90,7 @@ export class FirstDay {
       if (DOING[id](this.was, now) >= 1) this.tick(id, now)
       else if (!this.leave(id, now)) break
     }
-    Object.assign(this, { at: i, full: 0, done: false, told: false, gone: 0, left: CARDS[i].last ? LAST : TICKED })
+    Object.assign(this, { at: i, full: 0, done: false, told: false, gone: 0, left: TICKED })
   }
   leave(id, now) {
     // Never having had the ball, there is nothing to throw.
@@ -102,12 +101,12 @@ export class FirstDay {
     // You may well throw it before the card for that comes. That counts.
     if (id === 'pick-up-basketball') this.picked = now
   }
-  // dt seconds on. Says what happened: 'done' when a card is, 'ticked' once you can see it, 'next' for another card, 'over' at the
-  // end, or ''.
+  // dt seconds on. Says what happened: 'done' when a card is, 'ticked' once you can see it, 'next' for another card, or ''.
+  // The last card asks something, so it stays until you answer.
   step(now, dt) {
     const { card } = this
-    if (!card) return ''
-    if (!card.last && !this.done) {
+    if (!card || card.last) return ''
+    if (!this.done) {
       this.full = Math.max(this.full, DOING[card.id](this.was, now))
       if (this.full >= 1) {
         this.done = true
@@ -117,10 +116,9 @@ export class FirstDay {
       this.gone = this.leave(card.id, now) ? this.gone + dt : 0
       if (this.gone > GONE) return (this.show(this.at + 1, now), 'next')
     }
-    if (now.busy || !(this.done || card.last)) return ''
-    if (this.done && !this.told) return ((this.told = true), 'ticked')
+    if (now.busy || !this.done) return ''
+    if (!this.told) return ((this.told = true), 'ticked')
     if ((this.left -= dt) >= 0) return ''
-    if (card.last) return (this.stop(), 'over')
     return (this.show(this.at + 1, now), 'next')
   }
 }

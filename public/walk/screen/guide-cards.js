@@ -87,10 +87,28 @@ export const CARDS = [
   {
     id: 'last-card',
     last: true,
-    say: () => ['Check Wardrobe for the UBC hoodie.', 'Pick a missing view in Photos to add a photo.'],
+    say: () => ['Quests or free play?', 'Quests give you one goal at a time. Check Wardrobe for the UBC hoodie.'],
   },
 ]
 export const ERRANDS = 6
 // What the game calls the student, for example when someone pulls their hand away from a high five.
 export const GUIDE = 'The guide'
-export const LABEL = { day: 'First day', start: 'Start your first day', skip: 'Skip', close: 'Close' }
+export const LABEL = {
+  day: 'First day',
+  start: 'Start your first day',
+  skip: 'Skip',
+  close: 'Close',
+  quests: 'Quests',
+  free: 'Free play',
+}
+// The card before you walk: see welcome() in guide-welcome.js. bright is the setting Always bright, off and on.
+export const WELCOME = {
+  title: 'Before you walk',
+  light: 'Time of day',
+  bright: [
+    [false, 'Real time'],
+    [true, 'Always bright'],
+  ],
+  graphics: 'Graphics',
+  go: 'Continue',
+}

@@ -43,7 +43,9 @@
 //   wheel                  set by emotes.js: open, and close()
 //   settings               game.settings?.push({ name, on(), set(on) }) adds a switch to the Esc menu and the Settings app.
 //                          With choices() too, a list of [value, name], it is a list to pick from instead
-//   guide                  set by guide.js: on, start() for a new player's first day, ready (whether it can start now) and label
+//   guide                  set by guide.js: on, start() for a new player's first day, ready (whether it can start now) and label.
+//                          card is the one in the corner that quests share, and welcome() the one before a new player walks
+//   quests                 set by quests.js: on, start() and stop() for one goal at a time
 //   memories               photos and notes: list(), leave(fields, file), mine(m), takeDown(m)
 //   clock                  set by crowd.js, and the same for everyone in a server, by the server's own clock. t is minutes on a
 //                          Vancouver clock, ahead how many of them it is set ahead of the real time, or 0. minutes is t since
@@ -162,6 +164,7 @@ import chatButton from './screen/chat-button.js'
 import turnKeys from './screen/turn-keys.js'
 import wardrobe from './people/wardrobe.js'
 import guide from './screen/guide.js'
+import quests from './play/quests.js'
 import startView from './screen/start-view.js'
 import menu from './screen/menu.js'
 import inside from './buildings/inside.js'
@@ -217,6 +220,7 @@ export const MODS = [
   minimap,
   waypoint,
   guide,
+  quests, // after guide, whose card it shares
   inside,
   doors,
   tape,
