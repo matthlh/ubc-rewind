@@ -143,6 +143,12 @@ textarea {
   width: 100%;
   margin-top: 12px;
 }
+/* Where Start sticks, its paper reaches the bottom of the card, so nothing shows through under it. What comes after Start is
+   drawn over that paper. */
+#start .primary ~ *,
+#enter ~ * {
+  position: relative;
+}
 /* A phone on its side is too short for the whole card. Spacing gets tighter, and Start stays in view at the bottom
    of the card while the rest scrolls under it. Nothing is hidden: your looks and the credits are still on the card. */
 @media (max-height: 520px) {
@@ -161,7 +167,9 @@ textarea {
   #start .primary {
     position: sticky;
     bottom: 8px;
-    box-shadow: 0 0 0 8px var(--paper);
+    box-shadow:
+      0 0 0 8px var(--paper),
+      0 16px 0 8px var(--paper);
   }
 }
 .load {
@@ -351,7 +359,9 @@ textarea {
   #start .primary {
     position: sticky;
     bottom: 0;
-    box-shadow: 0 0 0 8px var(--paper);
+    box-shadow:
+      0 0 0 8px var(--paper),
+      0 16px 0 8px var(--paper);
   }
 }
 

@@ -259,7 +259,7 @@ dialog .suggest {
 /* Changing keys. What happened is said at the top, which stays put while the list scrolls. */
 .keys-say {
   position: sticky;
-  top: 0;
+  top: -6px; /* the edge of the page, past its padding */
   z-index: 1;
   display: flex;
   justify-content: space-between;
