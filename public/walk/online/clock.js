@@ -89,7 +89,7 @@ export default function sharedClock(game) {
             : !may
               ? 'The host sets the time for everyone here.'
               : shared
-                ? 'Everyone in this server sees this time.'
+                ? 'Everyone on this server sees this time.'
                 : '',
       )
       note.hidden = !note.textContent

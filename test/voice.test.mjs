@@ -26,6 +26,9 @@ const track = { stop() {} }
 globalThis.addEventListener = () => {}
 globalThis.RTCPeerConnection = class {}
 globalThis.MediaStream = class {}
+globalThis.ResizeObserver = class {
+  observe() {}
+}
 globalThis.AudioContext = class {
   state = 'running'
   resume = async () => {}

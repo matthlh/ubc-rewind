@@ -130,11 +130,28 @@
   margin: 0;
   accent-color: var(--ink);
 }
+/* The knob stops half its own width from each end, so the hours start and end there too. */
 .time-scale {
   display: flex;
   justify-content: space-between;
+  padding: 0 8px;
   color: var(--soft);
   font-size: 0.8rem;
+}
+/* Each one is centred under its hour, however long its word is. The first and last keep inside the card. */
+.time-scale span {
+  display: flex;
+  justify-content: center;
+  width: 0;
+  white-space: nowrap;
+}
+.time-scale span:first-child {
+  justify-content: flex-start;
+  translate: -8px;
+}
+.time-scale span:last-child {
+  justify-content: flex-end;
+  translate: 8px;
 }
 .time-slide .people-do {
   margin-top: 12px;

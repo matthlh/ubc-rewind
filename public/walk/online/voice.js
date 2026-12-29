@@ -189,6 +189,9 @@ export default function make(game) {
         el('div', {}, pick('Hear people', true, 'primary'), pick('No thanks', false, 'people-button')),
       )
       $('hud').append(note)
+      // How tall it is, so the buttons on a phone can end above it. See touch.css.
+      const asked = note
+      new ResizeObserver(() => $('hud').style.setProperty('--asked', `${asked.offsetHeight}px`)).observe(asked)
     }
     // Buttons are no use while the game has the mouse.
     note.classList.toggle('held', Boolean(document.pointerLockElement))

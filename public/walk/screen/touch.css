@@ -95,6 +95,10 @@
   #hud:has(.guide:not([hidden])) .acts {
     max-height: calc(100dvh - var(--top) - 124px - var(--bottom) - var(--guide, 0px) - 8px);
   }
+  /* The question about hearing people is on the right as well, so the buttons end above that too. voice.js says how tall it is. */
+  #hud:has(.voice-note) .acts {
+    max-height: calc(100dvh - var(--top) - 124px - var(--offer) - var(--asked, 0px) - 22px);
+  }
   #hud:has(.guide:not([hidden])) .prompt {
     left: calc(50% - 50px);
     max-width: calc(100vw - 124px);
