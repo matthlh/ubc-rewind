@@ -323,6 +323,15 @@ export function makeRooms({
       }
     },
 
+    // The host is going, and nobody takes over. Everyone else first, so there is never a next host to tell.
+    close(me) {
+      if (me.lobby.open || me.lobby.host !== me.id) return
+      for (const p of [...me.lobby.people.values()].filter(p => p !== me)) {
+        refuse(p.ws, { why: 'ended' })
+        leave(p)
+      }
+    },
+
     /* ---------- Voice. The sound goes between browsers. Only the messages that connect them come through here ---------- */
     async voice(me, message) {
       const on = message.on === true

@@ -79,11 +79,11 @@ export default async function make(game) {
       if (want.make) want = {}
       others.again()
     },
-    // To walk alone, where players host. For the host it closes the lobby.
-    leave() {
+    // To walk alone, where players host, or to the start screen, which is quiet. For the host it closes the lobby.
+    leave(quiet) {
       if (others.ws?.hosting) keep(null)
       clear()
-      toast('You’re walking by yourself now.')
+      if (quiet !== true) toast('You’re walking by yourself now.')
     },
   })
   const change = () => {

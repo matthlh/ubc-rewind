@@ -47,6 +47,7 @@
 //   memories               photos and notes: list(), leave(fields, file), mine(m), takeDown(m)
 //   clock                  set by crowd.js: t is minutes on a Vancouver clock, ahead how many of them are skipped, skip() what N does.
 //                          minutes is t since midnight, day the day of the week, wave the class change that is on now
+//   mainMenu()             set by main-menu.js: leaves the server and goes back to the start screen. A host is asked first
 //   cheat                  set by dev.js, and empty without ?dev: speed, jump and time multiply yours, god means nothing knocks you over
 //   ragdoll                null until shove.js sets it: ragdoll(body, { vx, vy, vz }, onUp). Makes a makePerson body fall over,
 //                          then stand up where it landed; onUp(x, z) runs when it is standing again. Always call as game.ragdoll?.()
@@ -157,6 +158,7 @@ import turnKeys from './screen/turn-keys.js'
 import wardrobe from './people/wardrobe.js'
 import guide from './screen/guide.js'
 import startView from './screen/start-view.js'
+import mainMenu from './screen/main-menu.js'
 import menu from './screen/menu.js'
 import inside from './buildings/inside.js'
 import doors from './buildings/doors.js'
@@ -211,6 +213,7 @@ export const MODS = [
   inside,
   doors,
   startView,
+  mainMenu,
   menu,
   shove,
 ]

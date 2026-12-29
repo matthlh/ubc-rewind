@@ -355,7 +355,7 @@ const controls = listen(game, {
   KeyB: () => game.report?.(),
 })
 // A card can close with the phone still up. Then the phone keeps the mouse.
-game.resume = () => game.busy() || controls.resume()
+game.resume = () => game.busy() || !state.started || controls.resume()
 
 you.arrive(spotId)
 
@@ -367,6 +367,22 @@ function enter() {
   $('name').blur()
   game.resume()
   others.join(id, $('name').value.trim(), others.look ?? look)
+}
+
+// Back to the start screen, standing on the E as you look now. main-menu.js leaves the server first.
+game.toStart = () => {
+  state.started = false
+  document.exitPointerLock?.()
+  document.activeElement?.blur()
+  game.keys.clear()
+  $('talk').hidden = $('hud').hidden = true
+  $('start').hidden = false
+  document.body.classList.add('intro')
+  firstLook.back()
+  me.act = ''
+  me.speed = me.vx = me.vz = 0
+  you.arrive()
+  $('go').focus()
 }
 
 function resize() {
