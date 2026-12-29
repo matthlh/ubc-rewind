@@ -1,6 +1,6 @@
 // Which lobby you are in, who runs it, and what the server says about it. The server makes every decision: this only
 // asks, and shows the answer. Where there is no server, MEET is set and a player's own browser does the server's part.
-import { ALONE, MEET } from '../../api.js'
+import { ALONE, MEET, PASSED } from '../../api.js'
 import { newKey } from './codes.js'
 import { invited, kept, roomOf } from './invites.js'
 
@@ -41,7 +41,8 @@ export default async function make(game) {
   const direct = MEET && (await import('./direct.js'))
   const { $, el, id, others, store, toast, state } = game
   // What to ask for next time we connect: { room } or { make: true }.
-  let want = { room: roomOf(location.hash) }
+  let want = { room: roomOf(location.hash) },
+    link = want.room // the lobby an invite was opened for, until we know whether anyone is there
   const lobby = (game.lobby = {
     id: 0,
     room: '',
@@ -180,6 +181,8 @@ export default async function make(game) {
         ...(direct
           ? [
               again && AGAIN.includes(why) && go('Try again', () => retry(again), 'primary'),
+              // clear() has taken the invite out of the address, so this comes back to the server.
+              PASSED && go('Join a public lobby', () => location.reload(), 'people-button'),
               go('Host a lobby', lobby.start, 'people-button'),
               go('Walk by myself', () => {}, 'people-button'),
             ]
@@ -224,6 +227,12 @@ export default async function make(game) {
       const { host, locked, year = 0, hushed } = message
       Object.assign(lobby, { host, locked, year, hushed })
       if (message.host !== was && message.host === lobby.id && was) toast('You’re the host now.')
+      // The first rules come right after everyone who is here. Whoever sent the invite may have left long ago.
+      if (link === lobby.room && !direct && !others.people.size)
+        toast(
+          `Nobody else is here right now. For a public lobby, ${game.phone ? 'open Friends on your phone' : `press ${game.keyName('Escape')}, then Friends`}.`,
+        )
+      link = ''
     } else if (message.t === 'shut') Object.assign(lobby, { mutes: message.mutes, blocks: message.blocks })
     else if (message.t === 'no') return closed(message)
     else if (message.t === 'unsaid')
@@ -251,6 +260,7 @@ export default async function make(game) {
   addEventListener('hashchange', () => {
     const room = roomOf(location.hash)
     if (!room || room === lobby.room) return
+    link = room
     if (state.started) lobby.go(room)
     else want = { room }
   })

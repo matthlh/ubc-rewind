@@ -167,6 +167,8 @@ Press **Start walking** and you're in a **public lobby** with whoever else is pl
 
 **To bring a friend,** press `Esc`, then **Friends**, then **Copy invite link**. The link puts them in your lobby, right where you're standing.
 
+If you open a friend's link after they have left, the game says that nobody is there, or that the host isn't. You can still join a public lobby from the **Friends** page, or from the message itself if it has the button.
+
 **To play with friends only,** press **Start a private lobby** on the same page, then copy the link. Only people with the link can get in.
 
 | | Public lobby | Private lobby |
