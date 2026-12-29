@@ -19,6 +19,7 @@ import {
 import { darkness } from '../public/walk/travel/cars-logic.js'
 import { localTime, vancouver } from '../public/walk/crowd/crowd-plan.js'
 import daylight from '../public/walk/ground/daylight.js'
+import { isNight } from '../public/walk/play/night-animals-logic.js'
 import { clouds, leafGlow, skyLook } from '../public/walk/ground/light.js'
 import { lampGlass } from '../public/walk/ground/street.js'
 import * as THREE from 'three'
@@ -318,6 +319,9 @@ test('Real daylight starts off: a first visit at night is lit like the afternoon
   )
   w.numbers().forEach((v, i) => assert.ok(Math.abs(v - BY_DAY[i]) < (BY_DAY[i] > 255 ? 1 : 1e-3), `${i}: ${v}`))
   assert.deepEqual(w.kept, {}, 'nothing is saved until they choose')
+  // Raccoons and coyotes keep to the real night all the same, as the car lights do.
+  assert.equal(isNight(w.game), true)
+  assert.equal(isNight(world(t, midday(2027, 1, 6), {}).game), false)
 
   setting.set(true)
   w.skip(0)
