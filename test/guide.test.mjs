@@ -1,7 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { CARDS, ERRANDS } from '../public/walk/screen/guide-cards.js'
-import { BESIDE, closer, findBall, FirstDay, STOPS, swung } from '../public/walk/screen/guide-logic.js'
+import * as THREE from 'three'
+import { STARTS } from '../public/walk/play/carry-logic.js'
+import makeGuide from '../public/walk/screen/guide.js'
+import { CARDS, ERRANDS, SKIPPED } from '../public/walk/screen/guide-cards.js'
+import { BESIDE, closer, findBall, FirstDay, STOPS, swung, TALK } from '../public/walk/screen/guide-logic.js'
 import { ITEMS } from '../public/walk/play/items-logic.js'
 import { onRing } from '../public/walk/screen/minimap.js'
 import { FIVE, hands, momentOf, Pair } from '../public/walk/people/pairs-logic.js'
@@ -90,6 +93,70 @@ test('the last card asks a question, so it stays until you answer', () => {
   assert.ok(d.day.on)
   d.day.stop()
   assert.ok(!d.day.on)
+})
+
+test('skipping goes to the last card from any errand, and only promises the hoodie to whoever earned it', () => {
+  const says = d => d.day.says(d.now).say({ phone: false, key: k => k })
+  for (let n = 0; n < DO.length; n++) {
+    const d = begin()
+    d.through(n)
+    d.day.skip(d.now)
+    assert.equal(d.id(), 'last-card')
+    assert.ok(d.day.on, 'it still asks')
+    assert.equal(d.day.says(d.now), SKIPPED)
+    assert.doesNotMatch(says(d).join(' '), /hoodie/)
+    assert.match(says(d)[1], /Settings/)
+    for (let i = 0; i < 100; i++) assert.equal(d.then({}, 1), '')
+  }
+  const all = begin()
+  all.through(DO.length)
+  assert.match(says(all)[1], /hoodie/)
+})
+
+// The real guide.js on a pretend page, with quests that are on already.
+function pretend() {
+  const list = { add() {}, remove() {} },
+    el = (tag, props = {}) => ({
+      ...{ style: { setProperty() {} }, classList: list, append() {}, replaceChildren() {}, setAttribute() {} },
+      ...{ getAttribute() {}, dataset: {}, ...props },
+    }),
+    hud = el('div')
+  globalThis.document = { createElement: el }
+  globalThis.ResizeObserver = class {
+    observe() {}
+  }
+  const game = {
+    ...{ THREE, el, $: () => hud, phone: false, keyName: k => k, resume() {}, busy: () => false },
+    ...{ me: { pos: { x: 0, y: 0, z: 0 } }, body: { userData: {} }, land: { at: () => 0 }, state: { year: 2026 } },
+    buildings: [
+      {
+        id: 'VBL10407',
+        year: 2015,
+        doors: [{ x: 213, z: -80, nx: 0, nz: 1, main: true }],
+        box: [0, 0, 0, 0],
+        walls: [],
+      },
+    ],
+    store: { get: (k, d) => d, set() {} },
+    quests: { on: true, start: () => (game.quests.on = true), stop: () => (game.quests.on = false) },
+  }
+  return { game, mod: makeGuide(game) }
+}
+test('Skip on the last card means free play, even with quests on from before', () => {
+  for (const [last, quests] of [
+    ['KeyG', false],
+    ['Digit2', false],
+    ['Digit1', true],
+  ]) {
+    const { game, mod } = pretend()
+    game.guide.start()
+    assert.ok(game.guide.on)
+    assert.ok(mod.key('KeyG'))
+    assert.ok(game.guide.on && game.quests.on, 'the first press only goes to the question')
+    assert.ok(mod.key(last))
+    assert.ok(!game.guide.on)
+    assert.equal(game.quests.on, quests, last)
+  }
 })
 
 test('nothing but the thing itself ticks a card off', () => {
@@ -198,6 +265,15 @@ test('with the ball put down again, the words go back to picking it up', () => {
   assert.deepEqual(says(), ['throw-basketball', 'pick-up-basketball'])
   d.then({ holding: 'basketball', ball: Infinity })
   assert.deepEqual(says(), ['throw-basketball', 'throw-basketball'])
+})
+
+test('the first errand is done from talking distance, and not from where you start', () => {
+  const d = begin()
+  d.then({ guide: TALK + 0.1 })
+  assert.ok(d.day.full < 1)
+  d.then({ guide: TALK })
+  assert.equal(d.day.full, 1)
+  for (const s of STARTS) assert.ok(Math.hypot(s.x - STOPS.e.x, s.z - STOPS.e.z) > TALK + 0.5)
 })
 
 test('it can be left at any time and started again from the first errand', () => {

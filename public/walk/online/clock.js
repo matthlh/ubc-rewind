@@ -34,7 +34,8 @@ export default function sharedClock(game) {
     }
   })
 
-  // For the time bar and the phone: a slider for whoever may set the time. Everyone else reads why they can't.
+  // For the time bar and the phone: a slider for whoever may set the time. Everyone else reads why they can't, and in the public
+  // server where they can.
   function control() {
     const time = el('output'),
       date = el('span'),
@@ -46,7 +47,15 @@ export default function sharedClock(game) {
       next = button('Next class change', () => clock.set(clock.next())),
       set = el('div', { className: 'time-slide' }, slider, scale, el('div', { className: 'people-do' }, now, next)),
       note = el('p', { className: 'hint' }),
-      node = el('section', { className: 'time-set' }, el('p', { className: 'time-shown' }, time, ' ', date), set, note)
+      own = button('Private server', () => game.openMenu('people')),
+      node = el(
+        'section',
+        { className: 'time-set' },
+        el('p', { className: 'time-shown' }, time, ' ', date),
+        set,
+        note,
+        own,
+      )
     scale.setAttribute('aria-hidden', 'true')
     let held = false, // it stays where your thumb is until the time is set
       rest = 0
@@ -76,7 +85,7 @@ export default function sharedClock(game) {
         !lobby?.id
           ? ''
           : lobby.open
-            ? 'The public server is always at the real time.'
+            ? 'The public server is always at the real time. Always bright in Settings keeps campus light at any hour.'
             : !may
               ? 'The host sets the time for everyone here.'
               : shared
@@ -84,6 +93,7 @@ export default function sharedClock(game) {
                 : '',
       )
       note.hidden = !note.textContent
+      own.hidden = !lobby?.id || !lobby.open
     }
     draw()
     controls.add({ node, draw })

@@ -518,6 +518,11 @@ textarea {
   font-weight: 700;
   background: var(--paper);
 }
+/* On, such as your flashlight. The microphone has a colour of its own. */
+.acts button[aria-pressed='true']:not(.on) {
+  background: var(--ink);
+  color: #fff;
+}
 .prompt {
   left: 50%;
   top: calc(100% - var(--offer));

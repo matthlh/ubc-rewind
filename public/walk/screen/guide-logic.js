@@ -9,17 +9,17 @@
 //   missing                   whether Photos shows a building with a view nobody has sent yet
 //   busy                      whether something covers the walk, and the card with it
 import { clamp } from '../engine/maths.js'
-import { CARDS } from './guide-cards.js'
+import { CARDS, SKIPPED } from './guide-cards.js'
 import { THERE } from './waypoint-logic.js'
 
-// Where the guide stands. By the E it is in sight of everyone who starts, and out of the rings they start in when it is
-// crowded. By the Nest it is beside the main door, which is where Show the way leads. yaw is the way they face while nobody is
+// Where the guide stands. By the E it is between that and everyone who starts, a few steps from the nearest of them. By the Nest it is beside the main door, which is where Show the way leads. yaw is the way they face while nobody is
 // near, and name what the light there is called.
 export const STOPS = {
-  e: { x: 130.5, z: 374.5, yaw: -0.29, name: 'The E' },
+  e: { x: 132.1, z: 373.5, yaw: -2.83, name: 'The E' },
   nest: { x: 213.2, z: -78.3, yaw: 3.14, name: 'AMS Student Nest' },
 }
-export const BESIDE = 3.2, // metres from the guide that count as being with them
+export const TALK = 4.5, // metres from the guide that finish the first card: close enough to talk
+  BESIDE = 3.2, // metres from the guide that count as being with them
   SHORT = 100 // metres to a bike that is still worth the walk
 const TICKED = 1.15, // seconds a finished card stays
   GONE = 4 // seconds without a ball or a bike before the card for it is left out
@@ -31,7 +31,7 @@ export const closer = (from, now, reach = 1.6, most = 0.85) =>
 const BALL = 'basketball'
 // How far along each card is, from 0 to 1. was is how things stood when it came.
 const DOING = {
-  'walk-to-guide': (was, now) => (now.guide <= BESIDE ? 1 : closer(was.guide, now.guide, BESIDE, 1)),
+  'walk-to-guide': (was, now) => (now.guide <= TALK ? 1 : closer(was.guide, now.guide, TALK, 1)),
   'pick-up-basketball': (was, now) => (now.holding === BALL ? 1 : closer(was.ball, now.ball)),
   // Only a real throw. Putting it down is not one.
   'throw-basketball': (was, now) => (now.thrown > was.thrown ? 1 : 0),
@@ -70,6 +70,7 @@ export class FirstDay {
   // The card whose words fit just now. Put the ball down and you have to pick it up again before you can throw it.
   says(now) {
     const { card } = this
+    if (card.last && !this.finished) return SKIPPED
     return card.id === 'throw-basketball' && now.holding !== BALL
       ? CARDS.find(c => c.id === 'pick-up-basketball')
       : card
@@ -81,6 +82,10 @@ export class FirstDay {
   }
   stop() {
     this.at = -1
+  }
+  // Past every errand that is left, to the card that asks what you want next.
+  skip(now) {
+    this.show(CARDS.length - 1, now)
   }
   // Goes to card i, past any that are done already or can't be done.
   show(i, now) {

@@ -197,7 +197,12 @@ export default function make(game) {
   }
   function tipFor(a) {
     const rides = RIDES.filter(([kind]) => !progress.has('rides', kind)).map(([, name]) => name)
-    const hint = HINTS[a.id]?.({ phone: game.phone, key: game.keyName, rides })
+    const hint = HINTS[a.id]?.({
+      phone: game.phone,
+      key: game.keyName,
+      rides,
+      guided: game.guide?.on && !game.guide.ready,
+    })
     if (!hint) return null
     const place = here && WHERE[a.of ?? a.id]?.()
     if (!place) return { text: hint }

@@ -44,7 +44,7 @@ export const ACHIEVEMENTS = [
     how: 'Visit a building of each of the 11 faculties',
     gives: 'grad-gown',
   },
-  { id: 'spots-10', of: 'spots', goal: 10, name: 'Ten spots', how: 'Find 10 spots. L lists them' },
+  { id: 'spots-10', of: 'spots', goal: 10, name: 'Ten spots', how: 'Find 10 spots. Spots on your phone lists them' },
   { id: 'spots-25', of: 'spots', goal: 25, name: 'Twenty-five spots', how: 'Find 25 spots', gives: 'raccoon' },
   { id: 'spots-60', of: 'spots', goal: 60, name: 'Sixty spots', how: 'Find 60 spots' },
 

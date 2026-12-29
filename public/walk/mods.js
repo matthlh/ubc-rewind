@@ -46,6 +46,7 @@
 //                          Give it an id if another feature has to find it, or to put it on the Graphics tab: see menu-logic.js.
 //                          With choices() too, a list of [value, name], it is a list to pick from instead
 //   guide                  set by guide.js: on, start() for a new player's first day, ready (whether it can start now) and label.
+//                          newcomer is true from Start until that day is over or skipped, for questions that can wait.
 //                          card is the one in the corner that quests share, and welcome() the one before a new player walks
 //   quests                 set by quests.js: on, start() and stop() for one goal at a time
 //   memories               photos and notes: list(), leave(fields, file), mine(m), takeDown(m)
@@ -58,6 +59,7 @@
 //                          real is the real time, as t is, whatever hour the host set: what the 99 and the squirrel run on
 //   mainMenu()             set by main-menu.js: leaves the server and goes back to the start screen. A host is asked first
 //   toStart()              only the screen part of that: puts you on the E behind the start screen, whatever server you are on
+//   begin()                set by carry.js: Start calls it to put you on the grass in front of the E, unless a link led somewhere
 //   cheat                  set by dev.js, and empty without ?dev: speed, jump and time multiply yours, god means nothing knocks you over
 //   ragdoll                null until shove.js sets it: ragdoll(body, { vx, vy, vz }, onUp). Makes a makePerson body fall over,
 //                          then stand up where it landed; onUp(x, z) runs when it is standing again. Always call as game.ragdoll?.()

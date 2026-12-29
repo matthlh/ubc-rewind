@@ -365,6 +365,7 @@ function enter() {
   $('start').hidden = true
   $('hud').hidden = false
   state.started = true
+  game.begin?.()
   $('name').blur()
   game.guide?.welcome()
   game.resume()

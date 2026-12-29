@@ -35,7 +35,7 @@ export function makeYou(game) {
       z = pz + nz * back
       yaw = Math.atan2(nx, nz)
     } else if (id === 'ubcv') {
-      // On top of the engineers' E. carry.js finds you a free spot once it knows who else is here.
+      // On top of the engineers' E, for the picture behind the start screen. begin() in carry.js puts you in front of it.
       const e = game.cairn ?? HOME
       me.pos.set(e.x, land.at(e.x, e.z) + TALL, e.z)
       Object.assign(me, { yaw: 2.6, pitch: -0.08, vy: 0, up: TALL, on: TALL })

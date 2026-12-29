@@ -90,6 +90,13 @@ export const CARDS = [
     say: () => ['Quests or free play?', 'Quests give you one goal at a time. Check Character for the UBC hoodie.'],
   },
 ]
+// What the last card says to someone who skipped here. The hoodie is only for doing all six.
+export const SKIPPED = {
+  say: () => [
+    'Quests or free play?',
+    'Quests give you one goal at a time. You can start your first day again in Settings.',
+  ],
+}
 export const ERRANDS = 6
 // What the game calls the student, for example when someone pulls their hand away from a high five.
 export const GUIDE = 'The guide'
@@ -97,6 +104,7 @@ export const LABEL = {
   day: 'First day',
   start: 'Start your first day',
   skip: 'Skip',
+  all: 'Skip all', // on the errands, since one press leaves all of them
   close: 'Close',
   quests: 'Quests',
   free: 'Free play',

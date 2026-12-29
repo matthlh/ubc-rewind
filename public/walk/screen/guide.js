@@ -65,10 +65,10 @@ export default function guide(game) {
     card.show(day, {
       count: last ? LABEL.day : `${errand} of ${ERRANDS}`,
       say: day.says(now).say,
-      skip: [LABEL.skip, stop],
+      skip: last ? [LABEL.skip, free] : [LABEL.all, skip],
       picks: last && [
         ['Digit1', LABEL.quests, () => (stop(), game.quests?.start())],
-        ['Digit2', LABEL.free, () => (stop(), game.quests?.stop())],
+        ['Digit2', LABEL.free, free],
       ],
       whole: !last,
     })
@@ -104,6 +104,17 @@ export default function guide(game) {
     light.dark()
     card.hide(day)
   }
+  function skip() {
+    const now = look()
+    day.skip(now)
+    mark(null)
+    show(now)
+  }
+  // Also what Skip on the last card means, so quests go off even if they were on before.
+  function free() {
+    stop()
+    game.quests?.stop()
+  }
   const offer = { text: LABEL.start, d: 0, act: start }
   let begun = false,
     asking = false // whether the card before you walk is up
@@ -111,11 +122,15 @@ export default function guide(game) {
     get on() {
       return day.on
     },
-    // Whether there is a first day to start just now. label is what a button for it says.
+    // Whether there is a first day to start just now, also from its last card. label is what a button for it says.
     get ready() {
-      return !day.on && ready()
+      return (!day.on || day.card.last) && ready()
     },
     label: LABEL.start,
+    // From Start until the first day is over. voice.js keeps its question until then.
+    get newcomer() {
+      return asking || day.on || (!begun && visit.day)
+    },
     start,
     card,
     // The card before a new player walks, once. Start calls it before the mouse is taken.
@@ -124,10 +139,7 @@ export default function guide(game) {
       visit.first = false
       store.set('rewind-shown', true)
       asking = true
-      welcome(game, went => {
-        asking = false
-        if (!went) visit.day = false
-      })
+      welcome(game, () => (asking = false))
     },
   }
   return {
@@ -162,7 +174,7 @@ export default function guide(game) {
         mark(meant(now))
       }
       // From the ride on they wait at the Nest, and by the E otherwise.
-      const at = !built() ? null : day.card?.errand >= 5 || day.card?.last ? STOPS.nest : STOPS.e,
+      const at = !built() ? null : day.card?.errand >= 5 || (day.card?.last && day.finished) ? STOPS.nest : STOPS.e,
         waving = STOPS[day.card?.light] === at && !day.done && student.d > BESIDE && student.d < WAVED
       student.update(dt, at, waving)
     },

@@ -82,6 +82,19 @@ test('in a lobby where browsers connect directly, nothing connects until you say
   assert.ok(p.setting())
 })
 
+test('a new player is asked after their first day, and nothing connects before that', () => {
+  const p = player('direct')
+  p.game.guide = { newcomer: true }
+  p.wait(60)
+  assert.ok(!p.asked() && !p.on())
+  p.game.guide.newcomer = false
+  p.wait(1)
+  assert.ok(p.asked() && !p.on())
+  p.press('Hear people')
+  p.wait(1)
+  assert.ok(p.on())
+})
+
 test('no is kept, and so is a yes from before', () => {
   const p = player('direct')
   p.wait(1)
