@@ -158,7 +158,8 @@ export default function make(game) {
   // connects before then.
   let note = null
   function notice() {
-    if (!open() || !asks(choice, lobby.voice)) {
+    // One thing at a time: a new player gets the question after their first day. Until then nothing connects either.
+    if (!open() || !asks(choice, lobby.voice) || game.guide?.newcomer) {
       note?.remove()
       note = null
       return

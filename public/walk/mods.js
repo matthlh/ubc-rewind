@@ -44,6 +44,7 @@
 //   settings               game.settings?.push({ name, on(), set(on) }) adds a switch to the Esc menu and the Settings app.
 //                          With choices() too, a list of [value, name], it is a list to pick from instead
 //   guide                  set by guide.js: on, start() for a new player's first day, ready (whether it can start now) and label.
+//                          newcomer is true from Start until that day is over or skipped, for questions that can wait.
 //                          card is the one in the corner that quests share, and welcome() the one before a new player walks
 //   quests                 set by quests.js: on, start() and stop() for one goal at a time
 //   memories               photos and notes: list(), leave(fields, file), mine(m), takeDown(m)

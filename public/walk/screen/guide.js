@@ -127,6 +127,10 @@ export default function guide(game) {
       return (!day.on || day.card.last) && ready()
     },
     label: LABEL.start,
+    // From Start until the first day is over. voice.js keeps its question until then.
+    get newcomer() {
+      return asking || day.on || (!begun && visit.day)
+    },
     start,
     card,
     // The card before a new player walks, once. Start calls it before the mouse is taken.
