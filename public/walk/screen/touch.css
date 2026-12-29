@@ -36,8 +36,7 @@
     grid-template-columns: minmax(0, 1fr);
     row-gap: 1px;
   }
-  /* #tape: the older rule for the year slider names it too. */
-  #hud:has(#tape) .actions {
+  #hud .actions {
     inset: var(--top) var(--right) auto auto;
     flex-direction: row;
   }
@@ -108,8 +107,5 @@
   }
   #hud .stick.on {
     opacity: 1;
-  }
-  #hud:has(#tape:not([hidden])) .stick {
-    bottom: calc(var(--bottom) + 64px);
   }
 }
