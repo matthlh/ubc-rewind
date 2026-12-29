@@ -2,6 +2,7 @@
 // it warns you, what saves your food, the path it flies and how long before another comes. gulls.js draws the bird.
 // Each player has their own gull, as with the squirrel, so nothing here is sent to anyone.
 // Every number below is tuned by guess. None of it is measured from real gulls.
+import { room } from '../art/quiet.js'
 import { KINDS } from './items-logic.js'
 import { clamp, lerp, TAU } from '../engine/maths.js'
 
@@ -14,14 +15,16 @@ export const FIRST = 20, // seconds food has to be out in the open before a gull
   DIVE = 1, // seconds from turning in to reaching your hand
   LEAVE = 2.6, // seconds it takes to fly off
   AFTER = { take: 300, miss: 90 }, // seconds before another comes: after it got your food, and after it did not
-  MARGIN = 12, // metres it stays out from the edge of a quiet area, so it never flies over a work
+  MARGIN = 12, // metres outside a quiet area you have to be before one comes, so there is room for its circle
+  GAP = 2, // metres the gull itself keeps outside every quiet area, all the way along its path. See clearWay
+  START = 45, // metres off where it flies in from
   CLEAR = 4.5 // metres: it comes no closer than this until it turns in
 
 // What a gull wants: anything in KINDS marked food. Today that is the wrap and the coffee cup.
 export const isFood = kind => Boolean(KINDS[kind]?.food)
 
-// Item 24 (day and night) sets game.daylight. Until that is there, gulls are about at any hour. This is the one place to
-// change if night should be read from somewhere else.
+// Day and night sets game.daylight. Without that feature gulls are about at any hour. This is the one place to change if
+// night should be read from somewhere else.
 export const asleep = game => Boolean(game?.daylight?.night)
 
 // What you can be doing and still lose your food: standing, walking, sitting on a bench, or a small gesture.
@@ -41,6 +44,21 @@ export function spared(s) {
   if (s.low > 0.5) return 'crouched'
   return ''
 }
+
+// Can a gull fly straight from one spot to the other without crossing a quiet area (art/quiet.js)? room() says how far it is
+// to the nearest one, so nothing closer than that can be in the way, and it can look that far ahead in one go.
+export function clearWay(x, z, toX, toZ) {
+  const long = Math.hypot(toX - x, toZ - z)
+  for (let at = 0; ;) {
+    const k = long ? at / long : 0,
+      free = room(lerp(x, toX, k), lerp(z, toZ, k))
+    if (free < GAP) return false
+    if (at >= long) return true
+    at = Math.min(long, at + free)
+  }
+}
+// Turns away from the way it would like to go, nearest first.
+const TURNS = [0, 0.5, -0.5, 1, -1, 1.6, -1.6, 2.3, -2.3, Math.PI]
 
 const ease = k => k * k * (3 - 2 * k)
 
@@ -78,10 +96,15 @@ export class Gull {
     const open = you.spared === ''
     this.out = open ? this.out + dt : Math.max(0, this.out - dt * 2)
     if (this.mode === 'away') return open && this.random() < this.chance(you.speed) * dt ? this.spot(you) : null
-    if (this.mode === 'come') return open ? this.come(you) : this.leave('flee', 'left')
-    if (this.mode === 'circle') return open ? this.circle(dt, you) : this.leave('flee', 'left')
-    if (this.mode === 'dive') return open ? this.dive(you) : this.leave('flee', 'miss')
-    return this.away()
+    if (this.mode === 'off' || this.mode === 'flee') return this.away()
+    const gaveUp = this.mode === 'dive' ? 'miss' : 'left'
+    if (!open) return this.leave('flee', gaveUp)
+    const { x, y, z } = this,
+      what = this[this.mode](you, dt)
+    if (clearWay(x, z, this.x, this.z)) return what
+    // You moved, and following you would take it over a quiet area. It goes back to where it was and leaves.
+    Object.assign(this, { x, y, z })
+    return this.leave('flee', gaveUp)
   }
   // Where it is on its circle over you, k of the way through the warning.
   ring(you, k) {
@@ -91,10 +114,19 @@ export class Gull {
     this.z = you.z + Math.sin(this.a) * r
   }
   spot(you) {
-    this.a = this.random() * TAU
-    this.set(this.from, you.x + Math.cos(this.a - 1.2) * 45, you.y + 24, you.z + Math.sin(this.a - 1.2) * 45)
-    this.at(this.from)
-    return this.turn('come', 'spot')
+    // From any side that has a clear way in. With none, it does not come.
+    const first = this.random() * TAU
+    for (const turn of TURNS) {
+      const a = first + turn,
+        x = you.x + Math.cos(a - 1.2) * START,
+        z = you.z + Math.sin(a - 1.2) * START
+      if (!clearWay(x, z, you.x + Math.cos(a) * 9, you.z + Math.sin(a) * 9)) continue
+      this.a = a
+      this.set(this.from, x, you.y + 24, z)
+      this.at(this.from)
+      return this.turn('come', 'spot')
+    }
+    return null
   }
   come(you) {
     const k = Math.min(1, this.t / (ARRIVE * this.slow))
@@ -104,7 +136,7 @@ export class Gull {
     this.z = lerp(this.from[2], this.z, ease(k))
     return k < 1 ? null : this.turn('circle', null)
   }
-  circle(dt, you) {
+  circle(you, dt) {
     const k = Math.min(1, this.t / (WARN * this.slow))
     this.a += dt * 1.1
     this.ring(you, k)
@@ -131,7 +163,17 @@ export class Gull {
       this.out = 0
     }
     this.set(this.from, this.x, this.y, this.z)
-    this.set(this.to, this.x + (dx / d) * 22, this.y + 9, this.z + (dz / d) * 22)
+    // Straight up if every way out crosses a quiet area.
+    this.set(this.to, this.x, this.y + 22, this.z)
+    for (const turn of TURNS) {
+      const sin = Math.sin(turn),
+        cos = Math.cos(turn),
+        x = this.x + ((dx * cos - dz * sin) / d) * 22,
+        z = this.z + ((dx * sin + dz * cos) / d) * 22
+      if (!clearWay(this.x, this.z, x, z)) continue
+      this.set(this.to, x, this.y + 9, z)
+      break
+    }
     return this.turn(mode, what)
   }
   away() {

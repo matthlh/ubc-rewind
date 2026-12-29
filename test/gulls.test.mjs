@@ -1,13 +1,16 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { quiet, room } from '../public/walk/art/quiet.js'
+import { PLACES, quiet, room, WORKS } from '../public/walk/art/quiet.js'
+import { Props } from '../server/props.mjs'
 import {
   AFTER,
   ARRIVE,
   asleep,
   CLEAR,
+  clearWay,
   DIVE,
   FIRST,
+  GAP,
   Gull,
   isFood,
   MARGIN,
@@ -218,6 +221,90 @@ test('food put down for a while has to be out again before one notices', () => {
 test('the gull keeps well clear of every quiet area, and no food lies in one', () => {
   assert.ok(MARGIN >= 9, 'its circle is 9 m wide at most')
   for (const [kind, x, z] of ITEMS) if (isFood(kind)) assert.ok(!quiet(x, z) && room(x, z) > 2, `${kind} at ${x}, ${z}`)
+})
+
+test('a straight way is clear only if no part of it is in a quiet area', () => {
+  // From one side of a work to the other: both ends are fine, the middle is not.
+  const [x, z] = [262.2, 604.6]
+  assert.ok(!quiet(x - 45, z) && !quiet(x + 45, z))
+  assert.equal(clearWay(x - 45, z, x + 45, z), false)
+  assert.equal(clearWay(x - 45, z, x - 45, z), true)
+  assert.equal(clearWay(x, z, x, z), false)
+  // The same answer as looking every 10 cm along it, for ways all over campus.
+  const random = seeded(7)
+  let blocked = 0
+  for (let i = 0; i < 1500; i++) {
+    const [ax, az] = [random() * 1800 - 700, random() * 1800 - 700],
+      [bx, bz] = [ax + random() * 90 - 45, az + random() * 90 - 45]
+    let least = Infinity
+    for (let k = 0; k <= 1; k += 0.001) least = Math.min(least, room(ax + (bx - ax) * k, az + (bz - az) * k))
+    if (Math.abs(least - GAP) < 0.1) continue // too close to call by looking
+    assert.equal(clearWay(ax, az, bx, bz), least > GAP, `${ax}, ${az} to ${bx}, ${bz}`)
+    if (least < GAP) blocked++
+  }
+  assert.ok(blocked > 100)
+})
+
+test('no gull ever flies over a quiet area, wherever you stand and wherever you run', () => {
+  const random = seeded(11),
+    around = [...WORKS.map(([x, z]) => [x, z, 25]), ...PLACES.map(([x, z, r]) => [x, z, r + 25])]
+  let came = 0,
+    took = 0
+  for (const [cx, cz, r] of around)
+    for (let i = 0; i < 24; i++) {
+      // Just far enough out for one to come, then standing still, or running at the quiet area, along it or away.
+      const side = random() * Math.PI * 2,
+        far = r + MARGIN + 0.5 + random() * 40,
+        way = random() * Math.PI * 2,
+        speed = i % 3 ? 10.8 : 0,
+        gull = new Gull({ random })
+      let x = cx + Math.cos(side) * far,
+        z = cz + Math.sin(side) * far,
+        look = 0,
+        spared = ''
+      gull.out = 500
+      for (let t = 0; t < 40; t += DT) {
+        if (gull.seen) {
+          x += Math.cos(way) * speed * DT
+          z += Math.sin(way) * speed * DT
+        }
+        // gulls.js looks at where you are five times a second, not every frame.
+        if ((look -= DT) <= 0) {
+          look = 0.2
+          spared = room(x, z) < MARGIN ? 'quiet' : ''
+        }
+        const what = gull.step(DT, person({ x, z, hx: x, hz: z, speed, spared }))
+        if (what === 'spot') came++
+        if (what === 'take') took++
+        if (gull.seen) assert.ok(room(gull.x, gull.z) >= GAP - 1e-6, `${gull.mode} over ${gull.x}, ${gull.z}`)
+      }
+    }
+  assert.ok(came > 100 && took > 50, `${came} came and ${took} took something`)
+})
+
+test('it can reach every place food lies', () => {
+  for (const [kind, x, z] of ITEMS.filter(i => isFood(i[0]))) {
+    if (room(x, z) < MARGIN) continue
+    const gull = new Gull({ random: () => 0 })
+    assert.equal(next(gull, person({ x, z, hx: x, hz: z })).what, 'spot', `${kind} at ${x}, ${z}`)
+  }
+})
+
+test('the wraps are last in the list, and a server that does not know them yet says nothing back', () => {
+  const first = ITEMS.findIndex(i => i[0] === 'wrap')
+  assert.ok(first > 0 && ITEMS.slice(first).every(i => i[0] === 'wrap'))
+  // To an old server a wrap is a number past the end of its list.
+  const props = new Props(),
+    me = { id: 1, x: 0, z: 0 }
+  props.enter('lobby', me)
+  for (const [k, n] of [
+    ['grab', [ITEMS.length]],
+    ['throw', [0, 1, 0, 1, 1, 1]],
+    ['rest', [ITEMS.length, 0, 0, 0]],
+    ['home', [ITEMS.length]],
+  ])
+    // prettier-ignore
+    assert.deepEqual(props.act('lobby', me, k, n), {}, k)
 })
 
 /* ---------- gulls.js itself, with a stand-in for the game. Nothing is drawn, so this shows what it does, not how it looks ---------- */
