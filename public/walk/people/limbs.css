@@ -192,9 +192,9 @@
     visibility: hidden;
   }
 }
-/* Held sideways, the name of the place is behind the wheel too. */
-@media (max-height: 520px) {
-  .hud:has(.wheel:not([hidden])) > .where {
+/* On a low screen the wheel reaches up to the time and the name of the place. */
+@media (max-height: 520px), (pointer: coarse) and (max-height: 680px) {
+  .hud:has(.wheel:not([hidden])) > :is(.where, .time-bar) {
     visibility: hidden;
   }
 }
