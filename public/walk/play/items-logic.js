@@ -90,7 +90,7 @@ export function throwSpeed(yaw, pitch, power, own = [0, 0]) {
   ]
 }
 
-// world: ground(x, z) is the height underfoot. block(p, r) moves p out of anything solid and returns the way out as
+// world: ground(x, z, y) is the height underfoot, for something at height y. block(p, r) moves p out of anything solid and returns the way out as
 // [nx, ny, nz], or null. It may add how much speed is kept and how much it slides, as off takes them. p has x, y, z and what
 // they were a step ago as ox, oy, oz. each(flight) runs after every step.
 export class Flight {
@@ -151,11 +151,11 @@ export class Flight {
       this.off(...out)
       if (out[1] > 0.9 && Math.hypot(this.vx, this.vy, this.vz) < 0.6) this.stop()
     }
-    const ground = world.ground(this.x, this.z)
+    const ground = world.ground(this.x, this.z, this.y)
     if (this.y <= ground + r + (this.down ? 0.02 : 0)) {
       const e = 0.25,
-        sx = (world.ground(this.x + e, this.z) - world.ground(this.x - e, this.z)) / (2 * e),
-        sz = (world.ground(this.x, this.z + e) - world.ground(this.x, this.z - e)) / (2 * e),
+        sx = (world.ground(this.x + e, this.z, this.y) - world.ground(this.x - e, this.z, this.y)) / (2 * e),
+        sz = (world.ground(this.x, this.z + e, this.y) - world.ground(this.x, this.z - e, this.y)) / (2 * e),
         l = Math.hypot(sx, 1, sz),
         n = [-sx / l, 1 / l, -sz / l]
       this.y = ground + r

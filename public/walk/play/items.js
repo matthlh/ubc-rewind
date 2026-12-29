@@ -354,8 +354,8 @@ export default function make(game) {
     return null
   }
   const world = {
-    ground: (x, z) => land.at(x, z),
-    open: { ground: (x, z) => land.at(x, z) }, // with nothing in the way, for looking a moment ahead
+    ground: (x, z, y) => land.at(x, z, y),
+    open: { ground: (x, z, y) => land.at(x, z, y) }, // with nothing in the way, for looking a moment ahead
     // p: the ball, which this moves out of whatever it hit. r: how big it is. Gives the way out of what it hit, or null.
     block(p, r) {
       const hoop = game.hoops?.block(p, r)
@@ -373,7 +373,7 @@ export default function make(game) {
         if (p.y < low + 3) for (const trunk of c.trunks) out = offTrunk(trunk, p, r) ?? out
       }
       // Indoors there is a ceiling instead of a roof.
-      const lid = game.lid?.(p.x, p.z) ?? Infinity
+      const lid = game.lid?.(p.x, p.z, p.y) ?? Infinity
       if (p.y < lid + 1 && p.y > lid - r) {
         p.y = lid - r
         return out ?? [0, -1, 0]
@@ -542,7 +542,7 @@ export default function make(game) {
 
   /* ---------- Every frame ---------- */
   // Slow and down by your feet. Anything higher is to catch.
-  const low = o => o.flight.speed <= 5 && (o.flight.down || o.y - land.at(o.x, o.z) < 0.5)
+  const low = o => o.flight.speed <= 5 && (o.flight.down || o.y - land.at(o.x, o.z, o.y) < 0.5)
   function choose() {
     near = null
     let best = CLOSE
@@ -576,7 +576,7 @@ export default function make(game) {
   function kicked(by, [i, x, z, vx, vz]) {
     const o = list[i]
     if (!o || o.by) return
-    fly(o, by, [x, land.at(x, z) + o.k.r, z, vx, Math.hypot(vx, vz) * 0.22, vz])
+    fly(o, by, [x, land.at(x, z, o.y) + o.k.r, z, vx, Math.hypot(vx, vz) * 0.22, vz])
     if (Math.hypot(x - me.pos.x, z - me.pos.z) < 40) note(150, 70, 0.09, { loud: 0.09 })
   }
   function run(o, dt) {

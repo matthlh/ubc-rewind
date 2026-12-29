@@ -174,7 +174,7 @@ export class Rag {
     this.last.set(this.p)
     this.show.set(this.p)
     this.fall.fill(0)
-    for (let i = 0; i < PARTS; i++) this.ground[i] = place.at(this.p[i * 3], this.p[i * 3 + 2])
+    for (let i = 0; i < PARTS; i++) this.ground[i] = place.at(this.p[i * 3], this.p[i * 3 + 2], this.p[i * 3 + 1])
   }
   // Pushed at the chest, so the top goes first and the feet get left behind.
   throw(vx, vy, vz, wobble = 0) {
@@ -294,7 +294,7 @@ export class Rag {
         p[a + k] += v
       }
       // The sea and steep cliffs are where campus ends, for falling as for walking.
-      const h = place.at(p[a], p[a + 2]),
+      const h = place.at(p[a], p[a + 2], p[a + 1]),
         went = Math.hypot(p[a] - prev[a], p[a + 2] - prev[a + 2])
       if ((h < 1 && ground[i] >= 1 && !place.flat) || (went > 0.002 && Math.abs(h - ground[i]) / went > 1.5)) {
         p[a] = prev[a]
@@ -313,7 +313,7 @@ export class Rag {
     for (let i = 0; i < PARTS; i++) {
       const a = i * 3,
         r = this.shape.radius[i] * this.scale,
-        h = place.at(p[a], p[a + 2])
+        h = place.at(p[a], p[a + 2], p[a + 1])
       if (p[a + 1] < h + r * 0.7) {
         fall[i] += h + r * 0.7 - p[a + 1]
         p[a + 1] = h + r * 0.7
@@ -384,11 +384,11 @@ export class Rag {
     const { p, last } = this,
       a = i * 3,
       r = this.shape.radius[i] * this.scale,
-      spot = { x: p[a], y: p[a + 1], z: p[a + 2], ox: last[a], oz: last[a + 2] }
+      spot = { x: p[a], y: p[a + 1], z: p[a + 2], ox: last[a], oz: last[a + 2], body: true }
     if (flew) inn.stop(spot, r)
     inn.push(spot, r)
     p[a] = spot.x
-    p[a + 1] = Math.min(spot.y, inn.lid(spot.x, spot.z) - r)
+    p[a + 1] = Math.min(spot.y, inn.lid(spot.x, spot.z, spot.y) - r)
     p[a + 2] = spot.z
   }
   solve(joints = true) {
@@ -419,7 +419,7 @@ export class Rag {
     for (let i = 0; i < PARTS; i++) {
       const a = i * 3,
         r = shape.radius[i] * scale,
-        deep = r - (p[a + 1] - place.at(p[a], p[a + 2])) * n[1]
+        deep = r - (p[a + 1] - place.at(p[a], p[a + 2], p[a + 1])) * n[1]
       if (deep > 0) {
         p[a] += n[0] * deep
         p[a + 1] += n[1] * deep
@@ -643,7 +643,7 @@ export function wear(body, rag, at) {
     hz = (p[11] + p[14]) / 2,
     hy = (p[10] + p[13]) / 2
   // The body's own origin stays upright, so name labels do not go rolling with it.
-  body.position.set(hx, Math.max(at(hx, hz), hy - shape.rest[HIPL].y * scale), hz)
+  body.position.set(hx, Math.max(at(hx, hz, hy), hy - shape.rest[HIPL].y * scale), hz)
   body.rotation.x = body.rotation.z = 0
   body.updateWorldMatrix(true, false)
   if (bones.all.parent !== body) bones.all.parent.updateWorldMatrix(true, false)
@@ -861,7 +861,7 @@ export default function make(game) {
     mine = game.body,
     active = new Map(),
     sound = noises(game),
-    at = (x, z) => land.at(x, z),
+    at = (x, z, y) => land.at(x, z, y),
     most = phone ? 14 : 36
   const guard = new Guard(store.get('rewind-no-push', false) === true)
   let clock = 0,
@@ -1003,11 +1003,12 @@ export default function make(game) {
     bones.all.position.copy(fallen.home)
     body.rotation.x = body.rotation.z = 0
     const s = fallen.spot ?? { x: fallen.x, z: fallen.z }
-    body.position.set(s.x, at(s.x, s.z), s.z)
+    body.position.set(s.x, at(s.x, s.z, body.position.y), s.z)
     if (fallen.mine) {
       guard.up(clock)
       if (me.act === 'down') me.act = ''
-      me.vx = me.vz = me.vy = me.up = 0
+      me.vx = me.vz = me.vy = 0
+      me.up = me.on = body.position.y - at(s.x, s.z)
       peak = -Infinity
     }
     for (const up of fallen.ups)
@@ -1039,7 +1040,7 @@ export default function make(game) {
     const yaw = fallen.yaw + wrap(face - fallen.yaw) * c,
       sx = fallen.spot.x,
       sz = fallen.spot.z
-    body.position.set(sx, at(sx, sz), sz)
+    body.position.set(sx, at(sx, sz, rag.show[10]), sz)
     body.rotation.set(0, yaw, 0)
     body.updateWorldMatrix(true, false)
     if (bones.all.parent !== body) bones.all.parent.updateWorldMatrix(true, false)
@@ -1074,7 +1075,7 @@ export default function make(game) {
       else if (L[2] === i) bones[L[0]].getWorldPosition(V)
       else if (L[3] === i) bones[L[1]].getWorldPosition(V)
       else bones[L[1]].localToWorld(V.set(0, rag.shape.rest[i].y - rag.shape.rest[L[3]].y, 0))
-      low = Math.min(low, V.y - rag.shape.radius[i] * rag.scale - at(V.x, V.z))
+      low = Math.min(low, V.y - rag.shape.radius[i] * rag.scale - at(V.x, V.z, body.position.y))
     }
     bones.all.position.y +=
       (-low / (bones.all.parent.getWorldScale(V).y || 1)) * (1 - ease((t - 0.8) / 0.2)) +
@@ -1248,13 +1249,13 @@ export default function make(game) {
     }
     lean(body, s, q)
     if (s.mine || isOther(body)) return
-    const spot = { x: body.position.x, z: body.position.z },
+    const spot = body.position.clone(),
       k = Math.exp(-dt * 4)
     s.vx *= k
     s.vz *= k
     walls.step(spot, s.vx * dt, s.vz * dt, 0.3, buildings, state.year)
     if (!land.flat && at(spot.x, spot.z) < 1) return
-    body.position.set(spot.x, at(spot.x, spot.z), spot.z)
+    body.position.set(spot.x, at(spot.x, spot.z, spot.y), spot.z)
     s.moved?.(spot.x, spot.z)
   }
   // Tip towards the push, arms out, and take a couple of quick steps to catch up. q: how far through, 0 to 1.
@@ -1374,7 +1375,7 @@ export default function make(game) {
             me.pos.z = spot.z
           }
           me.up = Math.max(0, (p[10] + p[13]) / 2 - at(me.pos.x, me.pos.z) - 0.3)
-        } else me.up = 0
+        } else me.up = at(me.pos.x, me.pos.z, fallen.rag.show[10]) - at(me.pos.x, me.pos.z)
         me.pos.y = at(me.pos.x, me.pos.z) + me.up
         fallen.last.copy(me.pos)
         return true
@@ -1410,7 +1411,9 @@ export default function make(game) {
         rising = fallen.stage === 'rise',
         hx = rising ? me.pos.x : (p[9] + p[12]) / 2,
         hz = rising ? me.pos.z : (p[11] + p[14]) / 2,
-        hy = rising ? at(hx, hz) + 0.3 + 0.7 * ease(fallen.t / RISE) : Math.max(at(hx, hz) + 0.25, (p[10] + p[13]) / 2)
+        hy = rising
+          ? at(hx, hz, p[10]) + 0.3 + 0.7 * ease(fallen.t / RISE)
+          : Math.max(at(hx, hz, p[10]) + 0.25, (p[10] + p[13]) / 2)
       if (!fallen.cam) fallen.cam = new THREE.Vector3(hx, hy, hz)
       else {
         const k = 1 - Math.exp(-dt * 7),
@@ -1433,7 +1436,10 @@ export default function make(game) {
         back = Math.min(3.9, hit ? Math.max(0.6, (hit.t - 0.3) / flat) : 9)
       eye.copy(fallen.cam).addScaledVector(d, back)
       eye.y += 0.35
-      eye.y = Math.max(Math.min(eye.y, (game.lid?.(eye.x, eye.z) ?? Infinity) - 0.25), at(eye.x, eye.z) + 0.35)
+      eye.y = Math.max(
+        Math.min(eye.y, (game.lid?.(eye.x, eye.z, me.pos.y) ?? Infinity) - 0.25),
+        at(eye.x, eye.z, me.pos.y + 0.1) + 0.35,
+      )
       camera.position.lerp(eye, w)
       camera.quaternion.slerp(tilt, w)
       if (!me.third) mine.visible = w > 0.3

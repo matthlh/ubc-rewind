@@ -114,6 +114,7 @@ export default function make(game) {
 
   /* ---------- Where you point ---------- */
   function aim() {
+    if (me.up > 1 && game.indoors?.()) return null // what you draw is kept by where it is on the ground floor
     camera.getWorldDirection(dir)
     const { x: cx, y: cy, z: cz } = camera.position,
       flat = Math.hypot(dir.x, dir.z) || 1e-6,
