@@ -31,7 +31,10 @@ export function makeStudent(game) {
     pos,
     shove(vx, vz, power) {
       if (body.userData.limp || !game.ragdoll) return
-      if (power < 0.45) return step(vx * 0.4, vz * 0.4)
+      if (power < 0.45) {
+        body.userData.startle()
+        return step(vx * 0.4, vz * 0.4)
+      }
       joined = false
       game.ragdoll(body, { vx, vy: 0.5 + power * 1.3, vz }, (x, z) => Object.assign(pos, { x, z }))
     },

@@ -6,7 +6,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { dressed } from './costumes.js'
 import { HAT_SHAPES, HOOD_SHAPES, OUTFIT_SHAPES } from './costumes-shape.js'
 import { chance, lerp, smooth } from '../engine/maths.js'
-import { DRAWN_FACE, faceAtlas, writeFace } from './faces-shape.js'
+import { AT_REST, dropped, MOVED, posePicture, sculpt, writeFace } from './faces-shape.js'
 import { atlas, PRINT, PRINT_SLOTS, writePrints } from './prints.js'
 
 // name, parent, then where the joint sits on someone standing straight with their arms down.
@@ -57,6 +57,9 @@ const SLOTS = [
     'gear',
     'gear2',
     'gear3',
+    // Inside a mouth
+    'gob',
+    'tongue',
   ],
   SLOT = Object.fromEntries(SLOTS.map((name, i) => [name, i]))
 // How many corners a round thing gets, against a full shape: for people close by, and for the rough shape further off.
@@ -72,7 +75,11 @@ class Shape {
     this.tint = []
     this.bone = []
     this.pull = []
+    this.moves = []
     this.index = []
+    // For the parts of a face that move: which one is being built, from 1, or 0 for none, and the next corner's column in the
+    // picture of poses. See faces-shape.js.
+    this.part = this.column = 0
   }
   corners(n, least) {
     return this.detail === 1 ? n : Math.max(Math.min(n, least), Math.round(n * this.detail))
@@ -82,19 +89,21 @@ class Shape {
     const w = typeof on === 'function' ? on(x, y, z) : [on, 1]
     this.at.push(x, y, z)
     this.tint.push(slot, shade)
+    this.moves.push(this.part, this.part && this.column++)
     for (let i = 0; i < 4; i++) {
       this.bone.push(w[i * 2] ?? 0)
       this.pull.push(w[i * 2 + 1] ?? 0)
     }
     return this.at.length / 3 - 1
   }
-  // Joins rows of points into a skin and turns it the right way out.
-  skin(rows, closed = true) {
+  // Joins rows of points into a skin and turns it the right way out. loop: the last row joins the first, like a ring.
+  skin(rows, loop = false) {
+    if (loop) rows = [...rows, rows[0]]
     const from = this.index.length,
       n = rows[0].length,
       p = this.at
     for (let r = 0; r + 1 < rows.length; r++)
-      for (let i = 0; i < (closed ? n : n - 1); i++) {
+      for (let i = 0; i < n; i++) {
         const j = (i + 1) % n,
           a = rows[r][i],
           b = rows[r][j],
@@ -102,7 +111,7 @@ class Shape {
           d = rows[r + 1][j]
         this.index.push(a, c, b, b, c, d)
       }
-    if (closed)
+    if (!loop)
       for (const [row, flip] of [
         [rows[0], 1],
         [rows.at(-1), 0],
@@ -144,18 +153,18 @@ class Shape {
     )
   }
   // A strip or tube that follows a path. knot = [x, y, z, half width, half thickness], out(x, y, z) is which way its thickness points.
-  sweep(knots, on, { slot = 0, shade = 1, seg = 8, box = 2, out = () => [0, 1, 0], flat = false } = {}) {
+  sweep(knots, on, { slot = 0, shade = 1, seg = 8, box = 2, out = () => [0, 1, 0], flat = false, loop = false } = {}) {
     const t = new THREE.Vector3(),
       o = new THREE.Vector3(),
       side = new THREE.Vector3()
     if (this.detail < 0.5) {
       seg = this.corners(seg, 4)
-      if (knots.length > 5) knots = knots.filter((_, i) => i % 2 === 0 || i === knots.length - 1)
+      if (knots.length > 5) knots = knots.filter((_, i) => i % 2 === 0 || (!loop && i === knots.length - 1))
     }
     this.skin(
       knots.map(([x, y, z, w, h], k) => {
-        const a = knots[Math.max(0, k - 1)],
-          b = knots[Math.min(knots.length - 1, k + 1)]
+        const a = knots.at(k || loop ? k - 1 : 0),
+          b = knots[k + 1] ?? knots[loop ? 0 : k]
         t.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize()
         side.crossVectors(t, o.set(...out(x, y, z))).normalize()
         o.crossVectors(side, t)
@@ -175,6 +184,7 @@ class Shape {
           )
         })
       }),
+      loop,
     )
   }
   // A ball, or anything ball-like: form(direction) returns the point for that direction.
@@ -193,19 +203,38 @@ class Shape {
       ),
     )
   }
+  // Rows of points from the top down, each from their left to their right, or both the other way round. Only seen from the front.
+  sheet(rows, on, { slot = 0, shade = 1 } = {}) {
+    if (this.detail < 0.5) rows = [rows[0], rows.at(-1)].map(row => row.filter((_, i) => i % 2 === 0))
+    const at = rows.map(row => row.map(p => this.point(...p, slot, shade, on)))
+    for (let r = 0; r + 1 < at.length; r++)
+      for (let i = 0; i + 1 < at[r].length; i++) {
+        const [a, b, c, d] = [at[r][i], at[r][i + 1], at[r + 1][i], at[r + 1][i + 1]]
+        this.index.push(a, b, c, b, d, c)
+      }
+  }
   egg(x, y, z, a, b, c, on, look) {
     this.ball((dx, dy, dz) => [x + dx * a, y + dy * b, z + dz * c], on, look)
   }
   add(other) {
     const from = this.at.length / 3
-    for (const k of ['at', 'tint', 'bone', 'pull']) for (const v of other[k]) this[k].push(v)
+    for (const k of ['at', 'tint', 'bone', 'pull', 'moves']) for (const v of other[k]) this[k].push(v)
     for (const i of other.index) this.index.push(i + from)
     return this
+  }
+  // Which way every corner faces, with these triangles.
+  normals(index) {
+    const g = new THREE.BufferGeometry()
+    g.setAttribute('position', new THREE.Float32BufferAttribute(this.at, 3))
+    g.setIndex(index)
+    g.computeVertexNormals()
+    return g.attributes.normal.array
   }
   done() {
     const g = new THREE.BufferGeometry()
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.at, 3))
     g.setAttribute('tint', new THREE.Float32BufferAttribute(this.tint, 2))
+    g.setAttribute('moves', new THREE.Uint16BufferAttribute(this.moves, 2))
     g.setAttribute('skinIndex', new THREE.Uint8BufferAttribute(this.bone, 4))
     g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(this.pull, 4))
     g.setIndex(this.index)
@@ -862,16 +891,67 @@ const SKULL = [0.0755, 0.121, 0.097],
   CENTRE = [0, 1.692, -0.004],
   SIT = 0.034
 const bump = (x, y, z, cx, cy, cz, r) => Math.exp(-((x - cx) ** 2 + (y - cy) ** 2 + (z - cz) ** 2) / (r * r))
-// The front of the head: narrow at the jaw, flat and smooth, with a chin. The face itself is drawn on it: faces-shape.js.
-function face(dx, dy, dz) {
+// The face: narrow at the jaw, flat at the front, with sockets, cheeks and a chin. jaw: metres an open mouth takes the chin
+// down. cheeks: how far a smile pushes them out, from 0 to 1.
+function face(dx, dy, dz, jaw = 0, cheeks = 0) {
   const low = Math.max(0, -dy),
     front = Math.max(0, -dz)
   let x = dx * SKULL[0] * (1 - 0.2 * low ** 2 + 0.16 * bump(low, 0, 0, 0.78, 0, 0, 0.22)),
     y = dy * SKULL[1],
     z = dz * SKULL[2] * (dz < 0 ? 1 - 0.08 * front : 1.04 - 0.34 * low)
-  z -= low * front * 0.012 + 0.008 * bump(dx, dy, 0, 0, -0.88, 0, 0.24) * front
+  z -= low * front * 0.012
+  const ax = Math.abs(dx)
+  z +=
+    0.0095 * bump(ax, dy, 0, 0.4, 0.07, 0, 0.2) * front -
+    0.006 * bump(ax, dy, 0, 0.5, -0.24, 0, 0.24) * front -
+    0.008 * bump(ax, dy, 0, 0, -0.88, 0, 0.24) * front -
+    0.004 * bump(ax, dy, 0, 0.35, 0.3, 0, 0.22) * front -
+    0.009 * cheeks * bump(ax, dy, 0, 0.55, -0.2, 0, 0.2) * front
+  y -= jaw * dropped(CENTRE[1] + y) * Math.min(1, front * 2.5)
   return [CENTRE[0] + x, CENTRE[1] + y, CENTRE[2] + z]
 }
+// How far forward the skin is at a spot on the front of the face at rest.
+function skinAt(x, y) {
+  const dy = (y - CENTRE[1]) / SKULL[1],
+    dx = x / face(1, dy, 0)[0]
+  return face(dx, dy, -Math.sqrt(1 - dx * dx - dy * dy))[2]
+}
+// Everything above the neck is drawn round 1.692. This sets it down on the shoulders at its real size.
+function sit(shape) {
+  for (let i = 0; i < shape.at.length; i += 3) {
+    const k = smooth(1.5, 1.58, shape.at[i + 1]),
+      big = 1 + 0.07 * k
+    shape.at[i] *= big
+    shape.at[i + 1] = lerp(shape.at[i + 1], CENTRE[1] - SIT + (shape.at[i + 1] - CENTRE[1]) * big, k)
+    shape.at[i + 2] *= big
+  }
+  return shape
+}
+// The parts of a face that move. pose: { eyes, brows, mouth }, by their names in faces-shape.js.
+function addFace(shape, pose) {
+  const on = BONE.head
+  sculpt(
+    shape,
+    {
+      SLOT,
+      on,
+      skinAt,
+      head: (jaw, cheeks) =>
+        shape.ball((x, y, z) => face(x, y, z, jaw, cheeks), on, {
+          slot: SLOT.skin,
+          seg: 30,
+          rows: 24,
+          shade: (x, y, z) =>
+            1 - 0.2 * smooth(-0.6, -0.95, y) - (z < 0 ? 0.1 * bump(Math.abs(x), y, 0, 0.4, 0.07, 0, 0.16) : 0),
+        }),
+    },
+    pose,
+  )
+  return shape
+}
+// Every pose of a face, for both levels of detail.
+export const facePoses = () =>
+  once('face poses', () => posePicture([FINE, ROUGH], (detail, pose) => sit(addFace(new Shape(detail), pose))))
 function buildHead({ hair, hat, slight, gear, over, hood, outfit }, detail) {
   const shape = new Shape(detail),
     on = BONE.head,
@@ -891,12 +971,21 @@ function buildHead({ hair, hat, slight, gear, over, hood, outfit }, detail) {
     neck,
     { slot: SLOT.skin, seg: 14 },
   )
-  shape.ball(face, on, {
-    slot: SLOT.skin,
-    seg: 30,
-    rows: 24,
-    shade: (x, y) => 1 - 0.2 * smooth(-0.6, -0.95, y),
-  })
+  shape.column = facePoses().starts.get(detail)
+  addFace(shape, AT_REST)
+  // Nose
+  shape.sweep(
+    [
+      [0, 1.7, -0.083, 0.003, 0.003],
+      [0, 1.694, -0.0885, 0.006, 0.006],
+      [0, 1.687, -0.0945, 0.0095, 0.009],
+      [0, 1.68, -0.097, 0.0115, 0.0105],
+      [0, 1.673, -0.094, 0.009, 0.008],
+      [0, 1.668, -0.088, 0.004, 0.004],
+    ],
+    on,
+    { slot: SLOT.skin, seg: 10, out: () => [0, 0, -1] },
+  )
   // Ears
   for (const s of [-1, 1])
     shape.ball(
@@ -1027,15 +1116,7 @@ function buildHead({ hair, hat, slight, gear, over, hood, outfit }, detail) {
     )
   if (hood) HOOD_SHAPES[outfit](shape, { SLOT, on, neck, shell, line })
   if (gear) HAT_SHAPES[gear](shape, { SLOT, on })
-  // Everything above the neck was drawn round 1.692. Set it down on the shoulders at its real size.
-  for (let i = 0; i < shape.at.length; i += 3) {
-    const k = smooth(1.5, 1.58, shape.at[i + 1]),
-      big = 1 + 0.07 * k
-    shape.at[i] *= big
-    shape.at[i + 1] = lerp(shape.at[i + 1], CENTRE[1] - SIT + (shape.at[i + 1] - CENTRE[1]) * big, k)
-    shape.at[i + 2] *= big
-  }
-  return shape
+  return sit(shape)
 }
 
 /* ---------- Colours ---------- */
@@ -1131,6 +1212,8 @@ export function style(look = 0) {
       white: 0xe9e5df,
       shin: bottom === 'skirt' && roll() < 0.55 ? 0x1d1e22 : skin,
       under: one([0xd8d5cc, 0x2b2d32, 0x6d7480]),
+      gob: 0x2a0c0d,
+      tongue: 0xb8525a,
     },
   }
 }
@@ -1139,7 +1222,7 @@ const WOOD = 0xc9ab82,
   DUMMY = {
     ...style(0),
     ...{ slight: false, top: 'tee', bottom: 'slim', hair: 'crop', hat: '', bag: false, tall: 1 },
-    // Costumes with a head of their own use these two for its eyes.
+    // Its eyes are painted on. Costumes use the same two colours for theirs.
     colors: { ...Object.fromEntries(SLOTS.map(slot => [slot, WOOD])), dark: 0x1a1210, white: 0xe9e5df },
   }
 const SHINE = { skin: 0.58, hair: 0.62, shoe: 0.7, sole: 0.75, bag: 0.78, dark: 0.25, white: 0.35 }
@@ -1150,14 +1233,25 @@ const colour = new THREE.Color()
 const KEPT = BONES.length * 4 + SLOTS.length
 // And their face, right after those.
 export const FACE = KEPT + PRINT_SLOTS
+// Shader code: kept(i) is the four numbers in slot i, counted from the first print.
+const READ_KEPT = `vec4 kept(int i) { int wide = textureSize(boneTexture, 0).x, spot = ${KEPT} + i; return texelFetch(boneTexture, ivec2(spot % wide, spot / wide), 0); }`
 const paint = s => {
   s.uniforms.uPrints = { value: atlas() }
-  s.uniforms.uFaces = { value: faceAtlas() }
+  s.uniforms.uPoses = { value: facePoses().picture }
   s.vertexShader = s.vertexShader
     .replace(
       '#include <common>',
-      '#include <common>\nattribute vec2 tint; varying vec4 vTint; varying vec3 vRest; varying float vCloth; varying float vPlace; varying float vFace;',
+      '#include <common>\nattribute vec2 tint; attribute vec2 moves; varying vec4 vTint; varying vec3 vRest; varying float vCloth; varying float vPlace;',
     )
+    .replace(
+      '#include <skinning_pars_vertex>',
+      `#include <skinning_pars_vertex>\nuniform highp sampler2D uPoses;\n${READ_KEPT}`,
+    )
+    .replace(
+      '#include <beginnormal_vertex>',
+      `#include <beginnormal_vertex>\nvec3 placed = position;${MOVED(PRINT_SLOTS)}`,
+    )
+    .replace('#include <begin_vertex>', 'vec3 transformed = placed;')
     .replace(
       '#include <skinbase_vertex>',
       `#include <skinbase_vertex>
@@ -1165,7 +1259,6 @@ const paint = s => {
       vTint = texelFetch(boneTexture, ivec2(spot % wide, spot / wide), 0); vTint.rgb *= tint.y;
       vRest = position; vCloth = tint.x == 4. ? 2. : tint.x < 2.5 && tint.x != 1. ? 1. : 0.;
       int slot = int(tint.x + .5), pull = int(skinIndex.x);
-      vFace = slot == ${SLOT.skin} && pull == ${BONE.head} ? 1. : 0.;
       vPlace = slot == ${SLOT.bag} ? 3. : slot == ${SLOT.hat} || slot == ${SLOT.cap} ? 4. : slot == ${SLOT.skin} ? 0. : pull >= ${BONE.armL} && pull <= ${BONE.gripR} ? 2. : slot == ${SLOT.legs} && pull >= ${BONE.thighL} ? 5. : slot == ${SLOT.top} ? 1. : 0.;`,
     )
   // Cloth gets folds, deepest at the elbows, knees and waist. They fade out before they would shimmer.
@@ -1173,24 +1266,19 @@ const paint = s => {
     .replace(
       '#include <common>',
       `#include <common>
-      varying vec4 vTint; varying vec3 vRest; varying float vCloth; varying float vPlace; varying float vFace;
+      varying vec4 vTint; varying vec3 vRest; varying float vCloth; varying float vPlace;
       uniform highp sampler2D boneTexture;
-      vec4 kept(int i) { int wide = textureSize(boneTexture, 0).x, spot = ${KEPT} + i; return texelFetch(boneTexture, ivec2(spot % wide, spot / wide), 0); }
-      ${PRINT}
-      ${DRAWN_FACE}`,
+      ${READ_KEPT}
+      ${PRINT}`,
     )
     .replace(
       '#include <color_fragment>',
       `#include <color_fragment>
       diffuseColor.rgb *= vTint.rgb;
       print(diffuseColor.rgb, vRest, int(vPlace + .5));
-      float ink = inked(vRest, vFace);
-      diffuseColor.rgb = mix(diffuseColor.rgb, INK, ink);
       if (vCloth > 1.5) { float a = atan(vRest.x, vRest.z + .01) * 26. + vRest.y * 9.; diffuseColor.rgb *= 1. + .2 * (sin(a) * .5 + sin(a * 2.7 + 1.) * .5) * (1. - smoothstep(.002, .008, fwidth(vRest.y) + fwidth(vRest.x))); }`,
     )
     .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vTint.a;')
-    // Ink that is all metal has no sheen of its own, so lines stay dark on dark skin too.
-    .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = ink;')
     .replace(
       '#include <normal_fragment_maps>',
       `#include <normal_fragment_maps>
@@ -1281,9 +1369,9 @@ export function shapePerson(root, look, ghost, wear = '') {
     shape()
   }
   dress(wear)
-  // Puts a face on: { eyes, brows, mouth }, by their names in faces-shape.js. The bone texture goes to the graphics chip
-  // again every frame anyway, so this costs nothing more.
-  const express = face => writeFace(skeleton.boneMatrices, FACE * 4, face)
+  // Moves their face towards { eyes, brows, mouth }, by their names in faces-shape.js, or puts it there at once if there is
+  // no dt. The bone texture goes to the graphics chip again every frame anyway, so this costs nothing more.
+  const express = (face, dt) => writeFace(skeleton.boneMatrices, FACE * 4, face, dt)
   // Turns the same body into someone else, in the same costume, and gives back their style.
   const become = look => {
     own = style(look)
