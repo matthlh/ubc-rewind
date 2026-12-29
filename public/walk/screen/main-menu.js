@@ -46,7 +46,9 @@ export default function make(game) {
     if (!state.started) return
     game.closePhone?.()
     game.closeMenu?.()
-    if (game.lobby?.hosting) ask()
+    // A game server older than the site does not close: it passes the server on to the next player, as leaving always did.
+    // So there is nothing to warn about. Only a server that knows 'close' sends the time.
+    if (game.lobby?.hosting && game.lobby.now) ask()
     else go()
   }
   return {

@@ -214,7 +214,8 @@ export default async function make(game) {
       lost = 0
       if (others.ws.hosting) keep({ code: message.room, key: others.ws.key })
       const { t: _, name, pass: __, moved, ...rest } = message
-      Object.assign(lobby, { year: 0, mutes: [], blocks: [], gone: [], ...rest, mine: name })
+      // now is the time where the server is. A game server older than the site sends none, so it stays 0.
+      Object.assign(lobby, { year: 0, now: 0, mutes: [], blocks: [], gone: [], ...rest, mine: name })
       // Nothing carries over from the last lobby. The server says next what is different in this one.
       for (const mod of game.mods) mod.fresh?.()
       showRoom()

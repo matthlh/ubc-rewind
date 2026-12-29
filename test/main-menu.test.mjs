@@ -26,7 +26,7 @@ test('only the host can close a server, everyone in it is told, and its link is 
   assert.equal((await again.heard('room')).room, room)
 })
 
-function pretend({ open = true, room = 'p-1', hosting = false, people = 0 } = {}) {
+function pretend({ open = true, room = 'p-1', hosting = false, people = 0, now = 1 } = {}) {
   const did = [],
     node = (tag, props = {}, ...kids) => ({ tag, kids, ...props }),
     card = { closed: 0, close: () => card.closed++ }
@@ -39,7 +39,7 @@ function pretend({ open = true, room = 'p-1', hosting = false, people = 0 } = {}
       send: m => did.push(m.t),
       quit: () => did.push('quit'),
     },
-    lobby: { open, room, hosting, leave: quiet => did.push(`leave ${quiet}`) },
+    lobby: { open, room, hosting, now, leave: quiet => did.push(`leave ${quiet}`) },
     card: (title, ...rest) => (game.asked = [title, ...rest]),
     toStart: () => {
       did.push('start screen')
@@ -74,6 +74,13 @@ test('a host is asked first, and only then does it close', () => {
   yes.onclick()
   assert.deepEqual(game.did, ['close', 'leave true', 'start screen'])
   assert.equal(location.hash, '', 'not back into the one that closed')
+})
+// The site goes live before the game server does, and an older server passes the lobby on instead of closing it.
+test('a host on a game server too old to close is not told that it closes', () => {
+  const game = pretend({ open: false, room: 'h-abc', hosting: true, people: 2, now: 0 })
+  game.mainMenu()
+  assert.equal(game.asked, undefined)
+  assert.deepEqual(game.did, ['close', 'leave true', 'start screen'])
 })
 test('walking alone, with no server at all', () => {
   const game = pretend()
