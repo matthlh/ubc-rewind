@@ -64,12 +64,10 @@ export default function make(game) {
 
   // What the middle says: what is chosen, or what to do.
   function tell() {
-    const [name, text] = WHEEL[chosen] ?? []
-    if (name) {
-      middle.replaceChildren(text)
-      if (KINDS.includes(name)) middle.append(el('small', { textContent: 'with someone close by' }))
-    } else if (phone) middle.replaceChildren('Close')
-    else middle.replaceChildren(since === null ? 'Point, then click' : `Hold ${game.keyName('KeyT')}, point, let go`)
+    const [name, text] = WHEEL[chosen] ?? [],
+      todo = phone ? 'Close' : since === null ? 'Point, then click' : `Hold ${game.keyName('KeyT')}, point, let go`
+    middle.replaceChildren(text ?? todo)
+    if (KINDS.includes(name)) middle.append(el('small', { textContent: 'with someone close by' }))
   }
   function choose(i) {
     spokes[chosen]?.classList.remove('on')

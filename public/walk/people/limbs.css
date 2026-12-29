@@ -1,25 +1,23 @@
 /* Drawings and words with nothing behind them: the emote wheel here, and rock paper scissors in pairs.css. They are white
    with a dark edge, so they read over sky, grass or a wall. */
 .hud .bare {
-  --edge: #182329;
   color: #fff;
   font-weight: 700;
   text-shadow:
-    1.5px 0 var(--edge),
-    -1.5px 0 var(--edge),
-    0 1.5px var(--edge),
-    0 -1.5px var(--edge),
-    1px 1px var(--edge),
-    -1px 1px var(--edge),
-    1px -1px var(--edge),
-    -1px -1px var(--edge),
-    0 0 5px var(--edge);
+    1.5px 0 var(--ink),
+    -1.5px 0 var(--ink),
+    0 1.5px var(--ink),
+    0 -1.5px var(--ink),
+    1px 1px var(--ink),
+    -1px 1px var(--ink),
+    1px -1px var(--ink),
+    -1px -1px var(--ink),
+    0 0 5px var(--ink);
 }
 .bare button {
   padding: 0;
   border: 0;
   background: none;
-  font-weight: inherit;
   text-shadow: inherit;
 }
 .bare svg {
@@ -40,7 +38,7 @@
 }
 /* The first of the two drawings is the edge. */
 .icon g {
-  stroke: var(--edge);
+  stroke: var(--ink);
   stroke-width: 4.4;
 }
 .bare .on .icon {
@@ -73,12 +71,12 @@
   stroke-width: 1.5px;
 }
 .ring g circle {
-  stroke: var(--edge);
+  stroke: var(--ink);
   stroke-width: 4px;
 }
 .ring .arc {
   visibility: hidden;
-  transform: rotate(var(--turn, 0deg));
+  transform: rotate(var(--turn));
 }
 .chosen .arc {
   visibility: visible;
@@ -87,7 +85,7 @@
   stroke-width: 7px;
 }
 .ring .arc g path {
-  stroke: var(--edge);
+  stroke: var(--ink);
   stroke-width: 11px;
 }
 .wheel .says {

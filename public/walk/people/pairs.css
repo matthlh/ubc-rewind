@@ -19,8 +19,8 @@
   width: max-content;
   border-top: 1.5px solid #fff;
   box-shadow:
-    0 -1.5px var(--edge),
-    inset 0 1.5px var(--edge);
+    0 -1.5px var(--ink),
+    inset 0 1.5px var(--ink);
 }
 .pair-say[hidden],
 .pair-pick[hidden] {
@@ -43,14 +43,14 @@
   height: 7px;
   border-radius: 4px;
   background: #fff;
-  box-shadow: 0 0 0 2px var(--edge);
+  box-shadow: 0 0 0 2px var(--ink);
 }
 .pair-pick kbd {
   margin-right: 7px;
   opacity: 1;
   box-shadow:
-    0 0 0 1.5px var(--edge),
-    inset 0 0 0 1.5px var(--edge);
+    0 0 0 1.5px var(--ink),
+    inset 0 0 0 1.5px var(--ink);
 }
 /* Your hands are busy, so there is nothing else to offer. */
 body.pairing #prompt {
