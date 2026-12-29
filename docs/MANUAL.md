@@ -4,7 +4,7 @@ This guide covers the controls and activities in [UBC Rewind](https://ubc-rewind
 
 ## Start
 
-1. Open the game and press **Start walking**. Keep **Show me around first** ticked for a short tour. It ends with something to try first, and `G` skips it. While campus loads, press **New look** until you see someone you like.
+1. Open the game and press **Start walking**. While campus loads, the button says **Start when it’s ready**: press it then and the game starts by itself. Keep **Show me around first** ticked for a short tour. It ends with something to try first, and `G` skips it. While campus loads, press **New look** until you see someone you like.
 2. Move your mouse to look around. If nothing turns, click the game once. `Esc` gives you the mouse back and opens the menu, with the controls and settings.
 3. When you see an **orange marker**, walk up to it and press `E`.
 
@@ -66,7 +66,7 @@ Press `I`, or the **Phone** button on a touch screen.
 | Timetable | Type in your own classes: the days, the times and the building. It shows the walk from each class to the next. See below |
 | Games | Everything you can play |
 | Weather | What the weather over campus is right now, and where the report comes from |
-| Settings | Graphics, with a line on what each level means, live weather, real daylight, the season, look speed, whether people can push you, and which version you are playing |
+| Settings | Graphics, with a line on what each level means, live weather, real daylight, the season, the time bar, look or mouse speed, whether people can push you, and which version you are playing |
 
 The round map at the top left turns as you look around and shows where the 99 is. N marks north. Click the map to open it fully.
 
@@ -108,7 +108,7 @@ Look around campus for balls, discs, backpacks, notebooks, coffee cups, wraps, c
 - **Catch.** Press `E` or click as something flies to you. Press a little before it reaches you. If you press too early, you’ll miss it. Jump for the high ones. The first times you miss, a line says why. Then throw it straight back.
 - **Draw.** A marker works on walls and on the ground. It runs dry, then slowly fills up again. Drawings fade after 4 minutes. Nobody can draw within 25 m of Indigenous works.
 - **Security.** Draw where a guard can see you and they take the marker and walk you away. You can outrun them.
-- **Seagulls.** Carry a wrap or a coffee cup around outside for a while and a seagull comes for it. It cries and circles over you first. Crouch, put the food down, throw it or go inside, and it gives up. If it gets there first, your food goes back to its usual place. It leaves you alone indoors, on a ride or the 99, during a game and near Indigenous works. Only you see your seagull.
+- **Seagulls.** Carry a wrap or a coffee cup around outside for a while and a seagull comes for it. It cries and circles over you first. Crouch, put the food down, throw it or go inside, and it gives up. If it gets there first, your food goes back to its usual place. It leaves you alone at night, indoors, on a ride or the 99, during a game and near Indigenous works. Only you see your seagull.
 
 ## The E
 
