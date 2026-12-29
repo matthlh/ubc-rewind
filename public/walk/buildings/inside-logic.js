@@ -3,6 +3,9 @@
 import { INSIDES } from './inside-data.js'
 import { within } from '../engine/maths.js'
 
+const TALL = 1.7, // how much of you there is to bump into something above you
+  STEP = 0.35, // how far above your feet a floor can be and still be the one you are on
+  DOOR = 2.25 // how high a doorway is
 const RAMP = 1.5, // metres of paving outside a door that climb from the ground to the floor
   EDGE = 0.45 // and how much of it slopes at the sides
 const smooth = t => {
@@ -20,12 +23,21 @@ export const PIECES = {
   'long table': { wide: 1.6, deep: 0.5, top: 0.74, solid: long => row(long / 2, 0.4) },
   'round table': { wide: 0.55, deep: 0.55, top: 0.74, solid: () => [[0, 0, 0.42]] },
   desk: { wide: 0.44, deep: 0.3, top: 0.74, solid: () => row(0.44, 0.26) },
-  counter: { wide: 1.9, deep: 0.3, top: 0.92, solid: long => row(long / 2, 0.28) },
+  'wide table': { wide: 0.75, deep: 0.75, top: 0.74, solid: () => [[0, 0, 0.6]] },
+  'low table': { wide: 0.75, deep: 0.38, top: 0.42, solid: long => row(long / 2, 0.32) },
+  bar: { wide: 2.6, deep: 0.3, top: 1.08, solid: long => row(long / 2, 0.28) },
+  kitchen: { wide: 2.6, deep: 0.3, top: 0.92, solid: long => row(long / 2, 0.28) },
+  bin: { wide: 0.23, deep: 0.23, top: 0.95, solid: () => [[0, 0, 0.23]] },
+  'wheeled bins': { wide: 0.55, deep: 0.28, top: 1, solid: () => row(0.55, 0.26) },
+  'low screen': { wide: 0.6, deep: 0.16, top: 1.05, solid: () => row(0.6, 0.16) },
   chair: { wide: 0.3, deep: 0.3, seat: 0.47 },
-  stacker: { wide: 0.26, deep: 0.27, seat: 0.46 },
+  stool: { wide: 0.22, deep: 0.22, seat: 0.76 },
+  'plum chair': { wide: 0.27, deep: 0.27, seat: 0.46 },
+  'navy chair': { wide: 0.27, deep: 0.27, seat: 0.46 },
   armchair: { wide: 0.42, deep: 0.42, seat: 0.43 },
-  printer: { wide: 0.32, deep: 0.33, top: 1.12, solid: () => [[0, 0, 0.3]] },
-  bins: { wide: 0.45, deep: 0.2, top: 0.9, solid: () => row(0.45, 0.2) },
+  'black armchair': { wide: 0.42, deep: 0.42, seat: 0.43 },
+  sofa: { wide: 0.85, deep: 0.42, seat: 0.43, top: 0.43, solid: long => row(long / 2, 0.3), room: 0.62 },
+  'striped bench': { wide: 0.5, deep: 0.28, seat: 0.46, top: 0.46, solid: () => row(0.5, 0.24) },
 }
 
 export class Indoors {
@@ -39,23 +51,48 @@ export class Indoors {
     // How far a body's yaw is off when it faces the plan's north.
     this.turn = Math.atan2(-this.ez, this.ex)
     this.rooms = Object.entries(table.rooms).map(([id, r]) => ({ id, ...r }))
+    this.floors = [...new Set(this.rooms.map(r => r.base ?? 0))]
     this.gaps = table.doors.map(d => d.gap)
     this.exits = table.doors.filter(d => d.out)
-    this.solids = table.walls.flatMap(([x0, x1, z0, z1, look]) =>
-      cutOut([x0, x1, z0, z1], this.gaps).map(r => ({ r, look })),
+    this.solids = table.walls.flatMap(([x0, x1, z0, z1, look, low = 0, high = Infinity]) =>
+      cutOut([x0, x1, z0, z1], low ? [] : this.gaps).map(r => ({ r, look, low, high })),
+    )
+    // What is left of a wall over a door. You never reach it, but a ball does.
+    this.lintels = table.doors.flatMap(({ gap, head = DOOR }) =>
+      table.walls
+        .filter(([, , , , , low]) => !low)
+        .map(([x0, x1, z0, z1, , , high = Infinity]) => ({ r: overlap(gap, [x0, x1, z0, z1]), low: head, high }))
+        .filter(({ r }) => r),
     )
     this.reach = grow(bounds(table.outline), RAMP + 0.1)
-    this.walls = this.solids.flatMap(({ r }) => this.sides(r))
+    this.walls = this.solids.flatMap(({ r, low }) => (low ? [] : this.sides(r)))
     // Short sides first, so that the end of a wall turns you aside before its face throws you back.
     this.walls.sort((p, q) => p.len - q.len)
     this.box = this.spread(this.reach)
-    this.furniture = table.furniture.map(([kind, x, z, deg, size]) => {
+    this.furniture = table.furniture.map(([kind, x, z, deg, size, base = 0]) => {
       const at = this.out(x, z)
-      return { kind, x: at[0], z: at[1], px: x, pz: z, turn: (deg * Math.PI) / 180 + this.turn, deg, size }
+      return { kind, x: at[0], z: at[1], px: x, pz: z, turn: (deg * Math.PI) / 180 + this.turn, deg, size, base }
     })
     this.seats = this.furniture
       .filter(f => PIECES[f.kind]?.seat)
-      .map(f => ({ x: f.x, z: f.z, turn: f.turn, high: PIECES[f.kind].seat }))
+      .flatMap(f => {
+        const { seat, room } = PIECES[f.kind],
+          n = room ? Math.max(1, Math.round((f.size - 0.3) / room)) : 1
+        return Array.from({ length: n }, (_, i) => {
+          const along = (i - (n - 1) / 2) * (room ?? 0)
+          return {
+            x: f.x + along * Math.cos(f.turn),
+            z: f.z - along * Math.sin(f.turn),
+            ...{ turn: f.turn, high: seat, base: f.base },
+          }
+        })
+      })
+    // Furniture upstairs. What stands on the ground floor is in the way of everyone, see furnish. This is not.
+    this.stands = this.furniture
+      .filter(f => f.base && PIECES[f.kind]?.solid)
+      .flatMap(f =>
+        round(f).map(([x, z, r]) => ({ at: this.plan(x, z), r, low: f.base, high: f.base + PIECES[f.kind].top })),
+      )
   }
   // From the plan to the campus and back.
   out(x, z) {
@@ -107,23 +144,35 @@ export class Indoors {
         }
       })
   }
-  solid(x, z, but) {
-    for (const { r } of this.solids) if (!(but && r.every((v, i) => v === but[i])) && within(r, x, z)) return true
+  // Is this spot in a wall, for someone whose feet are h over the ground floor?
+  solid(x, z, but, h = 0) {
+    for (const { r, low, high } of this.solids)
+      if (h >= low && h < high && !(but && r.every((v, i) => v === but[i])) && within(r, x, z)) return true
     return false
+  }
+  // How far y, a height on the campus, is over the ground floor. Leave it out and you mean the ground floor.
+  over(y) {
+    return y === undefined ? 0 : Math.max(0, y - this.y)
   }
   near(wx, wz) {
     const [x0, x1, z0, z1] = this.box
     return wx > x0 && wx < x1 && wz > z0 && wz < z1
   }
   // Which room a spot in the plan is in, or null. A doorway counts as the room it is cut from.
-  room(x, z) {
-    return this.rooms.find(r => r.parts.some(p => within(p, x, z))) ?? null
+  // h is how high over the ground floor you mean.
+  room(x, z, h = 0) {
+    let best = null
+    for (const r of this.rooms)
+      if ((r.base ?? 0) <= h + STEP && (r.base ?? 0) >= (best?.base ?? 0) && r.parts.some(p => within(p, x, z)))
+        best = r
+    return best
   }
-  // Somewhere indoors you can be.
-  open(wx, wz) {
+  // Somewhere indoors you can be, at this height. With no height, on any floor.
+  open(wx, wz, y) {
     if (!this.near(wx, wz)) return false
-    const [x, z] = this.plan(wx, wz)
-    return (this.room(x, z) !== null || this.gaps.some(g => within(g, x, z))) && !this.solid(x, z)
+    const [x, z] = this.plan(wx, wz),
+      free = h => (this.room(x, z, h) !== null || this.gaps.some(g => within(g, x, z))) && !this.solid(x, z, null, h)
+    return y === undefined ? this.floors.some(h => free(h)) : free(this.over(y))
   }
   // Is this under the building's own floor, and not out on the grass?
   covers(x, z) {
@@ -133,11 +182,25 @@ export class Indoors {
   shut(wx, wz) {
     return this.covers(...this.plan(wx, wz)) && !this.open(wx, wz)
   }
-  // The floor, or the ramp up to a door. ground is how high the land is here.
-  floorAt(wx, wz, ground) {
+  // How high the stairs or the floor upstairs are here, for you to stand on, or -Infinity.
+  perch(wx, wz) {
+    if (!this.near(wx, wz)) return -Infinity
+    const [x, z] = this.plan(wx, wz),
+      { stairs } = this.table
+    if (stairs && within([stairs.to, stairs.from, ...stairs.side], x, z))
+      return this.y + (stairs.rise * (stairs.from - x)) / (stairs.from - stairs.to)
+    const up = this.rooms.find(r => r.base && r.parts.some(p => within(p, x, z)))
+    return up ? this.y + up.base : -Infinity
+  }
+  // The floor, or the ramp up to a door. ground is how high the land is here. y is for something already up there, such as a
+  // ball. Without it this is the ground floor.
+  floorAt(wx, wz, ground, y) {
     if (!this.near(wx, wz)) return ground
     const [x, z] = this.plan(wx, wz)
-    if (this.covers(x, z)) return this.y
+    if (this.covers(x, z)) {
+      const up = y > this.y ? this.perch(wx, wz) : -Infinity
+      return up > this.y && y > up - STEP ? up : this.y
+    }
     let k = 0
     for (const e of this.exits) {
       const [x0, x1, z0, z1] = e.gap,
@@ -149,16 +212,35 @@ export class Indoors {
     return ground + (this.y - ground) * k
   }
   // How high the ceiling is, or Infinity outdoors.
-  lid(wx, wz) {
+  lid(wx, wz, y) {
     if (!this.near(wx, wz)) return Infinity
-    const [x, z] = this.plan(wx, wz)
-    if (this.gaps.some(g => within(g, x, z))) return this.y + 2.25
-    const room = this.room(x, z)
+    const [x, z] = this.plan(wx, wz),
+      h = this.over(y),
+      door = this.table.doors.find(d => within(d.gap, x, z))
+    if (door && h < 3) return this.y + (door.head ?? DOOR)
+    const room = this.room(x, z, h)
     return room ? this.y + room.high : Infinity
   }
-  // How high a camera may go, with some room under the ceiling.
-  headroom(wx, wz) {
-    return Math.min(this.lid(wx, wz), this.y + 2.8) - 0.2
+  // How high a camera may go, with some room under the ceiling. y is where your feet are.
+  headroom(wx, wz, y) {
+    const lid = this.lid(wx, wz, y)
+    return (lid < Infinity ? lid : this.y + this.over(y) + 2.8) - 0.2
+  }
+  // Trees that stand so near that their leaves would come through a wall take a step back.
+  clear(trees) {
+    for (const tree of trees) {
+      const [x, z] = this.plan(tree[0], tree[1]),
+        room = Math.min(3.5, tree[2] * 0.45)
+      if (!within(grow(this.reach, room), x, z)) continue
+      const spots = this.table.outline.map(([x0, x1, z0, z1]) => [
+          Math.min(x1, Math.max(x0, x)),
+          Math.min(z1, Math.max(z0, z)),
+        ]),
+        away = ([p, q]) => Math.hypot(x - p, z - q),
+        [p, q] = spots.reduce((a, b) => (away(b) < away(a) ? b : a)),
+        far = away([p, q])
+      if (far && far < room) [tree[0], tree[1]] = this.out(p + ((x - p) * room) / far, q + ((z - q) * room) / far)
+    }
   }
   // The outlines the ground is cut away under, as corners on the campus.
   holes() {
@@ -199,11 +281,15 @@ export class Indoors {
     if (!this.near(pos.x, pos.z)) return false
     let [x, z] = this.plan(pos.x, pos.z),
       moved = false
+    // A limb or a ball is only where it is. Someone standing reaches from a step up to the top of their head.
+    const h = this.over(pos.y),
+      [foot, head] = 'ox' in pos ? [h, h] : [h + 0.3, h + TALL],
+      inWay = this.solids.filter(s => s.low < head && (s.high > foot || (s.look === 'rail' && s.low <= h + 0.01)))
     for (let pass = 0; pass < 3; pass++) {
       let clear = true
       for (const {
         r: [x0, x1, z0, z1],
-      } of this.solids) {
+      } of inWay) {
         const cx = Math.max(x0, Math.min(x1, x)),
           cz = Math.max(z0, Math.min(z1, z)),
           dx = x - cx,
@@ -224,6 +310,16 @@ export class Indoors {
         else if (i === 2) z = z0 - radius
         else z = z1 + radius
       }
+      for (const s of this.stands) {
+        const dx = x - s.at[0],
+          dz = z - s.at[1],
+          d = Math.hypot(dx, dz) || 0.001,
+          far = s.r + radius * 0.6
+        if (d >= far || s.low >= head || s.high <= foot) continue
+        clear = false
+        x = s.at[0] + (dx / d) * far
+        z = s.at[1] + (dz / d) * far
+      }
       if (clear) break
       moved = true
     }
@@ -235,11 +331,13 @@ export class Indoors {
   stop(p, radius) {
     if (!this.near(p.x, p.z)) return null
     const from = this.plan(p.ox ?? p.x, p.oz ?? p.z),
-      to = this.plan(p.x, p.z)
+      to = this.plan(p.x, p.z),
+      h = this.over(p.y)
     let first = 1,
       face = null
-    for (const { r, look } of this.solids) {
-      if (look === 'rope' && p.y > this.y + 1) continue
+    for (const { r, look, low, high } of [...this.solids, ...this.lintels]) {
+      // A ball goes over the railing. Someone falling about does not.
+      if (h < low - radius || (h > high + radius && !(p.body && look === 'rail'))) continue
       const m = met([r[0] - radius, r[1] + radius, r[2] - radius, r[3] + radius], from, to)
       if (!m || m.t >= first) continue
       first = m.t
@@ -251,26 +349,29 @@ export class Indoors {
     const [nx, nz] = this.way(...face)
     return [nx, 0, nz]
   }
-  // How far you can see from here before something solid, up to most. Posts can be looked past.
-  sight(wx, wz, dx, dz, most) {
+  // How far you can see from here before something solid, up to most. Posts and railings can be looked past. y is where your
+  // feet are.
+  sight(wx, wz, dx, dz, most, y) {
     const [x, z] = this.plan(wx, wz),
       vx = dx * this.ex + dz * this.ez,
       vz = dz * this.ex - dx * this.ez
+    const h = this.over(y)
     let best = most
-    for (const { r, look } of this.solids) {
-      if (look === 'post' || look === 'rope') continue
+    for (const { r, look, low, high } of this.solids) {
+      if (look === 'post' || look === 'rail' || low > h + 1.9 || high < h + 0.6) continue
       const t = hit(r, x, z, vx, vz)
       if (t < best) best = t
     }
     return best
   }
   // The nearest free seat you could reach, or null. taken(x, z) says if someone is there.
-  seat(wx, wz, reach, taken = () => false) {
+  seat(wx, wz, reach, taken = () => false, y) {
+    const h = this.over(y)
     let best = null,
       far = reach
     for (const s of this.seats) {
       const d = Math.hypot(s.x - wx, s.z - wz)
-      if (d < far && !taken(s.x, s.z)) {
+      if (d < far && Math.abs(s.base - h) < 0.6 && !taken(s.x, s.z)) {
         far = d
         best = s
       }
@@ -278,8 +379,10 @@ export class Indoors {
     return best && { ...best, d: far }
   }
   // How high someone sitting at this spot sits. 0 is on the floor.
-  seatAt(wx, wz) {
-    return this.near(wx, wz) ? (this.seats.find(s => Math.hypot(s.x - wx, s.z - wz) < 0.35)?.high ?? 0) : 0
+  seatAt(wx, wz, y) {
+    if (!this.near(wx, wz)) return 0
+    const h = this.over(y)
+    return this.seats.find(s => Math.abs(s.base - h) < 0.6 && Math.hypot(s.x - wx, s.z - wz) < 0.3)?.high ?? 0
   }
 }
 
@@ -325,6 +428,17 @@ export function hit([x0, x1, z0, z1], x, z, vx, vz) {
     far = Math.min(far, Math.max(s, t))
   }
   return near <= far ? near : Infinity
+}
+const overlap = ([a, b, c, d], [e, f, g, h]) => {
+  const r = [Math.max(a, e), Math.min(b, f), Math.max(c, g), Math.min(d, h)]
+  return r[1] - r[0] > 0.01 && r[3] - r[2] > 0.01 ? r : null
+}
+// The circles a piece of furniture stops you with, on the campus.
+const round = f => {
+  const p = PIECES[f.kind],
+    cos = Math.cos(f.turn),
+    sin = Math.sin(f.turn)
+  return p.solid(f.size ?? p.wide * 2).map(([a, c, r]) => [f.x + a * cos + c * sin, f.z - a * sin + c * cos, r])
 }
 const bounds = list => [
   Math.min(...list.map(r => r[0])),
@@ -445,11 +559,8 @@ export function furnish(walls, b) {
         walls.block(...b.indoors.out(hinge[0] + (leaf[0] - hinge[0]) * k, hinge[1] + (leaf[1] - hinge[1]) * k), 0.05)
   for (const f of furniture) {
     const p = PIECES[f.kind]
-    if (!p?.solid) continue
-    const cos = Math.cos(f.turn),
-      sin = Math.sin(f.turn),
-      long = f.size ?? p.wide * 2
-    for (const [a, c, r] of p.solid(long)) walls.block(f.x + a * cos + c * sin, f.z - a * sin + c * cos, r, y + p.top)
-    walls.tops.add({ x: f.x, z: f.z, turn: f.turn, wide: long / 2, long: p.deep, high: p.top })
+    if (!p?.solid || f.base) continue
+    for (const [x, z, r] of round(f)) walls.block(x, z, r, y + p.top)
+    walls.tops.add({ x: f.x, z: f.z, turn: f.turn, wide: (f.size ?? p.wide * 2) / 2, long: p.deep, high: p.top })
   }
 }
