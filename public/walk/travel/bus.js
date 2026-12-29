@@ -287,7 +287,7 @@ export default async function make(game) {
       const p = others.people.get(id)
       if (!p) riders.delete(id)
       else if (p.act === 'sit' && p.body.visible && !p.body.userData.limp && !bus.gone) {
-        sitAt(n, theirs)
+        atPart(model.front, SEATS[n][0], FLOOR, SEATS[n][1], theirs)
         if (Math.hypot(p.to.x - theirs.x, p.to.z - theirs.z) > 40) continue
         p.body.position.copy(theirs)
         p.high = theirs.y
@@ -383,6 +383,11 @@ export default async function make(game) {
       return aboard?.seat ?? null
     },
     camera() {
+      // Before anyone is posed: how high the bench is over the floor. inside.js says 0 for everyone outdoors.
+      for (const id of riders.keys()) {
+        const p = others.people.get(id)
+        if (p?.act === 'sit') p.body.userData.seat = 0.5
+      }
       if (!aboard) return
       const { camera } = game
       camera.position.set(me.pos.x, me.pos.y + 1.66, me.pos.z)
