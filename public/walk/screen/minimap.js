@@ -1,8 +1,9 @@
 // The round map in the corner. It turns so that ahead is up, names what is around you, and opens the full map.
 // Its black ring is a compass: marks all the way round, longer at the four directions, and an N in the gap at north.
-import { tilesOf, toScreen } from './map-tiles.js'
+import { INK, tilesOf, toScreen } from './map-tiles.js'
 import { placesOf } from './map-places.js'
-import { busAt, drawBus, drawPerson, drawYou, measure, spacer, writeName } from './map-marks.js'
+import { busAt, drawArrow, drawBus, drawDot, drawPerson, drawYou, measure, spacer, writeName } from './map-marks.js'
+import { toEdge } from './waypoint-logic.js'
 
 const NAMES = 4,
   FAR = 350,
@@ -99,6 +100,12 @@ export default function minimap(game) {
     ctx.scale(ratio, ratio)
     const room = spacer()
     room(r, cy, 20, 22)
+    // Where you are being led: a dot, or an arrow at the rim while it is further off.
+    const led = game.waypoint?.at,
+      goal = led && toScreen(v, led.x, led.z),
+      off = goal && Math.hypot(goal[0] - r, goal[1] - r) > inner - 9,
+      sign = off ? toEdge([r, cy], goal, r, r, inner - 11) : goal
+    if (sign) room(...sign, 14, 14)
     let left = NAMES
     for (const p of names) {
       if (!left) break
@@ -117,6 +124,8 @@ export default function minimap(game) {
     const bus = busAt(game)
     if (bus && Math.hypot(bus.x - me.pos.x, bus.z - me.pos.z) < FAR)
       drawBus(ctx, ...toRim(...toScreen(v, bus.x, bus.z), r, r, inner - 11), phone ? 6 : 7)
+    if (off) drawArrow(ctx, ...sign, ...goal, phone ? 6 : 7)
+    else if (sign) drawDot(ctx, ...sign, phone ? 5 : 6, INK.mark)
     drawYou(ctx, r, cy, 0, phone ? 6.5 : 7.5)
     ring(v.turn, r, inner)
     ctx.restore()

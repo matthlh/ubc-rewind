@@ -491,6 +491,11 @@ body:has(#phone[open]) .guide {
   text-align: left;
   font-weight: 600;
 }
+.map-found small {
+  margin-left: 8px;
+  color: var(--soft);
+  font-weight: 500;
+}
 .map-found button:hover,
 .map-found button:focus {
   background: #ffe6d1;
@@ -500,18 +505,31 @@ body:has(#phone[open]) .guide {
   position: absolute;
   left: 20px;
   bottom: 22px;
-  width: min(420px, calc(100% - 100px));
+  width: min(480px, calc(100% - 100px));
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 12px 16px;
   padding: 14px 14px 14px 18px;
   border-radius: 14px;
   background: var(--paper);
   box-shadow: 0 4px 18px #18232940;
 }
-.map-sheet button {
-  flex: none;
+.map-sheet > :first-child {
+  flex: 1 1 170px;
+}
+.map-go {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.map-go button:not(.primary) {
+  border: 1px solid #6d7f87;
+  border-radius: 10px;
+  background: none;
+  padding: 11px 14px;
+  font-weight: 600;
 }
 
 /* Photos */
@@ -535,6 +553,28 @@ body:has(#phone[open]) .guide {
 }
 .photos-lead {
   font-size: 1.04rem;
+}
+.photos-year {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+}
+.photos-panel select,
+.leave select {
+  width: 100%;
+  min-height: 40px;
+  border: 1px solid #9fafb5;
+  border-radius: 8px;
+  padding: 0 8px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 400;
+}
+.photos-year select {
+  width: auto;
+  min-width: 118px;
 }
 .photos-panel h3:not(:first-child) {
   margin-top: 8px;
@@ -568,6 +608,32 @@ body:has(#phone[open]) .guide {
 }
 .photos-list b {
   font-variant-numeric: tabular-nums;
+}
+.photos-featured button {
+  grid-template-columns: 1fr;
+  gap: 1px;
+}
+.photos-featured span {
+  color: var(--soft);
+  font-size: 0.92rem;
+}
+.photos-views {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.photos-views li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 40px;
+}
+.photos-views .primary {
+  padding: 8.5px 13.5px;
+  border-radius: 9px;
 }
 .photos-panel .quiet {
   justify-self: start;
@@ -629,27 +695,35 @@ body:has(#phone[open]) .guide {
   margin-top: 6px;
   overflow-wrap: anywhere;
 }
-.photos-compare > div {
+.photos-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.photos-pair img {
+  aspect-ratio: 4 / 3;
+}
+.photos-compare {
+  display: grid;
+  gap: 8px;
+}
+.photos-slide > div {
   position: relative;
   aspect-ratio: 4 / 3;
   border-radius: 9px;
   overflow: hidden;
 }
-.photos-compare img {
+.photos-slide img {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
-.photos-compare input {
+.photos-slide input {
   width: 100%;
   margin-top: 8px;
   accent-color: var(--stamp);
-}
-.photos-compare p {
-  display: flex;
-  justify-content: space-between;
 }
 
 /* Leave something */
@@ -669,6 +743,19 @@ body:has(#phone[open]) .guide {
 }
 .leave-where {
   font-weight: 600;
+}
+.leave-view {
+  display: grid;
+  gap: 6px;
+}
+.leave-view label {
+  display: grid;
+  gap: 5px;
+}
+.leave-seen {
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: #e4eaeb;
 }
 .leave-kinds {
   display: grid;
@@ -806,6 +893,10 @@ body:has(#phone[open]) .guide {
   .map-tools {
     bottom: 118px;
   }
+  /* The sheet is as wide as the phone, so the buttons move up out of its way. */
+  .map-app:has(.map-sheet:not([hidden])) .map-tools {
+    bottom: 210px;
+  }
   .map-sheet {
     left: 10px;
     bottom: max(34px, env(safe-area-inset-bottom));
@@ -848,8 +939,11 @@ body:has(#phone[open]) .guide {
   .map-tools {
     bottom: 34px;
   }
+  .map-app:has(.map-sheet:not([hidden])) .map-tools {
+    bottom: 34px;
+  }
   .map-sheet {
-    width: min(420px, calc(100% - 100px));
+    width: min(480px, calc(100% - 100px));
   }
 }
 @media (prefers-reduced-motion: reduce) {
