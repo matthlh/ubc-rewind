@@ -20,6 +20,7 @@ export const KEYS = [
   ['Enter', 'People', 'Chat'],
   ['KeyY', 'People', 'Microphone on or off'],
   ['Tab', 'People', 'See who is here'],
+  ['KeyJ', 'People', 'Connect, once a full campus has room'],
   ['KeyI', 'Get around', 'Phone'],
   ['KeyM', 'Get around', 'Map'],
   ['KeyO', 'Get around', 'Achievements'],

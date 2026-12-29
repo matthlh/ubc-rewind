@@ -87,7 +87,10 @@ export function createApp({
       if (path === '/api/trails' && req.method === 'GET')
         return await sendJson(req, res, memories.trails(query.get('campus') ?? ''))
       if (path === '/api/lobbies' && req.method === 'GET') return json(200, live.lobbies(query.get('campus') ?? ''))
-      if (path === '/api/health' && req.method === 'GET') return json(200, { ok: true, people: live.size })
+      if (path === '/api/health' && req.method === 'GET') {
+        res.setHeader('cache-control', 'no-store')
+        return json(200, { ok: true, people: live.size, full: live.full })
+      }
       const report = /^\/api\/reports(?:\/(\d{1,12}))?$/.exec(path)
       if (report) {
         res.setHeader('cache-control', 'no-store')

@@ -523,6 +523,7 @@ function tell() {
   write('company', state.started ? here() : '')
 }
 function here() {
+  if (game.queue?.text) return '' // queue.js writes its own
   return company === null ? 'Reconnecting' : lobbyLine(game.lobby, company + 1)
 }
 others.loadGhosts(id).catch(() => {})

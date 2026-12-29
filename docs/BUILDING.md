@@ -122,6 +122,7 @@ A file ending in `-logic.js` has the rules of something and draws nothing, so te
 | File | What it does |
 | --- | --- |
 | `lobby.js`, `people-list.js`, `voice.js` | Which lobby you are in, the Friends page (inviting, and who is here), the list while you hold `Tab`, and talking on `Y` |
+| `queue.js`, `queue-logic.js`, `queue.css` | Walking alone while the server is full, and the Connect button when there is room |
 | `share.js` | Telling other players what you did, no faster than the server takes it |
 | `rooms.js`, `lobbies.js`, `props.js`, `words.js` | The rules of playing together: passing messages on, who is in which lobby and who runs it, what a group shares (what was picked up, drawings, where the E is), and the word filter. The server runs these, and so does a player's browser when they host. `lobbies.mjs` and `props.mjs` add what only a server has |
 | `direct.js`, `keeper.js`, `tick.js` | Hosting a lobby in a browser: connecting to friends, the lobby itself, and a clock that keeps going in a hidden tab |
@@ -284,6 +285,7 @@ The server decides everything. The browser only asks, so a changed copy of the g
 - New people go to the busiest public lobby with fewer than 90 in it. The last 10 of the 100 places are for friends coming in by link.
 - The lobby is at the end of an invite link, after `~`. Codes are signed, so nobody can guess one or make one up.
 - If the host leaves, whoever has been there longest takes over. A host who is back within 5 minutes gets it back.
+- When the server has `MAX_PLAYERS` connections it takes no more, and `/api/health` says `full`. Whoever is waiting asks that every 15 to 20 seconds, and not in a hidden tab. The order is not fair, on purpose: the server doesn't remember who is waiting, so the first to press Connect gets in. `test/queue.test.mjs` shows it.
 - Someone the server has never seen gets a signed pass, kept in their browser. That is how a mute, a kick or a removal lasts.
 - Muting is only for you. Blocking hides you both from each other.
 - `test/lobbies.test.mjs` and `test/reports.test.mjs` show each rule at work.

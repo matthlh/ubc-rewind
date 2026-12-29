@@ -49,6 +49,7 @@
 //   others.ears            functions that hear every message from the server: others.ears.push(m => ...)
 //   lobby                  set by lobby.js when there is a server: id (yours), room, open, host, locked, hushed, mutes, blocks,
 //                          name(id), go(room), start() for a new private one, and changed, a Set of functions to call
+//   queue                  set by queue.js when there is a server: text, what to say while it is full, or '' when you are not waiting
 //   region(at)             set by edge.js: the name of where you, or at, are when no building is near, or ''
 //   voice                  set by voice.js: talking(id), live (your microphone is on), listening, speak() to turn it on or off
 //   award(id)              set by achievements.js. Something was achieved: an id from achievements-data.js. Safe to call every time it
@@ -116,6 +117,7 @@ import bus from './travel/bus.js'
 import edge from './ground/edge.js'
 import cars from './travel/cars.js'
 import lobby from './online/lobby.js'
+import queue from './online/queue.js'
 import voice from './online/voice.js'
 import peopleList from './online/people-list.js'
 import wardrobe from './people/wardrobe.js'
@@ -143,6 +145,7 @@ export const MODS = [
   edge,
   cars,
   lobby,
+  queue,
   voice,
   peopleList,
   wardrobe,

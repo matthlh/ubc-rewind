@@ -143,6 +143,8 @@ Press **Start walking** and you're in a **public lobby** with whoever else is pl
 
 Notes and photos are saved in your own browser, so only you see them.
 
+**If the campus is full,** you walk alone and the top left says so. When someone leaves, a **Connect** button shows there and on the **Friends** page. Press it, or `J`. First come, first served. You can't start a private lobby while it's full either.
+
 **If the server is down,** the **Friends** page has **Host a lobby** instead. That one runs in your browser for up to 9 friends, and closes when you close the game. Everyone connects straight to you, so you could each find the other's network address. Some school and work Wi-Fi blocks it, so try home Wi-Fi or phone data.
 
 To run your own server, see [Hosting](HOSTING.md).
