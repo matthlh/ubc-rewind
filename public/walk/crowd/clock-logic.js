@@ -36,7 +36,7 @@ export class Clock {
   }
   // The real time everyone in the server shares, whatever hour the host has set. For what a new hour must not move, like the 99.
   get real() {
-    return this.#real()
+    return vancouver(this.#now()) + this.#off / 6e4
   }
   get wave() {
     return wave(this.t)
@@ -47,7 +47,7 @@ export class Clock {
   // Minutes since midnight of the day the clock is on. More than 1440 is a later day. null is now.
   set(minutes) {
     if (!this.mine || (minutes !== null && !Number.isFinite(minutes))) return false
-    const ahead = minutes === null ? 0 : Math.floor(this.t / 1440) * 1440 + minutes - this.#real()
+    const ahead = minutes === null ? 0 : Math.floor(this.t / 1440) * 1440 + minutes - this.real
     if (!isAhead(ahead)) return false
     this.#change(() => (this.ahead = ahead))
     return true
@@ -65,7 +65,7 @@ export class Clock {
     this.#at = now
     // Time never runs backwards, or everyone would walk back: a clock that is early waits for the real one.
     this.#slip = this.#slip > 0 ? Math.max(0, this.#slip - went) : Math.min(0, this.#slip + went * CATCH)
-    this.t = this.#real() + this.ahead + this.#slip
+    this.t = this.real + this.ahead + this.#slip
   }
   // You came into a server, or left for a walk by yourself: { now: the server's timeNow(), ahead }. Older servers say neither.
   joined({ now, ahead = 0 }) {
@@ -85,9 +85,6 @@ export class Clock {
     return other
   }
 
-  #real() {
-    return vancouver(this.#now()) + this.#off / 6e4
-  }
   // A message that took long to get here makes the server look behind, never ahead. So the one furthest ahead is the best.
   #hear(now) {
     if (!now) return
@@ -98,7 +95,7 @@ export class Clock {
   #change(act) {
     const was = this.t
     act()
-    const to = this.#real() + this.ahead,
+    const to = this.real + this.ahead,
       jump = Math.abs(to - was) > JUMP
     this.#slip = jump ? 0 : was - to
     this.t = to + this.#slip
