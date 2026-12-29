@@ -139,6 +139,37 @@ test('a host whose line came back before the old one was dropped keeps the lobby
   assert.equal(lobby.host, back.who.id)
 })
 
+test('whoever becomes host is not muted any more, since nobody can unmute themselves', () => {
+  const { lobbies, go } = rooms()
+  const a = go({ make: true }),
+    { lobby } = a,
+    b = go({ room: lobby.code }),
+    again = go({ room: lobby.code }, person({ uid: a.who.uid }))
+  // The host mutes their own second window, then closes the first.
+  assert.ok(lobbies.hush(lobby, a.who, again.who.id, true))
+  lobbies.leave(lobby, a.who)
+  assert.equal(lobby.host, again.who.id)
+  assert.deepEqual(lobby.rules().hushed, [])
+  // The same for a muted friend who takes over.
+  assert.ok(lobbies.hush(lobby, again.who, b.who.id, true))
+  assert.deepEqual(lobby.rules().hushed, [b.who.id])
+  lobbies.leave(lobby, again.who)
+  assert.equal(lobby.host, b.who.id)
+  assert.deepEqual(lobby.rules().hushed, [])
+})
+test('a muted person who comes back to an empty lobby and becomes its host is not muted', () => {
+  const { lobbies, go } = rooms()
+  const a = go({ make: true }),
+    { lobby } = a,
+    b = go({ room: lobby.code })
+  lobbies.hush(lobby, a.who, b.who.id, true)
+  lobbies.leave(lobby, b.who)
+  lobbies.leave(lobby, a.who)
+  const back = go({ room: lobby.code }, person({ uid: b.who.uid }))
+  assert.equal(lobby.host, back.who.id)
+  assert.deepEqual(lobby.rules().hushed, [])
+})
+
 /* ---------- The same through the server ---------- */
 const types = (p, ...t) => p.got.filter(m => t.includes(m.t))
 const room = async p => p.heard('room')

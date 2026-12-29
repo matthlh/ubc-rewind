@@ -104,9 +104,14 @@ export class Lobbies {
     lobby.known.add(person.uid)
     const { away } = lobby
     if (!lobby.host || (away?.uid === person.uid && this.now() - away.at < BACK)) {
-      lobby.host = person.id
+      this.#crown(lobby, person)
       lobby.away = null
     }
+  }
+  // Nobody can mute or unmute themselves, so a host who was still muted could never speak again.
+  #crown(lobby, person) {
+    lobby.host = person?.id ?? 0
+    if (person) lobby.hushed.delete(person.uid)
   }
   // True if someone else is host now.
   leave(lobby, person) {
@@ -121,7 +126,7 @@ export class Lobbies {
     // If they are all gone, the next to come in.
     const same = [...lobby.people.values()].find(p => p.uid === person.uid)
     lobby.away = same ? null : { uid: person.uid, at: this.now() }
-    lobby.host = same?.id ?? lobby.people.keys().next().value ?? 0
+    this.#crown(lobby, same ?? lobby.people.values().next().value)
     return lobby.host > 0
   }
   #forget() {
@@ -162,8 +167,7 @@ export class Lobbies {
   handOver(lobby, me, id) {
     const p = !lobby.fixed && this.#other(lobby, me, id)
     if (!p) return false
-    lobby.host = p.id
-    lobby.hushed.delete(p.uid)
+    this.#crown(lobby, p)
     lobby.away = null
     return true
   }
