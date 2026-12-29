@@ -7,6 +7,7 @@ import {
   meaning,
   Pace,
   retry,
+  steps,
   Struggle,
   suits,
   waits,
@@ -170,4 +171,15 @@ test('what a level means is said for each one, with its real limit', () => {
   // On a phone High draws no further than Medium, so it must not say so.
   assert.equal(levelOf('high', true).trees.full, levelOf('medium', true).trees.full)
   assert.doesNotMatch(meaning('high', true), /furthest/)
+})
+
+test('a slow computer plays at full speed down to 10 frames a second, and never in a bigger step than 0.05 s', () => {
+  for (const fps of [60, 30, 20, 15, 10]) {
+    const { times, dt } = steps(1000 / fps)
+    assert.ok(Math.abs(times * dt - 1 / fps) < 1e-9, `${fps} frames a second`)
+    assert.ok(dt <= 0.05 && times === (fps < 20 ? 2 : 1))
+  }
+  // Back from another tab.
+  assert.ok(steps(60000).times * steps(60000).dt <= 0.1)
+  assert.deepEqual(steps(0), { times: 1, dt: 0 })
 })

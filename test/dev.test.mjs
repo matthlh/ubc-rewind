@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
 import { listen } from '../public/walk/screen/controls.js'
+import { JUMP } from '../public/walk/people/pace.js'
 import * as dev from '../public/walk/screen/dev.js'
 
 // The real keyboard code and the real developer tools, on a page that is only pretended. press(code) is a key going down.
@@ -77,7 +78,7 @@ test('with ?dev it opens by itself, ` closes and opens it, and B flies', t => {
 test('everyone can jump, at the normal height without the developer tools', t => {
   const { game, press } = play(t, '')
   press('Space')
-  assert.equal(game.me.vy, 4.3)
+  assert.equal(game.me.vy, JUMP)
   // Volleyball's own jump button and the rest read the cheats too, and must manage when there are none.
   const dir = new URL('../public/walk/', import.meta.url)
   for (const f of readdirSync(dir, { recursive: true }).filter(n => n.endsWith('.js') && !n.endsWith('dev.js')))
