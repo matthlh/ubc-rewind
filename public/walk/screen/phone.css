@@ -254,6 +254,10 @@
 .phone-bar:focus-visible {
   outline-offset: -3px;
 }
+#phone header button:focus-visible,
+.home .phone-bar:focus-visible {
+  outline-color: #fff;
+}
 .phone-note {
   color: var(--soft);
 }
@@ -564,7 +568,7 @@ body:has(#phone[open]) .guide {
 .leave select {
   width: 100%;
   min-height: 40px;
-  border: 1px solid #9fafb5;
+  border: 1px solid var(--soft);
   border-radius: 8px;
   padding: 0 8px;
   background: #fff;
@@ -795,7 +799,7 @@ body:has(#phone[open]) .guide {
   color: #fff;
 }
 .leave-kinds :focus-visible + span {
-  outline: 3px solid var(--stamp);
+  outline: 3px solid var(--ink);
   outline-offset: 2px;
 }
 .leave .drop.over {

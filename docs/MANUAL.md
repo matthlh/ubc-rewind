@@ -18,10 +18,11 @@ To change a key, press `Esc`, open **Keybinds** and click the key you want to ch
 | --- | --- |
 | `W` `A` `S` `D` | Walk |
 | Mouse | Look |
-| `Shift` | Run |
+| `,` `.` | Turn left or right without a mouse. **Mouse speed** in Settings changes how fast |
+| `Shift` | Run. On a phone, push the thumb pad all the way to jog |
 | `Space` | Jump. Also gets you onto benches, bins, low walls and cars. On a phone, tap **Jump** |
 | `C` | Hold to crouch. On a phone, tap **Crouch**, and tap again to stand |
-| `V` | See yourself |
+| `V` | See yourself. On a phone, tap **Menu**, then **Settings**, and turn on **See yourself** |
 
 **Doing things**
 
@@ -186,7 +187,7 @@ Notes and photos are saved in your own browser, so only you see them. To help fi
 
 **If the campus is full,** you walk alone and the top left says so. When someone leaves, a **Connect** button shows there and on the **Friends** page. Press it, or `J`. First come, first served. You can't start a private lobby while it's full either.
 
-**If the server is down,** the **Friends** page has **Host a lobby** instead. That one runs in your browser for up to 9 friends, and closes when you close the game. Everyone connects straight to you, so you could each find the other's network address. Some school and work Wi-Fi blocks it, so try home Wi-Fi or phone data.
+**If the server is down,** the **Friends** page has **Host a lobby** instead. That one runs in your browser for up to 9 friends, and closes when you close the game. On a phone, it may pause while you use another app, so come straight back after sending the link. Everyone connects straight to you, so you could each find the other's network address. Some school and work Wi-Fi blocks it, so try home Wi-Fi or phone data.
 
 To run your own server, see [Hosting](HOSTING.md).
 

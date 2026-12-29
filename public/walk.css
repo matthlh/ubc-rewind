@@ -49,8 +49,12 @@ button {
   cursor: pointer;
 }
 :focus-visible {
-  outline: 3px solid var(--stamp);
+  outline: 3px solid var(--ink);
   outline-offset: 2px;
+}
+/* Campus behind it can be light or dark, so there the ring is edged in white. */
+#hud :focus-visible {
+  box-shadow: 0 0 0 7px #fff;
 }
 #view {
   position: fixed;
@@ -131,7 +135,7 @@ input:not([type='range'], [type='checkbox'], [type='file']),
 textarea {
   width: 100%;
   background: #fff;
-  border: 1px solid #9fafb5;
+  border: 1px solid var(--soft);
   border-radius: 7px;
   padding: 10px 11px;
 }
@@ -452,12 +456,18 @@ textarea {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+@media (pointer: coarse) {
+  .quiet {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
 .drop {
   position: relative;
   display: grid;
   place-items: center;
   min-height: 96px;
-  border: 2px dashed #9fafb5;
+  border: 2px dashed var(--soft);
   border-radius: 10px;
   text-align: center;
   color: var(--soft);
@@ -475,7 +485,7 @@ textarea {
   max-height: 190px;
 }
 .drop:focus-within {
-  outline: 3px solid var(--stamp);
+  outline: 3px solid var(--ink);
   outline-offset: 2px;
 }
 dialog label.check {
