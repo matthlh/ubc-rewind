@@ -160,7 +160,7 @@ export default function make(game) {
         near = game.voice?.near().length
       const key = JSON.stringify([
         joined, lobby.room, n, hosting, lobby.locked, lobby.blocks, lobby.gone.map(g => g.id), game.voice?.on, near,
-        lobby.voice,
+        lobby.voice, game.queue?.state,
       ]) // prettier-ignore
       if (key !== drawn) {
         drawn = key
@@ -178,11 +178,13 @@ export default function make(game) {
         }
         top.replaceChildren(
           el('h3', { textContent: 'Who is here' }),
-          el('p', {
-            textContent: !joined
-              ? 'You’re walking by yourself.'
-              : `${lobby.open ? 'Public' : lobby.locked ? 'Locked private' : 'Private'} lobby. ${n === 1 ? 'Just you so far' : `${n} people`}, room for ${lobby.seats}.`,
-          }),
+          game.queue?.text
+            ? el('div', { className: 'queue' }, ...game.queue.notice())
+            : el('p', {
+                textContent: !joined
+                  ? 'You’re walking by yourself.'
+                  : `${lobby.open ? 'Public' : lobby.locked ? 'Locked private' : 'Private'} lobby. ${n === 1 ? 'Just you so far' : `${n} people`}, room for ${lobby.seats}.`,
+              }),
         )
         host.replaceChildren(
           ...[

@@ -54,6 +54,7 @@
 //   others.ears            functions that hear every message from the server: others.ears.push(m => ...)
 //   lobby                  set by lobby.js when there is a server: id (yours), room, open, host, locked, year, hushed, mutes, blocks,
 //                          name(id), go(room), start() for a new private one, and changed, a Set of functions to call
+//   queue                  set by queue.js when there is a server: text, what to say while it is full, or '' when you are not waiting
 //   region(at)             set by edge.js: the name of where you, or at, are when no building is near, or ''
 //   waypoint               set by waypoint.js: set({ x, z, name }) shows you the way there, clear() stops, at is where to, or null
 //   voice                  set by voice.js: talking(id), live (your microphone is on), listening, speak() to turn it on or off
@@ -124,6 +125,7 @@ import bus from './travel/bus.js'
 import edge from './ground/edge.js'
 import cars from './travel/cars.js'
 import lobby from './online/lobby.js'
+import queue from './online/queue.js'
 import voice from './online/voice.js'
 import rewind from './online/rewind.js'
 import peopleList from './online/people-list.js'
@@ -155,6 +157,7 @@ export const MODS = [
   edge,
   cars,
   lobby,
+  queue,
   voice,
   rewind,
   peopleList,

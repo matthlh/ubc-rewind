@@ -66,8 +66,15 @@ export default async function make(game) {
       want = { room }
       others.again()
     },
-    start() {
+    async start() {
+      // Starting one leaves the lobby you are in, so ask first: on a full server someone else could take your place.
+      if (await game.queue?.full()) return
       want = { make: true }
+      others.again()
+    },
+    // From waiting for room on a full server: to the lobby you were in or invited to, or else a public one.
+    back() {
+      if (want.make) want = {}
       others.again()
     },
     // To walk alone, where players host. For the host it closes the lobby.
