@@ -1,7 +1,6 @@
 // Showing the way to one place: a thin column of light over it, how far it is under the name of where you are, and a mark
 // that minimap.js and map-view.js draw. Only you see it. It goes when you get there.
 import * as THREE from 'three'
-import { quiet } from '../art/quiet.js'
 import { arrived, distance, reachable, sayFar } from './waypoint-logic.js'
 
 const HIGH = 140,
@@ -37,8 +36,7 @@ export default function makeWaypoint(game) {
       const spot = reachable({ x, z }, buildings)
       way.at = { ...spot, name: name || 'There' }
       mark.position.set(spot.x, land.at(spot.x, spot.z), spot.z)
-      // Nothing is put up beside Indigenous works. The map and the distance still lead there.
-      mark.visible = !quiet(spot.x, spot.z)
+      mark.visible = true
       wait = 0
     },
     clear() {

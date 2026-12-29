@@ -11,12 +11,12 @@ export const NAMES = {
   VBL10407: { also: ['The Nest'] }, // AMS Student Nest
   VBL10154: { also: ['Koerner'] }, // Walter C. Koerner Library
   VBL10323: { also: ['Buch'] }, // Buchanan Building
-  VBL10067: { also: ['Sauder'] }, // Henry Angus Building
+  VBL10067: { words: ['Sauder'] }, // Henry Angus Building, home of the Sauder School of Business
   VBL10078: { also: ['ICICS'] }, // the Computer Science building
   VBL10405: { also: ['Freddy Wood'] }, // Frederic Wood Theatre
   VBL10354: { also: ['Bus loop'] }, // UBC Exchange
   VBL10248: { also: ['Old SUB'], words: ['Student Union Building'] }, // UBC Life Building
-  VBL10307: { also: ['Thunderbird Arena'] }, // Doug Mitchell Thunderbird Sports Centre
+  VBL10307: { words: ['Thunderbird Arena'] }, // Doug Mitchell Thunderbird Sports Centre, which has the arena in it
   VBL10125: { words: ['Birdcoop'] }, // Student Recreation Centre
   VBL10249: { words: ['Koerner’s Pub'] }, // Thea Koerner House, the graduate student centre
   VBL10086: { words: ['Beaty Museum', 'Beaty Biodiversity Museum'] }, // Beaty Biodiversity Centre

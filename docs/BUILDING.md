@@ -138,7 +138,7 @@ A file ending in `-logic.js` has the rules of something and draws nothing, so te
 | `phone*.js`, `leave.js`, `memories.js` | The phone and its apps, and what people leave on campus |
 | `record-data.js`, `record-logic.js` | The yearly photo record in the Photos app: which buildings it follows and which views of each, then what each year has and is missing, which photos to compare, and how real a model is |
 | `map-*.js`, `minimap.js` | The flat map, drawn from the campus files: its squares, places, marks and touch, and the round one in the corner |
-| `map-names.js` | Other names that search knows for places, the places that are not buildings, and the ones suggested before you type. The nicknames were written from general knowledge, not taken from a source |
+| `map-names.js` | Other names that search knows for places, the places that are not buildings, and the ones suggested before you type. Each nickname was checked on 2026-12-28 and found in real use. Sauder and Thunderbird Arena only help search, because each is one part of its building and not another name for it |
 | `waypoint.js`, `waypoint-logic.js` | Showing the way to one place: the light over it, the distance, and when you are there |
 | `guide.js`, `guide-logic.js` | Showing a new player around, what ticks off each step, and how full its bar is |
 | `phone.js`, `phone.css` | The phone: its case, home screen and dock (`DOCK`), and opening apps |
@@ -218,7 +218,7 @@ Lanes, speed limits, crossings, stop signs and car parks come from OpenStreetMap
 
 **The photo record:** the Photos app follows the eight buildings in `FEATURED` in `record-data.js`. A building counts as photographed for a year once it has one outside photo from that year. Which of the four views it has is counted apart from that. A building that opened after that year, going by UBC’s map, is not counted as missing. The year is the one the person gave, or the one saved in the photo, and nobody checks it. On the live site the record only counts photos in your own browser.
 
-The line about the 3D model comes from how the building is drawn: by hand, with a look in `NAMED`, or guessed. Photos never change it. No player’s photo has changed a model yet, and the app says so. When one has, change `HELP` in `record-data.js`.
+The line about the 3D model comes from how the building is drawn: by hand, with a look in `NAMED`, or guessed. No wall has been made from a photo yet. `HELP` in `record-data.js` says what photos are for: rebuilding the building from them. Change it when the first wall has been made that way.
 
 The Museum of Anthropology, the First Nations Longhouse, c̓əsnaʔəm leləm̓ and every Indigenous work are left out of the featured buildings on purpose, because we have not checked what is appropriate to photograph there. Homes and residences are left out too.
 

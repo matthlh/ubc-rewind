@@ -68,7 +68,7 @@ The round map at the top left turns as you look around and shows where the 99 is
 
 Search knows short names such as IKB, the Nest and the E. It also finds Wreck Beach and its trails, the basketball hoop, the volleyball court and the r/UBC boards. Zoom in to see the names of other players.
 
-**Show the way** puts a column of light over the place, an orange dot or arrow on the round map, and the distance under the name of where you are. It goes when you are within 15 m. To end it sooner, open the Map app and press **Stop showing the way**. Only you see it. Beside Indigenous works there is no light, only the map and the distance.
+**Show the way** puts a column of light over the place, an orange dot or arrow on the round map, and the distance under the name of where you are. It goes when you are within 15 m. To end it sooner, open the Map app and press **Stop showing the way**. Only you see it.
 
 ## Things to pick up
 
@@ -90,7 +90,7 @@ You start on top of the engineers’ cairn. `Space` climbs back up.
 
 ## Rides
 
-Bikes, scooters and longboards wait at bike racks. Press `E` to get on or off. A small white arrow points at the nearest one within 25 m, until you have tried each kind.
+Bikes, scooters and longboards wait at bike racks. Press `E` to get on or off.
 
 | Key | What it does |
 | --- | --- |

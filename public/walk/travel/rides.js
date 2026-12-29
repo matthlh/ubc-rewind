@@ -1,10 +1,9 @@
 // Bikes, shared scooters and longboards: where they stand, how you ride them, and the ones other people are on.
 import { shapeFinder } from '../engine/lines.js'
 import { clamp, smooth, wrap } from '../engine/maths.js'
-import { bump, KINDS, layRides, newRide, PAINTS, pedalling, pointed, ride, scrape } from './rides-logic.js'
+import { bump, KINDS, layRides, newRide, PAINTS, pedalling, ride, scrape } from './rides-logic.js'
 import { makeVehicle, material, parked } from './rides-models.js'
 import { makeSound } from './rides-sound.js'
-import { modesOf } from '../play/board.js'
 
 const THROW = 7.5 // m/s straight into a wall, and you are off
 // How far each lies over once it has fallen, resting on its bar end.
@@ -116,20 +115,6 @@ export default function make(game) {
     }
     return { all, close: [], fine: mesh(true, FINE), far: mesh(false, phone ? 90 : 360) }
   })
-  // One small arrow, over the nearest ride of a kind you haven't been on yet. Once you have tried all three it never shows.
-  const arrow = new THREE.Mesh(
-    new THREE.ConeGeometry(0.09, 0.15, 4).rotateX(Math.PI),
-    new THREE.MeshBasicMaterial({ color: 0xffffff }),
-  )
-  arrow.visible = false
-  scene.add(arrow)
-  let over = null
-  function point(nearest) {
-    if (over && game.progress?.has('rides', over.kind)) over = null
-    const next = modesOf(game).some(m => m.playing?.()) ? null : pointed(over, nearest)
-    if (next && next !== over) arrow.position.set(next.x, land.at(next.x, next.z) + 1.55, next.z)
-    over = next
-  }
   let seenX = 1e9,
     seenZ = 1e9,
     stale = true,
@@ -141,17 +126,14 @@ export default function make(game) {
     seenZ = z
     stale = false
     handy = []
-    let nearest = null
     for (const row of rows) {
       if (!row.fine) continue
-      const untried = !game.progress?.has('rides', row.all[0].kind)
       row.close.length = 0
       let far = 0
       for (const p of row.all) {
         if (p.gone) continue
         p.d = Math.hypot(p.x - x, p.z - z)
         if (p.d < 5) handy.push(p)
-        if (untried && !(p.d >= nearest?.d)) nearest = p
         if (p.d < CLOSE) row.close.push(p)
         else if (p.d < REACH && far < row.far.instanceMatrix.count) {
           row.far.setMatrixAt(far, p.matrix)
@@ -174,7 +156,6 @@ export default function make(game) {
         m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true
       }
     }
-    point(nearest)
   }
 
   /* ---------- Left standing, or lying, where someone got off ---------- */
@@ -833,8 +814,6 @@ export default function make(game) {
       for (const o of loose) if (!o.still) settle(o, dt)
       refresh()
       follow(dt)
-      // Gone while you ride, and right beside it, where the prompt says the rest.
-      arrow.visible = Boolean(over && !cur && state.started && over.d > 2)
     },
     offer() {
       if (!cur && !able()) return null

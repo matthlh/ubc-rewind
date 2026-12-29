@@ -1,17 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { keyName } from '../public/walk/screen/bindings.js'
-import {
-  bump,
-  KINDS,
-  layRides,
-  newRide,
-  pedalling,
-  pointed,
-  ride,
-  scrape,
-  SEEN,
-} from '../public/walk/travel/rides-logic.js'
+import { bump, KINDS, layRides, newRide, pedalling, ride, scrape } from '../public/walk/travel/rides-logic.js'
 import { inside, readBuildings, Walls } from '../public/walk/buildings/campus.js'
 import { RUN } from '../public/walk/people/pace.js'
 import { read, unpack } from './helpers/campus.mjs'
@@ -486,18 +476,4 @@ test('you cannot get on anything while falling or flying, and taking off gets yo
   game.cheat.fly = true
   frame()
   assert.equal(game.ride.kind, null)
-})
-
-test('the arrow points at the nearest ride, and does not jump about', () => {
-  const a = { d: 8 },
-    b = { d: 7 }
-  assert.equal(pointed(null, a), a)
-  assert.equal(pointed(null, null), null)
-  assert.equal(pointed(null, { d: SEEN + 1 }), null)
-  assert.equal(pointed(a, b), a, 'b is only a little nearer')
-  b.d = 4
-  assert.equal(pointed(a, b), b)
-  a.gone = true
-  assert.equal(pointed(a, b), b)
-  assert.equal(pointed({ d: SEEN + 1 }, null), null)
 })

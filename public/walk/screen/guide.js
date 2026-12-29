@@ -84,10 +84,7 @@ export default function guide(game) {
     },
     {
       text: () => 'First thing to try: find a place with no photo yet.',
-      more: () =>
-        phone
-          ? 'Photos on your phone lists some. Your photos help make campus look real.'
-          : `Press ${key('KeyI')}, then Photos, to see some. Your photos help make campus look real.`,
+      more: () => (phone ? 'Photos on your phone lists some.' : `Press ${key('KeyI')}, then Photos, to see some.`),
       last: true,
     },
   ]

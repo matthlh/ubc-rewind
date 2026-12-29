@@ -259,14 +259,6 @@ function nearestWall(walls, x, z) {
   }
   return wall && { wall, t }
 }
-// Which parked ride the small arrow hangs over: the nearest within SEEN metres. It stays with the one it is on until another is
-// clearly nearer, so it doesn't jump along a rack as you walk by. Each has d, how far away it is.
-export const SEEN = 25
-export function pointed(now, nearest) {
-  if (now && !now.gone && now.d < SEEN && now.d < nearest?.d + 3) return now
-  return nearest?.d < SEEN ? nearest : null
-}
-
 // open(x, z) says if a spot is free of buildings, trees and posts. road(x, z) says if it is where cars drive.
 // Doors are world.doors: [x, z, main, building id]. Each entry out is { id, kind, x, z, r, paint, basket, wall, lean }.
 // x, z is halfway between its wheels. r is the way it faces, like yaw. lean is how far it tips to its left. wall means it leans upright against a wall that way.

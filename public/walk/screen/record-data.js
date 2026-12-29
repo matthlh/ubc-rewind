@@ -30,5 +30,5 @@ export const VIEWS = {
 // Only the outside has views. Anything else is saved without one.
 export const viewOf = (kind, view) => (kind === 'outside' && Object.hasOwn(VIEWS, view) ? view : null)
 
-// How a photo helps. Change it once a player's photo has changed a model.
-export const HELP = 'We fix the 3D models by hand, using photos. No player’s photo has changed one yet.'
+// What photos are for. No wall has been made from a photo yet: docs/DECISIONS.md says where that stands.
+export const HELP = 'Photos like yours are what we will rebuild this building from.'
