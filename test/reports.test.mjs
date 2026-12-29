@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import { DatabaseSync } from 'node:sqlite'
 import { voiceSettings } from '../server/relay.mjs'
+import { read } from '../server/switches.mjs'
 import { needed, Safety, separate } from '../server/reports.mjs'
 import { clean, isClean, line } from '../public/walk/online/words.js'
 import { serve, until, wait } from './helpers/server.mjs'
@@ -280,6 +281,28 @@ test('only so many connections from one network address', async t => {
   first.ws.close()
   await once(first.ws, 'close')
   await player({ from: '10.0.0.1' })
+})
+
+test('a misspelled setting never opens voice to strangers, or posts', () => {
+  const said = [],
+    warn = line => said.push(line),
+    voice = VOICE => voiceSettings({ VOICE }, { warn }),
+    posts = POSTS => read({ POSTS }, 'POSTS', [], warn)
+  for (const v of ['friends', 'Friends', ' FRIENDS ']) assert.equal(voice(v).friends, true, v)
+  for (const v of ['off', 'Off', 'OFF ']) {
+    assert.equal(voice(v), null, v)
+    assert.equal(posts(v), 'off', v)
+  }
+  // Left out means on, as docs/HOSTING.md says.
+  for (const v of [undefined, '', 'on']) {
+    assert.equal(voice(v).friends, false, v)
+    assert.equal(posts(v), 'on', v)
+  }
+  assert.deepEqual(said, [])
+  for (const v of ['private', 'freinds', 'false']) assert.equal(voice(v), null, v)
+  for (const v of ['false', 'no', '0', 'friends']) assert.equal(posts(v), 'off', v)
+  assert.equal(said.length, 7, 'and whoever runs the server is told')
+  assert.match(said[0], /VOICE=private.*on or off or friends/)
 })
 
 test('voice goes through a relay when there is one', async () => {

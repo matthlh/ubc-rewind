@@ -1,6 +1,7 @@
 // What a browser needs to connect voice to someone else's browser. With no settings at all, voice connects directly and
 // only reliably on one network. See docs/HOSTING.md.
 import { createHmac } from 'node:crypto'
+import { read } from './switches.mjs'
 
 const LASTS = 12 * 3600 // seconds a relay login works
 const list = v => (v ?? '').split(/[\s,]+/).filter(Boolean)
@@ -10,8 +11,9 @@ const list = v => (v ?? '').split(/[\s,]+/).filter(Boolean)
 const tell = (hidden, servers) => Object.assign(async () => ({ servers: await servers(), hidden }), { hidden })
 // VOICE=friends keeps it to private lobbies, so strangers in a public one never connect to each other.
 export function voiceSettings(env = process.env, options) {
-  if (env.VOICE === 'off') return null
-  return Object.assign(ways(env, options), { friends: env.VOICE === 'friends' })
+  const said = read(env, 'VOICE', ['friends'], options?.warn)
+  if (said === 'off') return null
+  return Object.assign(ways(env, options), { friends: said === 'friends' })
 }
 function ways(env, { ask = fetch, now = Date.now } = {}) {
   const stun = list(env.STUN_URLS),

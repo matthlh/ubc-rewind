@@ -188,6 +188,8 @@ To see what it is saying, run `docker compose logs -f game`.
 | `STUN_URLS` | Helps direct voice find a way between home networks | Mostly works only on one network |
 | `VOICE_DIRECT=1` | Tries a direct line first, even with a relay | With a relay, everything goes through it |
 
+`VOICE` and `POSTS` don't mind capitals. If the server doesn't know the word, it turns that one off, and says so when it starts.
+
 Get `ADDRESS_HEADER` right. If something sits in front of the server and this is missing, everyone looks like one person, so reports never add up and only 200 people fit. If nothing is in front and this is set, visitors can make up an address.
 
 ## Voice

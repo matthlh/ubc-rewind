@@ -1,6 +1,7 @@
 // Starts the game server with the settings it is given: npm start.
 import { createApp } from './app.mjs'
 import { voiceSettings } from './relay.mjs'
+import { read } from './switches.mjs'
 
 // Every setting is explained in docs/HOSTING.md.
 const { env } = process,
@@ -9,7 +10,7 @@ const { env } = process,
 const app = createApp({
   ...(env.DATA_DIR && { dataDir: env.DATA_DIR }),
   secret: env.ADMIN_SECRET ?? '',
-  posts: env.POSTS !== 'off',
+  posts: read(env, 'POSTS') === 'on',
   voice: voiceSettings(env),
   players: {
     ...(env.MAX_PLAYERS && { crowd: Number(env.MAX_PLAYERS) }),
