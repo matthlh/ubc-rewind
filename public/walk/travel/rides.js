@@ -2,7 +2,19 @@
 import { shapeFinder } from '../engine/lines.js'
 import { clamp, smooth, wrap } from '../engine/maths.js'
 import { angleFor } from '../people/view-logic.js'
-import { bump, KINDS, layRides, newRide, PAINTS, pedalling, ride, scrape } from './rides-logic.js'
+import {
+  bump,
+  KINDS,
+  layRides,
+  LEFT_MOST,
+  newRide,
+  packLeft,
+  PAINTS,
+  pedalling,
+  ride,
+  scrape,
+  unpackLeft,
+} from './rides-logic.js'
 import { makeVehicle, material, parked } from './rides-models.js'
 import { makeSound } from './rides-sound.js'
 
@@ -160,6 +172,7 @@ export default function make(game) {
   }
 
   /* ---------- Left standing, or lying, where someone got off ---------- */
+  // It stays there for everyone. Whoever left it says where, once it has stopped rolling. Someone else's has whose, until then.
   const loose = []
   function leave(v, from, x, z, yaw, { fall = 0, vx = 0, vz = 0, tip = 0 } = {}) {
     if (v.kind === 'board') tip = 0
@@ -175,26 +188,50 @@ export default function make(game) {
       w: fall * 1.2,
       flat,
       falling: Boolean(fall),
+      fell: Math.sign(fall),
       vx,
       vz,
       still: false,
+      mine: false, // you left it, and nobody knows yet where it stopped
+      whose: 0,
     }
     v.turn(0, fall ? -fall * 0.5 : 0.2, null, 0)
     scene.add(v.root)
     loose.push(o)
-    // Too many lying about: the oldest one far from you goes back where it came from.
-    if (loose.length > (phone ? 5 : 14)) {
-      const old = loose.find(l => Math.hypot(l.x - me.pos.x, l.z - me.pos.z) > 40) ?? loose[0]
-      pick(old)
-      if (old.from) {
-        old.from.gone = false
-        stale = true
-      }
-    }
+    // Too many lying about: the oldest goes back where it came from. The server says which, and with none it is up to you.
+    if (loose.length > LEFT_MOST + 5) putBack(loose[0])
     return o
+  }
+  function putBack(o) {
+    pick(o)
+    if (o.from) o.from.gone = false
+    stale = true
+  }
+  const leftAt = (x, z) => loose.find(o => Math.hypot(o.x - x, o.z - z) < 0.1)
+  function sayLeft(o) {
+    o.mine = false
+    const { kind, x, z, yaw } = o,
+      n = packLeft({ kind, x, z, yaw, from: o.from ? o.from.id + 1 : 0, fall: o.fell })
+    others.send({ t: 'do', k: 'park', n, to: 0 })
+  }
+  // Somebody's, where they say it is.
+  function put(id, n) {
+    const said = unpackLeft(n)
+    if (!said) return
+    const { kind, x, z, yaw, fall } = said,
+      slot = park[said.from - 1]?.kind === kind ? park[said.from - 1] : null,
+      o =
+        loose.find(l => l.kind === kind && ((slot && l.from === slot) || (id && l.whose === id))) ??
+        leave(makeVehicle(kind, slot ?? fresh(kind, id || 1), look), slot, x, z, yaw)
+    if (slot) slot.gone = stale = true
+    if (slot && o.from !== slot && o.from) o.from.gone = false
+    const flat = fall ? FLAT[kind] * fall : kind === 'board' ? 0 : 0.09
+    Object.assign(o, { from: slot, x, z, yaw, flat, whose: 0, vx: 0, vz: 0, still: false })
+    if (!o.falling) o.a = flat
   }
   const pick = o => {
     o.v.remove()
+    o.v.root.visible = true
     loose.splice(loose.indexOf(o), 1)
   }
   const spot = { x: 0, z: 0 }
@@ -281,7 +318,11 @@ export default function make(game) {
     const v = parkedOne ? makeVehicle(o.kind, o, look) : o.v
     if (parkedOne) {
       o.gone = stale = true
-    } else pick(o)
+    } else {
+      pick(o)
+      // Everyone hears that it is gone from there, if they had heard it was there.
+      if (!o.mine) others.send({ t: 'do', k: 'unpark', n: [o.x, o.z], to: 0 })
+    }
     start(v, { from: parkedOne ?? o.from, x, z, yaw, roll: o.a })
   }
   // Puts you on it, standing still.
@@ -371,7 +412,7 @@ export default function make(game) {
       vx: v > 0.5 ? fx * v * 0.7 : 0,
       vz: v > 0.5 ? fz * v * 0.7 : 0,
       tip: motion.lean,
-    })
+    }).mine = true
   }
   // For games built on top: get on a fresh one wherever you stand, and off again.
   // nearest(kind) is the closest one nobody is on, parked or left lying, as { x, z }, or null.
@@ -430,7 +471,7 @@ export default function make(game) {
       vx: -fx * 0.8,
       vz: -fz * 0.8,
       tip: motion.lean,
-    })
+    }).mine = true
     me.vx = me.vz = 0
     if (!game.ragdoll) return stepAside(fx, fz)
     me.act = 'down'
@@ -692,8 +733,16 @@ export default function make(game) {
         p.body.rotation.order = 'XYZ'
       }
       theirs.delete(id)
-      if (p?.act === 'down') leave(r.v, r.from, r.x, r.z, r.yaw, { fall: 1 })
-      else leave(r.v, r.from, r.x, r.z, r.yaw)
+      // As theirs does on their own screen, until they say where it stopped.
+      const v = r.speed ?? 0,
+        roll = v > 0.5 && p?.act !== 'down' ? v * 0.7 : 0,
+        [fx, fz] = forward(r.yaw)
+      leave(r.v, r.from, r.x, r.z, r.yaw, {
+        fall: p?.act === 'down' ? 1 : v > 2.5 && r.kind !== 'board' ? -1 : 0,
+        vx: fx * roll,
+        vz: fz * roll,
+      }).whose = id
+      if (r.left) put(id, r.left)
     }
     for (const [id, p] of others.people) {
       if (!Object.hasOwn(KINDS, p.act ?? '') || !p.body.visible || p.body.userData.limp) continue
@@ -704,7 +753,10 @@ export default function make(game) {
         // They took one that was standing here, so it should not still be standing here.
         const near = o =>
             o.kind === p.act && Math.hypot((o.ox ?? o.x) - b.position.x, (o.oz ?? o.z) - b.position.z) < 3,
-          left = loose.find(near),
+          off = o => Math.hypot(o.x - b.position.x, o.z - b.position.z),
+          left =
+            loose.find(o => o.taken === id && o.kind === p.act) ??
+            loose.filter(near).sort((q, w) => off(q) - off(w))[0],
           stood = left
             ? null
             : park
@@ -800,7 +852,7 @@ export default function make(game) {
         if (me.act === 'down') {
           const c = letGo()
           me.act = 'down'
-          leave(c.v, c.from, me.pos.x, me.pos.z, c.s.yaw, { fall: c.s.lean < 0 ? -1 : 1, tip: c.s.lean })
+          leave(c.v, c.from, me.pos.x, me.pos.z, c.s.yaw, { fall: c.s.lean < 0 ? -1 : 1, tip: c.s.lean }).mine = true
         } else {
           if (me.act !== cur.kind) {
             me.act = cur.kind
@@ -816,7 +868,14 @@ export default function make(game) {
         me.act = ''
         body.userData.pose('')
       }
-      for (const o of loose) if (!o.still) settle(o, dt)
+      for (let i = loose.length - 1; i >= 0; i--) {
+        const o = loose[i]
+        if (!o.still) settle(o, dt)
+        if (o.mine && Math.hypot(o.vx, o.vz) <= 0.05) sayLeft(o)
+        // Someone took it, and was not seen on it since.
+        if (o.taken && (o.wait -= dt) < 0) pick(o)
+        o.v.root.visible = Math.hypot(o.x - me.pos.x, o.z - me.pos.z) < REACH
+      }
       refresh()
       follow(dt)
     },
@@ -852,9 +911,31 @@ export default function make(game) {
       return reach
     },
     hear(id, m) {
+      if (m.k === 'rides') for (let i = 0; i + 5 <= m.n.length; i += 5) put(0, m.n.slice(i, i + 5))
+      else if (m.k === 'park') {
+        // They can still seem to be on it here.
+        const r = theirs.get(id)
+        if (r) r.left = m.n
+        else put(id, m.n)
+      } else if (m.k === 'unpark') {
+        const o = leftAt(m.n[0], m.n[1]),
+          r = theirs.get(id)
+        if (r) r.left = null
+        if (o && !id) putBack(o)
+        else if (o) Object.assign(o, { taken: id, wait: 3 })
+      }
       if (m.k !== 'bell') return
       const p = others.people.get(id)
       if (p) sound.bell(clamp(1 - p.body.position.distanceTo(me.pos) / 45, 0, 1) ** 2)
+    },
+    // Another lobby has its own. What you are on comes with you.
+    fresh() {
+      while (loose.length) putBack(loose[0])
+      for (const r of theirs.values()) {
+        r.v.remove()
+        if (r.from) r.from.gone = false
+      }
+      theirs.clear()
     },
     // For tests and for looking at things.
     peek: {
