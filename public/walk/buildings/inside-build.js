@@ -713,7 +713,7 @@ export function buildInside(inn, breathe) {
     const [x0, x1, z0, z1] = gap
     if (table.glass.some(g => g.door && x1 === g.at)) return
     sheet(boxFaces(x0, x1, head, 9, z0, z1)[5], PAINT.white, { size: 0.6 })
-    for (const { n } of FACES.slice(0, 4).map(([n]) => ({ n }))) {
+    for (const [n] of FACES.slice(0, 4)) {
       if (!(alongX(gap) ? n[2] : n[0])) continue
       const out = 0.03,
         x = n[0] ? (n[0] > 0 ? x1 + out : x0 - out) : (x0 + x1) / 2,

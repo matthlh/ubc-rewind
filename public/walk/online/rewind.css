@@ -12,7 +12,7 @@
   background: var(--stamp);
   transform-origin: left;
 }
-/* The same on the Friends page. */
+/* The same on the Private server page. */
 .people-leave {
   display: grid;
   gap: 8px;

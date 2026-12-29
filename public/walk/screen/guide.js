@@ -15,7 +15,7 @@ const NEAR = 60, // metres from the E that the ball may have rolled
   NEST = 'VBL10407'
 
 export default function guide(game) {
-  const { $, el, me, body, land, state, store, phone, buildings } = game
+  const { $, me, body, land, state, store, phone, buildings } = game
   const nest = buildings.find(b => b.id === NEST),
     door = nest && reachable(doorstep(nest), buildings),
     // Before the Nest was built, there is nowhere to go.
