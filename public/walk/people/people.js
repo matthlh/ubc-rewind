@@ -2,6 +2,7 @@
 import * as THREE from 'three'
 import { api, SERVER } from '../../api.js'
 import { RIG } from './limbs-motion.js'
+import { join, told } from './look-logic.js'
 import { makePerson } from './person.js'
 import { length, wrap } from '../engine/maths.js'
 
@@ -79,7 +80,7 @@ export class Others {
     ws.onopen = () => {
       this.wait = 1000
       this.lost = false
-      ws.send(JSON.stringify({ t: 'hi', campus, name, look, wear: this.wear, ...this.hello() }))
+      ws.send(JSON.stringify({ t: 'hi', campus, name, ...told(look), wear: this.wear, ...this.hello() }))
     }
     ws.onmessage = e => ws === this.ws && this.hear(JSON.parse(e.data))
     ws.onclose = () => {
@@ -109,6 +110,7 @@ export class Others {
     this.join(this.campus, this.name, this.look)
   }
   hear(message) {
+    if (message.chosen) message.look = join(message.look, message.chosen) // 'who' and 'look'
     if (message.t === 'who') {
       this.leave(message.id)
       const body = makePerson(message.look, false, message.wear)

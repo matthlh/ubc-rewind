@@ -1,6 +1,7 @@
 // What a friend's browser says when it runs the lobby. A server of ours can be trusted to send sensible things. Someone
 // else's browser might not, so only messages we know, with sensible values in them, get through.
 import { cleanWear } from '../people/costumes.js'
+import { cleanChosen } from '../people/look-logic.js'
 import { fits } from '../people/pairs-logic.js'
 import { MOST } from './ping.js'
 import { isAhead } from '../crowd/clock-logic.js'
@@ -14,6 +15,8 @@ const number = v => typeof v === 'number' && Math.abs(v) < 1e6, // also false fo
   word = v => typeof v === 'string' && /^[a-z-]{0,16}$/.test(v),
   name = v => clean(line(v, 24)),
   list = (v, most) => (Array.isArray(v) ? v.slice(0, most) : [])
+// The parts of a look someone chose, or nothing at all if there are none worth keeping.
+const chosen = v => cleanChosen(v) && { chosen: cleanChosen(v) }
 const NO = ['gone', 'locked', 'full', 'kicked', 'ended']
 
 const KNOWN = {
@@ -33,12 +36,13 @@ const KNOWN = {
       id: m.id,
       name: name(m.name),
       look: id(m.look) ? m.look % 100000 : 0,
+      ...chosen(m.chosen),
       wear: cleanWear(m.wear),
       voice: m.voice === true,
     },
   bye: m => id(m.id) && { id: m.id },
   wear: m => id(m.id) && { id: m.id, wear: cleanWear(m.wear) },
-  look: m => id(m.id) && id(m.look) && { id: m.id, look: m.look % 100000 },
+  look: m => id(m.id) && id(m.look) && { id: m.id, look: m.look % 100000, ...chosen(m.chosen) },
   all: m => ({
     people: list(m.people, 100).filter(
       p =>

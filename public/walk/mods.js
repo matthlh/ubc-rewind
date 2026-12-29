@@ -53,6 +53,8 @@
 //                          the time. set(minutes) sets it, in minutes since midnight of the day it is on, with more than 1440 for
 //                          a later day and null for now. False if you may not. next() is the next class change as set() takes it.
 //                          jumped is a Set of functions called with the new t when the time jumps. control() makes the slider
+//   mainMenu()             set by main-menu.js: leaves the server and goes back to the start screen. A host is asked first
+//   toStart()              only the screen part of that: puts you on the E behind the start screen, whatever server you are on
 //   cheat                  set by dev.js, and empty without ?dev: speed, jump and time multiply yours, god means nothing knocks you over
 //   ragdoll                null until shove.js sets it: ragdoll(body, { vx, vy, vz }, onUp). Makes a makePerson body fall over,
 //                          then stand up where it landed; onUp(x, z) runs when it is standing again. Always call as game.ragdoll?.()
@@ -166,6 +168,7 @@ import wardrobe from './people/wardrobe.js'
 import guide from './screen/guide.js'
 import quests from './play/quests.js'
 import startView from './screen/start-view.js'
+import mainMenu from './screen/main-menu.js'
 import menu from './screen/menu.js'
 import inside from './buildings/inside.js'
 import doors from './buildings/doors.js'
@@ -225,6 +228,7 @@ export const MODS = [
   doors,
   tape,
   startView,
+  mainMenu,
   menu,
   shove,
 ]

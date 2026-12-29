@@ -49,6 +49,7 @@ export default function make(game) {
       if (state.started && from) return glideIn()
       if (state.started || !onE()) return leave()
       t += dt
+      began = 0 // the next Start glides in too
       // Asking where the card is makes the page work it out, so not every frame.
       if ((wait -= dt) < 0) {
         wait = 0.25

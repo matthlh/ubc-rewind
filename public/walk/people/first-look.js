@@ -4,6 +4,8 @@ import { clearing } from '../screen/start-view-logic.js'
 import { store } from '../engine/store.js'
 import { readWear, wearOf } from './costumes.js'
 import { firstLook } from './look.js'
+import { anyLook, savedLook, saveLook, START } from './look-logic.js'
+import { lookRows } from './look-rows.js'
 import { makeMirror } from './mirror.js'
 import { makePerson } from './person.js'
 
@@ -11,25 +13,23 @@ const $ = id => document.getElementById(id)
 const GAP = 1000 / 30 // ms between pictures. The campus needs the rest of the time
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
 
-const random = () => Math.floor(Math.random() * 99999)
-let look = store.get('rewind-look', null)
-if (look === null) store.set('rewind-look', (look = random()))
-const before = []
-let person = null
+let look = savedLook(store),
+  person = null
+if (look === null) saveLook(store, (look = anyLook()))
 function become(next) {
   look = next
-  store.set('rewind-look', look)
+  saveLook(store, look)
   person?.userData.become(look)
   firstLook.changed?.(look)
-  $('look-back').disabled = !before.length
+  rows.show()
 }
-$('look-new').onclick = () => {
-  before.push(look)
-  let next = look
-  while (next === look) next = random()
-  become(next)
+const rows = lookRows({ ids: START, get: () => look, pick: become })
+$('looks').prepend(...rows.nodes)
+$('look-random').onclick = () => become(anyLook())
+firstLook.back = () => {
+  look = savedLook(store) ?? look
+  rows.show()
 }
-$('look-back').onclick = () => before.length && become(before.pop())
 
 function show() {
   const canvas = $('first-look'),
@@ -100,7 +100,7 @@ Promise.allSettled(['16px Hanken', '16px Stamp'].map(f => document.fonts.load(f)
   try {
     show()
   } catch (e) {
-    // No picture then, and nothing to choose by. The wardrobe still has New look.
+    // No picture then, and nothing to choose by. The wardrobe has the same rows.
     console.error('Your picture did not load', e)
     $('first-look').remove()
   }

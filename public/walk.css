@@ -144,7 +144,7 @@ textarea {
   margin-top: 12px;
 }
 /* A phone on its side is too short for the whole card. Spacing gets tighter, and Start stays in view at the bottom
-   of the card while the rest scrolls under it. Nothing is hidden: Your look and the credits are still on the card. */
+   of the card while the rest scrolls under it. Nothing is hidden: your looks and the credits are still on the card. */
 @media (max-height: 520px) {
   #start {
     bottom: 12px;
@@ -231,39 +231,127 @@ textarea {
   opacity: 1;
 }
 .looks {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+  display: grid;
+  gap: 7px;
   margin-top: 14px;
 }
-.looks span {
-  flex: 1;
-  font-weight: 600;
-  font-size: 0.94rem;
+.looks > div:last-child {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
-.looks button {
+#start .looks p {
+  margin: 0;
+  font-size: 0.86rem;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+#look-random,
+.look-row .words button {
   border: 1px solid #9fafb5;
   border-radius: 8px;
   background: #fff;
-  padding: 8px 14px;
+  padding: 5px 12px;
   font-weight: 600;
+  font-size: 0.92rem;
 }
-.looks button:hover:enabled {
+/* A row to choose a part of your looks from, here and in the wardrobe. look-rows.js makes them. */
+.look-row {
+  display: grid;
+  grid-template-columns: 88px 1fr;
+  align-items: center;
+  gap: 2px 8px;
+}
+.look-row > span {
+  font-weight: 600;
+  font-size: 0.94rem;
+}
+.look-row > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.look-row small {
+  grid-column: 2;
+  color: var(--soft);
+}
+.look-row .colours button {
+  width: 30px;
+  height: 30px;
+  border: 1px solid #0005;
+  border-radius: 50%;
+  padding: 0;
+  background: var(--is);
+}
+.look-row .heads {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 40px));
+  gap: 4px;
+}
+.look-row .heads button {
+  border: 1px solid #9fafb5;
+  border-radius: 8px;
+  padding: 0;
+  overflow: hidden;
+  background: #c3d0d5;
+}
+.look-row .heads img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+#look-random:hover,
+.look-row button:hover:enabled {
   border-color: var(--ink);
 }
-.looks button:disabled {
+.look-row button[aria-pressed='true'] {
+  border-color: var(--stamp);
+  box-shadow: inset 0 0 0 2px var(--stamp);
+}
+/* A ring of its own around a colour, so it shows on every one of them. */
+.look-row .colours button[aria-pressed='true'],
+.look-row .heads button[aria-pressed='true'] {
+  border-color: #fff;
+  box-shadow: 0 0 0 2px var(--ink);
+}
+.look-row button:disabled {
   color: #7d8d94;
   cursor: default;
 }
 @media (pointer: coarse) {
-  .looks button {
-    min-height: 44px;
+  #look-random,
+  .look-row .words button {
+    min-height: 40px;
   }
 }
-/* Above the card there is only room for the E or for this. The wardrobe has New look as well. */
+/* On an upright phone the card and you are one above the other, so the card leaves you the top of the screen. Start stays
+   in view here too, while the rest scrolls under it. */
 @media (max-width: 760px) and (orientation: portrait) {
-  body:not(.loading) .looks {
-    display: none;
+  #start {
+    bottom: 12px;
+    max-height: 62vh;
+    max-height: 62dvh;
+    padding: 16px 20px;
+  }
+  #start h1 {
+    font-size: 1.8rem;
+  }
+  #start p {
+    margin: 6px 0 10px;
+    font-size: 0.94rem;
+    line-height: 1.3;
+  }
+  #start input:not([type='checkbox']) {
+    padding: 7px 11px;
+  }
+  #start .looks {
+    margin-top: 10px;
+    gap: 6px;
+  }
+  #start .primary {
+    position: sticky;
+    bottom: 0;
+    box-shadow: 0 0 0 8px var(--paper);
   }
 }
 

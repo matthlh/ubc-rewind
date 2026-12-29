@@ -2,6 +2,7 @@
 // of someone who hosts a lobby, so the rules are the same in both. It does not know how messages travel: live.mjs brings
 // them over WebSockets, and direct.js straight from other browsers.
 import { cleanWear } from '../people/costumes.js'
+import { cleanChosen } from '../people/look-logic.js'
 import { Ping } from './ping.js'
 import { SHARED } from './props.js'
 import { clean, isClean, line as text } from './words.js'
@@ -76,6 +77,7 @@ export function makeRooms({
     id: p.id,
     name: p.name,
     look: p.look,
+    ...(p.chosen && { chosen: p.chosen }),
     ...(p.wear && { wear: p.wear }),
     ...(p.voice && { voice: true }),
   })
@@ -113,6 +115,7 @@ export function makeRooms({
       since: Date.now(),
       name: name(message.name),
       look: cleanLook(message.look),
+      chosen: cleanChosen(message.chosen), // the parts of it they chose themselves
       wear: cleanWear(message.wear),
       x: 0,
       z: 0,
@@ -230,12 +233,13 @@ export function makeRooms({
       Object.assign(me, { wear, wore: Date.now() })
       share(me.lobby, { t: 'wear', id: me.id, wear }, me)
     },
-    // Someone else's looks, from New look in the wardrobe.
+    // Other looks, from the wardrobe. A game from before choices only sends the number, and then that is all of it.
     look(me, message) {
-      const look = cleanLook(message.look)
-      if (look === me.look || Date.now() - me.looked <= 300) return
-      Object.assign(me, { look, looked: Date.now() })
-      share(me.lobby, { t: 'look', id: me.id, look }, me)
+      const look = cleanLook(message.look),
+        chosen = cleanChosen(message.chosen)
+      if ((look === me.look && chosen === me.chosen) || Date.now() - me.looked <= 300) return
+      Object.assign(me, { look, chosen, looked: Date.now() })
+      share(me.lobby, { t: 'look', id: me.id, look, ...(chosen && { chosen }) }, me)
     },
     say(me, message) {
       const words = clean(text(message.text, 140)),
@@ -319,6 +323,15 @@ export function makeRooms({
       for (const q of p.uid === me.uid ? [p] : all(me.lobby, p.uid)) {
         refuse(q.ws, { why: 'kicked' })
         leave(q)
+      }
+    },
+
+    // The host is going, and nobody takes over. Everyone else first, so there is never a next host to tell.
+    close(me) {
+      if (me.lobby.open || me.lobby.host !== me.id) return
+      for (const p of [...me.lobby.people.values()].filter(p => p !== me)) {
+        refuse(p.ws, { why: 'ended' })
+        leave(p)
       }
     },
 
