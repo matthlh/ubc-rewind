@@ -68,11 +68,13 @@ export default async function make(game) {
       want = { room }
       others.again()
     },
+    // A new private one. Resolves to false if there is no room for it.
     async start() {
       // Starting one leaves the lobby you are in, so ask first: on a full server someone else could take your place.
-      if (await game.queue?.full()) return
+      if (await game.queue?.full()) return false
       want = { make: true }
       others.again()
+      return true
     },
     // From waiting for room on a full server: to the lobby you were in or invited to, or else a public one.
     back() {

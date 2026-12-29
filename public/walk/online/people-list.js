@@ -139,7 +139,7 @@ export default function make(game) {
       rest = el('div', { className: 'people-rest' }),
       more = el('div', { className: 'people-rest' })
     root.classList.add('people')
-    root.replaceChildren(invite.node, top, host, game.rewind.control(), list, rest, more)
+    root.replaceChildren(invite.node, game.rewind.control(), top, host, list, rest, more)
 
     const far = p => (p.to ? length(p.to.x - me.pos.x, p.to.z - me.pos.z) : Infinity)
     function row(id) {

@@ -29,7 +29,7 @@ export const KEYS = [
   ['KeyO', 'Get around', 'Achievements'],
   ['KeyV', 'Get around', 'Change your view'],
   ['KeyB', 'Get around', 'Suggest something, or report a bug'],
-  ['KeyR', 'Get around', 'Rewind campus alone or as host of a private server'],
+  ['KeyR', 'Get around', 'Rewind campus. In the public server, hold it or use Private server'],
   ['KeyG', 'Get around', 'Skip your first day, or a quest'],
   ['Digit1', 'Volleyball', 'Advanced: set left'],
   ['Digit2', 'Volleyball', 'Advanced: set the middle, and again for 31 or 61'],

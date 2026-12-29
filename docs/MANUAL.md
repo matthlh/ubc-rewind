@@ -68,7 +68,7 @@ To change a key, press `Esc`, then **Settings**, then **Keybinds**, and click th
 | `M` | The map |
 | `O` | Achievements |
 | `L` | Flashlight on or off. See [Day and night](#day-and-night) |
-| `R` | Rewind campus. See [Rewind](#rewind) for who can |
+| `R` | Rewind campus. In the public server, hold it. See [Rewind](#rewind) for who can |
 | `G` | Skip your first day, or a quest |
 | `B` | Suggest something, or report a bug. See [Suggestions](#suggestions) |
 | `Esc` | The [menu](#the-menu). Again to go back |
@@ -128,10 +128,10 @@ Search knows short names such as IKB, the Nest and the E. It also finds Wreck Be
 Turn campus back as far as 1911, and only the UBC buildings that were up by then are left. The houses and apartments around campus stay, because we don't know when they were built. They look the way they do in the game today, so it is a rough picture of what stood where, not of how it looked.
 
 - **With `R`.** The years run back until you press it again. At 1911 they run forward.
-- **On your phone.** Open **Private server** and drag the slider under **Rewind campus**. It is on the **Private server** page in the menu too.
+- **On your phone.** Open **Private server** and drag the slider under **Rewind campus**. In the public server there is a **Rewind campus** button instead. Both are on the **Private server** page in the menu too.
 - **By yourself,** only you see it.
 - **In a private server,** the host sets the year and everyone sees it, also friends who join later. Nobody else can change it. The **Private server** page shows them which year it is. A new server starts in the current year.
-- **In the public server,** campus is always in the current year.
+- **In the public server,** campus is always in the current year. Hold `R` for two seconds to leave it and start a private server, where the years start running back by themselves. Let go sooner and you stay. The button on the **Private server** page does the same, and asks first.
 
 While campus is in another year, that year shows beside the time at the top. With the **Time bar** off, it is under the name of the place.
 
@@ -235,7 +235,7 @@ If you open a friend's link after they have left, the game says that nobody is t
 | Who can join | Anyone | People with the link |
 | Voice | No | Yes |
 | Host | Nobody | You, if you started it |
-| [Rewind](#rewind) | No | The host sets the year |
+| [Rewind](#rewind) | No, but holding `R` starts a private server | The host sets the year |
 | [The time](#setting-the-time) | Always the real time | The host sets it |
 
 - **If you're the host,** you can lock the server, mute or kick someone, and [rewind campus](#rewind) or [set the time](#setting-the-time) for everyone in it. **Main menu** closes the server for everyone, and the game asks first. If you leave any other way, such as closing the tab, whoever has been there longest takes over.

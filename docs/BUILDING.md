@@ -142,7 +142,7 @@ A file ending in `-logic.js` has the rules of something and draws nothing, so te
 | File | What it does |
 | --- | --- |
 | `lobby.js`, `people-list.js`, `voice.js`, `voice-logic.js` | Which lobby you are in, the **Private server** page (inviting, and who is here), the list while you hold `Tab`, and talking on `Y` |
-| `rewind.js`, `rewind-logic.js` | Turning campus back to an earlier year: `R`, the slider in the Private server app and telling the lobby. The logic file has who may, and which years there are |
+| `rewind.js`, `rewind-logic.js`, `rewind.css` | Turning campus back to an earlier year: `R`, the slider in the Private server app, leaving a public lobby to do it, and telling the lobby. The logic file has who may, and which years there are |
 | `clock.js` | One time for everyone in a lobby: hearing the server’s time, the hour slider, and telling the others when the host sets another time |
 | `queue.js`, `queue-logic.js`, `queue.css` | Walking alone while the server is full, and the Connect button when there is room |
 | `share.js` | Telling other players what you did, no faster than the server takes it |
