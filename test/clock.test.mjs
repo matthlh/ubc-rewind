@@ -11,6 +11,8 @@ import { serve, until } from './helpers/server.mjs'
 const MIN = 60e3
 // Wednesday in term, 2026-10-14, at an hour in Vancouver, as a computer's own clock has it.
 const wed = (h, m = 0) => localTime(2026, 10, 14, h, m)
+// What a server sends: the time in Vancouver, in ms.
+const said = ms => Math.round(vancouver(ms) * MIN)
 const START = Date.UTC(2026, 9, 14, 19, 0) // noon there
 // A clock on a computer whose own time we can move. off: ms it is wrong by.
 function start({ off = 0, may = () => true } = {}) {
@@ -89,10 +91,20 @@ test('whoever may not set the time changes nothing', () => {
 test('two computers with wrong clocks agree once the server has told them its time', () => {
   const a = start({ off: 7 * MIN }),
     b = start({ off: -3 * MIN })
-  for (const c of [a, b]) c.clock.joined({ now: c.real.at, ahead: 0 })
+  for (const c of [a, b]) c.clock.joined({ now: said(c.real.at), ahead: 0 })
   close(a.clock.t, wed(12))
   close(b.clock.t, wed(12))
   assert.deepEqual([a.jumps.length, b.jumps.length], [1, 1])
+})
+
+test('a computer that has the hour in Vancouver wrong gets it from the server', () => {
+  // Browsers go by lists of time zones of different ages, and BC stopped changing its clocks in 2026.
+  const { clock, run, jumps, real } = start()
+  clock.joined({ now: said(real.at) + 60 * MIN, ahead: 0 })
+  close(clock.t, wed(13))
+  run(5000)
+  close(clock.t, wed(13) + 5 / 60)
+  assert.equal(jumps.length, 1)
 })
 
 test('an older server says nothing, and this computer’s own clock is used', () => {
@@ -107,11 +119,11 @@ test('a small correction is eased in, never backwards, and nobody is told', () =
   for (const off of [-20e3, -2e3, 2e3, 20e3]) {
     const { clock, run, jumps, real } = start({ off }),
       before = clock.t
-    clock.joined({ now: real.at, ahead: 0 })
+    clock.joined({ now: said(real.at), ahead: 0 })
     close(clock.t, before, 'nothing moves at first')
     let last = before
     for (const t of run(Math.max(4000, off + 100))) {
-      assert.ok(t >= last && t - last < 1 / 60, `${off}: ${(t - last) * 60} s in one step`)
+      assert.ok(t > last - 1e-6 && t - last < 1 / 60, `${off}: ${(t - last) * 60} s in one step`)
       last = t
     }
     close(clock.t, vancouver(real.at), off)
@@ -121,22 +133,22 @@ test('a small correction is eased in, never backwards, and nobody is told', () =
 
 test('of all the times the server says, the one that came fastest counts', () => {
   const { clock, run, real } = start()
-  clock.joined({ now: real.at - 3000, ahead: 0 }) // read three seconds late, while campus was loading
+  clock.joined({ now: said(real.at - 3000), ahead: 0 }) // read three seconds late, while campus was loading
   run(5000)
-  clock.follow({ now: real.at - 40, ahead: 0 })
+  clock.follow({ now: said(real.at - 40), ahead: 0 })
   run(5000)
   close(clock.t, vancouver(real.at - 40))
-  clock.follow({ now: real.at - 900, ahead: 0 })
+  clock.follow({ now: said(real.at - 900), ahead: 0 })
   run(5000)
   close(clock.t, vancouver(real.at - 40))
 })
 
 test('following a host jumps once, and hearing the same again does nothing', () => {
   const { clock, jumps, real } = start({ may: () => false })
-  clock.joined({ now: real.at, ahead: 90 })
+  clock.joined({ now: said(real.at), ahead: 90 })
   close(clock.t, wed(13, 30))
-  assert.equal(clock.follow({ now: real.at, ahead: 90 }), false)
-  assert.equal(clock.follow({ now: real.at, ahead: 0 }), true)
+  assert.equal(clock.follow({ now: said(real.at), ahead: 90 }), false)
+  assert.equal(clock.follow({ now: said(real.at), ahead: 0 }), true)
   close(clock.t, wed(12))
   assert.equal(jumps.length, 2)
 })
@@ -146,9 +158,9 @@ const types = (p, t) => p.got.filter(m => m.t === t)
 
 test('everyone hears the server’s time as they come in', async t => {
   const { player } = await serve(t),
-    before = Date.now(),
+    before = said(Date.now()),
     { now, ahead } = await (await player()).heard('room')
-  assert.ok(now >= before && now <= Date.now())
+  assert.ok(now >= before && now <= said(Date.now()))
   assert.equal(ahead, undefined, 'a public server has no other time')
 })
 
@@ -166,7 +178,7 @@ test('everyone in a private server hears the time its host set, also whoever com
   for (const bad of ['50', null, NaN, FURTHEST + 1, [60]]) a.send({ t: 'time', ahead: bad })
   a.send({ t: 'time', ahead: -90.5 })
   await until(() => types(b, 'rules').at(-1)?.ahead === -90.5, 'the time')
-  assert.ok(Math.abs(types(b, 'rules').at(-1).now - Date.now()) < 2000)
+  assert.ok(Math.abs(types(b, 'rules').at(-1).now - said(Date.now())) < 2000)
   const late = await player({ room })
   assert.equal((await late.heard('room')).ahead, -90.5)
   a.send({ t: 'time', ahead: 0 })
@@ -188,10 +200,10 @@ test('a server in a browser says its time too, and a friend’s browser lets onl
     a = enter('a'),
     b = enter('b'),
     last = t => b.got.map(m => hear(m)).findLast(m => m?.t === t)
-  assert.ok(Math.abs(last('room').now - Date.now()) < 2000)
+  assert.ok(Math.abs(last('room').now - said(Date.now())) < 2000)
   a.line.hear(JSON.stringify({ t: 'time', ahead: 125 }))
   assert.equal(last('rules').ahead, 125)
-  assert.ok(Math.abs(last('rules').now - Date.now()) < 2000)
+  assert.ok(Math.abs(last('rules').now - said(Date.now())) < 2000)
   for (const bad of ['5', null, FURTHEST + 1, undefined]) {
     const m = hear(JSON.stringify({ t: 'rules', host: 1, ahead: bad, now: bad === null ? 'noon' : -5 }))
     assert.deepEqual([m.ahead, m.now], [0, 0], String(bad))

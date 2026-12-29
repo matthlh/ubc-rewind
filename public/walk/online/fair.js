@@ -80,7 +80,7 @@ const rules = m => ({
   locked: m.locked === true,
   year: isYear(m.year) ? m.year : 0,
   ahead: isAhead(m.ahead) ? m.ahead : 0,
-  now: id(m.now) ? m.now : 0, // the host's clock
+  now: id(m.now) ? m.now : 0, // timeNow() where the host is
   hushed: ids(m.hushed),
 })
 // Where to look for a way to another browser: only the kinds of address that are for that.

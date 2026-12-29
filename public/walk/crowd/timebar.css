@@ -76,6 +76,7 @@
   background: var(--stamp);
   box-shadow: 0 0 0 2px var(--ink);
 }
+
 /* The whole bar opens the time. */
 .time-open {
   position: absolute;
@@ -93,6 +94,7 @@
 #card:has(.time-set) {
   width: min(400px, calc(100vw - 24px));
   margin-top: 84px;
+  box-shadow: 0 8px 30px #18232966;
 }
 #card:has(.time-set)::backdrop {
   background: none;

@@ -3,6 +3,9 @@
 import { nextChange, vancouver, wave, weekday } from './crowd-plan.js'
 
 export const FURTHEST = 366 * 1440 // minutes the time can be set away from now
+// What a server says: the time in Vancouver in ms, not a timestamp. Browsers with an old list of time zones have the hour wrong,
+// as BC stopped changing its clocks in 2026.
+export const timeNow = (now = Date.now()) => Math.round(vancouver(now) * 6e4)
 export const isAhead = v => Number.isFinite(v) && Math.abs(v) <= FURTHEST
 const JUMP = 0.5, // minutes. Less than this is eased in
   CATCH = 9, // how many times faster it runs while it is behind
@@ -12,7 +15,7 @@ const JUMP = 0.5, // minutes. Less than this is eased in
 export class Clock {
   #now
   #may
-  #off = 0 // ms the server's clock is ahead of this computer's
+  #off = 0 // ms the server's time in Vancouver is ahead of this computer's
   #heard = false // whether the server you are in has said its time
   #slip = 0 // minutes still to be eased away
   #at
@@ -60,7 +63,7 @@ export class Clock {
     this.#slip = this.#slip > 0 ? Math.max(0, this.#slip - went) : Math.min(0, this.#slip + went * CATCH)
     this.t = this.#real() + this.ahead + this.#slip
   }
-  // You came into a server, or left for a walk by yourself: { now: the server's clock in ms, ahead }. Older servers say neither.
+  // You came into a server, or left for a walk by yourself: { now: the server's timeNow(), ahead }. Older servers say neither.
   joined({ now, ahead = 0 }) {
     this.#change(() => {
       this.#heard = false
@@ -79,12 +82,12 @@ export class Clock {
   }
 
   #real() {
-    return vancouver(this.#now() + this.#off)
+    return vancouver(this.#now()) + this.#off / 6e4
   }
   // A message that took long to get here makes the server look behind, never ahead. So the one furthest ahead is the best.
   #hear(now) {
     if (!now) return
-    const off = now - this.#now()
+    const off = now - vancouver(this.#now()) * 6e4
     if (!this.#heard || off > this.#off) this.#off = off
     this.#heard = true
   }

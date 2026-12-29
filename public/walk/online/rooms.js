@@ -6,6 +6,7 @@ import { Ping } from './ping.js'
 import { SHARED } from './props.js'
 import { clean, isClean, line as text } from './words.js'
 import { apart as gap } from '../engine/maths.js'
+import { timeNow } from '../crowd/clock-logic.js'
 
 export const PULSE = 100 // ms between rounds of positions
 export const WHY = ['harassment', 'hate', 'sexual', 'spam', 'voice', 'other'] // what someone can be reported for
@@ -78,7 +79,7 @@ export function makeRooms({
     ...(p.wear && { wear: p.wear }),
     ...(p.voice && { voice: true }),
   })
-  const rules = lobby => share(lobby, { t: 'rules', now: Date.now(), ...lobby.rules() })
+  const rules = lobby => share(lobby, { t: 'rules', now: timeNow(), ...lobby.rules() })
   // Who you have muted here, and everyone you have blocked, here or not.
   function shuts(me) {
     const mutes = [...me.lobby.people.values()].filter(p => me.mutes.has(p.uid)).map(p => p.id),
@@ -149,7 +150,7 @@ export function makeRooms({
       seats: lobby.seats,
       voice: voiceIn(lobby) && (voice.hidden ? 'relay' : 'direct'),
       ...(got.moved && { moved: true }),
-      now: Date.now(), // so everyone here has the same time, however wrong their own clock is
+      now: timeNow(), // so everyone here has the same time, however wrong their own clock is
       ...lobby.rules(),
     })
     for (const p of lobby.people.values())
