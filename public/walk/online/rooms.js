@@ -290,6 +290,7 @@ export function makeRooms({
 
     /* ---------- For the host of a private lobby ---------- */
     lock: (me, message) => lobbies.lock(me.lobby, me, message.on) && rules(me.lobby),
+    year: (me, message) => lobbies.rewind(me.lobby, me, message.year) && rules(me.lobby),
     hush(me, message) {
       if (!lobbies.hush(me.lobby, me, message.to, message.on)) return
       const { uid } = me.lobby.people.get(message.to)

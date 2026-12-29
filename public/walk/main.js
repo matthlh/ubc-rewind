@@ -29,12 +29,13 @@ import { plantTrees, treeLibrary } from './ground/trees.js'
 import { makeYou } from './people/you.js'
 import { firstLook } from './people/look.js'
 import { api, SERVER } from '../api.js'
-import { CAMPUSES, REWIND } from '../lib.js'
+import { CAMPUSES } from '../lib.js'
 import { el } from './engine/page.js'
 import { address } from './online/invites.js'
+import { FIRST_YEAR, pastYear, thisYear } from './online/rewind-logic.js'
 
 const $ = id => document.getElementById(id)
-const THIS_YEAR = new Date().getFullYear(),
+const THIS_YEAR = thisYear(),
   phone = matchMedia('(pointer: coarse)').matches,
   calm = matchMedia('(prefers-reduced-motion: reduce)').matches
 let toastTimer
@@ -262,31 +263,12 @@ firstLook.changed = next => {
 const state = {
   year: THIS_YEAR,
   latest: THIS_YEAR,
-  first: Math.min(...buildings.map(b => b.year).filter(Boolean)),
-  playing: 0,
   started: false,
   near: null,
   aim: null,
 }
-Object.assign($('slider'), { min: state.first, max: THIS_YEAR })
 function setYear(y) {
-  state.year = Math.max(state.first, Math.min(THIS_YEAR, y))
-  $('slider').value = $('year').textContent = Math.round(state.year)
-  $('rewind').classList.toggle('forward', state.year <= state.first)
-  $('rewind').setAttribute('aria-label', state.year <= state.first ? 'Play back to today' : 'Rewind campus')
-}
-const rewind = () => {
-  state.playing = state.playing ? 0 : state.year > state.first ? -1 : 1
-  if (calm && state.playing) {
-    setYear(state.playing < 0 ? state.first : THIS_YEAR)
-    state.playing = 0
-  }
-}
-$('tape').hidden = $('rewind-key').hidden = !REWIND
-$('rewind').onclick = rewind
-$('slider').oninput = e => {
-  state.playing = 0
-  setYear(Number(e.target.value))
+  state.year = Math.max(FIRST_YEAR, Math.min(THIS_YEAR, y))
 }
 
 /* ---------- What every part of the walk shares. See mods.js ---------- */
@@ -343,7 +325,7 @@ const game = {
   crowd: new Set(),
   ragdoll: null,
   mods,
-  hotkeys: REWIND ? [['Actions', 'R', 'Rewind']] : [],
+  hotkeys: [],
   settings: [graphics.setting(toast)],
   mouse: 1,
   // Which of the game's keys a press means, and what to call one: players can change them. See bindings.js
@@ -359,7 +341,6 @@ const controls = listen(game, {
   KeyV: () => {
     me.third = !me.third
   },
-  ...(REWIND && { KeyR: rewind }),
   KeyE: panels.openNear,
   Enter: panels.openTalk,
   KeyI: () => $('phone-button').click(),
@@ -368,7 +349,6 @@ const controls = listen(game, {
 // A card can close with the phone still up. Then the phone keeps the mouse.
 game.resume = () => game.busy() || controls.resume()
 
-setYear(THIS_YEAR)
 you.arrive(spotId)
 
 function enter() {
@@ -455,10 +435,6 @@ function tick(now) {
   }
 
   uniforms.uTime.value += dt
-  if (state.playing) {
-    setYear(state.year + state.playing * dt * 13)
-    if (state.year <= state.first || state.year >= THIS_YEAR) state.playing = 0
-  }
   uniforms.uYear.value += (state.year - uniforms.uYear.value) * (1 - Math.exp(-dt * 6))
   for (const b of clocks) b.extras.visible = b.year <= state.year
   if (!state.started && !calm) me.yaw += Math.sin(now / 9000) * dt * 0.012
@@ -513,12 +489,20 @@ function offer() {
 }
 // Where you are and who is here, a few times a second.
 function tell() {
-  if (state.playing > 0 || state.year < THIS_YEAR) walls.eject(me.pos, buildings, state.year)
+  // Until every building is back up, one may have risen where you stand.
+  if (uniforms.uYear.value < THIS_YEAR - 0.01) walls.eject(me.pos, buildings, state.year)
   posters.name(me.pos.x, me.pos.z, state.year)
   const mark = landmarks?.near(me.pos.x, me.pos.z),
     b = mark ? null : you.nearestBuilding()
   write('place', mark?.name ?? b?.name ?? (game.region?.() || campus.name))
-  write('about', [mark?.by, b?.year && `Since ${b.year}`, state.started && here()].filter(Boolean).join('. '))
+  // The bar at the top says it, unless it is off or a game has its place.
+  const past = !game.timeShown && pastYear(state)
+  write(
+    'about',
+    [past && `Campus in ${past}`, mark?.by, b?.year && `Since ${b.year}`, state.started && here()]
+      .filter(Boolean)
+      .join('. '),
+  )
 }
 function here() {
   if (company === null) return 'Reconnecting'

@@ -46,6 +46,7 @@ To change a key, press `Esc`, open **Keybinds** and click the key you want to ch
 | `O` | Achievements |
 | `L` | Spots you have found, and the way to the next one |
 | `N` | Skip to the next class change. Again to come back |
+| `R` | Rewind campus. See [Rewind](#rewind) for who can |
 | `G` | Skip the tour |
 | `B` | Suggest something, or report a bug. It already says where you are standing. There is a button at the top of the screen too |
 | `Esc` | Menu: invite friends, people, keys, wardrobe and settings. Send a photo, a suggestion or a bug here too |
@@ -60,6 +61,7 @@ Press `I`, or the **Phone** button on a touch screen.
 | --- | --- |
 | Map | Shows where you are and which way you face. Search or tap a place, then press **Go there** to be there at once, or **Show the way** to walk |
 | Photos | The photo record of campus, year by year: which well-known buildings have a photo and which views are missing. Orange places on the map have something |
+| Friends | Invite people, see who is here, and [rewind campus](#rewind) |
 | Leave something | Leaves a photo, clip or note right where you stand |
 | Games | Everything you can play |
 | Settings | Graphics, with a line on what each level means, look speed, whether people can push you, and which version you are playing |
@@ -69,6 +71,18 @@ The round map at the top left turns as you look around and shows where the 99 is
 Search knows short names such as IKB, the Nest and the E. It also finds Wreck Beach and its trails, the basketball hoop, the volleyball court and the r/UBC boards. Zoom in to see the names of other players.
 
 **Show the way** puts a column of light over the place, an orange dot or arrow on the round map, and the distance under the name of where you are. It goes when you are within 15 m. To end it sooner, open the Map app and press **Stop showing the way**. Only you see it.
+
+## Rewind
+
+Turn campus back as far as 1911, and only the UBC buildings that were up by then are left. The houses and apartments around campus stay, because we don't know when they were built. They look the way they do in the game today, so it is a rough picture of what stood where, not of how it looked.
+
+- **With `R`.** The years run back until you press it again. At 1911 they run forward.
+- **On your phone.** Open **Friends** and drag the slider under **Rewind campus**. It is on the **Friends** page in the menu too.
+- **By yourself,** only you see it.
+- **In a private lobby,** the host sets the year and everyone sees it, also friends who join later. Nobody else can change it. **Friends** shows them which year it is. A new lobby starts in this year.
+- **In a public lobby,** campus is always in this year.
+
+While campus is in another year, that year shows beside the time at the top. With the **Time bar** off, it is under the name of the place.
 
 ## Things to pick up
 
@@ -133,7 +147,7 @@ The **99** runs its real route to the bus loop. When it stops, walk up to the fr
 Press `Esc`, then **Friends** and **Host a lobby**. Then press **Copy invite link**. Send it to up to 9 friends.
 
 - **It runs in your browser**, so keep the game open. When you close it, the lobby closes.
-- **You're the host.** You can lock the lobby, and mute or kick someone.
+- **You're the host.** You can lock the lobby, mute or kick someone, and [rewind campus](#rewind) for everyone in it.
 - **Friends connect straight to you**, so you could each find the other's network address (IP). Only invite people you trust.
 - **Couldn't connect?** Some school and work Wi-Fi blocks it. Try home Wi-Fi or phone data.
 - **Voice:** you hear people near you from the start. Press `Y` to turn your microphone on, and again to turn it off. The closer you are, the louder.

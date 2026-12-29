@@ -152,6 +152,5 @@ export function wayTo(p, unproject) {
 // Where to lead someone who walks there.
 export const spotOf = p => ({ name: p.name, ...(p.b ? doorstep(p.b) : { x: p.x, z: p.z }) })
 export function goTo(game, p) {
-  game.setYear(game.state.latest)
   game.arrive(wayTo(p, game.unproject))
 }

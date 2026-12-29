@@ -325,38 +325,6 @@ textarea {
   font-weight: 600;
   max-width: 80vw;
 }
-.tape {
-  left: 16px;
-  bottom: 16px;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  background: var(--ink);
-  color: #e8eeef;
-  border-radius: 10px;
-  padding: 9px 16px 9px 10px;
-}
-.tape button {
-  background: none;
-  border: 0;
-  padding: 8px;
-  display: flex;
-  border-radius: 6px;
-}
-.tape button.forward svg {
-  transform: scaleX(-1);
-}
-#year {
-  font:
-    26px/1 Stamp,
-    monospace;
-  color: var(--stamp);
-  min-width: 92px;
-}
-#slider {
-  width: clamp(90px, 17vw, 220px);
-  accent-color: var(--stamp);
-}
 .keys {
   left: 372px;
   right: 18px;
@@ -564,7 +532,7 @@ dialog label.check {
   }
   .actions {
     top: auto;
-    bottom: 76px;
+    bottom: max(16px, env(safe-area-inset-bottom));
     right: 12px;
     flex-direction: column;
     align-items: flex-end;
@@ -577,19 +545,7 @@ dialog label.check {
     font-size: 1.15rem;
     overflow: hidden;
   }
-  .tape {
-    left: 12px;
-    right: 12px;
-    bottom: max(12px, env(safe-area-inset-bottom));
-  }
-  #slider {
-    flex: 1;
-    width: auto;
-  }
   .stick.on {
     display: block;
-  }
-  .hud:has(#tape[hidden]) .actions {
-    bottom: max(16px, env(safe-area-inset-bottom));
   }
 }

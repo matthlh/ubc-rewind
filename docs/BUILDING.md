@@ -123,6 +123,7 @@ A file ending in `-logic.js` has the rules of something and draws nothing, so te
 | File | What it does |
 | --- | --- |
 | `lobby.js`, `people-list.js`, `voice.js` | Which lobby you are in, the Friends page (inviting, and who is here), the list while you hold `Tab`, and talking on `Y` |
+| `rewind.js`, `rewind-logic.js` | Turning campus back to an earlier year: `R`, the slider in the Friends app and telling the lobby. The logic file has who may, and which years there are |
 | `share.js` | Telling other players what you did, no faster than the server takes it |
 | `rooms.js`, `lobbies.js`, `props.js`, `words.js` | The rules of playing together: passing messages on, who is in which lobby and who runs it, what a group shares (what was picked up, drawings, where the E is), and the word filter. The server runs these, and so does a player's browser when they host. `lobbies.mjs` and `props.mjs` add what only a server has |
 | `direct.js`, `keeper.js`, `tick.js` | Hosting a lobby in a browser: connecting to friends, the lobby itself, and a clock that keeps going in a hidden tab |
@@ -276,9 +277,15 @@ They have no more detail than that on purpose, to keep the game fast. Together t
 
 Add the form’s link to `PHOTO_FORM` in `public/lib.js` to show the photo button on the start screen and in the `Esc` menu. With no link, the button stays hidden. See [PHOTO-FORM.md](PHOTO-FORM.md) for the questions on the form.
 
-## Paused
+## Rewind
 
-Rewind: turn back the year and campus un-builds itself, back to 1911. It is built but hidden. Set `REWIND` to `true` in `public/lib.js` to see it.
+Turn back the year, and every building that opened later sinks into the ground. The earliest year is 1911, when the oldest building in the data opened.
+
+- **It is a rough draft, not how campus looked.** Past years draw today's models of the buildings that stood then. Buildings that have since been torn down are missing. Trees, roads, art, students and the 99 stay as they are now.
+- The years come from UBC's building data, and some are renovation dates, so a building can turn up later than it really did. Buildings with no year in the data are always there: 3 of UBC's 432, and the houses and apartments around campus. So 1911 still has a modern neighbourhood beside it.
+- A private lobby has one year, kept by whatever runs the lobby. It takes a year only from the host, and keeps it whole and between 1911 and now. Public lobbies have none.
+- The year changes on New Year's Eve in Vancouver, for everyone.
+- The Year box in the Photos app is separate, and only sorts photos.
 
 ## Add a campus
 
