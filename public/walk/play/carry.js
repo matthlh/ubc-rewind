@@ -7,6 +7,7 @@ import { JUMP } from '../people/pace.js'
 import { makePerson, stroll } from '../people/people.js'
 import { clear } from './spots.js'
 import { ball, box, build, painted } from '../engine/shapes.js'
+import { pathsOf } from '../engine/paths.js'
 import { clunk, note, whoosh } from '../engine/sounds.js'
 import { FACULTIES } from './toys.js'
 
@@ -37,12 +38,9 @@ export default async function make(game) {
   }
   game.cairn = cairn
   let ways = null
-  fetch(`/campuses/${game.id}.paths.json`)
-    .then(r => (r.ok ? r.json() : null))
-    .then(p => {
-      if (p) ways = new Ways(p)
-    })
-    .catch(() => {})
+  pathsOf(game.id).then(p => {
+    if (p) ways = new Ways(p)
+  })
 
   /* ---------- Standing on it, walking into it ---------- */
   const base = () => land.at(cairn.x, cairn.z) + cairn.high

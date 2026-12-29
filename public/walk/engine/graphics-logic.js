@@ -49,6 +49,8 @@ export function meaning(id, phone) {
     high: `Up to ${fps} frames a second. The sharpest, ${phone ? 'with the sharpest shadows' : 'with detailed trees and shadows furthest out'}.`,
   }[id]
 }
+// True if some of a level has to wait until the game is opened again.
+export const waits = (level, opened) => level.smooth !== opened.smooth || level.small !== opened.small
 export const isLevel = id => ORDER.includes(id)
 // The next one down, or nothing below Low.
 export const below = id => ORDER[ORDER.indexOf(id) - 1]
@@ -70,7 +72,8 @@ export function suits({ phone, gpu = '', memory, cores } = {}) {
   if (phone) return memory <= 3 ? 'low' : 'medium'
   if (/swiftshader|llvmpipe|softpipe|software|basic render/i.test(gpu)) return 'low'
   if (memory <= 4 || cores <= 2) return 'low'
-  if (/\bRTX\b|GTX 1[06]\d\d|Radeon(\(TM\))? RX|\bArc\b/i.test(gpu)) return 'high'
+  // An AMD card has a number after RX. "RX Vega 10 Graphics" is built into a laptop's processor.
+  if (/\bRTX\b|GTX 1[06]\d\d|Radeon(\(TM\))? RX \d{3}|\bArc\b/i.test(gpu)) return 'high'
   // The chips built into most laptops without a graphics card of their own.
   if (/intel/i.test(gpu)) return 'low'
   return 'medium'

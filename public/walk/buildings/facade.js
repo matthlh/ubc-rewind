@@ -11,17 +11,14 @@ const LAYERS = 7
 const SIZE = [3.2, 3, 2.2, 1.5, 2.6, 3, 2.4]
 
 // Fetch a set of 1024 px photos. They are unpacked away from the main thread, and also while the tab is not showing.
-// small halves them, which takes a quarter of the memory.
+// small gets the 512 px copies, which are under a third of the download and a quarter of the memory.
 export const pictures = (names, kind, small) =>
   Promise.all(
     names.map(async n => {
-      const r = await fetchAgain(`/textures/${n}_${kind}.webp`)
+      const r = await fetchAgain(`/textures/${small ? 'small/' : ''}${n}_${kind}.webp`)
       if (!r.ok) throw new Error(n)
       // Array textures ignore flipY, so turn the picture over here.
-      return createImageBitmap(await r.blob(), {
-        imageOrientation: 'flipY',
-        ...(small && { resizeWidth: 512, resizeHeight: 512, resizeQuality: 'high' }),
-      })
+      return createImageBitmap(await r.blob(), { imageOrientation: 'flipY' })
     }),
   )
 // Stack them into one texture, straight to the graphics chip, one at a time so the page can breathe in between.

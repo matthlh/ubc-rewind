@@ -1,5 +1,5 @@
 // The graphics level this browser uses, and changing it while you play. main.js asks for it before anything is drawn.
-import { below, isLevel, LEVELS, levelOf, meaning, Pace, retry, Struggle, suits } from './graphics-logic.js'
+import { below, isLevel, LEVELS, levelOf, meaning, Pace, retry, Struggle, suits, waits } from './graphics-logic.js'
 import { store } from './store.js'
 
 const CHOICE = 'rewind-graphics', // what the player picked: 'auto' or a level
@@ -16,7 +16,7 @@ function chip() {
   return String(name)
 }
 
-export function readGraphics(phone) {
+export function readGraphics(phone, toast) {
   let choice = store.get(CHOICE, 'auto'),
     found = store.get(FOUND, null)
   if (!isLevel(choice)) choice = 'auto'
@@ -46,6 +46,8 @@ export function readGraphics(phone) {
       store.set(FOUND, (found = below(found)))
       store.set(DOWN, { at: Date.now(), times: (Number(store.get(DOWN, null)?.times) || 0) + 1 })
       use()
+      if (waits(graphics.level, opened))
+        toast(`Graphics turned down to ${graphics.level.name}. If it’s still slow, reload the page.`)
     },
     rest: () => struggle.clear(),
   }
@@ -55,7 +57,7 @@ export function readGraphics(phone) {
     graphics.changed(graphics.level)
   }
   // The line in Settings.
-  graphics.setting = toast => ({
+  graphics.setting = () => ({
     name: 'Graphics',
     choices: () => [['auto', `Auto (${LEVELS[found].name})`], ...Object.entries(LEVELS).map(([id, l]) => [id, l.name])],
     on: () => choice,
@@ -63,8 +65,7 @@ export function readGraphics(phone) {
     set(id) {
       store.set(CHOICE, (choice = id))
       use()
-      if (graphics.level.smooth !== opened.smooth || graphics.level.small !== opened.small)
-        toast('Some graphics settings take effect when you next open the game.')
+      if (waits(graphics.level, opened)) toast('Some graphics settings take effect when you next open the game.')
     },
   })
   return graphics

@@ -53,7 +53,7 @@ MEET_URL=ws://localhost:4174 node scripts/build-site.mjs
 
 ## The site on Vercel
 
-The Vercel project `ubc-rewind` is linked to this repository. Every push to `main` publishes, and every pull request gets its own preview, which only the owner can open. `vercel.json` says how to build it: if a test fails, nothing is published.
+The Vercel project `ubc-rewind` is linked to this repository. Every push to `main` publishes, and every pull request gets its own preview, which only the owner can open. `vercel.json` says how to build it: if a test fails, nothing is published. It also stops other sites from showing the game inside their own pages. The rest of the security rules are in the page itself, from `server/site.mjs`.
 
 | Variable | What it does |
 | --- | --- |
@@ -64,7 +64,7 @@ After changing one, open **Deployments** and redeploy the latest.
 
 Progress and notes are saved for each address, so players start fresh if the site ever moves.
 
-The free Hobby plan is for personal projects that make no money. A first visit loads about 16 MB.
+The free Hobby plan is for personal projects that make no money. A first visit loads about 16 MB, or 10 MB on a phone or at the Low graphics level (added up from the built files, not measured on the live site).
 
 **Why the game server is not on Vercel too:** its functions [stop after 5 minutes](https://vercel.com/docs/functions/limitations.md) on the free plan, which would drop everyone, and lobbies live in one program's memory.
 
@@ -142,7 +142,7 @@ Left out: Vercel, Netlify and GitHub Pages, which are not made for a program tha
 
 **Not tested:** 500 people. A run with 150 fake players in three lobbies used under a fifth of one core on a fast laptop, fake players included, and sent each player about 2.3 KB a second. A rented core is slower. Watch the graph in the control panel, and take the next size up if it stays over 70%.
 
-First visits add data too, about 16 MB each. A thousand new people is 16 GB.
+First visits add data too, up to 16 MB each. A thousand new people is 16 GB.
 
 ## Setting one up by hand
 
