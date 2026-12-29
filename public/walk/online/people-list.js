@@ -16,6 +16,10 @@ export const REASONS = [
   ['other', 'Something else'],
 ]
 
+// For whoever runs a lobby in their own browser. On a phone, sending the link means going to another app.
+export const hostNote = phone =>
+  `It runs in this tab, and closes when you close the tab. Mutes and blocks last until then.${phone ? ' Your phone may pause it while you use another app, so come straight back after sending the link.' : ''}`
+
 const ICON =
   'M9 11a3.2 3.2 0 1 0 0-6.4A3.2 3.2 0 0 0 9 11zM3 19.5c0-3.4 2.6-5.5 6-5.5s6 2.1 6 5.5M15.5 5a3 3 0 0 1 0 5.6M17.5 14.4c2.2.7 3.5 2.6 3.5 5.1'
 
@@ -297,7 +301,7 @@ export default function make(game) {
         el('p', {
           className: 'hint',
           textContent: mine
-            ? 'It runs in this tab, and closes when you close the tab. Mutes and blocks last until then.'
+            ? hostNote(game.phone)
             : inside
               ? 'It runs in the host’s browser, and closes when they leave.'
               : 'You host from this tab, for up to 9 friends. They connect straight to you, so you could each find the other’s network address (IP).',

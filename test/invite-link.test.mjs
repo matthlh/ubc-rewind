@@ -1,7 +1,7 @@
 // A browser that won't copy the invite link shows the link itself. Browsers inside other apps may have no address bar.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import make from '../public/walk/online/people-list.js'
+import make, { hostNote } from '../public/walk/online/people-list.js'
 
 const LINK = 'https://ubc-rewind.example/#ubcv/@-123.25,49.26,0.00'
 // Just enough of a page to press the button on.
@@ -71,4 +71,9 @@ test('when copying works, no link shows', async t => {
   await find(root, n => n.textContent === 'Copy invite link').onclick()
   assert.equal(find(root, n => n.tag === 'input' && n.readOnly).hidden, true)
   assert.ok(find(root, n => n.textContent === 'Copied. Paste it to a friend.'))
+})
+
+test('someone hosting on a phone is told that switching apps may pause the lobby', () => {
+  assert.match(hostNote(true), /another app/)
+  assert.doesNotMatch(hostNote(false), /another app/)
 })
