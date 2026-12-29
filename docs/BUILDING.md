@@ -36,7 +36,7 @@ A file ending in `-logic.js` has the rules of something and draws nothing, so te
 | File | What it does |
 | --- | --- |
 | `sunlight.js`, `sharpness.js`, `herd.js` | What keeps it fast: shadows, how many pixels to draw, and many copies of one shape |
-| `graphics.js`, `graphics-logic.js` | Low, Medium and High, which one Auto picks, and the limit of 60 frames a second, or 30 on Low, on the start screen and in the menu. The numbers for each level are in `LEVELS`, and `meaning` puts them in words for Settings |
+| `graphics.js`, `graphics-logic.js` | Low, Medium and High, which one Auto picks, and the limit of 60 frames a second, or 30 on Low, on the start screen and in the menu. The numbers for each level are in `LEVELS`, and `meaning` puts them in words for Settings. Below 20 frames a second a frame is played as two shorter steps (`steps`), so the game keeps full speed down to 10 |
 | `maths.js`, `mask.js` | Small sums that many files need, such as going part of the way from one point to another, and asking whether a spot is on a lawn |
 | `shapes.js`, `sounds.js`, `page.js` | Simple coloured shapes, paint that lies on the ground, short sounds and page elements to build a feature from |
 | `shader.js` | A line several drawing effects share, so they know where on campus each dot is |
@@ -83,7 +83,7 @@ A file ending in `-logic.js` has the rules of something and draws nothing, so te
 | File | What it does |
 | --- | --- |
 | `you.js` | Moving, and the camera |
-| `pace.js` | How fast you walk and run. Both are much quicker than real life, because campus is its real size. Rides are set to beat running |
+| `pace.js` | How fast you walk, run and leave the ground. Walking and running are much quicker than real life, because campus is its real size. Rides are set to beat running |
 | `crouch.js` | Crouching. It sits beside the poses, so you can throw or wave while low |
 | `jump.js` | The **Jump** button on phones. A tap is the `Space` key going down, and the jump itself is `jumpUp` in `controls.js`, which the volleyball pad's Jump uses too. It steps aside while that pad shows |
 | `people.js`, `person.js`, `limbs*.js` | Other players, bodies, walking and gestures. `person.js` is one body by itself, so the start screen can use it early |
@@ -324,7 +324,7 @@ To make the cherries real, give _Prunus_ a kind of its own in `treeKind()`, rebu
 
 **Rides:** their speeds, like walking and running, are tuned for feel, not measured.
 
-**Ball games:** the campus basketball courts are real, from OpenStreetMap, and the hoops on them are guessed. The hoop by the E and the volleyball court are made up, and so are the players on it. So are its two benches and its two floors, the gym mat and the sand: the real spot is lawn. While nobody plays, two of the players pepper and up to four sit (`relax` in `volley-team.js`). The rest are not drawn until a game starts. How one player on the beach blocks at the net and drops back from a set that is too far off it follows [AVP's guides to blocking](https://avp.com/news/blocking-in-beach-volleyball-101) and [pulling](https://avp.com/news/pulling-in-beach-volleyball-101), and the distances are guesses. The ground is cut away under it (`matCorners` in `volley-logic.js`), or it would come up through the court.
+**Ball games:** the campus basketball courts are real, from OpenStreetMap, and the hoops on them are guessed. The hoop by the E and the volleyball court are made up, and so are the players on it. So are its two benches and its two floors, the gym mat and the sand: the real spot is lawn. While nobody plays, two of the players pepper and up to four sit (`relax` in `volley-team.js`). The rest are not drawn until a game starts. You play from when you step onto the court or pick up the ball until you walk away (`plays` in `volley-team.js`), and next to it you only watch. How one player on the beach blocks at the net and drops back from a set that is too far off it follows [AVP's guides to blocking](https://avp.com/news/blocking-in-beach-volleyball-101) and [pulling](https://avp.com/news/pulling-in-beach-volleyball-101), and the distances are guesses. The ground is cut away under it (`matCorners` in `volley-logic.js`), or it would come up through the court.
 
 **The squirrel:** this one, and its home by the E, are made up. The trees it climbs are surveyed. [Eastern grey squirrels](https://bcinvasives.ca/invasives/eastern-grey-squirrel/) came to Vancouver through Stanley Park, and they can be [grey or black](https://spca.bc.ca/wp-content/uploads/best-practices-squirrels.pdf). Each player sees their own.
 

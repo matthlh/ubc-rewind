@@ -7,6 +7,7 @@ import { shown } from './people/crouch.js'
 import { wallPhotos } from './buildings/facade.js'
 import { layFields } from './ground/fields.js'
 import { readGraphics } from './engine/graphics.js'
+import { steps } from './engine/graphics-logic.js'
 import { growGrass } from './ground/grass.js'
 import { matCorners } from './play/volley-logic.js'
 import { Herds, still } from './engine/herd.js'
@@ -425,7 +426,7 @@ function tick(now) {
   const resting = !state.started || $('menu').open
   if (!graphics.due(now, resting)) return
   const raw = now - last,
-    dt = Math.min(0.05, raw / 1000) * (game.cheat.time ?? 1)
+    { times, dt } = steps(raw)
   last = now
   // Slow machine: draw fewer pixels before anything else gives.
   if (raw < 150) slow = slow * 0.97 + raw * 0.03 // longer gaps mean the tab was in the background
@@ -436,16 +437,8 @@ function tick(now) {
     graphics.took(raw)
   }
 
-  uniforms.uTime.value += dt
-  uniforms.uYear.value += (state.year - uniforms.uYear.value) * (1 - Math.exp(-dt * 6))
-  for (const b of clocks) b.extras.visible = b.year <= state.year
-  if (!state.started && !calm) me.yaw += Math.sin(now / 9000) * dt * 0.012
-  you.move(dt, controls.wish())
-  you.frameCamera(dt)
-  peaks?.position.copy(camera.position).multiplyScalar(0.85)
+  for (let i = 0; i < times; i++) play(dt * (game.cheat.time ?? 1), now)
   followYou()
-  others.update(dt, me.pos)
-  for (const m of mods) m.update?.(dt, now)
   state.near = posters.follow(me.pos.x, me.pos.z, -Math.sin(me.yaw), -Math.cos(me.yaw), Math.round(state.year))
   if (state.started) {
     offer()
@@ -459,6 +452,18 @@ function tick(now) {
     tell()
   }
   renderer.render(scene, camera)
+}
+// Everything that moves, dt seconds on.
+function play(dt, now) {
+  uniforms.uTime.value += dt
+  uniforms.uYear.value += (state.year - uniforms.uYear.value) * (1 - Math.exp(-dt * 6))
+  for (const b of clocks) b.extras.visible = b.year <= state.year
+  if (!state.started && !calm) me.yaw += Math.sin(now / 9000) * dt * 0.012
+  you.move(dt, controls.wish())
+  you.frameCamera(dt)
+  peaks?.position.copy(camera.position).multiplyScalar(0.85)
+  others.update(dt, me.pos)
+  for (const m of mods) m.update?.(dt, now)
 }
 // The ground, trees and grass near you are drawn in more detail, so they change as you walk.
 function followYou() {
