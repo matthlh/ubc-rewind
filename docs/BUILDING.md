@@ -27,7 +27,7 @@ Four files stay at the top. Everything else is in a folder by what it is about.
 | --- | --- |
 | `main.js` | The walk: loading everything in order, then every frame |
 | `mods.js` | The list of features, and what each one can plug into. Start here to add your own |
-| `start.js`, `start-logic.js` | The start screen, which works from the first moment, long before campus has arrived. Start stays switched off until `start.js` has run, and if campus can't load it says whether the browser can't show 3D or is too old |
+| `start.js`, `start-logic.js` | The start screen, which works from the first moment, long before campus has arrived. Start stays switched off until `start.js` has run, and if campus can't load it says whether the browser can't show 3D or is too old, with a link to the suggestions form |
 
 A file ending in `-logic.js` has the rules of something and draws nothing, so tests can run it. A `.css` file sits beside the feature it is for.
 
