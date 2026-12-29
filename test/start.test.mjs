@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { draws3d, failure, NO_3D, RELOAD } from '../public/walk/start-logic.js'
+import { draws3d, failure, NO_3D, RELOAD, TOO_OLD } from '../public/walk/start-logic.js'
 
 const read = path => readFileSync(new URL(`../public/${path}`, import.meta.url), 'utf8')
 
@@ -66,6 +66,15 @@ test('with WebGL, a failed load still says to reload, and the test canvas is let
   assert.equal(lost, 2)
   // A browser without the extension is fine too.
   assert.equal(failure(page({ getExtension: () => null })), RELOAD)
+})
+
+test('a browser too old to find three.js is told to update, not to reload', () => {
+  const gl = { getExtension: () => null },
+    on = script => ({ ...page(gl), defaultView: { HTMLScriptElement: script } })
+  assert.equal(failure(on({})), TOO_OLD, 'Safari 15 cannot even be asked')
+  assert.equal(failure(on({ supports: () => false })), TOO_OLD)
+  assert.equal(failure(on({ supports: what => what === 'importmap' })), RELOAD)
+  assert.equal(failure({ ...page(null), defaultView: { HTMLScriptElement: {} } }), NO_3D)
 })
 
 test('the start screen uses these words', () => {
