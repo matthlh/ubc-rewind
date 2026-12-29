@@ -104,7 +104,7 @@ export const LABEL = {
   day: 'First day',
   start: 'Start your first day',
   skip: 'Skip',
-  all: 'Skip all', // on the errands, since one press leaves all of them
+  all: 'Skip errands', // on the errands, since one press leaves all of them
   close: 'Close',
   quests: 'Quests',
   free: 'Free play',

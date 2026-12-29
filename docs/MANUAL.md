@@ -5,7 +5,7 @@ This guide covers the controls and activities in [UBC Rewind](https://ubc-rewind
 ## Start
 
 1. Open the game. While campus loads, type a name if you like and choose your character: body, skin, hair and hair colour. **Random** picks for you, and the game remembers your choice. More clothes are in the [wardrobe](#things-to-do) once you’re in.
-2. Press **Start walking**. While campus loads, the button says **Start when it’s ready**: press it then and the game starts by itself. The first time you play, a card asks for the **Time of day** and the **Graphics** level. **Real time** follows the real sun, and **Always bright** keeps it an afternoon. Both are in Settings later too. Press **Continue** to use your choices, or **Skip** to leave them as they were. Your first day starts after either.
+2. Press **Start walking**. While campus loads, the button says **Start when it’s ready**: press it then and the game starts by itself. The first time you play, a card asks for the **Time of day** and the **Graphics** level. **Real time** follows the real sun, and **Always bright** keeps it an afternoon. Both are in Settings later too. Press **Continue** to use your choices, or **Skip** to leave them as they were. Your first day starts either way.
 3. Move your mouse to look around. If nothing turns, click the game once. `Esc` gives you the mouse back and opens the [menu](#the-menu).
 4. When you see an **orange marker**, walk up to it and press `E`.
 
@@ -13,7 +13,7 @@ This guide covers the controls and activities in [UBC Rewind](https://ubc-rewind
 
 A student in a UBC hoodie waits by the E and gives you six small errands: walk over to them, throw the basketball, high-five them, find the Nest on the map, ride a bike there, and open **Photos**. A card in the corner says what to do next. Finish and the UBC hoodie is in your wardrobe.
 
-It starts by itself the first time you play, unless you came through a friend’s link. `G`, or **Skip all** on the card, skips the errands and takes you to the last card. To start it later, walk up to the student and press `E`, or press `Esc`, then **Settings**, and choose **Start your first day**. There is none in the years before the Nest was built.
+It starts by itself the first time you play, unless you came through a friend’s link. Press `G` or **Skip errands** on the card to skip the errands and go to the last card. To start it later, walk up to the student and press `E`, or press `Esc`, then **Settings**, and choose **Start your first day**. There is none in the years before the Nest was built.
 
 The last card asks what you want next: **Quests** or **Free play**. Press `1` or `2`, or click one. **Skip** there means free play.
 
@@ -157,7 +157,7 @@ Press `I` and open **Time**. On a phone or tablet, you can also tap the time at 
 
 - **By yourself,** you set your own.
 - **In a private server,** the host sets it for everyone.
-- **In the public server,** it is always the real time. The card says so, and has a button to the **Private server** page. To keep campus light at any hour without changing the time, turn on **Always bright** in Settings.
+- **In the public server,** it is always the real time. The time card links to **Private server**, where the host sets it. To keep campus light at any hour without changing the time, turn on **Always bright** in Settings.
 
 ## Things to pick up
 
@@ -211,7 +211,7 @@ The **99** runs its real route to the bus loop. When it stops, walk up to the fr
 - **Paint the Engineers’ Cairn.** The engineers will paint it back.
 - **Look at the art.** Press `E` beside a sculpture or pole to read who made it and where the facts come from.
 - **Change how you look.** Press `Esc`, then **Character**. Pick your body, skin, hair, top, bottom and their colours, or press **Random**. Shorts and skirts don’t go with a coat. The game remembers.
-- **Dress up.** There are [10 hats and 7 outfits](costumes.png). Some stand around campus and some come with achievements. Press `Esc`, then **Character**, to see what is left and where to look. You can try on the ones you don’t have yet: a dashed outline marks what you are only trying on, and picking a top or a bottom takes a tried-on outfit off again.
+- **Dress up.** There are [10 hats and 7 outfits](costumes.png). Some stand around campus and some come with achievements. Press `Esc`, then **Character**, to see what is left and where to look. You can try on the ones you don’t have yet. A dashed outline marks what you are trying on. Picking a top or bottom removes the tried-on outfit.
 - **Earn achievements.** Ride the 99, visit every faculty, walk 20 km. Three are secret. Press `O` to see how to go about the ones you have left, and roughly how far away they are.
 - **Walk down to Wreck Beach.** Trails 3, 4, 6 and 7 all reach the sand.
 - **Fill in the photo record.** Press `I`, then **Photos**. Pick a year and a building, then add a view it is missing. Once a building has photos from two years, you can compare them.

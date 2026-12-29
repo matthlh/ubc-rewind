@@ -81,7 +81,9 @@ export default function make(game) {
         ? 'The link opens the game right where you’re standing.'
         : lobby.locked
           ? 'This server is locked, so nobody new can join.'
-          : `The link brings friends into this ${lobby.open ? 'public' : 'private'} server, right where you’re standing.`
+          : lobby.open
+            ? 'Start a private server, or copy an invite link to this server.'
+            : 'The link brings friends into this private server, right where you’re standing.'
     }
     refresh()
     return { node, refresh }

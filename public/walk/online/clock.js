@@ -85,7 +85,7 @@ export default function sharedClock(game) {
         !lobby?.id
           ? ''
           : lobby.open
-            ? 'The public server is always at the real time. Always bright in Settings keeps campus light at any hour.'
+            ? 'The public server follows real time. In a private server, the host sets its time. Always bright in Settings keeps campus light.'
             : !may
               ? 'The host sets the time for everyone here.'
               : shared
