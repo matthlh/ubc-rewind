@@ -19,7 +19,8 @@
 //                          is the year now, state.latest today's
 //   rewind                 set by rewind.js: control() makes the year slider for the Private server app
 //   timeShown              set by timebar.js: true while the bar at the top is on screen
-//   indoors(x, z)          set by inside.js: the building you, or a spot, are inside of, or null. lid(x, z) is the ceiling's height
+//   indoors(x, z)          set by inside.js: the building you, or a spot, are inside of, or null. lid(x, z, y) is the ceiling's height
+//                          over something at height y, which says which floor it is on
 //   button(text, act)      a touch button, only shown on phones
 //   talk()                 opens the chat box, as Enter does
 //   card(title, ...nodes)  opens a dialog
@@ -42,6 +43,7 @@
 //   invite()               copies a link to this exact spot and your lobby. Resolves to false if the browser won't copy
 //   wheel                  set by emotes.js: open, and close()
 //   settings               game.settings?.push({ name, on(), set(on) }) adds a switch to the Esc menu and the Settings app.
+//                          Give it an id if another feature has to find it, or to put it on the Graphics tab: see menu-logic.js.
 //                          With choices() too, a list of [value, name], it is a list to pick from instead
 //   guide                  set by guide.js: on, start() for a new player's first day, ready (whether it can start now) and label.
 //                          card is the one in the corner that quests share, and welcome() the one before a new player walks
