@@ -81,6 +81,8 @@
 //   ride                   set by rides.js. kind: 'bike', 'scooter', 'board' or null, whatever you are riding now.
 //                          mount(kind, yaw) puts a fresh one under you, standing still. False if you are falling or flying.
 //                          leave() gets off normally, with no fall. leave(true) sends it away too
+//   season                 set by seasons.js: name is 'spring', 'summer', 'fall' or 'winter', and auto is true while it follows
+//                          the game's date. Each player has their own. Always read as game.season?.name
 //
 // Bodies come from makePerson(look) in people.js. Feet at the origin, facing -z, 1.8 m tall.
 //   body.userData.dress(wear)      puts on a costume from costumes.js, as 'hat+outfit'. '' for their own clothes
@@ -123,6 +125,7 @@ import timebar from './crowd/timebar.js'
 import bus from './travel/bus.js'
 import edge from './ground/edge.js'
 import weather from './ground/weather.js'
+import seasons from './ground/seasons.js'
 import cars from './travel/cars.js'
 import daylight from './ground/daylight.js'
 import lobby from './online/lobby.js'
@@ -152,6 +155,7 @@ export const MODS = [
   timebar,
   edge,
   weather,
+  seasons,
   cars,
   daylight,
   lobby,

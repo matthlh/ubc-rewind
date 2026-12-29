@@ -51,6 +51,7 @@ A file ending in `-logic.js` has the rules of something and draws nothing, so te
 | `land.js`, `trees.js`, `grass.js`, `sky.js` | Ground, sea, mountains, trees, grass and sky |
 | `weather.js`, `weather-logic.js` | Live weather: asking for it, and the rain, snow, grey sky and fog. `weather-logic.js` reads the answer, decides when to ask again, and how many drops each graphics level gets. Sets `game.weather` |
 | `daylight.js`, `daylight-logic.js` | Day, sunset and night. `daylight-logic.js` works out where the real sun is over campus, when it rises and sets and how light that makes it. `daylight.js` tints the sky and dims the lights to match, and sets `game.daylight` for other features. See [The sun](#the-sun) |
+| `seasons.js`, `seasons-logic.js` | **Season** in Settings, the petals and leaves that drift down, and `game.season`. `seasons-logic.js` has which season a month is and the colour of each kind of tree in each. `trees.js` paints with it |
 | `street.js`, `fields.js` | Lamps and benches, and sports fields |
 | `edge.js`, `edge-logic.js` | Where the map ends, and how it turns you back |
 | `beach.js` | Wreck Beach: sand, trails, stairs, logs and the old searchlight towers |
@@ -256,6 +257,17 @@ They have no more detail than that on purpose, to keep the game fast. Together t
 - **Guessed:** how hard each weather code rains or snows, how many drops there are, how fast they fall, how thick the fog gets, how grey the sky and the picture turn, and which way rain leans in wind: the wind's speed is real, its direction is not asked for. None of the drawing has been seen on a screen.
 - **Left out:** the sun stays as bright under cloud, because the sun belongs to `sunlight.js`. Rain falls through roofs and trees when you stand outside under them. Thunderstorms are rain with no lightning. Snow does not settle. Skipping the clock ahead keeps today's weather.
 - Other features can read `game.weather`: `{ kind, cloud, rain, snow, fog, windKmh, tempC, at, live }`. `kind` is `clear`, `cloud`, `fog`, `rain` or `snow`, the four after it go from 0 to 1, `tempC` is `null` when unknown, and `live` is false when the weather is not known or is switched off.
+
+**Seasons:** **Season** in Settings picks spring, summer, fall or winter. Each player has their own, and nothing is sent to friends.
+
+- **Real:** where the trees stand, and which of four kinds each one is. UBC’s survey names the species, and `treeKind()` in `scripts/build-campus.mjs` sorts those names into big leafy, small ornamental, conifer and narrow leafy.
+- **Not known to the game:** which trees are cherries. The campus file keeps the kind and drops the species. The small ornamental kind holds cherries and plums (_Prunus_) together with dogwood, magnolia, crab apple, hawthorn, some maples and more.
+- **Guessed:** that 6 in 10 trees of the small ornamental kind flower in spring, which ones they are, and that 7 in 10 of those are pink and the rest white. That all but about 1 in 8 leafy trees turn in fall, and which of yellow, orange, red or brown each one goes. The dull brown of winter. Every colour. That petals and leaves only fall within about 30 to 60 m of such a tree.
+- **Guessed:** when the seasons change. **Auto** goes by the month on the game’s Vancouver clock: spring from 1 March, summer from 1 June, fall from 1 September, winter from 1 December. Real blossom and real fall colour last a few weeks each, not three months. We have no sourced dates for campus, so there are none in the code.
+- **Simplified:** conifers stay the same green all year. That kind also takes in _Larix_ and _Metasequoia_ from the survey’s names. Whether those should change was not checked. In winter leafy trees keep the shape of their leaves, because a bare crown would need a second model and a second picture of every kind. Far trees are flat pictures, so a tree far away takes its season’s colour on the trunk too.
+- Nothing is said or changed at Nitobe Memorial Garden or near any Indigenous work. Trees there are coloured by the same rule as everywhere else.
+
+To make the cherries real, give _Prunus_ a kind of its own in `treeKind()`, rebuild the campus file, and let only that kind flower in `blossoms()` in `seasons-logic.js`. To pin a season for everyone, change `START` there.
 
 **Rides:** their speeds, like walking and running, are tuned for feel, not measured.
 

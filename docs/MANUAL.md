@@ -63,7 +63,7 @@ Press `I`, or the **Phone** button on a touch screen.
 | Leave something | Leaves a photo, clip or note right where you stand |
 | Games | Everything you can play |
 | Weather | What the weather over campus is right now, and where the report comes from |
-| Settings | Graphics, live weather, real daylight, look speed, whether people can push you, and which version you are playing |
+| Settings | Graphics, live weather, real daylight, the season, look speed, whether people can push you, and which version you are playing |
 
 The round map at the top left turns as you look around and shows where the 99 is. N marks north. Click the map to open it fully.
 
@@ -132,6 +132,7 @@ The **99** runs its real route to the bus loop. When it stops, walk up to the fr
 - **Dress up.** There are [10 hats and 7 outfits](costumes.png). Some stand around campus and some come with achievements. Press `Esc`, then **Wardrobe**, to see what is left and where to look.
 - **Earn achievements.** Ride the 99, visit every faculty, walk 20 km. Three are secret.
 - **Walk down to Wreck Beach.** Trails 3, 4, 6 and 7 all reach the sand.
+- **Change the season.** Press `Esc`, then **Settings**, and pick a **Season**. In spring some of the small trees are in flower and drop petals. In fall the leafy trees turn and drop leaves. In winter they are brown. Conifers stay green. **Auto** goes by today’s date in Vancouver, and the game remembers what you pick. Only you see your season.
 - **Leave your mark.** Stand by a wall, press `I`, then **Leave something**. Your photo stays on that wall.
 
 ![The Engineers' Cairn on Main Mall](engineers-e.jpg)
