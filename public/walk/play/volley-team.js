@@ -1,6 +1,7 @@
 // Volleyball: the players on each side, six indoors or two on the beach. Who takes which spot, who goes for the ball, who the setter gives it to and at what tempo,
 // who blocks, and how the players without a person move and play. No drawing here.
 import { chance, clamp, mix } from '../engine/maths.js'
+import { JUMP } from '../people/pace.js'
 import * as V from './volley-logic.js'
 
 const { COURT, left, sign, spot } = V
@@ -156,6 +157,23 @@ export function pepper(t) {
     ...{ u: REST[0].u, w: a + (b - a) * k, y: now.y + (next.y - now.y) * k + 4.9 * now.takes ** 2 * k * (1 - k) },
     ...{ who: (n + 1) % 2, kind: next.kind, left: now.takes - into },
   }
+}
+
+/* ---------- Who plays ---------- */
+// The court with room behind and beside it. A player may go that far for a ball or to serve.
+export const inReach = p => Math.abs(p.u) < 13 && Math.abs(p.w) < 6.2
+// You join by stepping onto the court, and are in until you walk away from it. Next to it, as on a bench, you only watch.
+// joined: they play already.
+export const plays = (p, joined) => inReach(p) && (joined || V.inside(p.u, p.w))
+// Who serves for a side: people before bots, taking turns by the points played. after: the n of a person who had the ball and did
+// not serve. Then it is the next person, then a bot, then the people before them. Gives nobody if there is no one else.
+export function server(folk, side, points, after = null) {
+  const team = folk.filter(p => p.side === side),
+    people = team.filter(p => !p.bot).sort((a, b) => a.n - b.n),
+    bots = team.filter(p => p.bot),
+    turn = list => list[points % list.length]
+  if (after === null) return turn(people) ?? turn(bots)
+  return people.find(p => p.n > after) ?? turn(bots) ?? people.find(p => p.n < after)
 }
 
 /* ---------- Who has which job ---------- */
@@ -419,14 +437,14 @@ export function move(b, to, match, plan, clock, dt, pose) {
   if (match.phase === 'live' && plan?.kind === 'spike' && b.up === 0 && b.leapt !== plan) {
     const wait = plan.at - clock
     if ((to.go && wait < 0.34 && d < 0.8) || (to.block && to.jump && wait < (to.lead ?? 0.26))) {
-      b.vy = 4.3
+      b.vy = JUMP
       b.leapt = plan
       pose(b, to.block ? 'block' : 'spike', to.block ? 0.7 : 0.75)
     }
   }
   if (b.vy || b.up > 0) {
+    b.up = Math.max(0, b.up + (b.vy - 6 * dt) * dt)
     b.vy -= 12 * dt
-    b.up = Math.max(0, b.up + b.vy * dt)
     if (!b.up) b.vy = 0
   }
   if (b.until < clock) b.act = ''

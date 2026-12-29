@@ -1,14 +1,14 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { closeSync, openSync, readdirSync, truncateSync } from 'node:fs'
-import { readdir } from 'node:fs/promises'
+import { readdir, readFile } from 'node:fs/promises'
 import { connect } from 'node:net'
 import { join } from 'node:path'
-import { sniff } from '../server/memories.mjs'
+import { clean, sniff } from '../server/memories.mjs'
 import { contains, nearest } from '../public/lib.js'
 import { form, serve, until } from './helpers/server.mjs'
 
-const JPG = new Blob([new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4])])
+const JPG = new Blob([new Uint8Array([0xff, 0xd8, 0xff, 0xfe, 0, 4, 1, 2, 0xff, 0xd9])])
 const poster = base => (fields, file) => fetch(`${base}/api/memories`, { method: 'POST', body: form(fields, file) })
 
 test('a photo can be added, listed, served in ranges, and removed only by its owner', async t => {
@@ -135,6 +135,31 @@ test('a clip over the limit is refused with a reason', async t => {
   const res = await fetch(`${base}/api/memories`, { method: 'POST', body, duplex: 'half' })
   assert.equal(res.status, 413)
   assert.match((await res.json()).error, /over 60 MB/)
+})
+
+test('a photo is kept without where it was taken, even if it did not come from the game', async t => {
+  const { base, dir } = await serve(t),
+    part = (kind, text) => {
+      const body = Buffer.from(text, 'latin1')
+      return Buffer.concat([Buffer.from([0xff, kind, 0, body.length + 2]), body])
+    },
+    start = Buffer.from([0xff, 0xd8]),
+    // FF 00 and FF D0 are inside the picture, and a second scan follows the first.
+    scan = Buffer.from([0xff, 0xda, 0, 4, 1, 2, 9, 0xff, 0, 9, 0xff, 0xd0, 7]),
+    end = Buffer.from([0xff, 0xd9]),
+    secret = [part(0xe1, 'Exif\0\0GPS'), part(0xed, 'Photoshop GPS'), part(0xfe, 'GPS'), part(0xe2, 'MPF\0GPS')],
+    colour = [part(0xe0, 'JFIF\0'), part(0xe2, 'ICC_PROFILE\0'), part(0xee, 'Adobe'), part(0xdb, 'table')],
+    photo = Buffer.concat([start, ...secret, ...colour, scan, secret[0], scan, end, start, secret[0], end])
+  const res = await poster(base)({ placeId: 'VBL10376' }, new Blob([photo]))
+  assert.equal(res.status, 201)
+  const stored = await readFile(join(dir, 'media', (await res.json()).memory.media))
+  assert.deepEqual(stored, Buffer.concat([start, ...colour, scan, scan, end]))
+  // One cut short while it was saved still shows as far as it goes.
+  assert.deepEqual(clean(Buffer.concat([start, scan])), Buffer.concat([start, scan]))
+  // If it can't be read it can't be cleaned, so it is refused.
+  const odd = Buffer.concat([start, Buffer.from([0xff, 0xe1, 0xff, 0xff]), Buffer.from('Exif GPS')])
+  assert.equal((await poster(base)({ placeId: 'VBL10376' }, new Blob([odd]))).status, 415)
+  for (let n = 0; n < photo.length; n++) clean(photo.subarray(0, n)) // never throws, never hangs
 })
 
 test('helpers', () => {

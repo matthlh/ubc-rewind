@@ -36,7 +36,7 @@ A file ending in `-logic.js` has the rules of something and draws nothing, so te
 | File | What it does |
 | --- | --- |
 | `sunlight.js`, `sharpness.js`, `herd.js` | What keeps it fast: shadows, how many pixels to draw, and many copies of one shape |
-| `graphics.js`, `graphics-logic.js` | Low, Medium and High, which one Auto picks, and the limit of 60 frames a second, or 30 on Low, on the start screen and in the menu. The numbers for each level are in `LEVELS`, and `meaning` puts them in words for Settings |
+| `graphics.js`, `graphics-logic.js` | Low, Medium and High, which one Auto picks, and the limit of 60 frames a second, or 30 on Low, on the start screen and in the menu. The numbers for each level are in `LEVELS`, and `meaning` puts them in words for Settings. Below 20 frames a second a frame is played as two shorter steps (`steps`), so the game keeps full speed down to 10 |
 | `maths.js`, `mask.js` | Small sums that many files need, such as going part of the way from one point to another, and asking whether a spot is on a lawn |
 | `shapes.js`, `sounds.js`, `page.js` | Simple coloured shapes, paint that lies on the ground, short sounds and page elements to build a feature from |
 | `shader.js` | A line several drawing effects share, so they know where on campus each dot is |
@@ -83,7 +83,7 @@ A file ending in `-logic.js` has the rules of something and draws nothing, so te
 | File | What it does |
 | --- | --- |
 | `you.js` | Moving, and the camera |
-| `pace.js` | How fast you walk and run. Both are much quicker than real life, because campus is its real size. Rides are set to beat running |
+| `pace.js` | How fast you walk, run and leave the ground. Walking and running are much quicker than real life, because campus is its real size. Rides are set to beat running |
 | `crouch.js` | Crouching. It sits beside the poses, so you can throw or wave while low |
 | `jump.js` | The **Jump** button on phones. A tap is the `Space` key going down, and the jump itself is `jumpUp` in `controls.js`, which the volleyball pad's Jump uses too. It steps aside while that pad shows |
 | `people.js`, `person.js`, `limbs*.js` | Other players, bodies, walking and gestures. `person.js` is one body by itself, so the start screen can use it early |
@@ -130,7 +130,7 @@ A file ending in `-logic.js` has the rules of something and draws nothing, so te
 
 | File | What it does |
 | --- | --- |
-| `lobby.js`, `people-list.js`, `voice.js` | Which lobby you are in, the Friends page (inviting, and who is here), the list while you hold `Tab`, and talking on `Y` |
+| `lobby.js`, `people-list.js`, `voice.js`, `voice-logic.js` | Which lobby you are in, the Friends page (inviting, and who is here), the list while you hold `Tab`, and talking on `Y` |
 | `rewind.js`, `rewind-logic.js` | Turning campus back to an earlier year: `R`, the slider in the Friends app and telling the lobby. The logic file has who may, and which years there are |
 
 | `queue.js`, `queue-logic.js`, `queue.css` | Walking alone while the server is full, and the Connect button when there is room |
@@ -168,7 +168,7 @@ A file ending in `-logic.js` has the rules of something and draws nothing, so te
 | `public/preview.jpg` | The picture a shared link shows, 1200 by 630. The tags for it are at the top of `public/index.html` |
 | `public/reports.*` | The page for reading reports. Only on a server |
 | `public/lib.js`, `upload.js`, `api.js` | Shared sums, photo clean-up, and saving with or without a server |
-| `server/` | The game server. `index.mjs` starts it, and `app.mjs` says what it answers at each address. `memories.mjs` keeps photos, notes and paths, `files.mjs` sends files, `live.mjs` connects players, `reports.mjs` has mutes, reports and removals, and `relay.mjs` what voice needs to connect. `lobbies.mjs` and `props.mjs` add to the files in `online/` what only a server has. `site.mjs` is what the server and the live-site builder must agree on |
+| `server/` | The game server. `index.mjs` starts it, and `app.mjs` says what it answers at each address. `memories.mjs` keeps photos, notes and paths, `files.mjs` sends files, `live.mjs` connects players, `reports.mjs` has mutes, reports and removals, and `relay.mjs` what voice needs to connect. `switches.mjs` reads the settings that open voice and posts. `lobbies.mjs` and `props.mjs` add to the files in `online/` what only a server has. `site.mjs` is what the server and the live-site builder must agree on |
 | `meet/` | Introduces friends to whoever is hosting. `room.mjs` is the rules, `worker.mjs` runs them on Cloudflare, `node.mjs` anywhere else |
 | `Dockerfile`, `compose.yaml`, `.env.example`, `scripts/*-server.sh` | For running the server online. See [HOSTING.md](HOSTING.md) |
 | `test/` | `files.test.mjs` finds imports that go nowhere, or that nothing uses. `helpers/` reads the campus files and starts a server for tests |
@@ -324,7 +324,7 @@ To make the cherries real, give _Prunus_ a kind of its own in `treeKind()`, rebu
 
 **Rides:** their speeds, like walking and running, are tuned for feel, not measured.
 
-**Ball games:** the campus basketball courts are real, from OpenStreetMap, and the hoops on them are guessed. The hoop by the E and the volleyball court are made up, and so are the players on it. So are its two benches and its two floors, the gym mat and the sand: the real spot is lawn. While nobody plays, two of the players pepper and up to four sit (`relax` in `volley-team.js`). The rest are not drawn until a game starts. How one player on the beach blocks at the net and drops back from a set that is too far off it follows [AVP's guides to blocking](https://avp.com/news/blocking-in-beach-volleyball-101) and [pulling](https://avp.com/news/pulling-in-beach-volleyball-101), and the distances are guesses. The ground is cut away under it (`matCorners` in `volley-logic.js`), or it would come up through the court.
+**Ball games:** the campus basketball courts are real, from OpenStreetMap, and the hoops on them are guessed. The hoop by the E and the volleyball court are made up, and so are the players on it. So are its two benches and its two floors, the gym mat and the sand: the real spot is lawn. While nobody plays, two of the players pepper and up to four sit (`relax` in `volley-team.js`). The rest are not drawn until a game starts. You play from when you step onto the court or pick up the ball until you walk away (`plays` in `volley-team.js`), and next to it you only watch. How one player on the beach blocks at the net and drops back from a set that is too far off it follows [AVP's guides to blocking](https://avp.com/news/blocking-in-beach-volleyball-101) and [pulling](https://avp.com/news/pulling-in-beach-volleyball-101), and the distances are guesses. The ground is cut away under it (`matCorners` in `volley-logic.js`), or it would come up through the court.
 
 **The squirrel:** this one, and its home by the E, are made up. The trees it climbs are surveyed. [Eastern grey squirrels](https://bcinvasives.ca/invasives/eastern-grey-squirrel/) came to Vancouver through Stanley Park, and they can be [grey or black](https://spca.bc.ca/wp-content/uploads/best-practices-squirrels.pdf). Each player sees their own.
 
@@ -403,5 +403,5 @@ When a player hosts, their browser decides everything instead. So friends trust 
 - You are a different stranger in every lobby, so a host cannot use what they learn to be you somewhere else.
 - `test/direct.test.mjs` shows each rule at work.
 
-Voice lines go straight between browsers, to the 6 people you would hear best, and carry nothing while your microphone is off. You hear people up to 32 metres away. The numbers are explained at the top of `voice.js`.
+Voice lines go straight between browsers, to the 6 people you would hear best, and carry nothing while your microphone is off. Without a relay nobody connects until they say yes, which `voice-logic.js` decides. You hear people up to 32 metres away. The numbers are explained at the top of `voice.js`.
 
