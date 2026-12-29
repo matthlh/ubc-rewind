@@ -166,8 +166,6 @@ export default function make(game) {
       court?.lay()
       // A new game starts from nothing, with the ball behind the line.
       press = wind = plan = null
-      body.userData.holding = game.hands?.item ? body.userData.holding : 0
-      for (const p of others.people.values()) p.body.userData.holding = 0
       for (const b of bots) b.serving = 0
       role = null
       const { seq } = match
@@ -269,7 +267,6 @@ export default function make(game) {
   // Whoever has the ball does not serve. Everyone at the court works out the same next one.
   function passOn() {
     const next = T.server(folk, match.rally.side, match.score[0] + match.score[1], match.by)
-    for (const p of others.people.values()) p.body.userData.holding = 0
     next ? give(next) : lay()
   }
   function lay(u = START.u, w = START.w) {
@@ -342,7 +339,6 @@ export default function make(game) {
       go = { serve: V.easyServe, lift: V.lift, toss: V.toss }[kind](from, [fu, fw])
     wind = null
     if (!holding()) return
-    body.userData.holding = 0
     if (kind === 'serve') learnt('serve')
     strike(kind, go, sideOf(u), key(myId()))
   }
@@ -463,7 +459,6 @@ export default function make(game) {
     if (wind && (wind.t -= dt) <= 0) launch()
     if (wind && !holding()) wind = null
     if (holding()) {
-      body.userData.holding = wind ? 0 : 2
       const { u, w } = V.toCourt(me.pos.x, me.pos.z)
       if (Math.abs(u) > 15 || Math.abs(w) > 9 || !able()) {
         press = wind = null
@@ -605,10 +600,9 @@ export default function make(game) {
     axis = new THREE.Vector3(),
     spun = new THREE.Quaternion()
   function carried() {
-    const b = match.who ? bots[match.who - 1].body : match.by === myId() ? body : bodyOf(match.by)
+    const b = match.who ? bots[match.who - 1].body : bodyOf(match.by)
     if (!b?.userData.bones) return
     const hand = b.userData.bones.handR
-    if (!match.who && b !== body) b.userData.holding = 2
     hand.updateWorldMatrix(true, false)
     hand.getWorldQuaternion(turn)
     hand.getWorldPosition(palm)
@@ -635,8 +629,19 @@ export default function make(game) {
     match.ball.put({ ...at, y, vu: 0, vy: 0, vw: 0, spin: 0 })
   }
   function bodyOf(n) {
+    if (n === myId()) return body
     for (const [id, p] of others.people) if (id % 10000 === n) return p.body
     return null
+  }
+  // Whoever has the volleyball has their hands on it, you or a friend, and nobody else does. Worked out again every frame and
+  // only here, so however the ball leaves them, their hands come down. What you carry is up to items.js.
+  let hands = null
+  function hold(near) {
+    const has = near && match.phase === 'held' && !match.who ? bodyOf(match.by) : null,
+      free = b => b && !(b === body && game.hands?.item)
+    if (hands !== has && free(hands)) hands.userData.holding = 0
+    if (free(has)) has.userData.holding = has === body && wind ? 0 : 2
+    hands = has
   }
   function drawBall(dt) {
     const { ball } = match,
@@ -1070,7 +1075,6 @@ export default function make(game) {
       const from = id % 10000,
         who = n.who ? `b${n.who}` : key(from),
         { ball, touches, side, ...rest } = n
-      if (match.phase === 'held') for (const p of others.people.values()) p.body.userData.holding = 0
       Object.assign(match, rest, { owner: from, since: clock })
       match.ball.put(ball)
       const netted = false
@@ -1119,6 +1123,7 @@ export default function make(game) {
       const far = Math.hypot(me.pos.x - COURT.x, me.pos.z - COURT.z)
       if (far < SEE && !court) scene.add((court = drawCourt(land, floor)).group)
       if (!court) return
+      hold(far < SEE)
       court.group.visible = far < SEE
       if (far > SEE) return view(false)
       gather()
@@ -1179,7 +1184,6 @@ export default function make(game) {
       joined.clear()
       playing = false
       setTeams({ game: 0, sizes: [6, 6], n: 0, by: 0 })
-      body.userData.holding = game.hands?.item ? body.userData.holding : 0
       reset()
       settled = false
     },
