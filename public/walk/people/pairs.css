@@ -10,10 +10,14 @@
   text-align: center;
   pointer-events: none;
 }
-/* The top of it is where the top of the prompt would be. The line along it is the wheel's ring, laid flat. */
+/* Taller than a prompt, so it starts higher than one, clear of notices and of the card for new players. The line along the
+   top is the wheel's ring, laid flat. */
+.hud .pair-say:has(+ .pair-pick:not([hidden])) {
+  bottom: calc(var(--offer) + 50px);
+}
 .hud .pair-pick {
   left: 50%;
-  top: calc(100% - var(--offer));
+  top: calc(100% - var(--offer) - 40px);
   transform: translateX(-50%);
   display: flex;
   width: max-content;
@@ -53,6 +57,12 @@
   box-shadow:
     0 0 0 1.5px var(--ink),
     inset 0 0 0 1.5px var(--ink);
+}
+/* On a short phone the buttons down the side would cover the last one. */
+@media (pointer: coarse) {
+  .hud:has(.pair-pick:not([hidden])) > .acts {
+    visibility: hidden;
+  }
 }
 /* Your hands are busy, so there is nothing else to offer. */
 body.pairing #prompt {
