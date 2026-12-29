@@ -364,6 +364,7 @@ function enter() {
   $('hud').hidden = false
   state.started = true
   $('name').blur()
+  game.guide?.welcome()
   game.resume()
   others.join(id, $('name').value.trim(), others.look ?? look)
 }

@@ -48,7 +48,7 @@ function begin(changes = {}) {
     },
     // Until another card comes.
     wait() {
-      for (let i = 0; i < 400; i++) if (['next', 'over'].includes(this.then())) return
+      for (let i = 0; i < 400; i++) if (this.then() === 'next') return
       assert.fail(`nothing came after ${this.id()}`)
     },
     // Does the first n things, and puts the phone away after each.
@@ -76,12 +76,20 @@ test('six errands in order, each ticked off by doing it, and then the last card'
   }
   assert.equal(d.id(), 'last-card')
   assert.equal(d.day.ticked.size, CARDS.length - 1)
-  d.wait()
-  assert.ok(!d.day.on)
   assert.deepEqual(
     [...new Set(CARDS.map(c => c.errand).filter(Boolean))],
     Array.from({ length: ERRANDS }, (_, i) => i + 1),
   )
+})
+
+test('the last card asks a question, so it stays until you answer', () => {
+  const d = begin()
+  d.through(DO.length)
+  assert.equal(d.id(), 'last-card')
+  for (let i = 0; i < 100; i++) assert.equal(d.then({}, 1), '')
+  assert.ok(d.day.on)
+  d.day.stop()
+  assert.ok(!d.day.on)
 })
 
 test('nothing but the thing itself ticks a card off', () => {

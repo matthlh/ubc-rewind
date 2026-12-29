@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { roomOf } from '../public/walk/online/invites.js'
 import { Progress, owns } from '../public/walk/play/achievements.js'
 import { COSTUMES } from '../public/walk/people/costumes.js'
@@ -55,4 +56,13 @@ test('whoever played before keeps the UBC hoodie, and a new player earns it', ()
   p.award('first-day')
   assert.ok(owns(p, HOODIE))
   for (const bad of [7, 'x', {}, null]) assert.ok(!owns(new Progress(shop({ 'rewind-kept': bad })), HOODIE))
+})
+
+test('no checkbox asks about the first day, on the start screen or in the code for it', () => {
+  for (const f of ['index.html', 'walk/start.js', 'walk/screen/guide.js'])
+    assert.doesNotMatch(
+      readFileSync(new URL(`../public/${f}`, import.meta.url), 'utf8'),
+      /\$\('shown'\)|id="shown"|Show me around/,
+      f,
+    )
 })

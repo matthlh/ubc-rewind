@@ -58,6 +58,7 @@ export function readGraphics(phone, toast) {
   }
   // The line in Settings.
   graphics.setting = () => ({
+    id: 'graphics',
     name: 'Graphics',
     choices: () => [['auto', `Auto (${LEVELS[found].name})`], ...Object.entries(LEVELS).map(([id, l]) => [id, l.name])],
     on: () => choice,
