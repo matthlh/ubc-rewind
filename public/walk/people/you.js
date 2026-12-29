@@ -5,7 +5,7 @@ import { HOME, TALL } from '../play/carry-logic.js'
 import { toCourt } from '../play/volley-logic.js'
 import { inReach } from '../play/volley-team.js'
 import { JOG, RUN, WALK } from './pace.js'
-import { facing, makeView, SINK } from './view-logic.js'
+import { bobStep, eyeBob, facing, makeView, SINK } from './view-logic.js'
 
 const GRAB = 1.1 // metres above your feet you can pull yourself up in a jump
 export function makeYou(game) {
@@ -176,8 +176,8 @@ export function makeYou(game) {
   function frameCamera(dt) {
     view.settle()
     if (!me.front) round = null
-    me.bob += me.speed * dt
-    const bob = calm ? 0 : Math.sin(me.bob * 2.3) * 0.022 * Math.min(1, me.speed / WALK),
+    me.bob += bobStep(me.speed, dt)
+    const bob = eyeBob({ walked: me.bob, speed: me.speed, seen: me.third, calm }),
       eye = me.pos.y + 1.66 - 0.56 * (me.low || 0) + bob
     camera.rotation.set(me.pitch, me.yaw, 0, 'YXZ')
     if (me.front) frontCamera(dt, eye)

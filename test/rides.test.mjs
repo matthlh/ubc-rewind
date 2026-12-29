@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { keyName } from '../public/walk/screen/bindings.js'
-import { bump, KINDS, layRides, newRide, pedalling, ride, scrape } from '../public/walk/travel/rides-logic.js'
+import { bump, KINDS, layRides, newRide, pedalling, ride, scrape, windLoud } from '../public/walk/travel/rides-logic.js'
 import { inside, readBuildings, Walls } from '../public/walk/buildings/campus.js'
 import { RUN } from '../public/walk/people/pace.js'
 import { read, unpack } from './helpers/campus.mjs'
@@ -476,4 +476,11 @@ test('you cannot get on anything while falling or flying, and taking off gets yo
   game.cheat.fly = true
   frame()
   assert.equal(game.ride.kind, null)
+})
+
+test('the wind on a ride stays quiet, even flat out', () => {
+  assert.equal(windLoud(0), 0)
+  assert.ok(windLoud(6) > 0 && windLoud(6) < windLoud(12))
+  for (const k of Object.values(KINDS)) assert.ok(windLoud(k.top) <= 0.08, `${windLoud(k.top)} at ${k.top} m/s`)
+  assert.equal(windLoud(40), windLoud(12))
 })
