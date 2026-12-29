@@ -19,7 +19,8 @@ export default function guide(game) {
   const nest = buildings.find(b => b.id === NEST),
     door = nest && reachable(doorstep(nest), buildings),
     // Before the Nest was built, there is nowhere to go.
-    ready = () => Boolean(nest) && state.year >= nest.year
+    built = () => Boolean(nest) && state.year >= nest.year,
+    ready = () => built() && !inGame()
   const day = new FirstDay(),
     student = makeStudent(game)
   const app = name => $('phone').open && $('phone').querySelector(name)
@@ -183,7 +184,7 @@ export default function guide(game) {
       return true
     },
     offer() {
-      if (day.on || !student.free || student.d > BESIDE - 0.8 || game.ride?.kind) return null
+      if (day.on || !ready() || !student.free || student.d > BESIDE - 0.8 || game.ride?.kind) return null
       offer.d = student.d
       return offer
     },
@@ -197,7 +198,7 @@ export default function guide(game) {
       const swing = asked === 'five' && swung(body.userData.pair)
       if (swing && !swinging) fives++
       swinging = swing
-      if (day.on && (!ready() || inGame())) stop()
+      if (day.on && !ready()) stop()
       if (day.on) {
         const now = look(),
           what = day.step(now, dt)
@@ -209,7 +210,7 @@ export default function guide(game) {
         mark(meant(now))
       }
       // From the ride on they wait at the Nest, and by the E otherwise.
-      const at = !ready() ? null : day.card?.errand >= 5 || day.card?.last ? STOPS.nest : STOPS.e,
+      const at = !built() ? null : day.card?.errand >= 5 || day.card?.last ? STOPS.nest : STOPS.e,
         waving = STOPS[day.card?.light] === at && !day.done && student.d > BESIDE && student.d < WAVED
       student.update(dt, at, waving)
     },
