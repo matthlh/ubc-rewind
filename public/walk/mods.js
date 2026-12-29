@@ -148,6 +148,7 @@ import voice from './online/voice.js'
 import rewind from './online/rewind.js'
 import peopleList from './online/people-list.js'
 import chatButton from './screen/chat-button.js'
+import turnKeys from './screen/turn-keys.js'
 import wardrobe from './people/wardrobe.js'
 import guide from './screen/guide.js'
 import startView from './screen/start-view.js'
@@ -184,6 +185,7 @@ export const MODS = [
   rewind,
   peopleList,
   chatButton,
+  turnKeys,
   wardrobe,
   items,
   hoops,

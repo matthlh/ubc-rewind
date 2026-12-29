@@ -147,6 +147,7 @@ A file ending in `-logic.js` has the rules of something and draws nothing, so te
 | --- | --- |
 | `controls.js`, `look-logic.js`, `panels.js` | Keys, mouse and thumbs, and every card that opens over the walk. `look-logic.js` shows "Click to look around" when the browser won't give the game the mouse |
 | `chat-button.js` | The **Chat** button on phones, which have no `Enter` key to open the chat box |
+| `turn-keys.js` | Turning left and right with `,` and `.`, for anyone who can't use a mouse or a touch screen |
 | `touch.css` | Where everything sits on a phone or tablet: map and thumb pad on the left, buttons on the right. It is loaded last, so it wins over each feature's own file |
 | `phone*.js`, `leave.js`, `memories.js` | The phone and its apps, and what people leave on campus |
 | `record-data.js`, `record-logic.js` | The yearly photo record in the Photos app: which buildings it follows and which views of each, then what each year has and is missing, which photos to compare, and how real a model is |

@@ -18,6 +18,7 @@ To change a key, press `Esc`, open **Keybinds** and click the key you want to ch
 | --- | --- |
 | `W` `A` `S` `D` | Walk |
 | Mouse | Look |
+| `,` `.` | Turn left or right without a mouse. **Mouse speed** in Settings changes how fast |
 | `Shift` | Run. On a phone, push the thumb pad all the way to jog |
 | `Space` | Jump. Also gets you onto benches, bins, low walls and cars. On a phone, tap **Jump** |
 | `C` | Hold to crouch. On a phone, tap **Crouch**, and tap again to stand |
