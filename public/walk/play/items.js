@@ -516,9 +516,9 @@ export default function make(game) {
   const picked = halo(0.6),
     meant = halo(0.9)
   // It never gets too small to see from far off.
-  function circle(mesh, o, swell) {
+  function circle(mesh, o, swell, see = SEE) {
     const far = o ? Math.hypot(o.x - me.pos.x, o.z - me.pos.z) : Infinity
-    mesh.visible = far < SEE
+    mesh.visible = far < see
     if (!mesh.visible) return
     mesh.position.set(o.x, o.y, o.z)
     mesh.quaternion.copy(game.camera.quaternion)
@@ -527,7 +527,8 @@ export default function make(game) {
   function rings() {
     const o = mark && !mark.by && !game.busy() ? mark : null,
       next = game.busy() ? null : state.offer?.item
-    circle(meant, o, game.calm ? 1 : 1 + 0.08 * Math.sin(clock * 4))
+    // What the guide means shows from however far it is, or the card asks for something you can't find.
+    circle(meant, o, game.calm ? 1 : 1 + 0.08 * Math.sin(clock * 4), Infinity)
     circle(picked, next && !next.by && next !== o ? next : null, 1)
   }
 
