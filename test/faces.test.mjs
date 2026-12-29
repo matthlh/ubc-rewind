@@ -40,6 +40,12 @@ test('being knocked over beats being pushed, which beats an emote', () => {
   assert.equal(faceFor({ startled: 0, act: 'cheer' }), 'laughing')
 })
 
+test('rock paper scissors: the winner laughs, the loser is sad and a draw is happy', () => {
+  assert.equal(faceFor({ act: 'pair', won: 1 }), 'laughing')
+  assert.equal(faceFor({ act: 'pair', won: -1 }), 'sad')
+  assert.equal(faceFor({ act: 'pair', won: 0 }), 'happy')
+})
+
 test('every face is made of pictures that exist, and there is a square for every picture', () => {
   for (const [name, f] of Object.entries(FACES))
     for (const part of ['eyes', 'brows', 'mouth']) assert.ok(f[part] in PICTURES[part], `${name} ${part}`)
@@ -179,6 +185,7 @@ test('whoever you can hear talking has a moving mouth, and it stops with them', 
       body,
       lobby: { id: 'me' },
       others: { people: new Map([['friend', { body: friend }]]) },
+      crowd: new Set(),
       voice: { listening: true, talking: id => heard.has(id) },
     },
     mod = make(game)
@@ -200,4 +207,36 @@ test('whoever you can hear talking has a moving mouth, and it stops with them', 
   delete game.lobby
   mod.update(STEP)
   assert.deepEqual([body.userData.talking, friend.userData.talking], [false, false])
+})
+
+test('who won rock paper scissors comes from the two hands on show, whoever is playing', () => {
+  const [body, friend, student, stranger, walker] = [1, 2, 3, 4, 5].map(i => makePerson(i)),
+    game = {
+      body,
+      others: { people: new Map([['friend', { body: friend }]]) },
+      crowd: new Set([student, stranger, walker].map(b => ({ body: b }))),
+    },
+    mod = make(game),
+    show = (b, x, z, sign) => {
+      b.position.set(x, 0, z)
+      b.userData.pair = { sign }
+    },
+    won = () => [body, friend, student, stranger, walker].map(b => b.userData.won)
+  // You and a student, with another two playing right next to you and somebody walking past.
+  show(body, 0, 0, 0) // rock
+  show(student, 0, 1.12, 2) // scissors
+  show(friend, 1.6, 0, 1) // paper
+  show(stranger, 1.6, 1.12, 1) // paper
+  walker.position.set(0.3, 0, 0.3)
+  mod.update(STEP)
+  assert.deepEqual(won(), [1, 0, -1, 0, 0])
+  // The hands go down again.
+  for (const b of [body, student, friend, stranger]) b.userData.pair.sign = null
+  mod.update(STEP)
+  assert.deepEqual(won(), [0, 0, 0, 0, 0])
+  // Nobody near enough to be playing with.
+  show(body, 0, 0, 0)
+  show(friend, 9, 0, 2)
+  mod.update(STEP)
+  assert.deepEqual(won(), [0, 0, 0, 0, 0])
 })

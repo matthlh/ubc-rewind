@@ -191,6 +191,7 @@ export function makeMotion(root, { joints, express, style: { seed, tall, bag, co
     pair: null, // where their hands go in an emote for two, out in the world. pairs.js says
     startled: 0, // seconds they still look surprised for
     talking: false, // you can hear their voice. faces.js says
+    won: 0, // 1 if they just won rock paper scissors, -1 if they lost. faces.js says
     face: null, // the eyes, eyebrows and mouth drawn on them now
   })
   userData.bones = joints

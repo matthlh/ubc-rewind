@@ -8,7 +8,7 @@ export const FACES = {
   happy: { eyes: 'dots', brows: 'none', mouth: 'smile' },
   laughing: { eyes: 'arcs', brows: 'none', mouth: 'laugh' },
   surprised: { eyes: 'wide', brows: 'raised', mouth: 'oh' },
-  sad: { eyes: 'dots', brows: 'worried', mouth: 'frown' }, // nothing makes anyone sad yet
+  sad: { eyes: 'dots', brows: 'worried', mouth: 'frown' },
   angry: { eyes: 'dots', brows: 'cross', mouth: 'scowl' },
   dizzy: { eyes: 'crosses', brows: 'none', mouth: 'wavy' },
   wink: { eyes: 'wink', brows: 'none', mouth: 'smirk' },
@@ -28,9 +28,11 @@ export const WHEN = {
 }
 
 // Strongest first. limp: knocked over. startled: seconds of surprise left, after a push that did not knock them over.
-export function faceFor({ limp, startled, act }) {
+// won: 1 or -1 while rock paper scissors shows who won, and 0 for a draw and the rest of the time.
+export function faceFor({ limp, startled, act, won }) {
   if (limp || act === 'down') return 'dizzy'
   if (startled > 0) return 'surprised'
+  if (act === 'pair' && won) return won > 0 ? 'laughing' : 'sad'
   return Object.hasOwn(WHEN, act) ? WHEN[act] : 'neutral'
 }
 
