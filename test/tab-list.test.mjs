@@ -6,7 +6,7 @@ import { COSTUMES, HATS, wearOf } from '../public/walk/people/costumes.js'
 import { fair } from '../public/walk/online/fair.js'
 import { invited } from '../public/walk/online/invites.js'
 import { EVERY, MOST, Ping } from '../public/walk/online/ping.js'
-import { fit, inOrder, titleOf } from '../public/walk/online/tab-list.js'
+import { fit, inOrder, lobbyLine, titleOf } from '../public/walk/online/tab-list.js'
 import { serve, until, wait } from './helpers/server.mjs'
 
 test('a ping is the middle of the last few answers, and only answers we asked for count', () => {
@@ -137,4 +137,12 @@ test('the start screen says what an invite means only when there is one', () => 
   assert.equal(invited('p-abc'), '')
   assert.match(invited('h-abc'), /private lobby/)
   assert.match(invited('b-abc'), /network address/)
+})
+
+test('the top left says which kind of lobby you are in, and how many people that is with you', () => {
+  assert.equal(lobbyLine({ id: 1, open: true }, 1), 'Public lobby, just you')
+  assert.equal(lobbyLine({ id: 1, open: true }, 12), 'Public lobby, 12 people')
+  assert.equal(lobbyLine({ id: 1, open: false }, 2), 'Private lobby, 2 people')
+  assert.equal(lobbyLine({ id: 0, open: true }, 1), '', 'walking by yourself')
+  assert.equal(lobbyLine(undefined, 1), '', 'a version with no lobbies')
 })

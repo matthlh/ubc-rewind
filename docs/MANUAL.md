@@ -142,25 +142,30 @@ The **99** runs its real route to the bus loop. When it stops, walk up to the fr
 
 ![The Engineers' Cairn on Main Mall](engineers-e.jpg)
 
-## Play with friends
+## Play with other people
 
-Press `Esc`, then **Friends** and **Host a lobby**. Then press **Copy invite link**. Send it to up to 9 friends.
+Press **Start walking** and you're in a **public lobby** with whoever else is playing, up to 100 people. The top left says which kind of lobby you're in and how many people are there. Hold `Tab` to see who they are.
 
-- **It runs in your browser**, so keep the game open. When you close it, the lobby closes.
-- **You're the host.** You can lock the lobby, mute or kick someone, and [rewind campus](#rewind) for everyone in it.
-- **Friends connect straight to you**, so you could each find the other's network address (IP). Only invite people you trust.
-- **Couldn't connect?** Some school and work Wi-Fi blocks it. Try home Wi-Fi or phone data.
-- **Voice:** you hear people near you from the start. Press `Y` to turn your microphone on, and again to turn it off. The closer you are, the louder.
+**To bring a friend,** press `Esc`, then **Friends**, then **Copy invite link**. The link puts them in your lobby, right where you're standing.
+
+**To play with friends only,** press **Start a private lobby** on the same page, then copy the link. Only people with the link can get in.
+
+| | Public lobby | Private lobby |
+| --- | --- | --- |
+| Who can join | Anyone | People with the link |
+| Voice | No | Yes |
+| Host | Nobody | You, if you started it |
+| [Rewind](#rewind) | No | The host sets the year |
+
+- **If you're the host,** you can lock the lobby, mute or kick someone, and [rewind campus](#rewind) for everyone in it. If you leave, whoever has been there longest takes over.
+- **Voice:** you hear people near you from the start. Press `Y` to turn your microphone on, and again to turn it off. The closer you are, the louder. Voice connects you straight to each other, so people in the lobby could find your network address (IP). Only invite people you trust.
 - **Someone being awful?** Press `Esc`, then **Friends**, then **Mute**. **Block** and **Report** are under **More**.
 
 Notes and photos are saved in your own browser, so only you see them. To help fix the 3D buildings, send photos to us with the photo form too. The form for adding a photo has a link to it.
 
-**Public lobbies** of up to 100 people need a server, and there isn't one online yet. To try them on your own computer, get [Node 24](https://nodejs.org) or newer, run this, and open http://localhost:4173 in two windows:
+**If the server is down,** the **Friends** page has **Host a lobby** instead. That one runs in your browser for up to 9 friends, and closes when you close the game. Everyone connects straight to you, so you could each find the other's network address. Some school and work Wi-Fi blocks it, so try home Wi-Fi or phone data.
 
-```bash
-npm install
-npm start
-```
+To run your own server, see [Hosting](HOSTING.md).
 
 ## Cheats
 
