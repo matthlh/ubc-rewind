@@ -1,4 +1,4 @@
-// The Friends page, in the menu and on the phone. Inviting people is at the top, and who is here below it, with what to do about
+// The Private server page, in the menu and on the phone. Inviting people is at the top, and who is here below it, with what to do about
 // someone you would rather not hear.
 // Holding Tab shows who is here: see tab-list.js.
 import { ALONE, api, MEET } from '../../api.js'

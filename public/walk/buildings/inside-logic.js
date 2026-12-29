@@ -22,7 +22,6 @@ const row = (half, r) => {
 export const PIECES = {
   'long table': { wide: 1.6, deep: 0.5, top: 0.74, solid: long => row(long / 2, 0.4) },
   'round table': { wide: 0.55, deep: 0.55, top: 0.74, solid: () => [[0, 0, 0.42]] },
-  desk: { wide: 0.44, deep: 0.3, top: 0.74, solid: () => row(0.44, 0.26) },
   'wide table': { wide: 0.75, deep: 0.75, top: 0.74, solid: () => [[0, 0, 0.6]] },
   'low table': { wide: 0.75, deep: 0.38, top: 0.42, solid: long => row(long / 2, 0.32) },
   bar: { wide: 2.6, deep: 0.3, top: 1.08, solid: long => row(long / 2, 0.28) },
