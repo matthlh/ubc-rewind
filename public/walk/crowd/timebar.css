@@ -142,7 +142,11 @@
 .time-slide button:disabled {
   opacity: 0.5;
 }
+.time-set > button {
+  justify-self: start;
+}
 @media (pointer: coarse) {
+  .time-set > button,
   .time-slide input,
   .time-slide button {
     min-height: 44px;
