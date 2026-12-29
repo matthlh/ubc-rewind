@@ -8,9 +8,6 @@
 ## Yes
 
 **Campus**
-- Real Vancouver weather, live
-- Day, night and sunset at the right times
-- Cherry blossoms in spring, leaves in fall, with a switch to pick the season
 - Go inside the Nest, Koerner and IKB
 - Clubs Fair, where real clubs run a booth
 - Fire alarm at 3 a.m. in residence
@@ -65,4 +62,4 @@ These came from a review of the game on 2026-12-28 and were left out of what was
 
 ## Needs a server first
 
-Playing together and voice need the server to be running. Confessions, voice notes, votes, time capsules and shared photo quests also have to save for everyone. The live site can't do any of that yet.
+Confessions, voice notes, votes, time capsules and shared photo quests have to save for everyone. The live site can't do that yet: its game server is for playing together, and what players leave stays in their own browser.

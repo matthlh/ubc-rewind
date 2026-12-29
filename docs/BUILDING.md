@@ -27,7 +27,7 @@ Four files stay at the top. Everything else is in a folder by what it is about.
 | --- | --- |
 | `main.js` | The walk: loading everything in order, then every frame |
 | `mods.js` | The list of features, and what each one can plug into. Start here to add your own |
-| `start.js`, `start-logic.js` | The start screen, which works from the first moment, long before campus has arrived. Start stays switched off until `start.js` has run, and if campus can't load it says whether the browser can't show 3D |
+| `start.js`, `start-logic.js` | The start screen, which works from the first moment, long before campus has arrived. Start stays switched off until `start.js` has run, and if campus can't load it says whether the browser can't show 3D or is too old, with a link to the suggestions form |
 
 A file ending in `-logic.js` has the rules of something and draws nothing, so tests can run it. A `.css` file sits beside the feature it is for.
 
@@ -131,7 +131,7 @@ A file ending in `-logic.js` has the rules of something and draws nothing, so te
 
 | File | What it does |
 | --- | --- |
-| `lobby.js`, `people-list.js`, `voice.js` | Which lobby you are in, the Friends page (inviting, and who is here), the list while you hold `Tab`, and talking on `Y` |
+| `lobby.js`, `people-list.js`, `voice.js`, `voice-logic.js` | Which lobby you are in, the Friends page (inviting, and who is here), the list while you hold `Tab`, and talking on `Y` |
 | `rewind.js`, `rewind-logic.js` | Turning campus back to an earlier year: `R`, the slider in the Friends app and telling the lobby. The logic file has who may, and which years there are |
 
 | `queue.js`, `queue-logic.js`, `queue.css` | Walking alone while the server is full, and the Connect button when there is room |
@@ -169,7 +169,7 @@ A file ending in `-logic.js` has the rules of something and draws nothing, so te
 | `public/preview.jpg` | The picture a shared link shows, 1200 by 630. The tags for it are at the top of `public/index.html` |
 | `public/reports.*` | The page for reading reports. Only on a server |
 | `public/lib.js`, `upload.js`, `api.js` | Shared sums, photo clean-up, and saving with or without a server |
-| `server/` | The game server. `index.mjs` starts it, and `app.mjs` says what it answers at each address. `memories.mjs` keeps photos, notes and paths, `files.mjs` sends files, `live.mjs` connects players, `reports.mjs` has mutes, reports and removals, and `relay.mjs` what voice needs to connect. `lobbies.mjs` and `props.mjs` add to the files in `online/` what only a server has. `site.mjs` is what the server and the live-site builder must agree on |
+| `server/` | The game server. `index.mjs` starts it, and `app.mjs` says what it answers at each address. `memories.mjs` keeps photos, notes and paths, `files.mjs` sends files, `live.mjs` connects players, `reports.mjs` has mutes, reports and removals, and `relay.mjs` what voice needs to connect. `switches.mjs` reads the settings that open voice and posts. `lobbies.mjs` and `props.mjs` add to the files in `online/` what only a server has. `site.mjs` is what the server and the live-site builder must agree on |
 | `meet/` | Introduces friends to whoever is hosting. `room.mjs` is the rules, `worker.mjs` runs them on Cloudflare, `node.mjs` anywhere else |
 | `Dockerfile`, `compose.yaml`, `.env.example`, `scripts/*-server.sh` | For running the server online. See [HOSTING.md](HOSTING.md) |
 | `test/` | `files.test.mjs` finds imports that go nowhere, or that nothing uses. `helpers/` reads the campus files and starts a server for tests |
@@ -406,5 +406,5 @@ When a player hosts, their browser decides everything instead. So friends trust 
 - You are a different stranger in every lobby, so a host cannot use what they learn to be you somewhere else.
 - `test/direct.test.mjs` shows each rule at work.
 
-Voice lines go straight between browsers, to the 6 people you would hear best, and carry nothing while your microphone is off. You hear people up to 32 metres away. The numbers are explained at the top of `voice.js`.
+Voice lines go straight between browsers, to the 6 people you would hear best, and carry nothing while your microphone is off. Without a relay nobody connects until they say yes, which `voice-logic.js` decides. You hear people up to 32 metres away. The numbers are explained at the top of `voice.js`.
 

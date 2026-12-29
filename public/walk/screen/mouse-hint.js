@@ -1,6 +1,7 @@
 // Tells a new player on a computer that a click gives the mouse to the game and Esc takes it back. Said once, then never again.
 // Pressing Start usually takes the mouse already, but not if it was pressed before campus was ready.
-const SETTLE = 0.5, // seconds the browser gets to hand over the mouse
+const SAVED = 'rewind-mouse-told', // not 'rewind-mouse', which is the mouse speed
+  SETTLE = 0.5, // seconds the browser gets to hand over the mouse
   STAY = 7 // seconds the line stays when there is nothing to click
 
 export function mouseHint({ $, el, state, store, canvas, phone, busy }) {
@@ -15,13 +16,13 @@ export function mouseHint({ $, el, state, store, canvas, phone, busy }) {
   function finish() {
     done = true
     line.hidden = true
-    store.set('rewind-mouse', true)
+    store.set(SAVED, true)
   }
   function begin() {
     clicking = !held()
     // The line of keys says it too, until the mouse is taken. menu.js takes this off again.
     if (clicking) document.body.classList.add('loose')
-    if (store.get('rewind-mouse', false)) return finish()
+    if (store.get(SAVED, false)) return finish()
     line.textContent = `${clicking ? 'Click to look around with your mouse.' : 'Move your mouse to look around.'} Press Esc to free your mouse and open the menu.`
     line.hidden = false
   }

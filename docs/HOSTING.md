@@ -188,17 +188,21 @@ To see what it is saying, run `docker compose logs -f game`.
 | `STUN_URLS` | Helps direct voice find a way between home networks | Mostly works only on one network |
 | `VOICE_DIRECT=1` | Tries a direct line first, even with a relay | With a relay, everything goes through it |
 
+`VOICE` and `POSTS` don't mind capitals. If the server doesn't know the word, it turns that one off, and says so when it starts.
+
 Get `ADDRESS_HEADER` right. If something sits in front of the server and this is missing, everyone looks like one person, so reports never add up and only 200 people fit. If nothing is in front and this is set, visitors can make up an address.
 
 ## Voice
 
 Voice goes from browser to browser. The server never hears it, so it cannot be recorded or filtered.
 
-**Without a relay, people can find out each other's network address (IP).** Everyone hears people nearby unless they turn that off, so anyone within about 90 metres could look it up. It shows roughly where someone lives and which company they use, and it can be used to attack their connection. The game says so once, a few seconds before anyone connects, but few people know what it means. Many networks also block direct lines, so voice would work for some people and not for others.
+**Without a relay, people can find out each other's network address (IP).** Anyone in the lobby could look it up, for everyone there who has said yes to hearing people. The server only connects people within 90 metres, but it goes by where each browser says it is, so don't count on that for privacy. The address shows roughly where someone lives and which company they use, and it can be used to attack their connection. The game says so and connects nobody until they say yes or turn their microphone on, but few people know what it means. Many networks also block direct lines, so voice would work for some people and not for others.
 
 **So use a relay for strangers.** With one, people only ever see the relay's address. Until then, keep `VOICE=friends`.
 
 [Cloudflare's relay](https://developers.cloudflare.com/realtime/turn/faq/) is the easiest. Its FAQ says the first 1,000 GB a month is free, then $0.05 a GB, though its [other page](https://developers.cloudflare.com/realtime/turn/) mentions only the price. Nothing is sent while nobody is talking. One person talking sends about 4.4 KB a second to each listener, so an hour of non-stop talking to six people is under 100 MB, and 1,000 GB is over 10,000 such hours. Make a TURN key in the Cloudflare dashboard, put both values in `.env`, and take out `VOICE=friends`.
+
+**Before you add a relay, know that anyone can borrow it.** Every browser that plays needs a login for it, so a program can ask for one too, and each works for 12 hours. That would use up your free data, so look at the relay's use in the dashboard. Don't only make the logins shorter in `server/relay.mjs`: Cloudflare [cuts a connection](https://developers.cloudflare.com/realtime/turn/faq/) soon after its login ends, and the game asks for a login only once, so long visits would lose their voice or their lobby. It has to learn to ask again first.
 
 ## Reports
 
@@ -215,5 +219,5 @@ Nobody has an account, so someone who is removed can come back with a new browse
 1. A way to approve photos and notes before they show. Until then, keep `POSTS=off`.
 2. A page that says what is saved and who to write to about a problem.
 3. Someone who reads the reports.
-4. Location data taken out of clips. Photos are already cleaned in the browser.
+4. Location data taken out of clips. Photos are cleaned in the browser, and again on the server.
 5. A test restore from a backup. Everything worth keeping is in the `data` volume.

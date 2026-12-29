@@ -61,7 +61,6 @@ Everyone who presses Play lands on the same campus. To bring someone to where yo
 <summary>Not in the game yet</summary>
 
 - You can only go inside one building so far, and only its ground floor.
-- It is always daytime, and the weather never changes.
 
 </details>
 
