@@ -5,6 +5,7 @@ import { hash } from '../public/walk/online/codes.js'
 import { fair } from '../public/walk/online/fair.js'
 import {
   beats,
+  BUMP,
   DAP,
   fits,
   FIVE,
@@ -87,7 +88,7 @@ test('a pulled hand is nowhere near the other one', () => {
   ]) {
     const { a, b, play, palm } = duo(0.4, 1, 0.95)
     let least = 9
-    for (let t = 0.2; t < 0.8; t += 0.05) {
+    for (let t = 0.16; t < 0.6; t += 0.04) {
       play(FIVE, 'act', t, one, two)
       least = Math.min(least, palm(a).distanceTo(palm(b)))
     }
@@ -98,7 +99,7 @@ test('a dap is a clasp, held all the way into a shoulder bump', () => {
   for (const yaw of TURNS)
     for (const [ta, tb] of HEIGHTS) {
       const { a, b, play, palm, facing, bone } = duo(yaw, ta, tb)
-      for (const t of [momentOf(DAP), 0.6, 0.8, 1.1]) {
+      for (const t of [momentOf(DAP), 0.45, 0.6, BUMP]) {
         play(DAP, 'act', t)
         // Each is a little further along its own fingers, so the hands cross.
         assert.ok(palm(a).distanceTo(palm(b)) < 0.07, `${palm(a).distanceTo(palm(b))} m apart at ${t} s`)
@@ -141,7 +142,7 @@ test('they meet halfway, face each other and have time to walk there', () => {
       [p, q] = ['a', 'b'].map(s => stand(spot, s, room({ kind })))
     assert.ok(Math.hypot(p.x - a.x, p.z - a.z) < Math.hypot(p.x - b.x, p.z - b.z), 'each keeps their own side')
     assert.ok(Math.abs(Math.cos(p.yaw - q.yaw) + 1) < 1e-9)
-    assert.ok(near >= 0.7 && near <= 4)
+    assert.ok(near >= 0.5 && near <= 4)
   }
 })
 
@@ -163,6 +164,41 @@ test('a high five waits for both hands, and there is no pulling away after the w
   assert.equal(p.stage, 'act')
   run(p, 9)
   assert.equal(p.why, 'done')
+})
+test('a high five and a dap are over quickly, with time left to pull away', () => {
+  // Two people already as close as they need to be.
+  const long = kind => {
+    const a = { x: 0, z: 0.42 },
+      b = { x: 0, z: -0.42 },
+      { spot, near } = meeting(a, b, kind),
+      p = new Pair(kind, spot, near)
+    p.choose('a', 0)
+    p.choose('b', 0)
+    let t = 0
+    for (; !p.over; t += STEP) p.step(STEP)
+    return t
+  }
+  assert.ok(Math.abs(long(FIVE) - 2.4) < 0.1, `a high five takes ${long(FIVE)} s`)
+  assert.ok(Math.abs(long(DAP) - 2) < 0.1, `a dap takes ${long(DAP)} s`)
+  assert.ok(WINDOW >= 0.8)
+})
+test('hands are back down before it ends, and nobody jumps when it does', () => {
+  for (const kind of [FIVE, DAP])
+    for (const [one, two] of [
+      [0, 0],
+      [0, 1],
+      [1, 0],
+    ]) {
+      const p = new Pair(kind, {}, 0)
+      let last
+      p.to('act')
+      while (!p.over) {
+        last = hands(p, one, two)
+        p.step(STEP)
+      }
+      assert.ok(last.right.k < 0.01, `kind ${kind}, ${one} ${two}: ${last.right.k}`)
+      for (const bend of ['twist', 'lean', 'nod']) assert.ok(Math.abs(last[bend]) < 0.01, `${kind} ${bend}`)
+    }
 })
 test('nobody waits for ever', () => {
   for (const kind of [FIVE, RPS]) {

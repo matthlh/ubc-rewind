@@ -3,10 +3,12 @@
 import { keyCap } from '../screen/bindings.js'
 import { hash } from '../online/codes.js'
 import { clamp, length, smooth, wrap } from '../engine/maths.js'
+import { icon } from './emotes-icons.js'
 import {
   ahead,
   ASKS,
   beats,
+  BUMP,
   CHOOSE,
   CLOSE,
   DAP,
@@ -45,14 +47,14 @@ export default function make(game) {
     pull = { text: 'Pull your hand away', d: -1, act: pullAway },
     lower = { text: 'Put your hand down', d: 0, act: () => stop() },
     still = { text: '', d: -1, act() {} },
-    say = el('p', { className: 'pair-say', role: 'status', hidden: true }),
+    say = el('p', { className: 'pair-say bare', role: 'status', hidden: true }),
     signs = SIGNS.map((s, i) => {
-      const b = el('button', { type: 'button', tabIndex: -1, onclick: () => pick(i) })
+      const b = el('button', { type: 'button', tabIndex: -1, onclick: () => pick(i) }, icon(s))
       if (!phone) b.append(keyCap(PICKS[i]))
       b.append(s[0].toUpperCase() + s.slice(1))
       return b
     }),
-    row = el('div', { className: 'pair-pick', hidden: true }, ...signs)
+    row = el('div', { className: 'pair-pick bare', hidden: true }, ...signs)
   $('hud').append(say, row)
 
   let asking = null, // { kind, t, wait, again } while your hand is out
@@ -303,7 +305,7 @@ export default function make(game) {
         const ok = said === id && clock < saidFor && !mine && able() && length(x - me.pos.x, z - me.pos.z) < CLOSE + 2
         if (!ok) return tell('pair-off', [], id)
         // They began when they sent this, and we are that much behind, so walk a little quicker.
-        begin(kind, { x, z, yaw }, Math.max(0.5, near - 0.1), player(id), you, 'b')
+        begin(kind, { x, z, yaw }, Math.max(0.4, near - 0.1), player(id), you, 'b')
       } else if (others.people.has(to) && !watched && to !== id)
         shows.set(id, { pair: new Pair(kind, { x, z, yaw }, near), a: player(id), b: player(to) })
     } else if (k === 'pair-go') {
@@ -360,7 +362,7 @@ export default function make(game) {
     const past = t => was < t && pair.t >= t
     if (pair.kind === FIVE && past(momentOf(FIVE)) && !pair.a && !pair.b) smack(1500, 0.13, 0.9 * near)
     if (pair.kind === DAP && past(momentOf(DAP))) smack(800, 0.12, 0.5 * near)
-    if (pair.kind === DAP && past(0.98)) smack(170, 0.16, 0.7 * near)
+    if (pair.kind === DAP && past(BUMP)) smack(170, 0.16, 0.7 * near)
   }
 
   /* ---------- Every frame ---------- */

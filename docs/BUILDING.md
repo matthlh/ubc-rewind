@@ -93,7 +93,7 @@ A file ending in `-logic.js` has the rules of something and draws nothing, so te
 | `costumes*.js`, `wardrobe.js` | Hats and outfits: the list and how you get each one, their shapes, trying them on, and **New look** |
 | `mirror.js` | The small picture of you that you can drag round, on the start screen and in the wardrobe |
 | `shove.js` | Pushing and falling over |
-| `emotes.js` | The emote wheel |
+| `emotes*.js` | The emote wheel. `emotes-logic.js` decides which one you point at and what letting go of the key does. `emotes-icons.js` has the drawings, also used for rock, paper and scissors |
 | `pairs*.js` | High fives, daps and rock paper scissors. `pairs-logic.js` has the timing, where hands meet and how picks stay secret |
 | `avatar.js`, `prints.js` | The small picture of someone, and the words on clothes |
 

@@ -36,7 +36,8 @@ export const HINTS = {
   'indigenous-art': read,
   cairn: ({ phone, key }) =>
     `Beside it, ${phone ? 'tap Paint' : `hold ${key('KeyE')}`}, then pick any colour but Engineering.`,
-  emote: ({ phone, key }) => `${phone ? 'Tap Emote' : `Press ${key('KeyT')}`}, then pick one of those.`,
+  emote: ({ phone, key }) =>
+    phone ? 'Tap Emote, then pick one of those.' : `Hold ${key('KeyT')}, point at one of those and let go.`,
   'knocked-down': () => 'Riding fast into a wall does it.',
   'left-something': ({ phone, key }) => `${phone ? 'Tap Phone' : `Press ${key('KeyI')}`}, then Leave something.`,
   'dressed-up': ({ phone }) =>

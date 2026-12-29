@@ -11,12 +11,13 @@ export const FIVE = 0,
   SIGNS = ['rock', 'paper', 'scissors']
 export const CLOSE = 3, // metres from which you can join in
   ASKS = 14, // seconds a hand stays up for
-  WINDOW = 1.4, // seconds to pull away in
+  WINDOW = 0.9, // seconds to pull away in
   CHOOSE = 8, // seconds to pick rock, paper or scissors
   PATIENT = 5 // seconds to wait for what the other person chose, on a slow line
-const LASTS = [1.35, 2.1, 4.4],
+const LASTS = [1, 1.5, 4.4],
   // When their hands touch, or the signs show, in seconds from the start of the last stage.
-  MOMENT = [0.3, 0.34, 1.75]
+  MOMENT = [0.25, 0.26, 1.75]
+export const BUMP = 0.76 // and when the shoulders do, in a dap
 export const momentOf = kind => MOMENT[kind]
 
 /* ---------- Messages ---------- */
@@ -112,7 +113,7 @@ const GAP = [0.84, 0.92, 1.12]
 export function room({ kind, stage, t }) {
   if (kind !== DAP) return { gap: GAP[kind], left: kind === FIVE ? 0.1 : 0.04 }
   // Hands first. Then they pull each other in, shoulder to shoulder, and step back.
-  const k = stage === 'act' ? smooth(0.5, 0.95, t) * (1 - smooth(1.3, 1.75, t)) : 0
+  const k = stage === 'act' ? smooth(0.36, 0.7, t) * (1 - smooth(0.92, 1.26, t)) : 0
   return { gap: lerp(GAP[DAP], 0.4, k), left: lerp(0.08, 0.17, k), in: k }
 }
 // The place and way to face for side 'a' or 'b'. spot is the middle, and yaw the way a faces.
@@ -129,7 +130,7 @@ export function meeting(a, b, kind) {
     far = Math.max(
       ...['a', 'b'].map((s, i) => Math.hypot(...((q, p) => [q.x - p.x, q.z - p.z])(stand(spot, s, size), [a, b][i]))),
     )
-  return { spot, near: clamp(far / 1.5 + 0.35, 0.7, 4) }
+  return { spot, near: clamp(far / 1.9 + 0.25, 0.5, 4) }
 }
 
 /* ---------- Where the hands go ---------- */
@@ -170,25 +171,25 @@ export function hands({ kind, stage, t }, mine, theirs) {
     }
     if (mine) {
       // Goes for it like anyone would, then whips it back over the shoulder.
-      const go = smooth(0.02, 0.24, t) * 0.62,
+      const go = smooth(0.02, 0.19, t) * 0.62,
         back = hand(own(-0.02, 0.24, 0.42), [-0.75, 0.05, 0.75], [0.7, 0, 0.7], 0.25),
-        away = smooth(0.17, 0.36, t)
-      out.right = blend(blend(blend(up, meet, go), back, away), rest, smooth(0.95, 1.3, t))
-      out.twist = lerp(-0.12, -0.32, away) * (1 - smooth(0.95, 1.3, t))
-      out.lean = -0.1 * away * (1 - smooth(0.9, 1.2, t))
+        away = smooth(0.13, 0.28, t)
+      out.right = blend(blend(blend(up, meet, go), back, away), rest, smooth(0.66, 0.94, t))
+      out.twist = lerp(-0.12, -0.32, away) * (1 - smooth(0.66, 0.94, t))
+      out.lean = -0.1 * away * (1 - smooth(0.62, 0.88, t))
       return out
     }
     // Hits a hand, stops there for a beat and drops. With nothing there it goes on through and down.
-    const hit = clamp((t - 0.05) / (MOMENT[FIVE] - 0.05)) ** 2,
+    const hit = clamp((t - 0.04) / (MOMENT[FIVE] - 0.04)) ** 2,
       wide = hand(own(0.5, 0.0, -0.32), [0.85, -0.2, -0.45], [0.35, -0.3, -0.9], 0.15)
     out.right = blend(up, meet, hit)
     if (theirs) {
-      const past = smooth(0.29, 0.52, t)
+      const past = smooth(0.23, 0.41, t)
       out.right = blend(out.right, wide, past)
-      out.lean = 0.2 * past * (1 - smooth(0.75, 1.2, t))
+      out.lean = 0.2 * past * (1 - smooth(0.55, 0.9, t))
     }
-    out.right = blend(out.right, rest, smooth(theirs ? 0.7 : 0.46, theirs ? 1.25 : 1, t))
-    out.twist = lerp(-0.12, 0.22, hit) * (1 - smooth(0.5, 1, t))
+    out.right = blend(out.right, rest, smooth(theirs ? 0.52 : 0.37, theirs ? 0.94 : 0.78, t))
+    out.twist = lerp(-0.12, 0.22, hit) * (1 - smooth(0.4, 0.78, t))
     return out
   }
   if (kind === DAP) {
@@ -199,17 +200,17 @@ export function hands({ kind, stage, t }, mine, theirs) {
       out.right = blend(rest, low, stage === 'near' ? smooth(0, 0.4, t) : 1)
       return out
     }
-    clasp.curl = lerp(0.1, 1.3, smooth(0.32, 0.46, t))
-    clasp.thumb = 0.55 * smooth(0.32, 0.46, t)
+    clasp.curl = lerp(0.1, 1.3, smooth(0.24, 0.35, t))
+    clasp.thumb = 0.55 * smooth(0.24, 0.35, t)
     // A small shake before the pull.
-    clasp.at[2] += Math.sin(clamp((t - 0.36) / 0.2) * TAU) * 0.02
+    clasp.at[2] += Math.sin(clamp((t - 0.27) / 0.16) * TAU) * 0.02
     const wind = blend(
       low,
       hand(own(0.12, 0.34, -0.34), [0.7, -0.1, 0.6], [0, -1, 0], 0.1),
-      Math.sin(clamp(t / 0.3) * Math.PI) * 0.5,
+      Math.sin(clamp(t / 0.23) * Math.PI) * 0.5,
     )
-    out.right = blend(wind, clasp, smooth(0.08, MOMENT[DAP], t))
-    out.right = blend(out.right, rest, smooth(1.5, 2, t))
+    out.right = blend(wind, clasp, smooth(0.06, MOMENT[DAP], t))
+    out.right = blend(out.right, rest, smooth(1.08, 1.44, t))
     out.twist = 0.6 * pull
     out.lean = 0.13 * pull
     out.nod = -0.1 * pull

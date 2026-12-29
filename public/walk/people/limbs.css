@@ -1,50 +1,113 @@
-/* The emote wheel. --x and --y place each name on a circle. */
+/* Drawings and words with nothing behind them: the emote wheel here, and rock paper scissors in pairs.css. They are white
+   with a dark edge, so they read over sky, grass or a wall. */
+.hud .bare {
+  --edge: #182329;
+  color: #fff;
+  font-weight: 700;
+  text-shadow:
+    1.5px 0 var(--edge),
+    -1.5px 0 var(--edge),
+    0 1.5px var(--edge),
+    0 -1.5px var(--edge),
+    1px 1px var(--edge),
+    -1px 1px var(--edge),
+    1px -1px var(--edge),
+    -1px -1px var(--edge),
+    0 0 5px var(--edge);
+}
+.bare button {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-weight: inherit;
+  text-shadow: inherit;
+}
+.bare svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.bare .icon {
+  display: block;
+  width: 36px;
+  margin: 0 auto;
+  stroke-width: 1.9;
+  transition: transform 0.1s;
+}
+/* The first of the two drawings is the edge. */
+.icon g {
+  stroke: var(--edge);
+  stroke-width: 4.4;
+}
+.bare .on .icon {
+  transform: scale(1.45);
+}
+@media (prefers-reduced-motion: reduce) {
+  .bare .icon {
+    transition: none;
+  }
+}
+/* The emote wheel. --x and --y place each one on a circle, and --turn is where the thick piece of the ring goes. */
 .hud .wheel {
   --r: min(190px, 38vw, 36vh);
   inset: 0;
   z-index: 5;
-  background: radial-gradient(circle, #182329a6 0, #18232966 calc(var(--r) * 1.3), transparent calc(var(--r) * 2));
-}
-.wheel[hidden] {
-  display: none;
 }
 .wheel > * {
   position: absolute;
   left: calc(50% + var(--x, 0) * var(--r));
   top: calc(50% + var(--y, 0) * var(--r));
   transform: translate(-50%, -50%);
-  white-space: nowrap;
 }
-.wheel b {
-  color: #fff;
-  font-size: 1.05rem;
+.wheel .ring {
+  width: calc(var(--r) * 1.6);
+  pointer-events: none;
+}
+.ring circle,
+.ring path {
+  vector-effect: non-scaling-stroke;
+  stroke-width: 1.5px;
+}
+.ring g circle {
+  stroke: var(--edge);
+  stroke-width: 4px;
+}
+.ring .arc {
+  visibility: hidden;
+  transform: rotate(var(--turn, 0deg));
+}
+.chosen .arc {
+  visibility: visible;
+}
+.ring .arc path {
+  stroke-width: 7px;
+}
+.ring .arc g path {
+  stroke: var(--edge);
+  stroke-width: 11px;
+}
+.wheel .says {
+  width: max-content;
+  max-width: calc(var(--r) * 1.3);
+  font-size: 1.15rem;
+  line-height: 1.25;
   text-align: center;
 }
 .wheel small {
   display: block;
-  font-size: 0.8rem;
-  font-weight: 500;
-}
-.wheel button {
-  padding: 9px 14px;
-  border-radius: 20px;
-  background: var(--paper);
-  color: var(--ink);
-  font-weight: 600;
-  font-size: 0.9rem;
+  font-size: 0.85rem;
 }
 /* The ones for two people. */
 .wheel .two {
-  background: #182329;
-  color: #fff;
-  width: max-content;
-  max-width: min(124px, 28vw);
-  white-space: normal;
-  line-height: 1.15;
+  color: #ffc247;
 }
-.wheel .on {
-  background: var(--stamp);
-  color: var(--ink);
+/* Nothing is drawn behind the wheel, so what would show through the middle of it steps aside. */
+.hud:has(.wheel:not([hidden])) > :is(.prompt, .dot, .mouse-hint, .pair-say, .pair-pick) {
+  visibility: hidden;
 }
 /* How hard you are about to throw, or how much ink is left. */
 .hud .power {
@@ -104,11 +167,37 @@
 }
 @media (pointer: coarse), (max-width: 760px) {
   .hud .wheel {
-    --r: min(150px, 37vw, 34vh);
+    --r: min(150px, 40vw, 38dvh);
   }
+}
+/* A thumb gets a round place to press for each one, as big as fits, with its name in it. The buttons down the side would be
+   behind them. */
+@media (pointer: coarse) {
   .wheel button {
-    padding: 11px 9px;
-    font-size: 0.8rem;
+    display: grid;
+    align-content: center;
+    width: calc(var(--r) * 0.41);
+    height: calc(var(--r) * 0.41);
+    border-radius: 50%;
+    font-size: 0.72rem;
+    line-height: 1;
+    touch-action: manipulation;
+  }
+  .wheel .ring {
+    width: calc(var(--r) * 1.5);
+  }
+  .wheel .icon {
+    width: 28px;
+    margin-bottom: 4px;
+  }
+  .hud:has(.wheel:not([hidden])) > :is(.acts, .guide) {
+    visibility: hidden;
+  }
+}
+/* Held sideways, the name of the place is behind the wheel too. */
+@media (max-height: 520px) {
+  .hud:has(.wheel:not([hidden])) > .where {
+    visibility: hidden;
   }
 }
 /* With something in your hands there are more buttons than a phone held sideways has room for. */
