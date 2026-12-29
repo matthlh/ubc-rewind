@@ -8,7 +8,8 @@ import { execFileSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { dirname, extname, join, posix } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { lightTrees, rules, TREES, VENDOR } from '../server/site.mjs'
+import { parsers } from 'prettier/plugins/babel'
+import { lightTrees, rules, SMALL_TREES, smallPhoto, TREES, VENDOR } from '../server/site.mjs'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const HOME = {
@@ -88,6 +89,21 @@ async function preload(out, base, name) {
   await writeFile(file, html.replace('</head>', `${links.join('\n')}\n</head>`))
 }
 
+// three.js comes with its manual written in the code, which is half of it. This takes the comments out and leaves everything else
+// as it was. Prettier reads the code, so nothing inside a text or a shader is mistaken for a comment. Licences stay.
+export function plain(code) {
+  let out = '',
+    at = 0
+  for (const { start, end } of parsers.babel.parse(code, {}).comments) {
+    const said = code.slice(start, end)
+    if (said.includes('@license')) continue
+    // A line break can end a statement, so one stays where there was one.
+    out += code.slice(at, start) + (said.includes('\n') ? '\n' : ' ')
+    at = end
+  }
+  return out + code.slice(at)
+}
+
 async function walk(dir) {
   const list = []
   for (const f of await readdir(dir, { withFileTypes: true })) {
@@ -112,11 +128,13 @@ export async function build(out, base = '/', places = {}) {
   // Only the library files the pages use, and whatever those import in turn.
   for (const path of want) {
     const [name, ...rest] = path.split('/'),
-      from = join(root, VENDOR[name] ?? '', ...rest),
+      from = join(root, VENDOR[name] ?? '', ...rest).replace(SMALL_TREES, TREES),
       to = join(out, 'vendor', path)
     if (!VENDOR[name] || !existsSync(from)) throw new Error(`Missing library file: ${path}`)
     await mkdir(dirname(to), { recursive: true })
-    if (path.endsWith(TREES)) await writeFile(to, lightTrees(await readFile(from, 'utf8')))
+    if (from.endsWith(TREES))
+      await writeFile(to, lightTrees(await readFile(from, 'utf8'), path.endsWith(SMALL_TREES) ? smallPhoto : null))
+    else if (name === 'three') await writeFile(to, plain(await readFile(from, 'utf8')))
     else await cp(from, to)
     if (/\.m?js$/.test(path))
       for (const [, next] of (await readFile(from, 'utf8')).matchAll(

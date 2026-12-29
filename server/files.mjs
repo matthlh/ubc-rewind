@@ -7,7 +7,7 @@ import { pipeline } from 'node:stream'
 import { promisify } from 'node:util'
 import { gzip } from 'node:zlib'
 import { Problem } from './http.mjs'
-import { lightTrees, TREES } from './site.mjs'
+import { lightTrees, SMALL_TREES, smallPhoto, TREES } from './site.mjs'
 
 const squeeze = promisify(gzip)
 const TYPES = {
@@ -24,6 +24,13 @@ const TYPES = {
   '.webp': 'image/webp',
   '.hdr': 'application/octet-stream',
   '.mov': 'video/quicktime',
+}
+// The tree library with small photos is made from the whole one, so it is not on the disk.
+const onDisk = path => (path.endsWith(SMALL_TREES) ? path.replace(SMALL_TREES, TREES) : path)
+async function load(path) {
+  const body = await readFile(onDisk(path))
+  if (path.endsWith(SMALL_TREES)) return lightTrees(body.toString(), smallPhoto)
+  return path.endsWith(TREES) ? lightTrees(body.toString()) : body
 }
 const TEXT = ['.html', '.js', '.mjs', '.css', '.json', '.svg']
 const MAX_PACKED = 48 * 1024 * 1024 // bytes of compressed files kept ready in memory
@@ -43,7 +50,7 @@ export function makeFiles({ forever }) {
     const entry = {
       tag,
       size: 0,
-      body: readFile(path).then(b => squeeze(path.endsWith(TREES) ? lightTrees(b.toString()) : b, { level: 6 })),
+      body: load(path).then(b => squeeze(b, { level: 6 })),
     }
     held -= old?.size ?? 0
     packed.delete(path)
@@ -82,7 +89,7 @@ export function makeFiles({ forever }) {
   async function sendFile(req, res, base, name) {
     const path = normalize(join(base, name))
     if (!path.startsWith(normalize(base + sep))) throw new Problem(404, 'Not found')
-    const info = await stat(path).catch(() => null)
+    const info = await stat(onDisk(path)).catch(() => null)
     if (!info?.isFile()) throw new Problem(404, 'Not found')
     const ext = extname(path),
       zip = TEXT.includes(ext) && info.size > 1024 && !req.headers.range && takesGzip(req),
@@ -124,7 +131,7 @@ export function makeFiles({ forever }) {
       return
     }
     // Closes the file too when someone stops watching halfway.
-    pipeline(createReadStream(path, { start, end }), res, () => {})
+    pipeline(createReadStream(onDisk(path), { start, end }), res, () => {})
   }
   return { sendFile, sendJson }
 }

@@ -8,7 +8,18 @@ const LATE = 21, // ms a frame, on average
 
 export class Sharpness {
   constructor(max, min = 0.7) {
-    Object.assign(this, { max, min, ratio: max, wait: 4000, calm: 0, from: null, wasted: 0, until: 0, climbed: -1e9 })
+    Object.assign(this, {
+      max,
+      min,
+      ratio: max,
+      wait: 4000,
+      calm: 0,
+      from: null,
+      wasted: 0,
+      until: 0,
+      climbed: -1e9,
+      long: false,
+    })
     this.clear()
   }
   clear() {
@@ -22,8 +33,10 @@ export class Sharpness {
   // ms is how long the last frame took, now is the time and gap is how long a frame is meant to take, all in ms.
   // True if `ratio` changed.
   frame(ms, now, gap = GAP) {
-    // Longer gaps mean the tab was in the background, or something was loading.
-    if (ms > 150) return false
+    // One long gap means the tab was in the background, or something was loading. One after another is a very slow computer.
+    const alone = ms > 150 && !this.long
+    this.long = ms > 150
+    if (alone || ms > 1000) return false
     this.sum += ms
     this.count++
     if (this.sum < 500 || this.count < 8) return false
