@@ -12,6 +12,7 @@ import {
   ride,
   scrape,
   unpackLeft,
+  windLoud,
 } from '../public/walk/travel/rides-logic.js'
 import { Props } from '../server/props.mjs'
 import { inside, readBuildings, Walls } from '../public/walk/buildings/campus.js'
@@ -599,4 +600,11 @@ test('a bike left by someone stays where they left it, for a friend and for some
   c.mod.fresh()
   assert.equal(c.mod.peek.loose.length, 0)
   assert.ok(!c.mod.peek.park[bike.id].gone)
+})
+
+test('the wind on a ride stays quiet, even flat out', () => {
+  assert.equal(windLoud(0), 0)
+  assert.ok(windLoud(6) > 0 && windLoud(6) < windLoud(12))
+  for (const k of Object.values(KINDS)) assert.ok(windLoud(k.top) <= 0.08, `${windLoud(k.top)} at ${k.top} m/s`)
+  assert.equal(windLoud(40), windLoud(12))
 })

@@ -84,6 +84,8 @@ export const KINDS = {
     kicks: true,
   },
 }
+// How loud the wind in your ears is at v m/s, before the volume all ride sounds share.
+export const windLoud = v => 0.07 * Math.min(1, v / 12) ** 2
 // How far round the pedals go for each metre, in radians. Legs keep a pace they like and the gears do the rest: about 60 turns
 // a minute at 5 m/s, 85 at 12 and 90 flat out.
 export const pedalling = v => 6.283185 / (2.4 + 0.5 * Math.max(0, v))

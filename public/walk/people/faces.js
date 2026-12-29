@@ -1,6 +1,6 @@
 // What a face shows that a person's own body can't tell: whose voice you can hear, and who won rock paper scissors. The rest
 // comes from what they are doing, so it is worked out where they move: faces-logic.js has the rules, limbs-motion.js asks it,
-// and faces-shape.js has the drawings.
+// and faces-shape.js has the shapes.
 import { beats } from './pairs-logic.js'
 
 const FACING = 1.6 // metres. Two people playing stand a little over one apart

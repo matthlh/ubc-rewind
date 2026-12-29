@@ -4,7 +4,8 @@ import assert from 'node:assert/strict'
 import * as THREE from 'three'
 import { Walls } from '../public/walk/buildings/campus.js'
 import { layFloors } from '../public/walk/buildings/inside-logic.js'
-import { facing, gazeOf, makeView, wayRound } from '../public/walk/people/view-logic.js'
+import { RUN, WALK } from '../public/walk/people/pace.js'
+import { bobStep, eyeBob, facing, gazeOf, makeView, wayRound } from '../public/walk/people/view-logic.js'
 import { makeYou } from '../public/walk/people/you.js'
 import { toWorld } from '../public/walk/play/volley-logic.js'
 import { listen } from '../public/walk/screen/controls.js'
@@ -291,4 +292,61 @@ test('volleyball has its own view while you play, and the front comes back when 
   // The map puts you across campus, and the court still has you down as playing.
   put(90, 40)
   assert.equal(me.front, true)
+})
+
+// Ten seconds of going along at one speed: how far the eyes moved at most, and how many times they came up.
+function bobbing(speed, how = {}) {
+  let walked = 0,
+    most = 0,
+    ups = 0,
+    was = 0
+  for (let i = 0; i < 600; i++) {
+    walked += bobStep(speed, 1 / 60)
+    const y = eyeBob({ walked, speed, seen: false, calm: false, ...how })
+    most = Math.max(most, Math.abs(y))
+    if (was <= 0 && y > 0) ups++
+    was = y
+  }
+  return { most, ups }
+}
+
+test('your eyes bob less than a centimetre as you walk, and no quicker at a run', () => {
+  const walk = bobbing(WALK),
+    run = bobbing(RUN)
+  assert.ok(walk.most > 0.004 && walk.most < 0.01, `${walk.most} m`)
+  assert.ok(walk.ups / 10 < 2, `${walk.ups / 10} a second`)
+  assert.equal(run.ups, walk.ups)
+  assert.equal(run.most, walk.most)
+  assert.ok(bobbing(WALK / 2).most < walk.most, 'a slow walk bobs less')
+})
+
+test('the camera does not bob while you stand still, see yourself, or ask for less motion', () => {
+  assert.equal(bobbing(0).most, 0)
+  assert.equal(bobbing(WALK, { seen: true }).most, 0)
+  assert.equal(bobbing(RUN, { calm: true }).most, 0)
+})
+
+test('walking with your own eyes the real camera moves under two centimetres in all, and seeing yourself it holds still', () => {
+  // How far the camera goes up and down over ten seconds on the spot, at this speed.
+  const swing = (name, speed, calm) => {
+    const g = game(calm),
+      { me, camera } = g
+    me.pos.set(0, land.at(0, 0), 0)
+    g.view.set(name)
+    me.speed = speed
+    let low = Infinity,
+      high = -Infinity
+    for (let i = 0; i < 600; i++) {
+      g.you.frameCamera(1 / 60)
+      low = Math.min(low, camera.position.y)
+      high = Math.max(high, camera.position.y)
+    }
+    return high - low
+  }
+  for (const speed of [WALK, RUN]) {
+    const far = swing('first', speed)
+    assert.ok(far > 0.008 && far < 0.02, `${far} m at ${speed} m/s`)
+    for (const name of ['behind', 'front']) assert.ok(swing(name, speed) < 1e-9, name)
+    assert.ok(swing('first', speed, true) < 1e-9, 'with less motion asked for')
+  }
 })

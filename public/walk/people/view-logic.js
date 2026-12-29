@@ -1,4 +1,6 @@
-// How much you see, the three ways to look at yourself, and where the camera goes to look back at your face. No drawing here.
+// How much you see, the three ways to look at yourself, where the camera goes to look back at your face, and how it bobs as you
+// walk. No drawing here.
+import { WALK } from './pace.js'
 
 // Degrees from top to bottom, on a wide screen and a tall one. A trial from 2026-12-29, to make campus feel less big and walking
 // less fast. It was 66 and 78.
@@ -43,6 +45,15 @@ export function makeView(me, held) {
 
 // Which way the camera looks, as a yaw. From the front that is back at you.
 export const gazeOf = me => (me.front ? me.gaze : me.yaw)
+
+// How far your eyes rise and fall with your steps, in metres. walked is how far those steps have taken you: add bobStep to it
+// every frame. It is small, and no quicker at a run than at a walk: three times this, at four bobs a second, made a player dizzy.
+// The camera only does it while it is your eyes, so not when you see yourself.
+const BOB = 0.007,
+  RATE = 2.3 // radians of the bob for each metre walked
+export const bobStep = (speed, dt) => Math.min(speed, WALK) * dt
+export const eyeBob = ({ walked, speed, seen, calm }) =>
+  calm || seen ? 0 : Math.sin(walked * RATE) * BOB * Math.min(1, speed / WALK)
 
 const FAR = 2.7, // metres from you
   ROOM = 1.6, // with less than this in front of you, it goes round to the side

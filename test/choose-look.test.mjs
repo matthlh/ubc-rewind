@@ -34,9 +34,9 @@ const print = (of, n) => {
 }
 
 test('nobody in the crowd changed, and neither did anyone with only a number', () => {
-  // Taken from the game before looks could be chosen.
-  assert.equal(print(style, 5000), '359c48ce978ce67a5cb5d31d6df389bbff46909159d9c3cb5e6cdddbac89f685')
-  assert.equal(print(student, 5000), 'b61c86f82edc7f5a3f4e86ebbb216fd16d0e1c649102536645f1054d934e941e')
+  // Taken from the game before looks could be chosen: main as it was on 2026-12-29, with the faces that move.
+  assert.equal(print(style, 5000), 'f56d3a7d60d06d9affca41de877f5f604ae361f187ff68c23d18f7fe8cbab987')
+  assert.equal(print(student, 5000), 'fad2bf8d85eb74369a343bcb1bd9eb6bc3b8704527081bd07c3c4aeaf23f0ddb')
 })
 
 test('what you choose replaces that part, and the rest of you stays', () => {
