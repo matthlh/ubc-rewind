@@ -64,6 +64,10 @@ export class FirstDay {
   get card() {
     return CARDS[this.at] ?? null
   }
+  // Whether you have done the last errand, which is what gives the hoodie. It may be ticked off without its card coming up.
+  get finished() {
+    return this.ticked.has(CARDS.at(-2).id)
+  }
   start(now) {
     this.ticked.clear()
     this.picked = null // how things stood when you picked the ball up

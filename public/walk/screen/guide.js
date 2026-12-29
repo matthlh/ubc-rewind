@@ -2,7 +2,7 @@
 // as you do each, then it is ticked off and the next one comes. The words are in guide-cards.js, the rules in guide-logic.js
 // and the student in guide-student.js. items.js draws the ring around the ball or bike a card means.
 import { keyCap, onKeys } from './bindings.js'
-import { CARDS, ERRANDS, LABEL } from './guide-cards.js'
+import { ERRANDS, LABEL } from './guide-cards.js'
 import { BESIDE, findBall, FirstDay, SHORT, STOPS, swung } from './guide-logic.js'
 import { makeStudent } from './guide-student.js'
 import { distance, doorstep, reachable } from './waypoint-logic.js'
@@ -200,9 +200,8 @@ export default function guide(game) {
       if (day.on && (!ready() || inGame())) stop()
       if (day.on) {
         const now = look(),
-          { card } = day,
           what = day.step(now, dt)
-        if (what === 'done' && card.id === CARDS.at(-2).id) game.award?.('first-day')
+        if (what && day.finished) game.award?.('first-day')
         if (what === 'ticked') ticked()
         else if (what === 'next') show()
         else if (what === 'over') stop()

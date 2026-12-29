@@ -169,6 +169,18 @@ test('walking all the way while the card still says to take a bike is not a dead
   assert.ok(d.day.ticked.has('ride-to-nest') && !d.day.ticked.has('take-bike'))
 })
 
+test('the last errand counts even when it is ticked off without its card coming up', () => {
+  const d = begin()
+  d.through(6)
+  assert.equal(d.id(), 'take-bike')
+  assert.equal(d.day.finished, false)
+  // At the Nest on foot, with a building already open in Photos.
+  d.then({ nest: 9, app: 'photos', missing: true, busy: true })
+  for (let i = 0; i < 100 && d.id() === 'take-bike'; i++) d.then()
+  assert.equal(d.id(), 'last-card')
+  assert.equal(d.day.finished, true)
+})
+
 test('it can be left at any time and started again from the first errand', () => {
   const d = begin()
   d.then({ guide: 1 })
