@@ -156,7 +156,7 @@ export function makeYou(game) {
       }),
     ) - 0.3
   function frontCamera(dt, eye) {
-    const ease = rate => (calm || round === null ? 1 : 1 - Math.exp(-dt * rate))
+    const ease = rate => (round === null ? 1 : 1 - Math.exp(-dt * rate))
     sunk += ((SINK[me.act] ?? 0) - sunk) * ease(4)
     const inn = game.indoors?.()?.indoors,
       seen = facing({

@@ -150,7 +150,7 @@ layFloors(land, buildings)
 const walls = new Walls(buildings, []),
   inn = buildings.find(b => b.id === 'VBL10163').indoors
 
-function game() {
+function game(calm = false) {
   const camera = new THREE.PerspectiveCamera(66, 16 / 9, 0.2, 100),
     me = {
       ...{ pos: new THREE.Vector3(), vx: 0, vz: 0, vy: 0, up: 0, yaw: 0, pitch: 0, speed: 0, bob: 0, act: '', low: 0 },
@@ -158,7 +158,7 @@ function game() {
     },
     body = Object.assign(new THREE.Object3D(), { userData: { walk() {} } }),
     g = {
-      ...{ me, body, camera, buildings, walls, land, calm: false, phone: false, mods: [], cheat: {}, id: 'x' },
+      ...{ me, body, camera, buildings, walls, land, calm, phone: false, mods: [], cheat: {}, id: 'x' },
       state: { year: 2026, latest: 2026, started: true },
       indoors: (x = me.pos.x, z = me.pos.z) => buildings.find(b => b.indoors?.open(x, z)) ?? null,
     }
@@ -198,6 +198,26 @@ test('beside any wall outdoors the camera stays on your side of it and off the g
       }
     }
   assert.equal(close, 0, 'times it was in your face')
+})
+
+test('with reduced motion too, it goes round a wall smoothly instead of in steps', () => {
+  const g = game(true),
+    { me } = g,
+    w = buildings.find(b => !b.indoors && b.walls.some(w => w.len > 20)).walls.find(w => w.len > 20)
+  g.view.set('front')
+  let jumps = 0,
+    was = null
+  for (let i = 0; i < 240; i++) {
+    const off = 3 - i / 90
+    me.pos.set((w.a.x + w.b.x) / 2 + w.nx * off, 0, (w.a.y + w.b.y) / 2 + w.nz * off)
+    me.pos.y = land.at(me.pos.x, me.pos.z)
+    me.yaw = Math.atan2(w.nx, w.nz) // nose first, straight at it
+    g.you.frameCamera(1 / 60)
+    if (was !== null && Math.abs(me.gaze - was) > 0.1) jumps++
+    was = me.gaze
+  }
+  assert.ok(Math.abs(me.gaze - me.yaw - Math.PI) > 0.8, 'it never went round')
+  assert.equal(jumps, 0)
 })
 
 test('indoors it stays in the room, under the ceiling', () => {
