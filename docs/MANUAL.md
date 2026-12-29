@@ -79,7 +79,7 @@ To change a key, press `Esc`, then **Settings**, then **Keybinds**, and click th
 
 ## The menu
 
-Press `Esc`, or tap **Menu** on a phone.
+Press `Esc`, or tap **Menu** on a phone. The bottom right corner of the start screen and menu shows when the game was last updated. On a small screen, the start screen has it as the last line of its card.
 
 | Entry | What it does |
 | --- | --- |

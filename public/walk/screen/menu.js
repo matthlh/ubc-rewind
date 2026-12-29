@@ -8,6 +8,7 @@ import { modesOf } from '../play/board.js'
 import { picture } from './phone.js'
 import { makeSuggest } from './suggest.js'
 import { tabOf } from './menu-logic.js'
+import { updatedOf, versionIn } from './updated-logic.js'
 
 const RIDE = 'On a ride',
   GROUPS = ['Move', 'Actions', 'People', 'Get around', 'Volleyball', RIDE]
@@ -89,7 +90,7 @@ export default function menu(game) {
   const rows = list => list.flatMap(s => (s.choices ? choice(s) : toggle(s)))
   const settings = tab => (game.settings ?? []).filter(s => !tab || tabOf(s) === tab)
   // Put there by scripts/build-site.mjs. A copy running on your own computer has none.
-  const version = document.querySelector('meta[name=rewind-version]')?.content
+  const version = versionIn(document)
   // The switches, then your first day again while it can start, then which version this is.
   function general(root, tab) {
     root.append(el('div', { className: 'menu-set' }, ...rows(settings(tab)), speed()))
@@ -299,6 +300,8 @@ export default function menu(game) {
   if (!phone) back.append(el('kbd', { textContent: 'Esc' }))
   page.setAttribute('aria-labelledby', title.id)
   shell.append(nav, page)
+  // When the game was last updated, in the corner while the list is up. A page would be under it on a small screen.
+  if (version) shell.append(el('p', { className: 'updated', textContent: updatedOf(version) }))
   let buttons = new Map(),
     chosen = '', // the page that is open, or '' for the list
     tidy = null

@@ -6,7 +6,7 @@ To play, read the [game manual](MANUAL.md). This page is for anyone who wants to
 
 The game comes in two parts, and they can live in different places:
 
-- **The site** is plain files, built by `scripts/build-site.mjs`. Every push to `main` puts it on Vercel, at https://ubc-rewind.vercel.app, once the tests pass. The bottom of **Settings** says which version you are playing: when it was built, and the start of its commit. The build fills it in. It also takes the comments out of three.js, which makes it 1.4 MB in place of 2.2 MB, or 0.2 MB in place of 0.3 MB once compressed (measured), and it needs Prettier for that.
+- **The site** is plain files, built by `scripts/build-site.mjs`. Every push to `main` puts it on Vercel, at https://ubc-rewind.vercel.app, once the tests pass. The bottom of **Settings** says which version you are playing: when it was built, and the start of its commit. The corner of the start screen and of the `Esc` menu says the same day and time, without the commit. The build fills both in. It also takes the comments out of three.js, which makes it 1.4 MB in place of 2.2 MB, or 0.2 MB in place of 0.3 MB once compressed (measured), and it needs Prettier for that.
 - **The game server** in `server/` keeps the public lobbies. It is online, on a small Amazon computer. When it doesn't answer, players host private lobbies themselves.
 
 What the code and this page call a **lobby**, players read as a **server**: the public server and private servers.
@@ -175,6 +175,7 @@ A file ending in `-logic.js` has the rules of something and draws nothing, so te
 | `dev.js` | Developer tools. They only open with `?dev` in the address, because a newcomer who hit the `` ` `` key got a wall of developer buttons, and other players could see the cheats. Start with some on: `?dev&fly&speed=5&clones=20` |
 | `bindings.js` | Which key does what |
 | `menu.js`, `menu-logic.js`, `menu.css` | The Esc menu and its pages. `menu-logic.js` says which tab of Settings a setting is on |
+| `updated-logic.js` | The line that says when the game was last updated, from what the build wrote into the page. `start.js` puts it on the start screen and `menu.js` on the menu's list |
 | `main-menu.js` | **Main menu**: leaving your server and going back to the start screen, without loading campus again. A host is asked first |
 | `online/leaving.js` | Asks a host before they leave for the main menu or a public server, since that closes their server, and says what the **Private server** page offers them. A game server too old to close a server is not asked about |
 | `suggest.js`, `suggest-logic.js` | The box for suggestions. `suggest-logic.js` checks what was written, and the server reads it too. See [Suggestions and the feedback form](#suggestions-and-the-feedback-form) |

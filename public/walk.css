@@ -104,6 +104,36 @@ kbd {
   border-radius: 14px;
   padding: 26px;
 }
+/* When the game was last updated: one line in the bottom right corner of the start screen, and of the Esc menu's list, which
+   has its own colour in menu.css. */
+#start .updated,
+#menu .updated {
+  position: fixed;
+  right: max(14px, env(safe-area-inset-right));
+  bottom: max(10px, env(safe-area-inset-bottom));
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.2;
+  pointer-events: none;
+}
+/* Black, with a faint light edge: campus is behind it, and at night that is nearly black too. */
+#start .updated {
+  color: #000;
+  text-shadow:
+    0 0 4px #fff,
+    0 0 4px #fff,
+    0 0 4px #fff;
+}
+/* On a small screen the card covers that corner, so there it is the card's last line. */
+@media (max-width: 760px) {
+  #start .updated {
+    position: relative;
+    right: auto;
+    bottom: auto;
+    margin-top: 12px;
+    text-shadow: none;
+  }
+}
 #start h1 {
   font-size: 2.5rem;
   line-height: 1;

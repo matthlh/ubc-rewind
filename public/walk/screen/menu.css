@@ -64,6 +64,14 @@ body:has(#menu[open]) #hud {
   outline: 3px solid transparent;
 }
 
+/* When the game was last updated. Black can't be read on the dimmed campus, so here it is white, like the list. */
+#menu .updated {
+  color: #fff;
+}
+#menu nav[hidden] ~ .updated {
+  display: none;
+}
+
 /* Short messages go under the page, not over its buttons. */
 #menu .toast {
   bottom: 12px;
@@ -356,6 +364,17 @@ dialog .suggest {
   }
   .keys-all {
     columns: 1;
+  }
+}
+/* In a low, narrow window the list reaches the corner, so the line about the last update goes under the list. */
+@media (max-height: 560px) and (max-width: 820px) {
+  #menu[open] {
+    grid-template-rows: 1fr auto;
+  }
+  #menu .updated {
+    position: static;
+    justify-self: end;
+    margin: 0 14px 10px;
   }
 }
 /* A phone on its side: the whole list still fits. */
