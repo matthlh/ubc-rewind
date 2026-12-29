@@ -114,7 +114,7 @@ export const boardFace = (name, count) =>
 const beep = (n = 1) => {
   for (let i = 0; i < n; i++) note(880, 870, 0.09, { type: 'square', loud: 0.018, wait: i * 0.14 })
 }
-const squawk = () => {
+export const squawk = () => {
   for (let i = 0; i < 3; i++) {
     note(1500 - i * 90, 780, 0.2, { type: 'sawtooth', loud: 0.03, wait: i * 0.22 })
     note(1720 - i * 90, 900, 0.18, { type: 'triangle', loud: 0.03, wait: i * 0.22 })
@@ -512,25 +512,9 @@ function cairn({ group, store }) {
   }
 }
 
-// One bird, one lunch, no contest.
-function gull({ group, at, me, scene, land, calm }) {
-  group.add(
-    build(
-      tube(0.3, 0.28, 0.03, 0, 0, 0, DARK, 20),
-      tube(0.035, 0.035, 0.72, 0, 0, 0, DARK, 8),
-      tube(0.42, 0.42, 0.035, 0, 0.72, 0, 0xc9cdcc, 28),
-      ...[-0.78, 0.78].flatMap(x => [
-        tube(0.18, 0.18, 0.04, x, 0.44, 0.1, WOOD, 18),
-        tube(0.03, 0.03, 0.44, x, 0, 0.1, DARK, 8),
-        tube(0.16, 0.16, 0.02, x, 0, 0.1, DARK, 16),
-      ]),
-      box(0.3, 0.02, 0.22, -0.12, 0.765, 0.1, 0xc4532f),
-      box(0.12, 0.09, 0.08, -0.14, 0.81, 0.1, 0xf3efe4),
-      ...[0, 1, 2, 3, 4].map(i =>
-        box(0.013, 0.1, 0.013, -0.18 + i * 0.02, 0.87, 0.09 + (i % 2) * 0.02, 0xe8bf5a, (i - 2) * 0.1),
-      ),
-    ),
-  )
+// The bird by itself, feet at the origin and facing -z, for the patio below and for gulls.js. fold(k, flap) sets the wings:
+// k is 0 folded and 1 spread, flap how far up or down they are.
+export function gullBird() {
   const bird = new THREE.Group(),
     WHITE = 0xf2f3f1,
     GREY = 0x9aa3a8,
@@ -563,15 +547,51 @@ function gull({ group, at, me, scene, land, calm }) {
       bird.add(arm)
       return { s, arm, tip }
     })
-  const PERCH = new THREE.Vector3(0.2, 0.755, -0.05),
-    wrapped = build(
-      painted(new THREE.CapsuleGeometry(0.036, 0.13, 4, 10).rotateZ(1.35), 0xe6c891),
-      painted(new THREE.CylinderGeometry(0.04, 0.04, 0.1, 12).rotateZ(1.35).translate(-0.045, -0.01, 0), 0xdfe4e6),
-    )
-  wrapped.visible = false
+  const fold = (k, flap) => {
+    for (const w of wings) {
+      const q = 1 - k
+      w.arm.rotation.set(w.s * -1.5 * q, -w.s * lerp(0.12, 1.42, q), w.s * (flap * k - 0.16 * q), 'YZX')
+      w.arm.scale.set(1 - 0.48 * q, 1, 1 - 0.25 * q)
+      w.arm.position.y = lerp(0.245, 0.215, q)
+      w.tip.rotation.set(0, -w.s * 0.1 * k, w.s * flap * 0.7 * k)
+      w.arm.position.x = w.s * lerp(0.075, 0.098, q)
+    }
+  }
   bird.add(body, legs)
-  scene.add(bird, wrapped)
   bird.scale.setScalar(1.15)
+  fold(0, 0)
+  return { bird, body, legs, fold }
+}
+// The lunch it takes: a wrap in foil. Middle at the origin, and items.js lays the same one around campus.
+export const lunch = () => [
+  painted(new THREE.CapsuleGeometry(0.036, 0.13, 4, 10).rotateZ(1.35), 0xe6c891),
+  painted(new THREE.CylinderGeometry(0.04, 0.04, 0.1, 12).rotateZ(1.35).translate(-0.045, -0.01, 0), 0xdfe4e6),
+]
+
+// One bird, one lunch, no contest.
+function gull({ group, at, me, scene, land, calm }) {
+  group.add(
+    build(
+      tube(0.3, 0.28, 0.03, 0, 0, 0, DARK, 20),
+      tube(0.035, 0.035, 0.72, 0, 0, 0, DARK, 8),
+      tube(0.42, 0.42, 0.035, 0, 0.72, 0, 0xc9cdcc, 28),
+      ...[-0.78, 0.78].flatMap(x => [
+        tube(0.18, 0.18, 0.04, x, 0.44, 0.1, WOOD, 18),
+        tube(0.03, 0.03, 0.44, x, 0, 0.1, DARK, 8),
+        tube(0.16, 0.16, 0.02, x, 0, 0.1, DARK, 16),
+      ]),
+      box(0.3, 0.02, 0.22, -0.12, 0.765, 0.1, 0xc4532f),
+      box(0.12, 0.09, 0.08, -0.14, 0.81, 0.1, 0xf3efe4),
+      ...[0, 1, 2, 3, 4].map(i =>
+        box(0.013, 0.1, 0.013, -0.18 + i * 0.02, 0.87, 0.09 + (i % 2) * 0.02, 0xe8bf5a, (i - 2) * 0.1),
+      ),
+    ),
+  )
+  const { bird, body, legs, fold } = gullBird()
+  const PERCH = new THREE.Vector3(0.2, 0.755, -0.05),
+    wrapped = build(...lunch())
+  wrapped.visible = false
+  scene.add(bird, wrapped)
   const home = PERCH.clone()
       .applyAxisAngle(new THREE.Vector3(0, 1, 0), at.turn)
       .add(new THREE.Vector3(at.x, at.y, at.z)),
@@ -583,17 +603,6 @@ function gull({ group, at, me, scene, land, calm }) {
   let act = 'sit',
     t = 0,
     n = 0
-  const fold = (k, flap) => {
-    for (const w of wings) {
-      const q = 1 - k
-      w.arm.rotation.set(w.s * -1.5 * q, -w.s * lerp(0.12, 1.42, q), w.s * (flap * k - 0.16 * q), 'YZX')
-      w.arm.scale.set(1 - 0.48 * q, 1, 1 - 0.25 * q)
-      w.arm.position.y = lerp(0.245, 0.215, q)
-      w.tip.rotation.set(0, -w.s * 0.1 * k, w.s * flap * 0.7 * k)
-      w.arm.position.x = w.s * lerp(0.075, 0.098, q)
-    }
-  }
-  fold(0, 0)
   // Out in front of you, about where you would hold it.
   const held = new THREE.Vector3(),
     holding = () => {

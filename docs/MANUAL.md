@@ -63,14 +63,18 @@ Press `I`, or the **Phone** button on a touch screen.
 | Photos | The photo record of campus, year by year: which well-known buildings have a photo and which views are missing. Orange places on the map have something |
 | Friends | Invite people, see who is here, and [rewind campus](#rewind) |
 | Leave something | Leaves a photo, clip or note right where you stand |
+| Timetable | Type in your own classes: the days, the times and the building. It shows the walk from each class to the next. See below |
 | Games | Everything you can play |
-| Settings | Graphics, with a line on what each level means, look speed, whether people can push you, and which version you are playing |
+| Weather | What the weather over campus is right now, and where the report comes from |
+| Settings | Graphics, with a line on what each level means, live weather, real daylight, the season, look speed, whether people can push you, and which version you are playing |
 
 The round map at the top left turns as you look around and shows where the 99 is. N marks north. Click the map to open it fully.
 
 Search knows short names such as IKB, the Nest and the E. It also finds Wreck Beach and its trails, the basketball hoop, the volleyball court and the r/UBC boards. Zoom in to see the names of other players.
 
 **Show the way** puts a column of light over the place, an orange dot or arrow on the round map, and the distance under the name of where you are. It goes when you are within 15 m. To end it sooner, open the Map app and press **Stop showing the way**. Only you see it.
+
+**Your timetable:** open **Timetable**, press **Add a class**, pick a building by its name or code, tick the days and set the times. Pick a day to see its classes in order, with how far each walk is, about how long it takes at a real walk, and how long you have. **Walk this route** shows the way to your first class, the same way as **Show the way**, and an orange line on both maps follows the paths there. When you get there, it moves on to the next. **Start at my first class** puts you at the first one. To stop, open **Timetable** and press **Stop the walk**. Pressing **Stop showing the way** in the Map app, or showing the way to another place, stops it too. Your timetable stays on this device: the game never sends it to the server or to other players, and **Clear my timetable** removes it.
 
 ## Rewind
 
@@ -84,14 +88,27 @@ Turn campus back as far as 1911, and only the UBC buildings that were up by then
 
 While campus is in another year, that year shows beside the time at the top. With the **Time bar** off, it is under the name of the place.
 
+## Weather
+
+Campus has the weather Vancouver really has right now: rain, snow, a grey sky or fog. It is checked about every 15 minutes, and the rain stays out of buildings you walk into. The sun dims behind the clouds, and rain wets the ground. If the report can’t be fetched, you get a clear day. Skipping the clock ahead with `N` doesn’t change it.
+
+To get the report, your browser asks a weather service called Open-Meteo about campus. It is never told where you are, but like any website it sees your network address. To stop that, press `Esc`, then **Settings**, and turn **Live weather** off. Campus then always has a clear day.
+
+## Day and night
+
+The light follows the real sun over campus. It is light by day, red around sunset and dark at night with the lamps lit, when each really happens in Vancouver. Skipping ahead with `N` moves the sun too. To stay in daylight, press `Esc`, then **Settings**, and turn off **Real daylight**.
+
+The sun in the sky and the shadows stay where they are all day. Only the light changes.
+
 ## Things to pick up
 
-Look around campus for balls, discs, backpacks, notebooks, coffee cups, cones and markers. A thin ring shows which one `E` picks up. After a while, it returns to where you found it.
+Look around campus for balls, discs, backpacks, notebooks, coffee cups, wraps, cones and markers. A thin ring shows which one `E` picks up. After a while, it returns to where you found it.
 
 - **Throw.** Hold the button and a bar fills to show how hard. Balls bounce, roll downhill and knock people over.
 - **Catch.** Press `E` or click as something flies to you. Press a little before it reaches you. If you press too early, you’ll miss it. Jump for the high ones. The first times you miss, a line says why. Then throw it straight back.
 - **Draw.** A marker works on walls and on the ground. It runs dry, then slowly fills up again. Drawings fade after 4 minutes. Nobody can draw within 25 m of Indigenous works.
 - **Security.** Draw where a guard can see you and they take the marker and walk you away. You can outrun them.
+- **Seagulls.** Carry a wrap or a coffee cup around outside for a while and a seagull comes for it. It cries and circles over you first. Crouch, put the food down, throw it or go inside, and it gives up. If it gets there first, your food goes back to its usual place. It leaves you alone indoors, on a ride or the 99, during a game and near Indigenous works. Only you see your seagull.
 
 ## The E
 
@@ -123,6 +140,7 @@ The **99** runs its real route to the bus loop. When it stops, walk up to the fr
 - **Play basketball.** There is a hoop by the E. Pick up a basketball, look at the hoop, hold the left button and let go at about half. It bounces off the board and the ring.
 - **Play volleyball, six a side indoors or two a side on the beach.** The court is on Main Mall, behind the hoop. Press `P` there, or tap **Setup**, to pick your position, to choose Beginner or Advanced, to change the game, and to add or drop bots on each side. Step onto the court to join in, or pick up the ball. If you only want to watch, stay off the court or use a bench. The thin ring on the ground is where to stand. `E` picks up the ball and `Q` puts it down. To serve, stand behind the back line and click: that is an easy one that always goes in. Or hold the button for a moment to toss the ball up, jump when the ring on the ground turns gold, and click as the ball comes down. The better your timing, the harder it is to pass, and a badly timed one can miss. Click to pass a low ball to the setter. Click under a high one to set it. In Beginner the timing is easy and the game picks who hits. In Advanced your timing counts for more, and you pick who you set with `1` left, `2` middle, `3` right or `4` pipe, whichever way you face, so you can set behind you. Press the same one again for a high set, or in the middle for a 51, 31 or 61. When you hit, that is the set you want. Jump and click to hit. Jump at the net just before they hit to block: well timed, the ball goes straight down, and early or late it bounces up or flies out off your hands. On the beach one of you blocks and the other stays back, so be at the net if you want to block, and your partner goes up when you are not. Hold the button to send the ball over. If somebody does not serve for 20 seconds, the ball goes to the next player on their side. Press `E` at a net pole for the rules.
 - **Pet the squirrel.** A black squirrel lives by the E. Walk up slowly and press `E`. Run at it and it goes up a tree.
+- **Raccoons and coyotes at night.** After dark, a raccoon or a coyote sometimes turns up near you outdoors. A coyote watches you from a distance and trots off if you come closer. A raccoon goes about its business and moves off when you get close. Follow or run at either and it leaves. You can't feed, pet or catch them. Real ones are wild animals too: Metro Vancouver asks people [never to feed coyotes or try to get close to wildlife](https://metrovancouver.org/services/regional-parks/wildlife-safety). Each player sees their own.
 - **Survive a class change.** The paths fill up when classes let out, around 2:50 for example. The crowd thins out afterward.
 - **Knock people over.** They’ll get back up, though they won’t be happy about it.
 - **High five someone.** Press `T` next to a friend or a student and pick **High five**, **Dap** or **Rock paper scissors**. They press `E` to join in. Press `E` at the last moment to pull your hand away.
@@ -138,6 +156,7 @@ The **99** runs its real route to the bus loop. When it stops, walk up to the fr
 - **Earn achievements.** Ride the 99, visit every faculty, walk 20 km. Three are secret. Press `O` to see how to go about the ones you have left, and roughly how far away they are.
 - **Walk down to Wreck Beach.** Trails 3, 4, 6 and 7 all reach the sand.
 - **Fill in the photo record.** Press `I`, then **Photos**. Pick a year and a building, then add a view it is missing. Once a building has photos from two years, you can compare them.
+- **Change the season.** Press `Esc`, then **Settings**, and pick a **Season**. In spring some of the small trees are in flower and drop petals. In fall the leafy trees turn and drop leaves. In winter the leafy trees are brown. Conifers stay green. **Auto** goes by today’s date in Vancouver, and the game remembers what you pick. Only you see your season.
 - **Leave your mark.** Stand by a wall, press `I`, then **Leave something**. Your photo stays on that wall.
 
 ![The Engineers' Cairn on Main Mall](engineers-e.jpg)
@@ -172,6 +191,7 @@ To run your own server, see [Hosting](HOSTING.md).
 ## Stuck?
 
 - **Slow, or is your computer getting hot?** Press `Esc`, then **Settings**, and set **Graphics** to **Low**. Closing other tabs helps too. On **Auto**, the game picks for you and turns itself down if it can’t keep up. A day later it tries a level higher again.
+- **Too dark to see?** It is night in Vancouver. Press `Esc`, then **Settings**, and turn off **Real daylight**.
 - **Mouse won’t look around?** Click the game once. `Esc` gives you the mouse back.
 - **“This browser or device can’t show 3D”?** The game needs WebGL. Try an up-to-date Chrome, Firefox, Edge or Safari, or another device. Some work and school computers switch it off.
 - **Fell in the sea or got wedged?** Press `M`, tap a building and press **Go there**.
