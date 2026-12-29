@@ -394,7 +394,7 @@ export default function make(game) {
           // In the air a click and holding it do different things, and at first they look the same: so while there is time it waits.
           unsure = jumped && press.down && !press.dump && lead < 0.25
         if (unsure && y > 1.8) return
-        const held = press.down && lead > (unsure ? 0.16 : 0.25),
+        const held = press.down && lead > (unsure ? 0.13 : 0.25),
           last = match.rally.side === mine && match.rally.touches === 2 && match.rally.kind !== 'serve',
           dump = press.dump || (jumped && held),
           real = dump || (kind === 'spike' && held) ? 'tip' : kind,
@@ -858,7 +858,9 @@ export default function make(game) {
     }
     if (!here() || match.phase !== 'live' || match.down || !plan || plan.side !== mine || plan.at < clock)
       return ring.hide()
-    const left = plan.at - clock,
+    // In the air it gets to your hands sooner.
+    const high = plan.who?.me && second() && me.up > V.LEAP && fall(match.ball, V.REACH.set + me.up),
+      left = high ? high.t : plan.at - clock,
       yours = mayPlay(),
       soon = plan.kind === 'spike' ? 0.5 : V.early(known.sharp),
       [x, z] = V.toWorld(plan.u, plan.w)

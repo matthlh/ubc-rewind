@@ -191,7 +191,7 @@ test('whoever has the ball and does not serve loses the turn to the next one on 
 })
 
 // You are the setter on side 0, and a bot has passed the ball up to you. touches: how many your side has had. Then you go up for it
-// and press: before that with early, and with late once it is at your hands. Gives what you played, with where the ball comes
+// and press: before that with early, with late once it is at your hands, and with gold so long after the ring turns gold. Gives what you played, with where the ball comes
 // down and who it was set to.
 function second({
   touches = 1,
@@ -199,6 +199,7 @@ function second({
   hold = false,
   early = false,
   late = false,
+  gold = null,
   button = 0,
   sizes,
   face = [1, 0],
@@ -242,6 +243,7 @@ function second({
     }
   page.pointerLockElement = p.canvas
   let pressed = 0,
+    golden = null, // when the ring turned gold
     set = null,
     y = 0 // how far above your feet the ball was
   const lines = new Set(), // what the game told you
@@ -249,6 +251,7 @@ function second({
     // Is it time to press? up: where the ball comes down to hands in the air.
     now = up => {
       if (early) return up?.t < (jump ? 0.45 : 0.25)
+      if (gold !== null) return p.me.up > V.LEAP && isGold(p) && (golden ??= p.volley.clock) + gold <= p.volley.clock
       if (late) return S.ball.vy < 0 && S.ball.y - p.me.up < 2.4
       return jump ? p.me.up > 0.15 : fall(S.ball, 2.05)?.t < 0.25
     }
@@ -299,6 +302,24 @@ test('in the air on the second touch a click is a jump set, whichever way you lo
   const { set, p } = second({ call: 'Digit3' })
   assert.equal(set.zone, 'right')
   assert.equal(p.volley.plan.who.role, 3)
+})
+
+// The ring where the ball comes down says it is time to press.
+function isGold(p) {
+  let yes = false
+  p.game.scene.traverseVisible(
+    o => (yes ||= o.geometry?.type === 'RingGeometry' && o.material.color.getHex() === 0xffc42e),
+  )
+  return yes
+}
+test('in the air the ring turns gold early enough to hold for a dump, also in Advanced and on a phone', () => {
+  for (const sharp of [false, true])
+    for (const phone of [false, true])
+      for (const gold of sharp ? [0, 0.04] : [0, 0.04, 0.08]) {
+        const how = { gold, phone, known: { sharp } }
+        assert.equal(second({ ...how, hold: true }).kind, 'tip', JSON.stringify(how))
+        assert.equal(second(how).kind, 'set', JSON.stringify(how))
+      }
 })
 
 test('in the air on the second touch the right button, or holding, drops it just over the net', () => {
