@@ -10,6 +10,7 @@ import {
   steps,
   Struggle,
   suits,
+  waits,
 } from '../public/walk/engine/graphics-logic.js'
 import { Sharpness } from '../public/walk/engine/sharpness.js'
 
@@ -41,6 +42,23 @@ test('a limit of 30 does not look like a slow computer', () => {
   assert.ok(s.ratio < 1.25)
 })
 
+test('a very slow computer draws fewer pixels, and one long frame changes nothing', () => {
+  // Part of each frame's time goes with the number of pixels. 160, 200 and 310 ms at full sharpness.
+  for (const pixels of [150, 190, 300]) {
+    const s = new Sharpness(1)
+    for (let t = 0; t < 30000;) {
+      const ms = 10 + pixels * s.ratio ** 2
+      s.frame(ms, (t += ms), 1000 / 30)
+    }
+    assert.equal(s.ratio, 0.7, `${pixels + 10} ms`)
+  }
+  for (const gap of [1000 / 60, 1000 / 30])
+    for (const long of [160, 900, 60000]) {
+      const s = new Sharpness(1)
+      for (let i = 1; i < 600; i++) assert.equal(s.frame(i % 100 ? gap : long, i * gap, gap), false, `${long} ms`)
+    }
+})
+
 test('picking another level starts from its own sharpness', () => {
   const s = new Sharpness(1.75)
   s.limit(1)
@@ -60,6 +78,28 @@ test('the first guess fits the computer', () => {
   assert.equal(suits(), 'medium')
   assert.equal(suits({ phone: true, memory: 8, cores: 8 }), 'medium')
   assert.equal(suits({ phone: true, memory: 2 }), 'low')
+})
+
+test('graphics built into an AMD processor do not start on High, and AMD cards do', () => {
+  // Written by hand in the shape browsers use. Not collected from real computers.
+  const on = name => suits({ gpu: `ANGLE (AMD, ${name} Direct3D11 vs_5_0 ps_5_0, D3D11)`, memory: 8, cores: 8 })
+  for (const name of ['AMD Radeon(TM) RX Vega 10 Graphics', 'Radeon RX Vega 11 Graphics', 'AMD Radeon(TM) Graphics'])
+    assert.equal(on(name), 'medium', name)
+  for (const name of [
+    'AMD Radeon RX 6600',
+    'AMD Radeon RX 580 Series',
+    'AMD Radeon(TM) RX 6500M',
+    'AMD Radeon RX 7900 XT',
+  ])
+    assert.equal(on(name), 'high', name)
+})
+
+test('the game knows when a lower level needs a reload to take full effect', () => {
+  const at = (id, phone) => levelOf(id, phone)
+  assert.equal(waits(at('low'), at('medium')), true)
+  assert.equal(waits(at('low', true), at('medium', true)), true)
+  assert.equal(waits(at('medium'), at('high')), false)
+  assert.equal(waits(at('low'), at('low')), false)
 })
 
 test('one slow spell does not leave a computer on Low for good', () => {

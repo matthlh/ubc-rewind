@@ -51,7 +51,7 @@ const toast = text => {
 
 /* ---------- Scene and light ---------- */
 const canvas = $('view')
-const graphics = readGraphics(phone),
+const graphics = readGraphics(phone, toast),
   { smooth, small } = graphics.opened
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: smooth, powerPreference: 'high-performance' })
 const sharpness = new Sharpness(Math.min(devicePixelRatio, graphics.level.sharp))
@@ -107,7 +107,7 @@ const first = Promise.all(files),
   photos = { sky: skyPhotos() }
 photos.ground = first.then(() => groundPhotos(small))
 photos.walls = photos.ground.then(() => wallPhotos(small))
-photos.trees = photos.walls.then(treeLibrary)
+photos.trees = photos.walls.then(() => treeLibrary(small))
 for (const p of Object.values(photos)) p.catch(() => {})
 loading(0.03, 'Fetching the campus')
 for (const f of files) f.then?.(() => loading(0.03 + (0.32 * ++landed) / files.length)).catch(() => {})
@@ -329,7 +329,7 @@ const game = {
   ragdoll: null,
   mods,
   hotkeys: [],
-  settings: [graphics.setting(toast)],
+  settings: [graphics.setting()],
   mouse: 1,
   // Which of the game's keys a press means, and what to call one: players can change them. See bindings.js
   codeOf,

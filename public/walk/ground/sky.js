@@ -2,12 +2,23 @@ import * as THREE from 'three'
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js'
 import { FAR_WALL, ORDER } from './land.js'
 import { skyLook } from './light.js'
-import { again } from '../engine/again.js'
+import { again, fetchAgain } from '../engine/again.js'
+
+// Web hosts compress by the kind of file, and may not know .hdr. So it is kept compressed, and unpacked here.
+async function light() {
+  const packed = await fetchAgain('/textures/sky.hdr.gz')
+  if (!packed.ok) throw new Error('sky.hdr.gz')
+  const url = URL.createObjectURL(await new Response(packed.body.pipeThrough(new DecompressionStream('gzip'))).blob())
+  return new HDRLoader()
+    .setDataType(THREE.FloatType)
+    .loadAsync(url)
+    .finally(() => URL.revokeObjectURL(url))
+}
 
 // Start fetching these early. They are big.
 export const skyPhotos = () =>
   Promise.all([
-    again(() => new HDRLoader().setDataType(THREE.FloatType).loadAsync('/textures/sky.hdr')),
+    again(light),
     again(() =>
       new THREE.ImageBitmapLoader().setOptions({ imageOrientation: 'flipY' }).loadAsync('/textures/sky.webp'),
     ),

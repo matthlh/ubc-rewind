@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { pathsOf } from '../public/walk/engine/paths.js'
 import { again, fetchAgain } from '../public/walk/engine/again.js'
 
 const quick = [1, 1]
@@ -43,4 +44,14 @@ test('whatever goes wrong while loading, the start screen says so', () => {
     readFileSync(new URL('../public/walk/start.js', import.meta.url), 'utf8'),
     /import\('\.\/main\.js'\)\.catch\(/,
   )
+})
+
+test('the paths are fetched once, however many features ask', async t => {
+  let n = 0
+  t.mock.method(globalThis, 'fetch', async () => ({ status: 200, ok: true, json: async () => ({ n: ++n }) }))
+  const all = await Promise.all([pathsOf('x'), pathsOf('x'), pathsOf('x')])
+  assert.deepEqual([...all, await pathsOf('x')], Array(4).fill({ n: 1 }))
+  // And nobody goes around it.
+  for (const f of ['crowd/crowd', 'play/carry', 'play/squirrel', 'online/lobby'])
+    assert.doesNotMatch(readFileSync(new URL(`../public/walk/${f}.js`, import.meta.url), 'utf8'), /paths\.json/)
 })

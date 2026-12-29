@@ -4,8 +4,8 @@ import { mkdtemp, rm, readFile, readdir } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, dirname, resolve } from 'node:path'
-import { build } from '../scripts/build-site.mjs'
-import { lightTrees, TREE_PHOTOS, TREES, VENDOR } from '../server/site.mjs'
+import { build, plain } from '../scripts/build-site.mjs'
+import { lightTrees, SMALL_TREES, smallPhoto, TREE_PHOTOS, treePhotos, TREES, VENDOR } from '../server/site.mjs'
 import { readForm } from '../public/api.js'
 
 test('the plain-files build has every file it asks for, one folder down', async () => {
@@ -26,6 +26,11 @@ test('the plain-files build has every file it asks for, one folder down', async 
     const html = await readFile(join(out, 'index.html'), 'utf8')
     assert.match(html, /rewind-solo/)
     assert.match(html, /script-src 'self' 'sha256-/)
+    const trees = f => readFile(join(out, 'vendor/ez-tree', f), 'utf8')
+    assert.ok(
+      (await trees(SMALL_TREES)).length < (await trees(TREES)).length * 0.4,
+      'small photos in the small library',
+    )
     for (const f of ['reports.html', 'reports.js']) assert.ok(!existsSync(join(out, f)), `${f} needs a server`)
     const early = html.indexOf('modulepreload')
     assert.ok(early > html.indexOf('</script>', html.indexOf('importmap')), 'preloads have to follow the import map')
@@ -33,6 +38,27 @@ test('the plain-files build has every file it asks for, one folder down', async 
   } finally {
     await rm(out, { recursive: true })
   }
+})
+
+test('three.js loses its comments in the build and nothing else', async () => {
+  const code = await readFile(new URL('../' + VENDOR.three + '/build/three.core.js', import.meta.url), 'utf8'),
+    less = plain(code),
+    { parsers } = await import('prettier/plugins/babel'),
+    // What the code says, without where in the file it says it.
+    where = /^(start|end|loc|range|parenStart|trailingComma|__contentEnd|\w*[cC]omments)$/,
+    says = text =>
+      JSON.stringify(parsers.babel.parse(text, {}).program, (key, value) => (where.test(key) ? undefined : value))
+  assert.ok(less.length < code.length * 0.6, `${less.length} of ${code.length}`)
+  assert.match(less, /@license/)
+  assert.equal(plain(less).length, less.length)
+  assert.ok(says(code).length > 1e6)
+  assert.ok(says(less) === says(code), 'the same code')
+  assert.equal(
+    plain("const a = '// no' /* yes */\nconst b = `/* no */` // yes"),
+    "const a = '// no'  \nconst b = `/* no */`  ",
+  )
+  const line = 'a /* over\ntwo lines */ b'
+  assert.equal(plain(line), 'a \n b')
 })
 
 test('the tree library keeps the photos the walk uses and drops the rest', async () => {
@@ -57,6 +83,24 @@ test('the tree library keeps the photos the walk uses and drops the rest', async
       assert.ok(TREE_PHOTOS[use].includes(type), `${preset} needs ${type} ${use}`)
     }
   }
+})
+
+test('every ground, wall and tree photo has a half-size copy, for phones and the Low level', async () => {
+  const folder = new URL('../public/textures/', import.meta.url),
+    code = await readFile(new URL('../' + VENDOR['ez-tree'] + '/' + TREES, import.meta.url), 'utf8'),
+    trees = treePhotos(code).map(p => `${p.file}.webp`),
+    names = [...(await readdir(folder)).filter(f => /_(diff|nor|arm)\.webp$/.test(f)), ...trees]
+  assert.equal(trees.length, 9)
+  assert.deepEqual((await readdir(new URL('small/', folder))).sort(), names.sort())
+  for (const f of names) {
+    const b = await readFile(new URL(`small/${f}`, folder)),
+      // Where the size is depends on the kind of WebP: plain, or with see-through parts.
+      size = b.toString('latin1', 12, 16) === 'VP8 ' ? [b.readUInt16LE(26), b.readUInt16LE(28)] : [b.readUIntLE(24, 3) + 1, b.readUIntLE(27, 3) + 1] // prettier-ignore
+    assert.deepEqual(size, [512, 512], f)
+  }
+  const small = lightTrees(code, smallPhoto)
+  assert.equal([...small.matchAll(/"data:image\/webp;base64,[^"]{1000,}"/g)].length, 9)
+  assert.doesNotMatch(small, /"data:image\/(jpeg|png)/)
 })
 
 test('without a server, the same rules apply to what you leave', () => {

@@ -6,7 +6,7 @@ To play, read the [game manual](MANUAL.md). This page is for anyone who wants to
 
 The game comes in two parts, and they can live in different places:
 
-- **The site** is plain files, built by `scripts/build-site.mjs`. Every push to `main` puts it on Vercel, at https://ubc-rewind.vercel.app, once the tests pass. The bottom of **Settings** says which version you are playing: when it was built, and the start of its commit. The build fills it in.
+- **The site** is plain files, built by `scripts/build-site.mjs`. Every push to `main` puts it on Vercel, at https://ubc-rewind.vercel.app, once the tests pass. The bottom of **Settings** says which version you are playing: when it was built, and the start of its commit. The build fills it in. It also takes the comments out of three.js, which makes it 1.4 MB in place of 2.2 MB, or 0.2 MB in place of 0.3 MB once compressed (measured), and it needs Prettier for that.
 - **The game server** in `server/` keeps the public lobbies. It is online, on a small Amazon computer. When it doesn't answer, players host private lobbies themselves.
 
 [HOSTING.md](HOSTING.md) has how each one is set up.
@@ -42,6 +42,7 @@ A file ending in `-logic.js` has the rules of something and draws nothing, so te
 | `shader.js` | A line several drawing effects share, so they know where on campus each dot is |
 | `store.js` | What this browser remembers between visits |
 | `again.js` | Trying a download again when it drops |
+| `paths.js` | The lines people walk along, fetched once for every feature that needs them |
 | `lost.js` | The card that offers to reload when a device takes the graphics away from the page. See [Memory on phones](#memory-on-phones) |
 | `breathe.js`, `lines.js` | Letting the page breathe while campus is built, and shapes on the map: which one a spot is inside, and whether two lines cross |
 
@@ -187,7 +188,7 @@ Run `npm test` before you push. To format your changes, run `npx prettier --writ
 A phone may close and reload a page if it uses too much memory. It doesn’t say why. In a desktop Safari engine configured to behave like a phone, memory use fell from about 2.5 GB to 1.2 GB. It peaked near 1.6 GB while loading (2026-12-27). Here’s how we keep memory use down.
 
 - `sendOnce` in `land.js` lets go of a shape's points once the graphics chip has them. Use it for large shapes that never change and whose points nothing needs to read later. The price is that the ground and buildings can't be drawn again if the device takes the graphics away, so `lost.js` then asks the player to reload. We don't know how often phones do that.
-- On phones and at **Low** graphics settings, the game loads ground and wall photos at half size.
+- On phones and at **Low** graphics settings, the game loads half-size copies of the ground, wall and tree photos, from `public/textures/small/`: 1.8 MB in place of 6.3 MB for the ground and walls, and 0.7 MB in place of 1.8 MB for the tree library, which carries its photos inside its code (measured, compressed). After changing a photo or updating that library, run `node scripts/small-pictures.mjs`, which needs ImageMagick.
 - The game draws large pictures in small pieces and copies them into place. Smooth edges take four times as much memory while drawing.
 - `mask.js` draws a strip at a time and keeps one bit for each square metre.
 
@@ -342,6 +343,8 @@ To make the cherries real, give _Prunus_ a kind of its own in `treeKind()`, rebu
 - **Missing or wrong:** cars do not see them, and they may cross a road. They keep away from students and guards as they do from players, but students take no notice of them. They do not climb, and there are no pups, dens or sounds.
 
 **The gulls:** the gull that takes your food is made up, and so is how it behaves. How long food has to be out, how long it circles first, and how long it stays away afterwards are tuned by guess, not taken from real gulls. We name no species. The five wraps and their places are made up too. A wrap or a coffee cup counts as food: that is `food` in `KINDS` in `items-logic.js`. Each player sees their own gull, and what it takes goes back to its place for everyone, the way a marker does when a guard takes it. It never comes indoors, on a ride or the 99, during a game, or within 12 m of the quiet areas round Indigenous works. The bird itself keeps out of those areas too, all the way from flying in to flying off (`clearWay` in `gulls-logic.js`). It does fly through buildings and trees. It stays away at night (`game.daylight`). Without day and night in the game, it comes at any hour: `asleep` in `gulls-logic.js` is the one place to change that.
+
+**Which graphics level Auto starts on:** it goes by the name of the graphics chip (`suits` in `graphics-logic.js`). Which names get which level is guessed, not measured on real computers. An AMD card has a number after RX and starts on High. AMD graphics built into a processor, such as RX Vega 10, start on Medium.
 
 **What students say:** made-up small talk. The building names, floors, distances, bus stops and dates in it come from the game’s data. Floor counts may include basements. Building years are left out because some are renovation dates. Students never name the buildings in `leaveAlone`.
 
