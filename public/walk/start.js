@@ -17,6 +17,7 @@ const relabel = () => {
 // A new player gets a first day, unless they say no or came to join a friend. guide.js runs it. Both of these are settled here,
 // before Start saves anything that would make them look like someone who has played.
 $('shown').checked = startsItself(store.get, roomOf(location.hash))
+addEventListener('hashchange', () => ($('shown').checked &&= !roomOf(location.hash)))
 if (store.get('rewind-kept', null) === null) store.set('rewind-kept', keeps(store.get))
 $('name').value ||= store.get('rewind-name', '')
 const hook = 'Carry off the E, ride the 99 and walk down to Wreck Beach',
