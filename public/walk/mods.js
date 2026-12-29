@@ -45,6 +45,7 @@
 //   cheat                  set by dev.js: speed, jump and time multiply yours, god means nothing knocks you over
 //   ragdoll                null until shove.js sets it: ragdoll(body, { vx, vy, vz }, onUp). Makes a makePerson body fall over,
 //                          then stand up where it landed; onUp(x, z) runs when it is standing again. Always call as game.ragdoll?.()
+//   graphics               graphics.level is the numbers in use now: see LEVELS in graphics-logic.js. It can change while you play
 //   traffic                set by cars.js: cars is a list of { x, z, yaw, v, body: 3 points along it }
 //   others.ears            functions that hear every message from the server: others.ears.push(m => ...)
 //   lobby                  set by lobby.js when there is a server: id (yours), room, open, host, locked, hushed, mutes, blocks,

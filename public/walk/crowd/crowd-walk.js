@@ -590,7 +590,10 @@ export class Crowd {
       group.hidden = true
       return
     }
-    const extra = d > Math.max(110, this.full + 15) && group.rank > this.thin * 1.2 + 0.03
+    // A lower graphics level can leave more people than there is room for. Then the ones to go are picked closer by too.
+    const over = this.people.length > this.most || group.leaving,
+      edge = this.full + 15,
+      extra = d > (over ? edge : Math.max(110, edge)) && group.rank > this.thin * 1.2 + 0.03
     if (extra !== Boolean(group.leaving)) {
       group.leaving = extra
       for (const person of this.people) if (person.group === group) person.leaving = extra
