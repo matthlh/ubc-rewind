@@ -167,6 +167,14 @@ test('everything still to do has a hint, and nothing secret or gone gives itself
     }
 })
 
+test('the first day says how to start it, or to go on with it once it is on', () => {
+  for (const phone of [true, false]) {
+    assert.match(HINTS['first-day']({ phone, guided: false }), /Settings, then Start your first day\.$/)
+    // Settings has no Start your first day while it is on.
+    assert.doesNotMatch(HINTS['first-day']({ phone, guided: true }), /Settings/)
+  }
+})
+
 test('nobody is sent to a key that does something else now', () => {
   // L is the flashlight, and N does nothing. The list of spots is an app on the phone.
   for (const a of ACHIEVEMENTS) assert.doesNotMatch(a.how ?? '', /\b[LN]\b/, a.id)

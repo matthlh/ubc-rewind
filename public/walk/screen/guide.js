@@ -122,9 +122,9 @@ export default function guide(game) {
     get on() {
       return day.on
     },
-    // Whether there is a first day to start just now. label is what a button for it says.
+    // Whether there is a first day to start just now, also from its last card. label is what a button for it says.
     get ready() {
-      return !day.on && ready()
+      return (!day.on || day.card.last) && ready()
     },
     label: LABEL.start,
     start,
