@@ -12,6 +12,8 @@ test('Start does nothing until start.js has run, so an early press cannot reload
     button = /<button\b[^>]*\bid="go"[^>]*>/.exec(form)?.[0] ?? ''
   assert.ok(button, 'Start is inside the form')
   assert.match(button, /\sdisabled[\s>]/)
+  // Without this, Firefox brings the button back switched on when the page is reloaded.
+  assert.match(button, /\sautocomplete="off"[\s>]/)
   // It still sends the form, which is how "Start when it's ready" works once start.js is there.
   assert.doesNotMatch(button, /type="(button|reset)"/)
 })
