@@ -6,15 +6,18 @@ Ideas that are not decisions yet are in [BACKLOG.md](BACKLOG.md).
 
 ## Still open
 
-- **How a photo becomes a better building.** Nobody has tried it yet, so we don't know how long one takes. Try one building before promising players anything.
+- **How a photo becomes a wall.** Nobody has tried it yet, so we don't know how long one takes or how good it looks. Try one wall from one photo before promising players anything. It is first in [BACKLOG.md](BACKLOG.md).
 - **Where shared photos and their review live.** On the live site, a photo left in the game stays in that player's browser, and the photo form is the only way one reaches us. A record that everyone sees needs somewhere shared to keep photos, and someone to look at each one before it counts.
-- **What happens to past years in 3D.** The photo record below only sorts photos by year. Whether the campus itself should ever change by year is not decided.
+- **How photo quests grow.** The first version is a short list of well-known buildings. Which places come next, and whether a quest can send you somewhere, is not decided.
+- **How a past year gets its own look.** Rewind shows today's models of the buildings that stood in that year. Drawing a year from that year's photos needs the two items above first.
 
 ## What the game is
 
-- **A photo record of campus for each year** (2026-12-28). For each year, Photos counts which well-known buildings have a photo taken that year, so people can come back later and see how campus changed. A photo counts for the year it was taken, not the year it was added. This is how looking back returns for now: it only sorts photos, the 3D campus stays as it is, and Rewind below stays paused.
-- **Photo quests ask for the missing views of a few well-known buildings** (2026-12-28). A short list of public buildings, each with a few views we want. A building counts as photographed for a year once it has one photo of its outside from that year. No homes, and nowhere you would need permission to go. Indigenous works and places are left off the list until we know what is right to photograph there.
-- **Photos and the model are counted apart** (2026-12-28). A photo arriving doesn't make a wall right. Each building says how its model was made, and that only changes once someone has rebuilt it from photos.
+- **A building is drawn from players' photos** (2026-12-28). The building for a year is drawn from the photos of that year. This is the point of the app. No wall has been made from a photo yet, so the game doesn't claim it has: a building says it was modelled by hand, and that photos are what we will rebuild it from.
+- **A photo record of campus for each year** (2026-12-28). For each year, Photos counts which well-known buildings have a photo taken that year, so people can come back later and see how campus changed. A photo counts for the year it was taken, not the year it was added. The 3D campus follows a year too, with Rewind below.
+- **Photo quests ask for the missing views of a few well-known buildings** (2026-12-28). This is the first version: a short list of public buildings, each with a few views we want. A building counts as photographed for a year once it has one photo of its outside from that year. No homes, and nowhere you would need permission to go. Indigenous works and places are left off the list until we know what is right to photograph there.
+- **Rewind is back on, for a private lobby or a player by themselves** (2026-12-28). Turning the year back takes away the buildings that were not built yet. The host of a private lobby sets the year and everyone in it sees the same campus. A player by themselves sets their own. The public lobby is always the current year, because there each player would be in a different year and see different buildings. A past year is a rough draft: it shows today's models, not how the buildings looked then. This replaces the pause of 2026-12-26, when the idea was not worked out.
+- **A photo's credit starts empty** (2026-12-28). A photo is anonymous unless the person types a name to show with it.
 - **The main goal is that players' photos make the campus more real** (2026-12-27). People send photos of real places, and we use them to make those buildings look right. Most walls and windows are guesses today, and the first playtesters said the buildings look bad. It also gives people something to add and a reason to come back. Playing around with friends is still what makes it fun, so this adds to the social place below and doesn't replace it.
 - **A social place first, with games on top** (2026-12-26). Judge a feature by whether it gives people a reason to show up together and come back.
 - **Keep it quiet** (2026-12-26). There is already a lot to take in, and new players get lost when everything shows at once. Extras go in the `Esc` menu or the phone, not on the screen. No side features nobody asked for.
@@ -22,7 +25,6 @@ Ideas that are not decisions yet are in [BACKLOG.md](BACKLOG.md).
 - **You can change your look while campus loads** (2026-12-27). Loading takes a while, so there is something to do meanwhile. It is only **New look** and **Back**. Hats and outfits stay in the wardrobe, because you find those by playing.
 - **No weapons, violence or references to killers** (2026-12-27). Pushing stays for now because it is funny, but will probably be toned down later.
 - **Smaller buildings only need the right shape and colour** (2026-12-27). Save the detail for the ones people know.
-- **Rewind is paused** (2026-12-26). Turning back the years is built but switched off with `REWIND` in `public/lib.js`, because the idea is not fully worked out. Keep the code and the name. Don't extend it or lead with it.
 - **Vancouver campus only, for now** (2026-12-26). No Okanagan.
 - **A campus you walk around together, built by its community** (2026-12-25). This came ahead of a queue for reviewing posts. That queue matters again before a big public launch.
 
@@ -37,6 +39,8 @@ Ideas that are not decisions yet are in [BACKLOG.md](BACKLOG.md).
 
 ## How it is written
 
+- **Finding an Indigenous work is the same as finding anything else** (2026-12-28). Hints, the distance and **Show the way**, with its column of light, lead there like they lead to any other place. Giving these works a different treatment only here made no sense. The rule below still holds.
+- **A place's other names need a source** (2026-12-28). Search knows nicknames such as IKB and the Nest. Each one was checked and found in real use. A name for only one part of a building helps search, but the map doesn't show it as another name.
 - **No made-up jokes or fake quotes** (2026-12-26), on signs, on boards or from students. Real r/UBC posts are funnier, and people wrote them to be read. They show in Reddit's own embed, so the author keeps the credit.
 - **Indigenous works are accurate and respectful** (2026-12-26). No jokes on or about them, and every fact has a source. Nobody can draw or put things down near them. If we are not sure about something, leave it out and say so.
 - **The README is a demo** (2026-12-27). It is the first thing other people see, so it is short and shows why to press Play. The full manual moved to [MANUAL.md](MANUAL.md). Technical notes go in [BUILDING.md](BUILDING.md).
