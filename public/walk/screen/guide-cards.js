@@ -52,7 +52,7 @@ export const CARDS = [
     errand: 4,
     say: ({ phone }) => [
       phone ? 'Pick the Nest, then tap Show the way.' : 'Pick the Nest, then choose Show the way.',
-      'Follow the column of light to get there on foot.',
+      'Follow the light to the Nest on foot or by bike.',
     ],
   },
   {
@@ -70,7 +70,7 @@ export const CARDS = [
     say: ({ phone, key }) => [
       'Ride the bike to the Nest.',
       phone
-        ? 'Use the ride buttons to pedal and steer. If no bike is free, walk there.'
+        ? 'Use the left thumb circle to pedal and steer. If no bike is free, walk there.'
         : `${key('KeyW')} pedals. ${key('KeyA')} and ${key('KeyD')} steer. If no bike is free, walk there.`,
     ],
   },
@@ -80,7 +80,7 @@ export const CARDS = [
     say: ({ phone, key }) => [
       'Open Photos and pick a building with a missing view.',
       phone
-        ? 'Tap Photos, then choose a building with a view marked Add a photo.'
+        ? 'Tap Phone, then Photos. Pick a building marked No photo yet.'
         : `Press ${key('KeyI')}, then choose Photos.`,
     ],
   },
