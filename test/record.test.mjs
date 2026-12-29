@@ -118,7 +118,7 @@ test('how real a model is comes from how it is drawn, not from photos', () => {
 
 test('the server keeps the view of an outside photo, and drops one it does not know', async t => {
   const { base } = await serve(t),
-    jpg = new Blob([new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4])])
+    jpg = new Blob([new Uint8Array([0xff, 0xd8, 0xff, 0xfe, 0, 4, 1, 2, 0xff, 0xd9])])
   const view = async fields => {
     const r = await fetch(`${base}/api/memories`, { method: 'POST', body: form({ placeId: NEST, ...fields }, jpg) })
     return (await r.json()).memory.view

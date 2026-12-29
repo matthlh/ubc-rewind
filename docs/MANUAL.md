@@ -177,7 +177,7 @@ Press **Start walking** and you're in a **public lobby** with whoever else is pl
 | [Rewind](#rewind) | No | The host sets the year |
 
 - **If you're the host,** you can lock the lobby, mute or kick someone, and [rewind campus](#rewind) for everyone in it. If you leave, whoever has been there longest takes over.
-- **Voice:** you hear people near you from the start. Press `Y` to turn your microphone on, and again to turn it off. The closer you are, the louder. Voice connects you straight to each other, so people in the lobby could find your network address (IP). Only invite people you trust.
+- **Voice:** the game asks once if you want to hear people near you. Voice connects you straight to each other, so people in the lobby could find your network address (IP). Nothing connects until you press **Hear people**, or turn your microphone on with `Y`. Press `Y` again to turn it off. The closer you are, the louder. To change your mind, use **Hear people nearby** in Settings. Only invite people you trust.
 - **Someone being awful?** Press `Esc`, then **Friends**, then **Mute**. **Block** and **Report** are under **More**.
 
 Notes and photos are saved in your own browser, so only you see them. To help fix the 3D buildings, send photos to us with the photo form too. The form for adding a photo has a link to it.
