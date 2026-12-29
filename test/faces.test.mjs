@@ -163,7 +163,7 @@ test('whoever you can hear talking has a moving mouth, and it stops with them', 
       body,
       lobby: { id: 'me' },
       others: { people: new Map([['friend', { body: friend }]]) },
-      voice: { talking: id => heard.has(id) },
+      voice: { listening: true, talking: id => heard.has(id) },
     },
     mod = make(game)
   mod.update(STEP)
@@ -174,6 +174,11 @@ test('whoever you can hear talking has a moving mouth, and it stops with them', 
   heard.add('me').delete('friend')
   mod.update(STEP)
   assert.deepEqual([body.userData.talking, friend.userData.talking], [true, false])
+  // voice.js stops keeping track once you turn hearing people off, so whoever was talking then still counts as talking.
+  heard.add('friend')
+  game.voice.listening = false
+  mod.update(STEP)
+  assert.deepEqual([body.userData.talking, friend.userData.talking], [false, false])
   // Without a server there is no voice and no lobby.
   delete game.voice
   delete game.lobby
