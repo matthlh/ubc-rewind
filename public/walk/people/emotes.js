@@ -63,7 +63,7 @@ export default function make(game) {
   $('hud').append(wheel)
 
   // What the middle says: what is chosen, or what to do.
-  function tell() {
+  function label() {
     const [name, text] = WHEEL[chosen] ?? [],
       todo = phone ? 'Close' : since === null ? 'Point, then click' : `Hold ${game.keyName('KeyT')}, point, let go`
     middle.replaceChildren(text ?? todo)
@@ -75,7 +75,7 @@ export default function make(game) {
     spokes[i]?.classList.add('on')
     wheel.classList.toggle('chosen', i >= 0)
     if (i >= 0) ring.style.setProperty('--turn', `${(i / WHEEL.length) * 360}deg`)
-    tell()
+    label()
   }
   function show() {
     open = true
@@ -145,7 +145,7 @@ export default function make(game) {
     since = null
     if (then === 'pick') pick()
     else if (then === 'close') close()
-    else tell()
+    else label()
   })
   if (phone) game.button('Emote', show)
   game.wheel = {
