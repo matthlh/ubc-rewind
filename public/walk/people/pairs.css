@@ -69,6 +69,6 @@
   }
 }
 /* Your hands are busy, so there is nothing else to offer. */
-body.pairing #prompt {
+body.pairing :is(#prompt, .mouse-hint) {
   display: none;
 }
