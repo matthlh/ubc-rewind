@@ -89,6 +89,7 @@ A file ending in `-logic.js` has the rules of something and draws nothing, so te
 | `crouch.js` | Crouching. It sits beside the poses, so you can throw or wave while low |
 | `jump.js` | The **Jump** button on phones. A tap is the `Space` key going down, and the jump itself is `jumpUp` in `controls.js`, which the volleyball pad's Jump uses too. It steps aside while that pad shows |
 | `people.js`, `person.js`, `limbs*.js` | Other players, bodies, walking and gestures. `person.js` is one body by itself, so the start screen can use it early |
+| `faces*.js` | Drawn faces: a few dark lines straight on the skin of the head, not shapes and not extra things to draw. `faces-shape.js` has the drawings, on one small picture everybody shares, and each person keeps three numbers for which eyes, eyebrows and mouth to show, next to their clothing colours. `faces-logic.js` says which face goes with what someone is doing, when they blink and how a mouth moves. `faces.js` tells it who you can hear and who won rock paper scissors. Students far away have no face |
 | `first-look.js`, `look.js` | You on the start screen while campus loads, with **New look**. `look.js` is how it and the campus talk to each other |
 | `costumes*.js`, `wardrobe.js` | Hats and outfits: the list and how you get each one, their shapes, trying them on, and **New look** |
 | `mirror.js` | The small picture of you that you can drag round, on the start screen and in the wardrobe |

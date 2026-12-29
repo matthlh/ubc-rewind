@@ -149,6 +149,7 @@ import daylight from './ground/daylight.js'
 import lobby from './online/lobby.js'
 import queue from './online/queue.js'
 import voice from './online/voice.js'
+import faces from './people/faces.js'
 import rewind from './online/rewind.js'
 import peopleList from './online/people-list.js'
 import chatButton from './screen/chat-button.js'
@@ -186,6 +187,7 @@ export const MODS = [
   lobby,
   queue,
   voice,
+  faces,
   rewind,
   peopleList,
   chatButton,

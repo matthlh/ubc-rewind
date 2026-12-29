@@ -389,6 +389,7 @@ test('forty falling at once all get up, and a light shove is only a stumble', ()
     'stumble',
   )
   const x = bodies[0].position.x
+  assert.ok(bodies[0].userData.startled > 0, 'and looks surprised')
   run(1)
   assert.ok(at && bodies[0].position.x - x > 0.2 && bodies[0].position.x - x < 1.2 && !bodies[0].userData.limp)
   assert.equal(takeShove(game, bodies[0], 5, 0, 1), 'down')

@@ -249,6 +249,7 @@ export default async function make(game) {
     const v = length(vx, vz) || 1,
       k = Math.min(3.4, 1 + v * 0.5) / v
     crowd.nudge(person, vx * k, vz * k)
+    body.userData.startle()
     say(slot, pick('stumble'), true)
   }
   function dodge(slot) {
