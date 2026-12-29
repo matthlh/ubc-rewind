@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js'
 import { FAR_WALL, ORDER } from './land.js'
+import { skyLook } from './light.js'
 import { again } from '../engine/again.js'
 
 // Start fetching these early. They are big.
@@ -11,9 +12,6 @@ export const skyPhotos = () =>
       new THREE.ImageBitmapLoader().setOptions({ imageOrientation: 'flipY' }).loadAsync('/textures/sky.webp'),
     ),
   ])
-
-// What daylight.js changes as the real sun moves: tint multiplies the whole photo, and low is a glow added along the horizon.
-export const skyLook = { tint: { value: new THREE.Color(1, 1, 1) }, low: { value: new THREE.Color(0, 0, 0) } }
 
 // The sky photo, and the light it throws on everything. Also finds the sun in it, and points uSun there.
 export async function makeSky({ renderer, scene, camera, uniforms, photos }) {

@@ -8,6 +8,7 @@ import { MATTE } from './grass.js'
 import { still } from '../engine/herd.js'
 import { blank, ORDER } from './land.js'
 import { addTo, projector, seeded as rand } from '../engine/maths.js'
+import { leafGlow } from './light.js'
 import { tintOf } from './seasons-logic.js'
 
 // What seasons.js needs: the season the trees are painted for, how much detail they have now (the trees line of a graphics
@@ -104,7 +105,7 @@ async function grow(kind, uniforms, phone) {
   leafMaterial.color.setRGB(...kind.tint)
   const wind = (material, leafy) => {
     material.onBeforeCompile = s => {
-      Object.assign(s.uniforms, { uTime: uniforms.uTime, uSun: uniforms.uSun, uSway: { value: 1 } })
+      Object.assign(s.uniforms, { uTime: uniforms.uTime, uSun: uniforms.uSun, uSway: { value: 1 }, uGlow: leafGlow })
       s.vertexShader = s.vertexShader
         .replace(
           '#include <common>',
@@ -116,7 +117,10 @@ async function grow(kind, uniforms, phone) {
         )
       if (leafy)
         s.fragmentShader = s.fragmentShader
-          .replace('#include <common>', '#include <common>\nvarying float vShade; uniform vec3 uSun;')
+          .replace(
+            '#include <common>',
+            '#include <common>\nvarying float vShade; uniform vec3 uSun; uniform float uGlow;',
+          )
           .replace('#include <map_fragment>', `#include <map_fragment>${DYE}diffuseColor.rgb *= vShade;`)
           .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>\n${MATTE}`)
           // Leaves are the same from both sides, and glow a little with the sun behind them.
@@ -124,7 +128,7 @@ async function grow(kind, uniforms, phone) {
           .replace(
             '#include <emissivemap_fragment>',
             `vec3 sunV = normalize((viewMatrix * vec4(uSun, 0.)).xyz);
-          totalEmissiveRadiance += diffuseColor.rgb * vec3(1., 1.05, .5) * .55 * pow(max(0., dot(normalize(-vViewPosition), sunV)), 3.) * vShade;`,
+          totalEmissiveRadiance += diffuseColor.rgb * vec3(1., 1.05, .5) * .55 * uGlow * pow(max(0., dot(normalize(-vViewPosition), sunV)), 3.) * vShade;`,
           )
     }
     return material

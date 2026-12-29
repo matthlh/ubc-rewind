@@ -146,6 +146,7 @@ export function flecks(strength, level, phone) {
 
 // How the weather changes the view. haze multiplies how thick the scene's fog is: 1 leaves it alone. lid is how much of
 // the sky is painted over in the fog's colour, and veil how much grey lies over the whole picture, both from 0 to 1.
+// sun and sky are how much of the sun, and of the light from the rest of the sky, gets through. wet is how wet the ground is.
 // Every number here is a guess, and none has been seen on a screen yet.
 export function lookOf(weather) {
   const { cloud, rain, snow, fog } = weather
@@ -153,7 +154,35 @@ export function lookOf(weather) {
     haze: Math.max(1 + cloud * 1.5, 1 + rain * 8, 1 + snow * 14, 1 + fog * 60),
     lid: Math.max(cloud * 0.85, fog),
     veil: Math.max(cloud * 0.14, fog * 0.3),
+    sun: (1 - 0.8 * cloud) * (1 - 0.4 * Math.max(rain, snow)) * (1 - 0.5 * fog),
+    sky: 1 - 0.1 * cloud - 0.2 * rain,
+    wet: rain && Math.min(1, 0.45 + 0.55 * rain),
   }
+}
+export const CALM = lookOf(CLEAR)
+
+// Glides from v towards goal, and stops there rather than creeping closer for ever.
+export const ease = (v, goal, k) => (Math.abs(goal - v) < 1e-3 ? goal : v + (goal - v) * k)
+
+// What is falling round you: { kind: 'rain' or 'snow', hard: 0 to 1 }. When the weather changes from one to the other, or
+// stops, what was falling thins out to nothing as itself. Only then does the other start. dry is true under a roof, where it stops at once.
+export function fall(falling, weather, k, dry = false) {
+  if (dry) falling.hard = 0
+  const next = dry ? null : weather.snow > 0 ? 'snow' : weather.rain > 0 ? 'rain' : null
+  if (next && falling.hard <= 0.02) falling.kind = next
+  falling.hard = ease(falling.hard, next === falling.kind ? Math.max(weather.rain, weather.snow) : 0, k)
+  return falling
+}
+
+// Weather to look at while working on the game, for ?dev&weather= in the address: one of KINDS, as strong as hard says from
+// 0 to 1, in the shape read() gives. Null for anything else. See peek-logic.js
+export const KINDS = ['clear', 'cloud', 'rain', 'snow', 'fog']
+export function pretend(kind, hard) {
+  if (!KINDS.includes(kind)) return null
+  if (kind === 'clear') return { ...CLEAR }
+  const strong = hard ?? (kind === 'rain' || kind === 'snow' ? 0.65 : 1),
+    grey = kind === 'cloud' ? strong : Math.max(0.85, strong)
+  return { ...CLEAR, kind, cloud: grey, [kind]: strong, windKmh: 12 }
 }
 
 // Where one drop is inside the block of air that follows the camera: v kept between -size / 2 and size / 2.

@@ -6,8 +6,10 @@
 // tinted, the sun, the light from the sky and the haze are dimmed and coloured, and the lamps glow. That costs a few numbers
 // a frame, the same at every graphics level and on phones. Nothing new is drawn, and nothing is made while you play.
 import { lerp, smooth } from '../engine/maths.js'
-import { daylightAt, glowOf, HORIZON, lightOf, momentOf, TWILIGHT } from './daylight-logic.js'
-import { skyLook } from './sky.js'
+import { vancouver } from '../crowd/crowd-plan.js'
+import { atHour, daylightAt, HORIZON, mixLight, momentOf, TWILIGHT } from './daylight-logic.js'
+import { clouds, leafGlow, skyLook } from './light.js'
+import { peek } from './peek-logic.js'
 import { lampGlass } from './street.js'
 
 const SAVED = 'rewind-daylight'
@@ -17,8 +19,8 @@ const ON_AT_FIRST = true
 const EVERY = 0.5
 // With real daylight off it is always this afternoon: the sun well up, in radians.
 const AFTERNOON = 0.7
-// Each is how much is left at night, where 1 is the day. All set without seeing them drawn: see docs/BUILDING.md.
-const NIGHT = { sky: [0.035, 0.05, 0.1], sun: 0.05, bounce: 0.3, around: 0.07 },
+// How much of the sky photo's red, green and blue is left at night. Set without seeing it drawn: see docs/BUILDING.md.
+const NIGHT_SKY = [0.035, 0.05, 0.1],
   LAMP = 2.4
 
 export default function make(game) {
@@ -43,7 +45,9 @@ export default function make(game) {
   const tint = skyLook.tint.value,
     low = skyLook.low.value
 
-  let real = store.get(SAVED, ON_AT_FIRST) !== false,
+  // ?dev&hour=22.5 holds the light at that time of day. See peek-logic.js
+  const { hour } = peek()
+  let real = hour !== null || store.get(SAVED, ON_AT_FIRST) !== false,
     wait = 0,
     ahead = 0,
     // What is drawn: how high the sun counts as being, and how far indoors you are. Both glide, so nothing jumps.
@@ -51,13 +55,15 @@ export default function make(game) {
     inside = 0,
     under = 0,
     drawnSun = NaN,
-    drawnInside = NaN
+    drawnInside = NaN,
+    drawnClouds = NaN
   // What every other feature reads. The same object all along, filled in again as the sun moves.
   const light = (game.daylight = { elevation: 0, azimuth: 0, phase: 'day', night: false, light: 1, glow: 0, real })
 
   function look() {
     const now = Date.now(),
-      t = game.clock?.t
+      clock = game.clock?.t,
+      t = hour === null ? clock : atHour(clock ?? vancouver(now), hour)
     light.real = real
     if (real) return daylightAt(t === undefined ? now : momentOf(t, now), light)
     // Always the afternoon in the photo.
@@ -72,21 +78,19 @@ export default function make(game) {
     return light
   }
 
+  const mixed = {}
   function draw() {
-    const l = Math.sqrt(lightOf(shown)),
-      g = glowOf(shown),
-      direct = smooth(HORIZON, 0.175, shown),
-      // Indoors the lights are on, whatever the hour.
-      lit = Math.max(l, inside * 0.8)
+    const { day: l, glow: g, sun: direct, leaf, sky, lit, bounce: up, around } = mixLight(shown, clouds, inside, mixed)
     tint.setRGB(
-      lerp(NIGHT.sky[0], 1, l) * lerp(1, 1.06, g),
-      lerp(NIGHT.sky[1], 1, l) * lerp(1, 0.8, g),
-      lerp(NIGHT.sky[2], 1, l) * lerp(1, 0.64, g),
+      lerp(NIGHT_SKY[0], 1, l) * lerp(1, 1.06, g) * sky,
+      lerp(NIGHT_SKY[1], 1, l) * lerp(1, 0.8, g) * sky,
+      lerp(NIGHT_SKY[2], 1, l) * lerp(1, 0.64, g) * sky,
     )
     low.setRGB(0.5 * g * l, 0.2 * g * l, 0.07 * g * l)
+    leafGlow.value = leaf
     if (day.haze) scene.fog.color.copy(day.haze).multiply(tint)
     if (sun) {
-      sun.intensity = day.sun * lerp(NIGHT.sun, 1, direct)
+      sun.intensity = day.sun * direct
       // Red as it sets, then the cold little light of a night sky.
       sun.color
         .copy(day.sunColour)
@@ -94,11 +98,11 @@ export default function make(game) {
         .lerp(moon, 1 - smooth(TWILIGHT, HORIZON, shown))
     }
     if (bounce) {
-      bounce.intensity = day.bounce * lerp(NIGHT.bounce, 1, lit)
+      bounce.intensity = day.bounce * up
       bounce.color.copy(blue).lerp(day.above, lit)
       bounce.groundColor.copy(dark).lerp(day.below, lit)
     }
-    scene.environmentIntensity = day.around * lerp(NIGHT.around, 1, lit)
+    scene.environmentIntensity = day.around * around
     // The lamps come on as the light goes, and are fully lit by sunset.
     lampGlass.emissiveIntensity = lerp(day.lamp, LAMP, 1 - smooth(0.45, 0.7, l))
   }
@@ -131,7 +135,14 @@ export default function make(game) {
       shown = shown === shown ? shown + (want - shown) * k : want
       inside += (under - inside) * k
       // Only when something has changed enough to see.
-      if (Math.abs(shown - drawnSun) < 5e-5 && Math.abs(inside - drawnInside) < 2e-3) return
+      const through = clouds.sun + clouds.sky
+      if (
+        Math.abs(shown - drawnSun) < 5e-5 &&
+        Math.abs(inside - drawnInside) < 2e-3 &&
+        Math.abs(through - drawnClouds) < 2e-3
+      )
+        return
+      drawnClouds = through
       drawnSun = shown
       drawnInside = inside
       draw()

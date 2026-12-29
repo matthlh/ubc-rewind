@@ -3,11 +3,17 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import * as THREE from 'three'
+import { readFileSync } from 'node:fs'
+import { rules } from '../server/site.mjs'
+import { page as builtPage } from '../scripts/build-site.mjs'
+import { clouds, wetGround } from '../public/walk/ground/light.js'
 import {
+  CALM,
   CLEAR,
   CREDIT,
   describe,
   EVERY,
+  fall,
   FIELDS,
   flecks,
   KEEP,
@@ -22,8 +28,11 @@ import {
   wrap,
 } from '../public/walk/ground/weather-logic.js'
 
-// NOT a captured answer. The machine these tests were written on could not reach the service, so this is written by hand
-// in the shape Open-Meteo's documentation gives for /v1/forecast with current=. Replace it with a real one when you can.
+// A real answer from the service to urlFor(), fetched on 2026-12-28 in the afternoon, Vancouver time. The other tests change
+// the numbers under `current` and keep the shape.
+const REAL = JSON.parse(
+  '{"latitude":49.246418,"longitude":-123.23324,"generationtime_ms":0.29659271240234375,"utc_offset_seconds":0,"timezone":"GMT","timezone_abbreviation":"GMT","elevation":98.0,"current_units":{"time":"iso8601","interval":"seconds","temperature_2m":"°C","weather_code":"wmo code","cloud_cover":"%","wind_speed_10m":"km/h"},"current":{"time":"2026-12-29T01:30","interval":900,"temperature_2m":6.9,"weather_code":3,"cloud_cover":100,"wind_speed_10m":8.7}}',
+)
 const answer = current => ({
   latitude: 49.26,
   longitude: -123.25,
@@ -59,6 +68,23 @@ test('it asks about campus, with no key and nothing about the player', () => {
   assert.ok(Math.abs(PLACE.lat - 49.2655) < 0.02 && Math.abs(PLACE.lng + 123.2525) < 0.02)
   assert.match(CREDIT.text, /Open-Meteo/)
   assert.match(CREDIT.url, /^https:\/\/open-meteo\.com\//)
+})
+
+test('a real answer from the service is read whole', () => {
+  assert.deepEqual(read(REAL), { kind: 'cloud', cloud: 1, rain: 0, snow: 0, fog: 0, windKmh: 8.7, tempC: 6.9 })
+  for (const f of FIELDS) assert.ok(f in REAL.current, f)
+  assert.equal(REAL.current_units.wind_speed_10m, 'km/h')
+  assert.equal(REAL.current_units.temperature_2m, '°C')
+})
+
+test('the security rules let the page ask for the weather, on the server and in the built site', () => {
+  const html = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8'),
+    host = new URL(urlFor()).origin,
+    allowed = policy => /connect-src ([^;]*)/.exec(policy)[1].split(' ')
+  assert.ok(allowed(rules(html)).includes(host), 'npm start')
+  assert.ok(allowed(rules(html, ['wss://play.example'])).includes(host))
+  const built = builtPage(html, '/')
+  assert.ok(allowed(/Content-Security-Policy" content="([^"]*)"/.exec(built)[1]).includes(host), 'the built site')
 })
 
 test('a rainy answer becomes rain', () => {
@@ -116,7 +142,7 @@ test('one odd number in a good answer is left out, not believed', () => {
 test('the clear day it falls back to has everything game.weather promises', () => {
   assert.deepEqual(Object.keys(CLEAR), FIELDS_OUT)
   assert.deepEqual(CLEAR, { kind: 'clear', cloud: 0, rain: 0, snow: 0, fog: 0, windKmh: 0, tempC: null })
-  assert.deepEqual(lookOf(CLEAR), { haze: 1, lid: 0, veil: 0 })
+  assert.deepEqual(CALM, { haze: 1, lid: 0, veil: 0, sun: 1, sky: 1, wet: 0 })
   assert.equal(flecks(CLEAR.rain, 'high', false), 0)
 })
 
@@ -242,6 +268,38 @@ test('fog hides more than snow, snow more than rain, and cloud least', () => {
   }
 })
 
+test('cloud, rain, snow and fog all dim the sun, and only rain wets the ground', () => {
+  const look = more => lookOf({ ...CLEAR, ...more })
+  for (const code of [3, 45, 51, 65, 71, 75]) {
+    const l = lookOf(read(answer({ weather_code: code })))
+    assert.ok(l.sun > 0 && l.sun <= 0.35, `code ${code}: ${l.sun}`)
+    assert.ok(l.sky >= 0.6 && l.sky < 1, `code ${code}: ${l.sky}`)
+    assert.equal(l.wet > 0, code === 51 || code === 65, `code ${code}`)
+  }
+  assert.ok(look({ cloud: 0.3 }).sun > look({ cloud: 0.9 }).sun)
+  assert.ok(look({ cloud: 1, rain: 1 }).sun < look({ cloud: 1 }).sun)
+  assert.ok(look({ rain: 0.15 }).wet < look({ rain: 1 }).wet)
+})
+
+test('snow thins out as snow, and only then does rain start', () => {
+  const falling = { kind: 'rain', hard: 0 },
+    step = (weather, n, dry) => {
+      const seen = new Set()
+      for (let i = 0; i < n; i++) {
+        fall(falling, { ...CLEAR, ...weather }, 0.03, dry)
+        if (flecks(falling.hard, 'high', false)) seen.add(falling.kind)
+      }
+      return [...seen]
+    }
+  assert.deepEqual(step({ snow: 1 }, 500), ['snow'])
+  assert.equal(falling.hard, 1, 'it gets there, and does not creep closer for ever')
+  assert.deepEqual(step({}, 500), ['snow'], 'the snow ends, or Live weather is switched off')
+  assert.equal(falling.hard, 0)
+  step({ snow: 1 }, 500)
+  assert.deepEqual(step({ rain: 1 }, 500), ['snow', 'rain'])
+  assert.deepEqual(step({ rain: 1 }, 1, true), [], 'none falls through a roof, even for a moment')
+})
+
 test('a drop that leaves the block of air comes back in on the other side', () => {
   for (const v of [-1000.5, -18, -17.9, 0, 3, 17.9, 18, 54.25, 1e6]) {
     const w = wrap(v, 36)
@@ -273,7 +331,11 @@ const fakePage = t => {
     asked.push({ url, how })
     return page.reply()
   }
-  t.after(() => Object.assign(globalThis, before))
+  t.after(() => {
+    Object.assign(globalThis, before)
+    Object.assign(clouds, { sun: 1, sky: 1 })
+    wetGround.value = 0
+  })
   return page
 }
 function fakeGame(saved = new Map()) {
@@ -325,12 +387,14 @@ test('weather.js asks once, then rains round the camera, and stops indoors and w
     assert.ok(Number.isFinite(ends[i]) && Math.abs(ends[i]) <= 19, `end ${i}: ${ends[i]}`)
   assert.deepEqual(rain.position.toArray(), game.camera.position.toArray(), 'it follows the camera')
   assert.ok(game.scene.fog.density > 0.00017 && game.scene.fog.density < 0.00017 * 10, 'rain thickens the fog a little')
+  assert.ok(clouds.sun < 0.3 && clouds.sky < 1 && wetGround.value > 0.3, 'less sun, and wet ground')
 
   // Indoors: no rain, and the fog thins again.
   game.indoors = () => ({ id: 'somewhere' })
   frames(mod, game, 400)
   assert.ok(!rain.visible && !snow.visible)
   assert.ok(Math.abs(game.scene.fog.density / 0.00017 - 1) < 0.01)
+  assert.ok(clouds.sun < 0.3, 'it is still grey outside the window')
   game.indoors = () => null
   frames(mod, game, 60)
   assert.ok(rain.visible)
@@ -344,6 +408,8 @@ test('weather.js asks once, then rains round the camera, and stops indoors and w
   assert.deepEqual({ ...held }, { ...CLEAR, at: 0, live: false })
   frames(mod, game, 400)
   assert.ok(!rain.visible && Math.abs(game.scene.fog.density / 0.00017 - 1) < 0.01)
+  frames(mod, game, 3000)
+  assert.deepEqual([clouds.sun, clouds.sky, wetGround.value], [1, 1, 0], 'exactly a clear day, so it costs nothing')
   assert.equal(page.asked.length, 1)
 
   // The game opened again in the same browser: still off, and nothing is asked.
@@ -420,6 +486,15 @@ test('snow falls as flakes, and the sky lid has a place to hook in', async t => 
     at = snow.geometry.attributes.position.array
   assert.ok(n > 0 && n <= most('low', false))
   for (let i = 0; i < n * 3; i++) assert.ok(Number.isFinite(at[i]) && Math.abs(at[i]) <= 18.001)
+  // Switched off: the snow thins out as snow, and never turns to rain.
+  game.settings[0].set(false)
+  for (let i = 0; i < 400; i++) {
+    frames(mod, game, 1)
+    assert.ok(!rain.visible, `frame ${i}`)
+  }
+  assert.ok(!snow.visible)
+  game.settings[0].set(true)
+  frames(mod, game, 300)
   const lid = game.scene.children.find(c => c.isMesh && c.geometry.type === 'SphereGeometry')
   assert.ok(lid.visible && lid.material.opacity > 0.5, 'a grey sky')
   // weather.js adds a line to three's own shader after this one. If three renames it, the lid would sit in front of far things.

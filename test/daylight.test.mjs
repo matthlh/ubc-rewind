@@ -8,6 +8,7 @@ import {
   HIGH,
   HORIZON,
   lightOf,
+  mixLight,
   momentOf,
   NORTH,
   phaseOf,
@@ -18,7 +19,7 @@ import {
 import { darkness } from '../public/walk/travel/cars-logic.js'
 import { localTime, vancouver } from '../public/walk/crowd/crowd-plan.js'
 import daylight from '../public/walk/ground/daylight.js'
-import { skyLook } from '../public/walk/ground/sky.js'
+import { clouds, leafGlow, skyLook } from '../public/walk/ground/light.js'
 import { lampGlass } from '../public/walk/ground/street.js'
 import * as THREE from 'three'
 
@@ -306,6 +307,58 @@ test('sunset is red, and Real daylight can be turned off', t => {
   assert.equal(daylight(again.game) && again.game.daylight.real, false)
 })
 
-test.todo(
-  'sunrise and sunset match a published table for Vancouver: not checked yet, see docs/BUILDING.md under The sun',
-)
+test('sunrise, sunset and twilight match the times the US Naval Observatory publishes', () => {
+  // Read on 2026-12-28 from https://aa.usno.navy.mil/api/rstt/oneday for 49.2655, -123.2525, in Pacific Standard Time all
+  // year (tz=-8), to the minute: first light, sunrise, midday, sunset, last light.
+  for (const [y, m, d, ...times] of [
+    [2027, 1, 5, '07:31', '08:08', '12:18', '16:30', '17:07'],
+    [2027, 3, 20, '05:44', '06:16', '12:20', '18:26', '18:58'],
+    [2027, 6, 21, '03:24', '04:07', '12:15', '20:22', '21:06'],
+    [2027, 9, 23, '05:29', '06:01', '12:05', '18:09', '18:41'],
+    [2027, 12, 21, '07:28', '08:05', '12:11', '16:17', '16:54'],
+  ]) {
+    const sun = sunTimes(midday(y, m, d)),
+      twilight = sunTimes(midday(y, m, d), TWILIGHT)
+    ;[twilight.rise, sun.rise, sun.noon, sun.set, twilight.set].forEach((ms, i) => {
+      const [h, min] = times[i].split(':').map(Number),
+        off = (ms - Date.UTC(y, m - 1, d, h + 8, min)) / MIN
+      assert.ok(Math.abs(off) <= 1, `${y}-${m}-${d} ${times[i]}: ${off} minutes out`)
+    })
+  }
+})
+
+test('the time of day and the weather multiply, and neither undoes the other', () => {
+  const clear = { sun: 1, sky: 1 },
+    grey = { sun: 0.2, sky: 0.8 },
+    NOON = 40 * DEG
+  assert.deepEqual(mixLight(NOON, clear), { day: 1, glow: 0, sun: 1, leaf: 1, sky: 1, lit: 1, bounce: 1, around: 1 })
+  for (const at of [NOON, 2 * DEG, -3 * DEG, -20 * DEG]) {
+    const [a, b] = [mixLight(at, clear), mixLight(at, grey)]
+    for (const k of ['sun', 'leaf', 'glow']) assert.ok(Math.abs(b[k] - a[k] * 0.2) < 1e-12, k)
+    for (const k of ['sky', 'bounce', 'around']) assert.ok(Math.abs(b[k] - a[k] * 0.8) < 1e-12, k)
+    assert.equal(a.day, b.day, 'the lamps go by the hour')
+  }
+  assert.equal(mixLight(-20 * DEG, clear).leaf, 0, 'no sun shines through the leaves at night')
+  assert.equal(mixLight(NOON, grey, 1).around, 1, 'the weather stays out of buildings')
+})
+
+test('daylight.js draws what the weather lets through, on top of the hour', t => {
+  t.after(() => Object.assign(clouds, { sun: 1, sky: 1 }))
+  const w = world(t, midday(2027, 1, 6))
+  w.skip(0)
+  assert.equal(w.sun.intensity, 4.1)
+  assert.equal(leafGlow.value, 1)
+  Object.assign(clouds, { sun: 0.25, sky: 0.9 })
+  w.skip(0)
+  assert.ok(Math.abs(w.sun.intensity - 4.1 * 0.25) < 1e-9)
+  assert.ok(Math.abs(skyLook.tint.value.r - 0.9) < 1e-9 && Math.abs(leafGlow.value - 0.25) < 1e-9)
+  w.skip(720)
+  assert.ok(w.sun.intensity < 4.1 * 0.25 * 0.1 && leafGlow.value === 0)
+  // The weather still counts with Real daylight off.
+  w.game.settings[0].set(false)
+  w.skip(0)
+  assert.ok(Math.abs(w.sun.intensity - 4.1 * 0.25) < 0.01)
+  Object.assign(clouds, { sun: 1, sky: 1 })
+  w.skip(0)
+  assert.ok(Math.abs(w.sun.intensity - 4.1) < 0.01)
+})

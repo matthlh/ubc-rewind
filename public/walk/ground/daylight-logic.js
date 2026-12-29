@@ -1,6 +1,6 @@
 // Where the sun is over campus, when it rises and sets, and how light it is. No drawing here, so it can be tested without a browser.
 // daylight.js draws with it, and the cars use the same sums for their lights.
-import { clamp, smooth, TAU } from '../engine/maths.js'
+import { clamp, lerp, smooth, TAU } from '../engine/maths.js'
 import { vancouver } from '../crowd/crowd-plan.js'
 
 const RAD = Math.PI / 180
@@ -85,6 +85,33 @@ export const lightOf = elevation => smooth(TWILIGHT, 10 * RAD, elevation)
 export const glowOf = elevation => clamp(1 - Math.abs(elevation + RAD) / (9 * RAD))
 // What the cars go by: 0 by day and 1 at night.
 export const darkOf = elevation => clamp(0.5 - elevation / 0.12)
+
+// Each is how much is left at night, where 1 is the day. A guess, like every number in mixLight.
+const NIGHT = { sun: 0.05, bounce: 0.3, around: 0.07 }
+// The one place where the time of day, the weather and being indoors meet. clouds is what the weather lets through, from
+// light.js, and inside goes from 0 to 1. Fills in and returns `out`, each a share of what it is on a clear afternoon:
+//   day     how light it is, with the weather left out     glow    how red the low sun makes things. None through thick cloud
+//   sun     the sun itself                                 leaf    the sun shining through leaves, which is none at night
+//   sky     the sky photo, the haze and the mountains      bounce, around   the light from the ground and from the sky
+export function mixLight(elevation, clouds, inside = 0, out = {}) {
+  const l = Math.sqrt(lightOf(elevation)),
+    direct = smooth(HORIZON, 0.175, elevation),
+    // Indoors the lights are on, whatever the hour and the weather.
+    lit = Math.max(l, inside * 0.8),
+    through = lerp(clouds.sky, 1, inside)
+  out.day = l
+  out.glow = glowOf(elevation) * clouds.sun
+  out.sun = lerp(NIGHT.sun, 1, direct) * clouds.sun
+  out.leaf = direct * clouds.sun
+  out.sky = clouds.sky
+  out.lit = lit
+  out.bounce = lerp(NIGHT.bounce, 1, lit) * through
+  out.around = lerp(NIGHT.around, 1, lit) * through
+  return out
+}
+
+// The same day, at another hour of it. t is minutes on the Vancouver clock.
+export const atHour = (t, hour) => Math.floor(t / 1440) * 1440 + hour * 60
 
 // Everything about the light at a moment. Fills in and returns `out`, which is what game.daylight is.
 export function daylightAt(ms, out = {}) {

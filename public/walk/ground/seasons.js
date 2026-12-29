@@ -1,6 +1,7 @@
 // The season: blossom in spring, colour and falling leaves in fall, brown in winter. Season in Settings picks one, and Auto
 // follows the game's date. game.season is { name, auto }. The rules and every guess are in seasons-logic.js.
 import { choices, drift, monthOf, MOST, nearShed, pick, SEASONS, shedMap, SPECK, START } from './seasons-logic.js'
+import { peek } from './peek-logic.js'
 import { seedOf, treeLook, turnTrees } from './trees.js'
 
 const KEY = 'rewind-season'
@@ -9,7 +10,8 @@ const BOX = [30, 12, 30]
 
 export default function make(game) {
   const { THREE, scene, camera, renderer, uniforms, store } = game
-  let choice = store.get(KEY, START)
+  // ?dev&season=fall picks one for this visit. See peek-logic.js
+  let choice = peek().season ?? store.get(KEY, START)
   if (!SEASONS.includes(choice)) choice = 'auto'
   const month = () => (game.clock ? monthOf(game.clock.t) : new Date().getMonth())
 
