@@ -35,6 +35,7 @@ Ideas that are not decisions yet are in [BACKLOG.md](BACKLOG.md).
 ## Volleyball
 
 - **A block depends on timing** (2026-12-27). Well timed, it goes straight down. Badly timed, it bounces up, and off the side of the hands it can fly out. So it is worth hitting off the block, as in a real game.
+- **Bots block most sets, and good hitters hit around them** (2026-12-28). Matt found the other side's blockers too weak. At even skill somebody now goes up for about half of the quick sets and nearly all of the others, usually two for a high one, with their hands where the ball gets to the net. They still jump early or late as often as before, so there is still a reason to hit off the block. They still ease off when you fall behind.
 - **On the beach one blocks and one stays back** (2026-12-27). The game used to send its players up late. Now whoever blocks is at the net before the set, and if you are at the net, your partner leaves it to you.
 - **You pick who to set with a key, never by where you look** (2026-12-27). Looking somewhere used to choose the hitter, which made it impossible to set behind you. The keys are left, middle, right and pipe, and a second press of the same one changes the set. There is no C ball.
 - **Beginner and Advanced** (2026-12-27). Beginner is what everyone starts with: one height of set, easy timing, and the game picks who you set. Advanced has the calls and asks for better timing. Each player chooses for themselves, so friends can mix.

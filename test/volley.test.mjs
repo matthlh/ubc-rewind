@@ -9,6 +9,7 @@ import { clear } from '../public/walk/play/spots.js'
 import * as V from '../public/walk/play/volley-logic.js'
 import * as T from '../public/walk/play/volley-team.js'
 import { buildings, land as campus, read } from './helpers/campus.mjs'
+import { rally } from './helpers/rally.mjs'
 
 const { Ball, COURT, fall, NET, RADIUS } = V
 function fly(b, most = 5) {
@@ -443,61 +444,6 @@ test('what someone says about their spot is checked', () => {
   assert.ok(say([2, 3]) && !say([9, 3]))
 })
 
-// A whole rally between bots, step by step, as the game plays it.
-function rally(seed, good, people = [], seen = () => {}) {
-  let i = seed * 7919,
-    clock = 0,
-    plan = null,
-    end = null
-  const any = () => mix(++i, seed) / 2 ** 32,
-    bots = T.makeBots(),
-    folk = T.lineup(people, bots, true),
-    ball = new Ball(),
-    S = { ball, phase: 'live', who: 0, rally: V.rally(), seq: seed * 100 },
-    skill = () => good,
-    pose = (b, name, s) => Object.assign(b, { act: name, until: clock + s }),
-    hits = [],
-    think = () => (plan = T.think(S, folk, clock, skill)),
-    strike = (kind, go, b, give) => {
-      const { why, ...r } = V.touched(S.rally, b.side, b.id, kind)
-      hits.push({ kind, side: b.side, at: clock, tempo: give?.tempo, zone: give?.zone })
-      seen(
-        hits.at(-1),
-        [0, 1].map(s => folk.filter(p => p.side === s)),
-      )
-      ball.put(go)
-      S.rally = r
-      S.seq++
-      if (why) end = { to: 1 - b.side, why }
-      think()
-    }
-  for (const b of bots) if (b.on) Object.assign(b, V.spot(b.side, ...T.ROLES[b.role][b.side ? 'take' : 'wait']))
-  const first = folk.filter(p => p.side === 0 && p.bot).at(-1)
-  Object.assign(first, { u: -COURT.long - 0.6, w: 1.2 })
-  strike('serve', T.serveFrom(first, 0, any), first)
-  while (!end && clock < 120) {
-    clock += 1 / 60
-    for (let k = 0; k < 2 && !end; k++) {
-      const was = { u: ball.u }
-      ball.step(what => {
-        if (what === 'net' && S.rally.side === V.sideOf(was.u)) S.rally.netted = true
-        if (what === 'ground') end ??= V.landed(S.rally, ball.u, ball.w)
-        else if (what === 'under') end ??= { to: 1 - S.rally.side, why: 4 }
-        else think()
-      })
-      const b = !end && bots.find(b => b.on && b.up > 0.12 && b.act === 'block' && V.blocked(ball, was, b))
-      if (b) strike('block', V.blocked(ball, was, b), b)
-    }
-    for (const b of bots) if (b.on) T.move(b, T.stand(b, S, plan, clock, skill), S, plan, clock, 1 / 60, pose)
-    if (end || !plan?.who?.bot || clock < plan.at) continue
-    const { who, give } = plan,
-      done = T.touch(who, ball, plan, S.rally, folk, good, any)
-    plan = null
-    if (done) strike(done.kind, done.go, who, give)
-  }
-  return { hits, end, clock }
-}
-
 test('six bots a side pass, set and hit, and rallies end, mostly with the ball on the ground inside', () => {
   const all = Array.from({ length: 150 }, (_, i) => rally(i + 1, 0.55)),
     mean = f => all.reduce((n, r) => n + f(r), 0) / all.length
@@ -620,6 +566,28 @@ test('on the beach one blocks and one stays back, and they are at the net before
     T.playGame(0)
   }
 })
+test('they go up for most sets, two for a high one, and get their hands to the ball', () => {
+  // For every hit in many rallies, by tempo: how often one goes up, how often two, and how often the nearest hands are in its way.
+  const count = good => {
+    const all = Array.from({ length: 250 }, (_, i) => rally(i + 1, good).nets).flat()
+    return [1, 2, 3].map(tempo => {
+      const nets = all.filter(n => n.tempo === tempo),
+        up = nets.filter(n => n.up.length)
+      return {
+        one: up.length / nets.length,
+        two: nets.filter(n => n.up.length > 1).length / nets.length,
+        near: up.filter(n => Math.min(...n.up.map(b => b.off)) <= 0.35).length / up.length,
+      }
+    })
+  }
+  const [quick, medium, high] = count(0.5),
+    weak = count(0.2),
+    say = JSON.stringify({ quick, medium, high, weak })
+  assert.ok(quick.one > 0.38 && quick.one < 0.62 && !quick.two, say)
+  assert.ok(medium.one > 0.8 && high.one > 0.85 && high.two > 0.5, say)
+  for (const { near } of [quick, medium, high]) assert.ok(near > 0.5, say)
+  assert.ok(weak[1].one < medium.one - 0.1 && weak[2].two < high.two - 0.1, `they ease off: ${say}`)
+})
 test('the better they are the more they block, and it never takes over', () => {
   const share = good => {
     let hits = 0,
@@ -638,7 +606,7 @@ test('the better they are the more they block, and it never takes over', () => {
     return [touched / hits, stuffed / hits]
   }
   const [low, high] = [share(0.42), share(0.85)]
-  assert.ok(low[0] + 0.08 < high[0] && high[0] < 0.65, `touched: ${low[0]}, ${high[0]}`)
+  assert.ok(low[0] + 0.08 < high[0] && high[0] < 0.75, `touched: ${low[0]}, ${high[0]}`)
   for (const [, down] of [low, high]) assert.ok(down > 0.02 && down < 0.2, `straight down for a point: ${down}`)
 })
 test('bots come and go one at a time, and never push a person off', () => {
