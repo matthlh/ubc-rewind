@@ -25,6 +25,7 @@ get tarred_gravel gravel
 get forest_leaves_03 leaves
 SKY=kloofendal_48d_partly_cloudy_puresky
 curl -sf -A "$UA" "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/${SKY}_1k.hdr" -o sky.hdr
+gzip -9nf sky.hdr # web hosts may not compress a .hdr
 curl -sf -A "$UA" "https://dl.polyhaven.org/file/ph-assets/HDRIs/extra/Tonemapped%20JPG/${SKY}.jpg" -o tmp.jpg
 magick tmp.jpg -resize 6144x3072! -gravity north -crop 6144x1600+0+0 +repage -quality 84 sky.webp
 rm tmp.jpg

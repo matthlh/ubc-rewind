@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { registerHooks } from 'node:module'
 import test from 'node:test'
+import { gunzipSync } from 'node:zlib'
 import { VENDOR } from '../server/site.mjs'
 
 const root = new URL('../', import.meta.url)
@@ -38,6 +39,20 @@ test('files that are asked for later are there too', () => {
   for (const [, what] of page.matchAll(/(?:src|href)="(\/[\w/.-]+\.(?:js|css))"/g))
     if (!existsSync(new URL(`public${what}`, root))) lost.push(`index.html: ${what}`)
   assert.deepEqual(lost, [])
+})
+test('every picture the walk asks for by name is there', () => {
+  const lost = [],
+    asked = new Set()
+  for (const f of all.filter(f => f.startsWith('public/')))
+    for (const [, what] of readFileSync(new URL(f, root), 'utf8').matchAll(/'(\/textures\/[\w./-]+\.\w+)'/g)) {
+      asked.add(what)
+      if (!existsSync(new URL(`public${what}`, root))) lost.push(`${f}: ${what}`)
+    }
+  assert.deepEqual(lost, [])
+  assert.ok(asked.has('/textures/sky.hdr.gz'))
+  // It has to be a sky once unpacked, and stay packed on the disk.
+  const sky = gunzipSync(readFileSync(new URL('public/textures/sky.hdr.gz', root)))
+  assert.match(sky.toString('latin1', 0, 400), /^#\?RADIANCE[\s\S]*-Y 512 \+X 1024/)
 })
 test('nothing is imported and then not used', () => {
   const idle = []
