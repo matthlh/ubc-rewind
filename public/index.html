@@ -54,6 +54,7 @@
     <main id="start">
       <h1>UBC Rewind</h1>
       <p id="pitch">Walk around campus, see what others have left and add something of your own.</p>
+      <noscript><p>The game needs JavaScript. Switch it on, or try an up-to-date browser.</p></noscript>
       <form id="enter">
         <label for="name">Your name (optional)</label>
         <input id="name" maxlength="24" autocomplete="nickname" placeholder="Optional" />
@@ -63,7 +64,7 @@
           <button type="button" id="look-new">New look</button>
         </div>
         <label class="check"><input id="shown" type="checkbox" /> Show me around first</label>
-        <button class="primary" id="go">Start when it’s ready</button>
+        <button class="primary" id="go" autocomplete="off" disabled>Start when it’s ready</button>
         <div
           class="load"
           id="load"

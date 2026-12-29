@@ -17,6 +17,7 @@
 //   setYear(year)          which photos and notes are up
 //   indoors(x, z)          set by inside.js: the building you, or a spot, are inside of, or null. lid(x, z) is the ceiling's height
 //   button(text, act)      a touch button, only shown on phones
+//   talk()                 opens the chat box, as Enter does
 //   card(title, ...nodes)  opens a dialog
 //   crowd                  a Set of everyone who can be bumped or pushed:
 //                          { body, name, get pos(), shove(vx, vz, power) }   (vx, vz in m/s; power 0 to 1)
@@ -42,9 +43,10 @@
 //   memories               photos and notes: list(), leave(fields, file), mine(m), takeDown(m)
 //   clock                  set by crowd.js: t is minutes on a Vancouver clock, ahead how many of them are skipped, skip() what N does.
 //                          minutes is t since midnight, day the day of the week, wave the class change that is on now
-//   cheat                  set by dev.js: speed, jump and time multiply yours, god means nothing knocks you over
+//   cheat                  set by dev.js, and empty without ?dev: speed, jump and time multiply yours, god means nothing knocks you over
 //   ragdoll                null until shove.js sets it: ragdoll(body, { vx, vy, vz }, onUp). Makes a makePerson body fall over,
 //                          then stand up where it landed; onUp(x, z) runs when it is standing again. Always call as game.ragdoll?.()
+//   graphics               graphics.level is the numbers in use now: see LEVELS in graphics-logic.js. It can change while you play
 //   traffic                set by cars.js: cars is a list of { x, z, yaw, v, body: 3 points along it }
 //   others.ears            functions that hear every message from the server: others.ears.push(m => ...)
 //   lobby                  set by lobby.js when there is a server: id (yours), room, open, host, locked, hushed, mutes, blocks,
@@ -88,7 +90,7 @@ export const POSES = [
 
 // Which keys are taken, and by what, is KEYS in bindings.js. A new one goes there, and then it can be changed like the rest.
 // Click is throw or draw, and Esc the menu.
-// The ` key opens the developer tools, which use B to fly and K to spawn a clone while they are on.
+// With ?dev in the address, the ` key opens the developer tools, which use B to fly and K to spawn a clone.
 import achievements from './play/achievements.js'
 import artCard from './art/art-card.js'
 import board from './play/board.js'
@@ -99,6 +101,7 @@ import minimap from './screen/minimap.js'
 import phone from './screen/phone.js'
 import emotes from './people/emotes.js'
 import crouch from './people/crouch.js'
+import jump from './people/jump.js'
 import items from './play/items.js'
 import hoops from './play/hoops.js'
 import squirrel from './play/squirrel.js'
@@ -120,6 +123,7 @@ import lobby from './online/lobby.js'
 import queue from './online/queue.js'
 import voice from './online/voice.js'
 import peopleList from './online/people-list.js'
+import chatButton from './screen/chat-button.js'
 import wardrobe from './people/wardrobe.js'
 import guide from './screen/guide.js'
 import startView from './screen/start-view.js'
@@ -132,6 +136,7 @@ export const MODS = [
   dev,
   achievements,
   crouch,
+  jump,
   limbs,
   emotes,
   bus,
@@ -148,6 +153,7 @@ export const MODS = [
   queue,
   voice,
   peopleList,
+  chatButton,
   wardrobe,
   items,
   hoops,

@@ -1,7 +1,7 @@
 // Cars on the roads and in the car parks. cars-logic.js drives them, cars-models.js builds them, and this puts them in the
 // world: only the ones near you exist, and everyone sees their own traffic.
 import * as THREE from 'three'
-import { bustle, vancouver } from '../crowd/crowd-plan.js'
+import { traffic as busy, vancouver } from '../crowd/crowd-plan.js'
 import { darkness, howMany, KINDS, Roads, Traffic } from './cars-logic.js'
 import { carStep, carTop, lampwork, models, paintwork, PAINTS } from './cars-models.js'
 import { wrap } from '../engine/maths.js'
@@ -230,7 +230,7 @@ async function start(game) {
         recount = 1.5
         const t = game.clock?.t ?? vancouver(Date.now()),
           near = roads.spots.filter(p => Math.abs(p.x - you.x) < 280 && Math.abs(p.z - you.z) < 280).length
-        want = howMany((near * 15) / 1000, bustle(t), game.clock?.wave ?? 0, most)
+        want = howMany((near * 15) / 1000, busy(t), game.clock?.wave ?? 0, most)
         // The class clock can be moved ahead, and the sun goes with it.
         dark = darkness(Date.now() + (t - vancouver(Date.now())) * 6e4)
         if (!sorted || Math.hypot(sorted.x - you.x, sorted.z - you.z) > 12) {

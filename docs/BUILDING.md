@@ -7,13 +7,13 @@ To play, read the [game manual](MANUAL.md). This page is for anyone who wants to
 The game comes in two parts, and they can live in different places:
 
 - **The site** is plain files, built by `scripts/build-site.mjs`. Every push to `main` puts it on Vercel, at https://ubc-rewind.vercel.app, once the tests pass. The bottom of **Settings** says which version you are playing: when it was built, and the start of its commit. The build fills it in.
-- **The game server** in `server/` keeps the public lobbies. It is not online yet. Without it, players host private lobbies themselves.
+- **The game server** in `server/` keeps the public lobbies. It is online, on a small Amazon computer. When it doesn't answer, players host private lobbies themselves.
 
 [HOSTING.md](HOSTING.md) has how each one is set up.
 
 | | Live site | `npm start` |
 | --- | --- | --- |
-| Other players, lobbies, chat and voice | Players host private lobbies themselves. See [HOSTING.md](HOSTING.md) | Yes |
+| Other players, lobbies, chat and voice | Yes, with voice in private lobbies only. See [HOSTING.md](HOSTING.md) | Yes |
 | What you leave | Saved in your own browser | Saved in `data/` for everyone on the server |
 | Everything else | Yes | Yes |
 
@@ -21,13 +21,13 @@ The game comes in two parts, and they can live in different places:
 
 ### The game, in `public/walk/`
 
-Three files stay at the top. Everything else is in a folder by what it is about.
+Four files stay at the top. Everything else is in a folder by what it is about.
 
 | File | What it does |
 | --- | --- |
 | `main.js` | The walk: loading everything in order, then every frame |
 | `mods.js` | The list of features, and what each one can plug into. Start here to add your own |
-| `start.js` | The start screen, which works from the first moment, long before campus has arrived |
+| `start.js`, `start-logic.js` | The start screen, which works from the first moment, long before campus has arrived. Start stays switched off until `start.js` has run, and if campus can't load it says whether the browser can't show 3D |
 
 A file ending in `-logic.js` has the rules of something and draws nothing, so tests can run it. A `.css` file sits beside the feature it is for.
 
@@ -79,6 +79,7 @@ A file ending in `-logic.js` has the rules of something and draws nothing, so te
 | `you.js` | Moving, and the camera |
 | `pace.js` | How fast you walk and run. Both are much quicker than real life, because campus is its real size. Rides are set to beat running |
 | `crouch.js` | Crouching. It sits beside the poses, so you can throw or wave while low |
+| `jump.js` | The **Jump** button on phones. A tap is the `Space` key going down, and the jump itself is `jumpUp` in `controls.js`, which the volleyball pad's Jump uses too. It steps aside while that pad shows |
 | `people.js`, `person.js`, `limbs*.js` | Other players, bodies, walking and gestures. `person.js` is one body by itself, so the start screen can use it early |
 | `first-look.js`, `look.js` | You on the start screen while campus loads, with **New look**. `look.js` is how it and the campus talk to each other |
 | `costumes*.js`, `wardrobe.js` | Hats and outfits: the list and how you get each one, their shapes, trying them on, and **New look** |
@@ -133,14 +134,15 @@ A file ending in `-logic.js` has the rules of something and draws nothing, so te
 
 | File | What it does |
 | --- | --- |
-| `controls.js`, `panels.js` | Keys, mouse and thumbs, and every card that opens over the walk |
+| `controls.js`, `look-logic.js`, `panels.js` | Keys, mouse and thumbs, and every card that opens over the walk. `look-logic.js` shows "Click to look around" when the browser won't give the game the mouse |
+| `chat-button.js` | The **Chat** button on phones, which have no `Enter` key to open the chat box |
 | `touch.css` | Where everything sits on a phone or tablet: map and thumb pad on the left, buttons on the right. It is loaded last, so it wins over each feature's own file |
 | `phone*.js`, `leave.js`, `memories.js` | The phone and its apps, and what people leave on campus |
 | `map-*.js`, `minimap.js` | The flat map, drawn from the campus files: its squares, places, marks and touch, and the round one in the corner |
 | `guide.js`, `guide-logic.js` | Showing a new player around, and how full the bar is for each step |
 | `phone.js`, `phone.css` | The phone: its case, home screen and dock (`DOCK`), and opening apps |
 | `start-view*.js` | The picture behind the start screen: you, standing on the E |
-| `dev.js` | Developer tools |
+| `dev.js` | Developer tools. They only open with `?dev` in the address, because a newcomer who hit the `` ` `` key got a wall of developer buttons, and other players could see the cheats. Start with some on: `?dev&fly&speed=5&clones=20` |
 | `bindings.js`, `menu.js` | Which key does what, and the Esc menu |
 | `posters.js` | Photos and notes, hung on walls or standing where they were left |
 
@@ -243,6 +245,10 @@ They have no more detail than that on purpose, to keep the game fast. Together t
 
 **The squirrel:** this one, and its home by the E, are made up. The trees it climbs are surveyed. [Eastern grey squirrels](https://bcinvasives.ca/invasives/eastern-grey-squirrel/) came to Vancouver through Stanley Park, and they can be [grey or black](https://spca.bc.ca/wp-content/uploads/best-practices-squirrels.pdf). Each player sees their own.
 
+**Students on days off:** not real, on purpose. Holidays, breaks and weekends have the same everyday crowd as a day in term, so campus never looks empty (the owner’s choice, 2026-12-28). The real campus is much quieter then. Still real: UBC’s term dates and holidays (`term-dates.js`), what the bar at the top says about them, and that classes only change on days with classes. Guessed: how busy each hour is, class start times, and that weekdays in exams and in summer are a little quieter. Cars still thin out on days off, which is a guess too (`traffic` in `crowd-plan.js`).
+
+**How many students are drawn:** at most 120 around you on Low, 200 on Medium and 300 on High, and 80 on every phone (`crowd` in `LEVELS`, `graphics-logic.js`). These numbers are guessed: nobody has measured what a student costs to draw. If the level drops while you play, the ones furthest off fade out over about a minute.
+
 **What students say:** made-up small talk. The building names, floors, distances, bus stops and dates in it come from the game’s data. Floor counts may include basements. Building years are left out because some are renovation dates. Students never name the buildings in `leaveAlone`.
 
 **The phone:** it uses UBC’s blues, but its layout, signal, battery and hills are made up. It is not UBC’s app.
@@ -284,11 +290,12 @@ The server decides everything. The browser only asks, so a changed copy of the g
 
 - New people go to the busiest public lobby with fewer than 90 in it. The last 10 of the 100 places are for friends coming in by link.
 - The lobby is at the end of an invite link, after `~`. Codes are signed, so nobody can guess one or make one up.
-- If the host leaves, whoever has been there longest takes over. A host who is back within 5 minutes gets it back.
+- If the host leaves, whoever has been there longest takes over. A host who is back within 5 minutes gets it back. If the host is still in the lobby on another line (a second window, or a connection that came back before the server dropped the old one), that line stays host. Whoever becomes host is no longer muted, because nobody can unmute themselves.
 - When the server has `MAX_PLAYERS` connections it takes no more, and `/api/health` says `full`. Whoever is waiting asks that every 15 to 20 seconds, and not in a hidden tab. The order is not fair, on purpose: the server doesn't remember who is waiting, so the first to press Connect gets in. `test/queue.test.mjs` shows it.
 - Someone the server has never seen gets a signed pass, kept in their browser. That is how a mute, a kick or a removal lasts.
 - Muting is only for you. Blocking hides you both from each other.
 - `test/lobbies.test.mjs` and `test/reports.test.mjs` show each rule at work.
+- Only someone within 60 metres of the volleyball court can send the score or change the teams. The rule is in `props.js`, so it holds in a lobby a player hosts too. Where you are is what your own browser says, so a changed copy of the game can still pretend to be at the court. `test/together.test.mjs` and `test/direct.test.mjs` show it.
 
 When a player hosts, their browser decides everything instead. So friends trust the host, and the game trusts nobody:
 
