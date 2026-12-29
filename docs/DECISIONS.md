@@ -51,6 +51,7 @@ Ideas that are not decisions yet are in [BACKLOG.md](BACKLOG.md).
 
 ## Where it runs
 
+- **Voice asks before it connects** (2026-12-28). Where voice connects browsers directly, people in the lobby could find each other's network address. So nothing connects until you press **Hear people** or turn on your microphone, also among friends in a private lobby. The answer is remembered. Before this, friends heard each other from the start, and the notice only told them afterwards.
 - **When the game server is full, you walk alone until there is room** (2026-12-28). The server takes a set number of people. A visitor after that used to see “Reconnecting” for good. Now they walk campus by themselves, are told it is full, and get a **Connect** button once someone leaves. It is first come, first served. There is no line, because the server does not remember who is waiting. Nobody can start a private lobby while it is full, because private lobbies take room on the same server.
 - **Only on Vercel, not on GitHub Pages too** (2026-12-27). One address is easier to share, and progress is saved for each address. The name stays UBC Rewind.
 - **The site on Vercel, the game server on Amazon** (2026-12-27). Vercel stops connections after a few minutes and forgets what is in memory, so lobbies can't live there. If the server doesn't answer, players host lobbies themselves, as before. Steps are in [HOSTING.md](HOSTING.md).
