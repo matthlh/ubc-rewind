@@ -149,6 +149,16 @@ test('everyone works out the same server, also someone who joined halfway when t
   assert.ok(inOrder(points([c], together(c), 8), turns) > 0)
 })
 
+test('when everyone has gone, the next game starts from nothing', () => {
+  lucky(7)
+  const p = server(),
+    list = points([p], together(p), 6)
+  assert.ok(list.length === 6 && !p.S.turns.includes(-1), 'both sides have served')
+  p.put(-40, 0)
+  p.until(() => p.S.phase === 'idle', 20)
+  assert.deepEqual([p.S.phase, p.S.score, p.S.turns], ['idle', [0, 0], [-1, -1]])
+})
+
 test('whoever has the ball and does not serve loses the turn to the next one on the team', () => {
   const a = server(),
     b = player({ id: 2, at: [-4, 2] }),

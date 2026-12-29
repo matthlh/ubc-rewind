@@ -74,12 +74,13 @@ export default function make(game) {
       },
       w: 0.7,
     }, // where the ball lies: behind the back line on the side of the E
+    NEW = { score: [0, 0], turns: [-1, -1] }, // a game nobody has served in. Neither list is ever changed in place
     match = {}
   function reset() {
     Object.assign(match, {
       ...{ ball: new Ball(START.u, RADIUS, START.w), phase: 'idle', kind: '', who: 0, by: 0, owner: 0, seq: 0 },
-      ...{ rally: V.rally(), first: 0, counts: false, why: 0, score: [0, 0], since: 0, fell: 0, asked: 0, down: null },
-      turns: [-1, -1],
+      ...{ rally: V.rally(), first: 0, counts: false, why: 0, since: 0, fell: 0, asked: 0, down: null },
+      ...NEW,
     })
     match.ball.down = true
   }
@@ -1076,7 +1077,7 @@ export default function make(game) {
             // Whoever picks it up plays, even from behind the line. A friend hears that before they hear who has the ball.
             playing = true
             gather()
-            if (clock - match.since > 90) Object.assign(match, { score: [0, 0], turns: [-1, -1] })
+            if (clock - match.since > 90) Object.assign(match, NEW)
             match.rally = { ...V.rally(), side: side() }
             change({ phase: 'held', kind: '', first: side(), turns: turnOf(myself()) })
             note(300, 520, 0.09, { loud: 0.03 })
@@ -1205,7 +1206,7 @@ export default function make(game) {
       if (humans.length || match.phase === 'idle') match.empty = clock
       else if (clock - match.empty > 6) {
         match.phase = 'idle'
-        match.score = [0, 0]
+        Object.assign(match, NEW)
         match.ball.put({ u: START.u, y: ground(START.u, START.w) + RADIUS, w: START.w, vu: 0, vy: 0, vw: 0, spin: 0 })
       }
       const busy = here() && match.phase !== 'idle'
