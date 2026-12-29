@@ -155,7 +155,10 @@ export default function make(game) {
       },
       shove(vx, vz, power) {
         if (guard.limp || !game.ragdoll) return
-        if (power < 0.45) return walk(guard, vx * 0.4, vz * 0.4)
+        if (power < 0.45) {
+          b.userData.startle()
+          return walk(guard, vx * 0.4, vz * 0.4)
+        }
         guard.limp = true
         if (guard === taken) letGo()
         game.ragdoll(b, { vx, vy: 0.5 + power * 1.3, vz }, (x, z) => {

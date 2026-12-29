@@ -44,7 +44,7 @@
 //   wheel                  set by emotes.js: open, and close()
 //   settings               game.settings?.push({ name, on(), set(on) }) adds a switch to the Esc menu and the Settings app.
 //                          With choices() too, a list of [value, name], it is a list to pick from instead
-//   guide                  set by guide.js: on, and toggle(), for showing a new player around
+//   guide                  set by guide.js: on, start() for a new player's first day, ready (whether it can start now) and label
 //   memories               photos and notes: list(), leave(fields, file), mine(m), takeDown(m)
 //   clock                  set by crowd.js: t is minutes on a Vancouver clock, ahead how many of them are skipped, skip() what N does.
 //                          minutes is t since midnight, day the day of the week, wave the class change that is on now
@@ -86,6 +86,10 @@
 //   squirrel people crowdStats pen takeShove   for looking at things in the browser's console: __walk.game. No feature uses them
 //   achievements progress  set by achievements.js: its page for the menu, and how far along each one is
 //   mouse                  how fast the mouse turns you, 1 for normal
+//   view                   how you see yourself: now is 'first', 'behind' or 'front', set(name) picks one and next() is what V does.
+//                          me.third is true for both 'behind' and 'front'. me.front is true only while the camera is in front of you
+//   fromBehind             (game.fromBehind ??= []).push(() => true while you can't be seen from the front). Until it is false again
+//                          you are seen from behind. gazeOf(me) in view-logic.js is the way the camera looks, me.yaw the way you face
 //   emote(name)            set by limbs.js: strike a pose
 //   pair(kind)             set by pairs.js: hold a hand out for a high five, a dap or rock paper scissors. False if you can't
 //   ride                   set by rides.js. kind: 'bike', 'scooter', 'board' or null, whatever you are riding now.
@@ -147,6 +151,7 @@ import daylight from './ground/daylight.js'
 import lobby from './online/lobby.js'
 import queue from './online/queue.js'
 import voice from './online/voice.js'
+import faces from './people/faces.js'
 import rewind from './online/rewind.js'
 import peopleList from './online/people-list.js'
 import chatButton from './screen/chat-button.js'
@@ -184,6 +189,7 @@ export const MODS = [
   lobby,
   queue,
   voice,
+  faces,
   rewind,
   peopleList,
   chatButton,

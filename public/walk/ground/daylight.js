@@ -13,8 +13,8 @@ import { peek } from './peek-logic.js'
 import { lampGlass } from './street.js'
 
 const SAVED = 'rewind-daylight'
-// Real daylight is on until someone turns it off in Settings.
-const ON_AT_FIRST = true
+// Real daylight is off until someone turns it on in Settings: a first visit after dark was a campus too dark to see.
+const ON_AT_FIRST = false
 // The sun is worked out twice a second. It moves a degree in four minutes.
 const EVERY = 0.5
 // With real daylight off it is always this afternoon: the sun well up, in radians.

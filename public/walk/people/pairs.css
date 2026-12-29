@@ -1,45 +1,74 @@
-/* Emotes for two: a few words above the prompt, and the three signs to pick from. */
+/* Emotes for two: a few words above the prompt, and the three signs to pick from. .drawn, in limbs.css, is how they look. */
 .hud .pair-say {
   left: 50%;
-  bottom: calc(var(--offer) + 12px);
+  bottom: calc(var(--offer) + 10px);
   transform: translateX(-50%);
   width: max-content;
   max-width: 88vw;
   margin: 0;
-  padding: 9px 15px;
-  border-radius: 12px;
-  background: #182329d9;
-  color: #fff;
-  font-weight: 600;
+  font-size: 1.15rem;
+  text-align: center;
   pointer-events: none;
+}
+/* Taller than a prompt, so it starts higher than one, clear of notices and of the card for new players. The line along the
+   top is the wheel's ring, laid flat. */
+.hud .pair-say:has(+ .pair-pick:not([hidden])) {
+  bottom: calc(var(--offer) + 50px);
 }
 .hud .pair-pick {
   left: 50%;
-  bottom: calc(var(--offer) - 50px);
+  top: calc(100% - var(--offer) - 40px);
   transform: translateX(-50%);
   display: flex;
-  gap: 8px;
+  width: max-content;
+  border-top: 1.5px solid #fff;
+  box-shadow:
+    0 -1.5px var(--ink),
+    inset 0 1.5px var(--ink);
 }
 .pair-say[hidden],
 .pair-pick[hidden] {
   display: none !important;
 }
+/* A student joins once they finish talking, so until then what they say goes where these words would. */
+.hud:has(.said:not([hidden])):has(.pair-pick[hidden]) > .pair-say {
+  visibility: hidden;
+}
 .pair-pick button {
-  min-height: 46px;
-  padding: 8px 16px;
-  border-radius: 23px;
-  background: var(--paper);
-  color: var(--ink);
-  font-weight: 600;
+  position: relative;
+  min-width: 92px;
+  padding: 14px 8px 6px;
   white-space: nowrap;
 }
-.pair-pick .on {
-  background: var(--stamp);
+.pair-pick .icon {
+  margin-bottom: 8px;
 }
+/* The thick piece of the line, over the one you picked. */
+.pair-pick .on::before {
+  content: '';
+  position: absolute;
+  inset: -4px 14px auto;
+  height: 7px;
+  border-radius: 4px;
+  background: #fff;
+  box-shadow: 0 0 0 2px var(--ink);
+}
+/* A narrow window hides the other keys on screen, but without these there is no telling how to pick. */
 .pair-pick kbd {
+  display: inline-block;
   margin-right: 7px;
+  opacity: 1;
+  box-shadow:
+    0 0 0 1.5px var(--ink),
+    inset 0 0 0 1.5px var(--ink);
+}
+/* On a short phone the buttons down the side would cover the last one. */
+@media (pointer: coarse) {
+  .hud:has(.pair-pick:not([hidden])) > .acts {
+    visibility: hidden;
+  }
 }
 /* Your hands are busy, so there is nothing else to offer. */
-body.pairing #prompt {
+body.pairing :is(#prompt, .mouse-hint) {
   display: none;
 }

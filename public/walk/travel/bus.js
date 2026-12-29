@@ -230,6 +230,8 @@ export default async function make(game) {
   /* ---------- Riding it ---------- */
   const seat = new THREE.Vector3(),
     SEATED = [-0.98, FLOOR - 0.5, 3.4]
+  // On the bus you look out of its windows, with your own eyes.
+  ;(game.fromBehind ??= []).push(() => Boolean(aboard))
   function getOn() {
     game.ride?.leave?.()
     aboard = { yaw: model.front.rotation.y }

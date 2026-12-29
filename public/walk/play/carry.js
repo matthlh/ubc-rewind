@@ -180,6 +180,8 @@ export default async function make(game) {
     warned = clock
     game.toast(text)
   }
+  // It is between you and a camera in front of you.
+  ;(game.fromBehind ??= []).push(lifting)
   function lift() {
     if (lifting() || body.userData.limp || game.ride?.kind || (me.act && me.act !== 'lift')) return
     const taken = new Set(hands.values()),

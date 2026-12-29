@@ -4,9 +4,15 @@ This guide covers the controls and activities in [UBC Rewind](https://ubc-rewind
 
 ## Start
 
-1. Open the game and press **Start walking**. While campus loads, the button says **Start when it’s ready**: press it then and the game starts by itself. Keep **Show me around first** ticked for a short tour. It ends with something to try first, and `G` skips it. While campus loads, press **New look** until you see someone you like.
+1. Open the game and press **Start walking**. While campus loads, the button says **Start when it’s ready**: press it then and the game starts by itself. Keep **Show me around first** ticked for [your first day](#your-first-day). While campus loads, press **New look** until you see someone you like.
 2. Move your mouse to look around. If nothing turns, click the game once. `Esc` gives you the mouse back and opens the menu, with the controls and settings.
 3. When you see an **orange marker**, walk up to it and press `E`.
+
+### Your first day
+
+A student in a UBC hoodie waits by the E and gives you six small errands: walk over to them, throw the basketball, high-five them, find the Nest on the map, ride a bike there, and open **Photos**. A card in the corner says what to do next. Finish and the UBC hoodie is in your wardrobe.
+
+It starts by itself the first time you play, unless you came through a friend’s link. `G` skips it. To start it later, walk up to the student and press `E`, or press `Esc` and choose **Start your first day**. There is none in the years before the Nest was built.
 
 ## Controls
 
@@ -22,7 +28,7 @@ To change a key, press `Esc`, open **Keybinds** and click the key you want to ch
 | `Shift` | Run. On a phone, push the thumb pad all the way to jog |
 | `Space` | Jump. Also gets you onto benches, bins, low walls and cars. On a phone, tap **Jump** |
 | `C` | Hold to crouch. On a phone, tap **Crouch**, and tap again to stand |
-| `V` | See yourself. On a phone, tap **Menu**, then **Settings**, and turn on **See yourself** |
+| `V` | See yourself from behind. Again to see yourself from the front, and again to go back. On a phone, tap **Menu**, then **Settings**, and pick one under **See yourself** |
 
 **Doing things**
 
@@ -31,7 +37,7 @@ To change a key, press `Esc`, open **Keybinds** and click the key you want to ch
 | `E` | Use what is in front of you, or talk to a student |
 | `F` | Push someone, even off a bench |
 | `X` | Flop on the ground. Again to get up |
-| `T` | Emotes: wave, dance, sit and more. Point at one and click. The dark ones are for two people |
+| `T` | Emotes: wave, dance, sit and more. Hold it, point at one with the mouse, and let go. The yellow ones are for two people. A quick tap leaves the wheel open: point and click, or press `T` again. On a phone, tap **Emote**, then the one you want |
 | Click | Throw what you hold. Hold the button for a harder throw. With a marker, draw |
 | `Q` | Drop what you hold |
 | `Enter` | Chat with players. Again to send. On a phone, tap **Chat**, then your keyboard's send key, or **Chat** again to close it |
@@ -47,10 +53,12 @@ To change a key, press `Esc`, open **Keybinds** and click the key you want to ch
 | `O` | Achievements |
 | `L` | Spots you have found, and the way to the next one |
 | `N` | Skip to the next class change. Again to come back |
-| `R` | Rewind campus. In a public lobby, hold it. See [Rewind](#rewind) |
-| `G` | Skip the tour |
+| `R` | Rewind campus. In a public lobby, hold it. See [Rewind](#rewind) for who can |
+| `G` | Skip your first day |
 | `B` | Suggest something, or report a bug. It already says where you are standing. There is a button at the top of the screen too |
 | `Esc` | Menu: invite friends, people, keys, wardrobe and settings. Send a photo, a suggestion or a bug here too |
+
+**Your face changes by itself.** It laughs when you cheer, goes dizzy when you get knocked over and looks surprised when someone pushes you. If someone near you can hear you on voice, they see your mouth move.
 
 **Playing on a phone or tablet:** left thumb walks, right thumb looks. The faint circle at the bottom left is for walking, but anywhere on the left side works. Everything else is a button, and **Menu** has the rest.
 
@@ -97,7 +105,7 @@ To get the report, your browser asks a weather service called Open-Meteo about c
 
 ## Day and night
 
-The light follows the real sun over campus. It is light by day, red around sunset and dark at night with the lamps lit, when each really happens in Vancouver. Skipping ahead with `N` moves the sun too. To stay in daylight, press `Esc`, then **Settings**, and turn off **Real daylight**.
+Campus is lit like an afternoon, whatever the hour. To have the light follow the real sun, press `Esc`, then **Settings**, and turn on **Real daylight**. Then it is light by day, red around sunset and dark at night with the lamps lit, when each really happens in Vancouver, and skipping ahead with `N` moves the sun too.
 
 The sun in the sky and the shadows stay where they are all day. Only the light changes.
 
@@ -139,12 +147,12 @@ The **99** runs its real route to the bus loop. When it stops, walk up to the fr
 ## Things to do
 
 - **Play basketball.** There is a hoop by the E. Pick up a basketball, look at the hoop, hold the left button and let go at about half. It bounces off the board and the ring.
-- **Play volleyball, six a side indoors or two a side on the beach.** The court is on Main Mall, behind the hoop. Press `P` there, or tap **Setup**, to pick your position, to choose Beginner or Advanced, to change the game, and to add or drop bots on each side. Step onto the court to join in, or pick up the ball. If you only want to watch, stay off the court or use a bench. The thin ring on the ground is where to stand. `E` picks up the ball and `Q` puts it down. To serve, stand behind the back line and click: that is an easy one that always goes in. Or hold the button for a moment to toss the ball up, jump when the ring on the ground turns gold, and click as the ball comes down. The better your timing, the harder it is to pass, and a badly timed one can miss. Click to pass a low ball to the setter. Click under a high one to set it. In Beginner the timing is easy and the game picks who hits. In Advanced your timing counts for more, and you pick who you set with `1` left, `2` middle, `3` right or `4` pipe, whichever way you face, so you can set behind you. Press the same one again for a high set, or in the middle for a 51, 31 or 61. When you hit, that is the set you want. Jump and click to hit. Jump at the net just before they hit to block: well timed, the ball goes straight down, and early or late it bounces up or flies out off your hands. On the beach one of you blocks and the other stays back, so be at the net if you want to block, and your partner goes up when you are not. Hold the button to send the ball over. If somebody does not serve for 20 seconds, the ball goes to the next player on their side. Press `E` at a net pole for the rules.
+- **Play volleyball, six a side indoors or two a side on the beach.** The court is on Main Mall, behind the hoop. Press `P` there, or tap **Setup**, to pick your position, to choose Beginner or Advanced, to change the game, and to add or drop bots on each side. Step onto the court to join in, or pick up the ball. If you only want to watch, stay off the court or use a bench. The thin ring on the ground is where to stand. `E` picks up the ball and `Q` puts it down. To serve, stand behind the back line and click: that is an easy one that always goes in. Or hold the button for a moment to toss the ball up, jump when the ring on the ground turns gold, and click as the ball comes down. The better your timing, the harder it is to pass, and a badly timed one can miss. Click to pass a low ball to the setter. Click under a high one to set it. In Beginner the timing is easy and the game picks who hits. In Advanced your timing counts for more, and you pick who you set with `1` left, `2` middle, `3` right or `4` pipe, whichever way you face, so you can set behind you. Press the same one again for a high set, or in the middle for a 51, 31 or 61. When you hit, that is the set you want. Jump and click to hit. On your side's second touch, a click in the air is a jump set, to the same player as from the ground, and a right-click, or holding the button, is a dump: the ball drops just over the net on the side you face. On a phone, hold **Hit** to dump. Jump at the net just before they hit to block: well timed, the ball goes straight down, and early or late it bounces up or flies out off your hands. On the beach one of you blocks and the other stays back, so be at the net if you want to block, and your partner goes up when you are not. Hold the button to send the ball over. Everyone on a team serves in turn, bots too: you keep the serve while your side wins, and the next one has it when you win it back. If somebody does not serve for 20 seconds, the ball goes to the next player on their side. Press `E` at a net pole for the rules.
 - **Pet the squirrel.** A black squirrel lives by the E. Walk up slowly and press `E`. Run at it and it goes up a tree.
-- **Raccoons and coyotes at night.** After dark, a raccoon or a coyote sometimes turns up near you outdoors. A coyote watches you from a distance and trots off if you come closer. A raccoon goes about its business and moves off when you get close. Follow or run at either and it leaves. You can't feed, pet or catch them. Real ones are wild animals too: Metro Vancouver asks people [never to feed coyotes or try to get close to wildlife](https://metrovancouver.org/services/regional-parks/wildlife-safety). Each player sees their own.
+- **Raccoons and coyotes at night.** A raccoon or a coyote sometimes turns up outdoors near you during Vancouver's real night, whether **Real daylight** is on or off in Settings. With **Real daylight** off, campus stays lit like an afternoon whatever the hour, so they can turn up while the screen looks like day. A coyote watches you from a distance and trots off if you come closer. A raccoon goes about its business and moves off when you get close. Follow or run at either and it leaves. You can't feed, pet or catch them. Real ones are wild animals too: Metro Vancouver asks people [never to feed coyotes or try to get close to wildlife](https://metrovancouver.org/services/regional-parks/wildlife-safety). Each player sees their own.
 - **Survive a class change.** The paths fill up when classes let out, around 2:50 for example. The crowd thins out afterward.
 - **Knock people over.** They’ll get back up, though they won’t be happy about it.
-- **High five someone.** Press `T` next to a friend or a student and pick **High five**, **Dap** or **Rock paper scissors**. They press `E` to join in. Press `E` at the last moment to pull your hand away.
+- **High five someone.** Hold `T` next to a friend or a student, point at **High five**, **Dap** or **Rock paper scissors**, and let go. They press `E` to join in. Press `E` at the last moment to pull your hand away.
 - **Talk to students.** They say where they are going and what is on today, and point you to spots you have not found. Friends talk to each other too.
 - **Go inside.** The Abdul Ladha Science Student Centre on East Mall is open. Walk in through either open door, find room 104, and press `E` by a chair to sit down. The whiteboards work with the marker. The other buildings can’t be entered. Stop at one of their doors and the game says so.
 - **Ride on a car roof.** Jump on while it waits, then hold on.
@@ -194,7 +202,7 @@ To run your own server, see [Hosting](HOSTING.md).
 ## Stuck?
 
 - **Slow, or is your computer getting hot?** Press `Esc`, then **Settings**, and set **Graphics** to **Low**. Closing other tabs helps too. On **Auto**, the game picks for you and turns itself down if it can’t keep up. A day later it tries a level higher again.
-- **Too dark to see?** It is night in Vancouver. Press `Esc`, then **Settings**, and turn off **Real daylight**.
+- **Too dark to see?** **Real daylight** is on and it is night in Vancouver. Press `Esc`, then **Settings**, and turn it off.
 - **Mouse won’t look around?** Click the game once. `Esc` gives you the mouse back.
 - **“This browser or device can’t show 3D”?** The game needs WebGL. Try an up-to-date Chrome, Firefox, Edge or Safari, or another device. Some work and school computers switch it off.
 - **“This browser is too old”?** Update it, or try another one.

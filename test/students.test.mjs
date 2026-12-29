@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as THREE from 'three'
 import { Far, ROWS } from '../public/walk/crowd/crowd-far.js'
-import { BONES, style } from '../public/walk/people/limbs-shape.js'
+import { BONES, FACE, style } from '../public/walk/people/limbs-shape.js'
 import { makePerson } from '../public/walk/people/people.js'
 import { design, FACULTIES, PLACES, PRINT_SLOTS, writePrints } from '../public/walk/people/prints.js'
 import { student } from '../public/walk/crowd/students.js'
@@ -62,9 +62,9 @@ test('players keep their looks: nothing is printed on them unless they put it on
     assert.equal(style(look).prints, undefined)
     const p = makePerson(look),
       [body] = skins(p),
-      from = body.skeleton.boneMatrices.length - PRINT_SLOTS * 4
-    assert.ok(from >= BONES.length * 16)
-    assert.ok(body.skeleton.boneMatrices.slice(-PRINT_SLOTS * 4).every(v => v === 0))
+      prints = body.skeleton.boneMatrices.slice((FACE - PRINT_SLOTS) * 4, FACE * 4)
+    assert.equal(prints.length, PRINT_SLOTS * 4)
+    assert.ok(prints.every(v => v === 0))
     p.userData.dress('+ubc-hoodie')
     const worn = body.skeleton.boneMatrices.includes(design('block'))
     assert.ok(worn)
@@ -73,8 +73,8 @@ test('players keep their looks: nothing is printed on them unless they put it on
 
 test('prints fit in the spare room of the bone texture', () => {
   const { boneTexture } = skins(makePerson(student(0)))[0].skeleton,
-    slots = 20 // colours, before the prints
-  assert.ok(boneTexture.image.width * boneTexture.image.height >= BONES.length * 4 + slots + PRINT_SLOTS)
+    prints = FACE - PRINT_SLOTS // the bones and the colours come first, and the face right after
+  assert.ok(prints > BONES.length * 4 && boneTexture.image.width * boneTexture.image.height > FACE)
   const into = new Float32Array(PRINT_SLOTS * 4 + 8).fill(9)
   writePrints(into, 4, { back: { design: 'arc', ink: 0xffffff, edge: 0 }, bag: { design: 'plain', ink: 0xffffff } })
   assert.deepEqual([...into.slice(0, 5), ...into.slice(-4)], [9, 9, 9, 9, 0, 9, 9, 9, 9])

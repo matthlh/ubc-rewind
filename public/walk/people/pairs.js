@@ -3,10 +3,12 @@
 import { keyCap } from '../screen/bindings.js'
 import { hash } from '../online/codes.js'
 import { clamp, length, smooth, wrap } from '../engine/maths.js'
+import { icon } from './emotes-icons.js'
 import {
   ahead,
   ASKS,
   beats,
+  BUMP,
   CHOOSE,
   CLOSE,
   DAP,
@@ -45,14 +47,16 @@ export default function make(game) {
     pull = { text: 'Pull your hand away', d: -1, act: pullAway },
     lower = { text: 'Put your hand down', d: 0, act: () => stop() },
     still = { text: '', d: -1, act() {} },
-    say = el('p', { className: 'pair-say', role: 'status', hidden: true }),
+    line = el('span'),
+    seconds = el('span', { ariaHidden: 'true' }), // or a screen reader would read every one of them out
+    say = el('p', { className: 'pair-say drawn', role: 'status', hidden: true }, line, seconds),
     signs = SIGNS.map((s, i) => {
-      const b = el('button', { type: 'button', tabIndex: -1, onclick: () => pick(i) })
+      const b = el('button', { type: 'button', tabIndex: -1, onclick: () => pick(i) }, icon(s))
       if (!phone) b.append(keyCap(PICKS[i]))
       b.append(s[0].toUpperCase() + s.slice(1))
       return b
     }),
-    row = el('div', { className: 'pair-pick', hidden: true }, ...signs)
+    row = el('div', { className: 'pair-pick drawn', hidden: true }, ...signs)
   $('hud').append(say, row)
 
   let asking = null, // { kind, t, wait, again } while your hand is out
@@ -303,7 +307,7 @@ export default function make(game) {
         const ok = said === id && clock < saidFor && !mine && able() && length(x - me.pos.x, z - me.pos.z) < CLOSE + 2
         if (!ok) return tell('pair-off', [], id)
         // They began when they sent this, and we are that much behind, so walk a little quicker.
-        begin(kind, { x, z, yaw }, Math.max(0.5, near - 0.1), player(id), you, 'b')
+        begin(kind, { x, z, yaw }, Math.max(0.4, near - 0.1), player(id), you, 'b')
       } else if (others.people.has(to) && !watched && to !== id)
         shows.set(id, { pair: new Pair(kind, { x, z, yaw }, near), a: player(id), b: player(to) })
     } else if (k === 'pair-go') {
@@ -360,22 +364,20 @@ export default function make(game) {
     const past = t => was < t && pair.t >= t
     if (pair.kind === FIVE && past(momentOf(FIVE)) && !pair.a && !pair.b) smack(1500, 0.13, 0.9 * near)
     if (pair.kind === DAP && past(momentOf(DAP))) smack(800, 0.12, 0.5 * near)
-    if (pair.kind === DAP && past(0.98)) smack(170, 0.16, 0.7 * near)
+    if (pair.kind === DAP && past(BUMP)) smack(170, 0.16, 0.7 * near)
   }
 
   /* ---------- Every frame ---------- */
   function words() {
     const { pair, them, yours, theirs } = mine,
-      name = them.name,
-      left = Math.ceil(CHOOSE - pair.t)
+      name = them.name
     if (pair.kind === RPS) {
       if (pair.stage === 'near') return ''
-      if (pair.stage === 'pick')
-        return mine.picked === undefined ? `Pick one. ${Math.max(1, left)}` : `Waiting for ${name}`
+      if (pair.stage === 'pick') return mine.picked === undefined ? 'Pick one:' : `Waiting for ${name}`
       const beat = Math.floor((pair.t / momentOf(RPS)) * 3)
       if (beat < 3) return `${beat + 1}`
       const won = beats(pair[yours], pair[theirs])
-      return `${verdict(pair[yours], pair[theirs])}. ${won ? (won > 0 ? 'You win.' : `${name} won.`) : 'A tie.'}`
+      return `${verdict(pair[yours], pair[theirs])}. ${won ? (won > 0 ? 'You won.' : `${name} won.`) : 'A tie.'}`
     }
     if (pair.kind === FIVE) {
       if (pair.stage === 'ready') return pair[yours] ? 'You will pull away' : ''
@@ -385,8 +387,9 @@ export default function make(game) {
     }
     return ''
   }
-  function show(text) {
-    if (say.textContent !== text) say.textContent = text
+  function show(text, left = '') {
+    if (line.textContent !== text) line.textContent = text
+    if (seconds.textContent !== left) seconds.textContent = left
     if (say.hidden === Boolean(text)) say.hidden = !text
   }
   function ask(dt, moving) {
@@ -447,8 +450,9 @@ export default function make(game) {
     }
     play(mine, dt)
     sounds(mine, pair.stage === stage ? was : 0, 1)
-    show(words())
-    const choosing = pair.kind === RPS && pair.stage === 'pick'
+    const choosing = pair.kind === RPS && pair.stage === 'pick',
+      left = Math.max(1, Math.ceil(CHOOSE - pair.t))
+    show(words(), choosing && mine.picked === undefined ? ` ${left}s` : '')
     if (row.hidden === choosing) {
       row.hidden = !choosing
       for (const b of signs) b.classList.remove('on')

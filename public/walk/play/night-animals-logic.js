@@ -30,11 +30,12 @@ const GOING = { after: 2.5, clear: 30 }, // leaving: it is gone from sight after
   LOOK = 0.6, // metres ahead it checks the ground
   FAN = [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.5, -1.5] // ways round something, all less than a quarter turn
 
-// Is it night? Day and night (game.daylight) says so when that feature is in the game. Without it, this asks the same sun
-// the car lights follow, on the game's own clock, which players can move ahead. This is the one place to change.
+// Is it night? With Real daylight on, day and night (game.daylight) says so, so they come when the screen goes dark. With
+// it off the screen is always an afternoon, and they keep to the real night all the same: this asks the same sun the car
+// lights follow, on the game's own clock, which players can move ahead. This is the one place to change.
 export function isNight(game, ms = Date.now()) {
-  const told = game?.daylight?.night
-  if (typeof told === 'boolean') return told
+  const sky = game?.daylight
+  if (sky && sky.real !== false && typeof sky.night === 'boolean') return sky.night
   const t = game?.clock?.t
   return darkness(typeof t === 'number' ? ms + (t - vancouver(ms)) * 6e4 : ms) >= DARK
 }

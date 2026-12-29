@@ -11,6 +11,7 @@ test('there is a way to say so when campus did not load, and only then', async (
   const make = () => ({ style: {}, setAttribute() {}, after: node => links.unshift(node) })
   Object.assign(globalThis, {
     location: { protocol: 'http:', host: 'localhost', hash: '' },
+    addEventListener() {},
     document: {
       querySelector: () => null,
       createElement: () => ({ getContext: () => null }),

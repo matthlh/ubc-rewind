@@ -373,7 +373,7 @@ export default function make(game) {
     })
   }
   // For games built on top: get on a fresh one wherever you stand, and off again.
-  // nearest(kind) is the closest one still parked, as { x, z }, or null.
+  // nearest(kind) is the closest one nobody is on, parked or left lying, as { x, z }, or null.
   game.ride = {
     get kind() {
       return cur?.kind ?? null
@@ -381,13 +381,15 @@ export default function make(game) {
     nearest(kind) {
       let best = null,
         least = Infinity
-      for (const p of park) {
-        if (p.gone || p.kind !== kind) continue
+      const near = p => {
+        if (p.gone || p.kind !== kind) return
         const d = Math.hypot(p.x - me.pos.x, p.z - me.pos.z)
-        if (d >= least) continue
+        if (d >= least) return
         least = d
         best = p
       }
+      park.forEach(near)
+      loose.forEach(near)
       return best && { x: best.x, z: best.z }
     },
     mount(kind, yaw = me.yaw) {
@@ -614,7 +616,9 @@ export default function make(game) {
       body.position.copy(root.position)
       body.rotation.copy(root.rotation)
       body.rotation.z = mount.kind === 'board' ? tilt(mount.roll) : mount.roll
-      if (me.third) {
+      // The camera in front of you is already where it should be.
+      if (me.front) want += pace * 8
+      else if (me.third) {
         gaze.set(0, 0, 1).applyEuler(camera.rotation)
         const flat = Math.hypot(gaze.x, gaze.z) || 1,
           hit = walls.look(me.pos.x, me.pos.z, gaze.x / flat, gaze.z / flat, 7, state.year),

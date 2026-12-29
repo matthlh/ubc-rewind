@@ -4,7 +4,7 @@ import { AWAY, couldBe, FASTEST, ITEMS } from '../play/items-logic.js'
 import { Ink, LASTS, long, MOST, refuse, unpack } from '../play/marker-logic.js'
 import { DRIES, HOME, need, PACE, passes, PLACES, stands, STAY } from '../play/carry-logic.js'
 import { apart as far } from '../engine/maths.js'
-import { atCourt, unpack as unpackVolley, unpackTeams } from '../play/volley-logic.js'
+import { atCourt, unpack as unpackVolley, unpackTeams, unpackTurns } from '../play/volley-logic.js'
 
 const FORGET = 600 // seconds an empty group is kept, so a dropped connection does not wipe everything
 const COATS = 40 // more paint than there is
@@ -92,6 +92,9 @@ export class Props {
   // the lobby could set the score from the other end of campus.
   do_volley(g, me, n) {
     return atCourt(me) && unpackVolley(n) ? { pass: true } : {}
+  }
+  do_turns(g, me, n) {
+    return atCourt(me) && unpackTurns(n) ? { pass: true } : {}
   }
   do_teams(g, me, n) {
     return atCourt(me) && unpackTeams(n) ? { pass: true } : {}
