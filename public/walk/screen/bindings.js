@@ -9,6 +9,8 @@ export const KEYS = [
   ['KeyS', 'Move', 'Walk back'],
   ['KeyA', 'Move', 'Walk left'],
   ['KeyD', 'Move', 'Walk right'],
+  ['Comma', 'Move', 'Turn left'],
+  ['Period', 'Move', 'Turn right'],
   ['ShiftLeft', 'Move', 'Run'],
   ['Space', 'Move', 'Jump'],
   ['KeyC', 'Move', 'Crouch'],
