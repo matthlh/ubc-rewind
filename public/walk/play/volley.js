@@ -228,7 +228,9 @@ export default function make(game) {
     if (kind === 'serve') match.counts = true
     else if (match.phase === 'held') match.counts = false
     match.rally = rally
-    change({ phase: 'live', kind, who, ...(kind === 'serve' && { turns: turnsWith(folk.find(p => p.id === id)) }) })
+    // It is the serve of the side it came from, also when the ball was carried there.
+    const serve = kind === 'serve' && { first: side, turns: turnsWith(folk.find(p => p.id === id)) }
+    change({ phase: 'live', kind, who, ...serve })
     felt(kind)
     if (why) point(1 - side, why)
   }

@@ -149,6 +149,22 @@ test('everyone works out the same server, also someone who joined halfway when t
   assert.ok(inOrder(points([c], together(c), 8), turns) > 0)
 })
 
+test('you keep the serve while you win, also when you carried the ball to the other side first', () => {
+  for (const s of [-1, 1]) {
+    const p = server()
+    p.put(s * (COURT.long + 0.7), 0.7, [-s, 0])
+    p.run()
+    p.volley.down()
+    p.volley.up()
+    assert.ok(p.until(() => p.S.kind === 'serve', 2) !== null)
+    // Nobody gets to it, and it comes down on their side.
+    const side = s < 0 ? 0 : 1
+    p.S.ball.put({ u: -s * 6, y: 0.3, w: 4, vu: 0, vy: -4, vw: 0, spin: 0 })
+    p.until(() => p.S.phase === 'held', 10)
+    assert.deepEqual([p.S.first, p.S.score[side], p.S.who, p.S.by], [side, 1, 0, 1], `side ${side}`)
+  }
+})
+
 test('when everyone has gone, the next game starts from nothing', () => {
   lucky(7)
   const p = server(),
