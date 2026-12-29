@@ -1,7 +1,9 @@
-// Your wardrobe, in the Esc menu and on your phone: get a new look, try on hats and outfits, see how to get the rest, and find the ones that stand around campus.
+// Your wardrobe, in the Esc menu and on your phone: choose your looks and clothes, try on hats and outfits, see how to get the rest, and find the ones that stand around campus.
 // What there is lives in costumes.js. What you have done to get them is kept by achievements.js.
 import { howTo, owns } from '../play/achievements.js'
-import { COSTUMES, HATS, OUTFITS, readWear, wearOf } from './costumes.js'
+import { COSTUMES, dressed, HATS, OUTFITS, readWear, wearOf } from './costumes.js'
+import { anyLook, PARTS, savedLook, saveLook, told } from './look-logic.js'
+import { lookRows } from './look-rows.js'
 import { makeMirror } from './mirror.js'
 import { makePerson } from './people.js'
 import { compass } from '../play/spots.js'
@@ -34,18 +36,27 @@ export default function make(game) {
   }
   others.wear = now()
   if (others.wear) body.userData.dress(others.wear)
-  // Someone else at random, in the same costume. Looks are a number, and style() in limbs-shape.js says who that is.
-  function newLook() {
-    const old = store.get('rewind-look', 0)
-    let look = old
-    while (look === old) look = Math.floor(Math.random() * 99999)
-    store.set('rewind-look', look)
+  // Your own looks and clothes, under whatever costume you have on.
+  const mineNow = () => savedLook(store) ?? 0
+  function become(look) {
+    saveLook(store, look)
     others.look = look
     for (const who of [body, mirror.person]) who.userData.become(look)
-    // Pressing it many times tells everyone once, about who you settled on.
+    rows.show()
+    // Trying many tells everyone once, about who you settled on.
     clearTimeout(tellingLook)
-    tellingLook = setTimeout(() => others.send({ t: 'look', look }), 500)
+    tellingLook = setTimeout(() => others.send({ t: 'look', ...told(others.look) }), 500)
   }
+  // A costume can hide the top or bottom you choose.
+  function cover(own) {
+    const seen = dressed(own, now()),
+      why = `Your ${worn.outfit?.name.toLowerCase()} covers it.`,
+      hidden = {}
+    if (seen.top !== own.top || seen.colors.top !== own.colors.top) hidden.top = why
+    if (seen.bottom !== own.bottom || seen.colors.legs !== own.colors.legs) hidden.bottom = why
+    return hidden
+  }
+  const rows = lookRows({ ids: PARTS.map(p => p.id), get: mineNow, pick: become, cover })
   const slotOf = c => (HATS.includes(c) ? 'hat' : 'outfit')
 
   /* ---------- Seeing yourself ---------- */
@@ -54,7 +65,7 @@ export default function make(game) {
   function hangMirror() {
     const glass = makeMirror({ turn: 0.35 }),
       { renderer, room, camera } = glass,
-      person = makePerson(store.get('rewind-look', 0)),
+      person = makePerson(mineNow()),
       model = makePerson('dummy')
     room.add(person, model)
     model.visible = false
@@ -103,6 +114,7 @@ export default function make(game) {
   let trying = null // something you don't have yet, on the mirror only
   function page(into) {
     mirror ??= hangMirror()
+    mirror.person.userData.become(mineNow()) // the start screen may have changed it
     trying = null
     const say = el('p', { className: 'try' })
     say.setAttribute('aria-live', 'polite')
@@ -141,6 +153,7 @@ export default function make(game) {
       }
       const names = [worn.hat, worn.outfit].filter(Boolean).map(c => c.name)
       mirror.canvas.setAttribute('aria-label', `You, wearing ${names.join(' and ') || 'your own clothes'}`)
+      rows.show()
       say.replaceChildren(
         ...(trying
           ? [el('strong', { textContent: trying.name }), hint(trying)]
@@ -168,10 +181,21 @@ export default function make(game) {
           'div',
           { className: 'you' },
           mirror.canvas,
-          el('button', { type: 'button', className: 'new-look', textContent: 'New look', onclick: newLook }),
+          el('button', {
+            type: 'button',
+            className: 'new-look',
+            textContent: 'Random',
+            onclick: () => become(anyLook()),
+          }),
           say,
         ),
-        el('div', { className: 'racks' }, rack('Hats', HATS), rack('Outfits', OUTFITS)),
+        el(
+          'div',
+          { className: 'racks' },
+          el('section', { className: 'look-rows' }, ...rows.nodes),
+          rack('Hats', HATS),
+          rack('Outfits', OUTFITS),
+        ),
       ),
     )
     show()

@@ -30,6 +30,7 @@ import { plantTrees, treeLibrary } from './ground/trees.js'
 import { gazeOf } from './people/view-logic.js'
 import { makeYou } from './people/you.js'
 import { firstLook } from './people/look.js'
+import { anyLook, savedLook, saveLook } from './people/look-logic.js'
 import { api } from '../api.js'
 import { lobbyLine } from './online/tab-list.js'
 import { CAMPUSES } from '../lib.js'
@@ -251,8 +252,8 @@ const me = {
   bob: 0,
   up: 0,
 }
-let look = store.get('rewind-look', null)
-if (look === null) store.set('rewind-look', (look = Math.floor(Math.random() * 99999)))
+let look = savedLook(store)
+if (look === null) saveLook(store, (look = anyLook()))
 const body = makePerson(look)
 body.visible = false
 scene.add(body)

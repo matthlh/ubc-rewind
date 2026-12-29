@@ -114,7 +114,7 @@ export default function make(game) {
   }
 
   function clone(n = 1, same = true) {
-    const mine = game.store.get('rewind-look', 0)
+    const mine = game.others.look ?? game.store.get('rewind-look', 0)
     for (let i = 0; i < n && clones.length < 150; i++) {
       const at =
           n === 1
