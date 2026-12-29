@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { mouseHint } from '../public/walk/screen/mouse-hint.js'
 
 function play({ phone = false, seen = false } = {}) {
-  const kept = { 'rewind-mouse': seen },
+  const kept = { 'rewind-mouse-told': seen, 'rewind-mouse': 1.7 }, // the second is the mouse speed, from menu.js
     line = {},
     classes = new Set(),
     canvas = { addEventListener: (_, f) => (canvas.click = f) },
@@ -32,7 +32,7 @@ test('without the mouse, it says to click until you do, and never again', () => 
   assert.ok(p.classes.has('loose'))
   p.canvas.click()
   p.wait(60)
-  assert.ok(p.line.hidden && p.kept['rewind-mouse'])
+  assert.ok(p.line.hidden && p.kept['rewind-mouse-told'])
 })
 
 test('when Start already took the mouse, it does not ask for a click, and goes by itself', () => {
@@ -44,7 +44,7 @@ test('when Start already took the mouse, it does not ask for a click, and goes b
   assert.doesNotMatch(p.line.textContent, /click/i)
   assert.ok(!p.classes.has('loose'))
   p.wait(8)
-  assert.ok(p.line.hidden && p.kept['rewind-mouse'])
+  assert.ok(p.line.hidden && p.kept['rewind-mouse-told'])
 })
 
 test('someone who has seen it only gets the small words by the keys', () => {
@@ -52,6 +52,7 @@ test('someone who has seen it only gets the small words by the keys', () => {
   p.state.started = true
   p.wait(2)
   assert.ok(p.line.hidden && p.classes.has('loose'))
+  assert.equal(p.kept['rewind-mouse'], 1.7, 'and keeps the mouse speed they chose')
 })
 
 test('a touch screen never gets mouse words', () => {
