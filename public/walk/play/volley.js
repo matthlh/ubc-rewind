@@ -181,14 +181,7 @@ export default function make(game) {
   }
   const here = () => humans.some(h => h.me)
   // Who says what the bots do and when a point is over.
-  function boss() {
-    const ids = humans.map(h => h.n),
-      gone = match.owner !== myId() && !ids.includes(match.owner),
-      quiet = clock - match.since > 9 // their tab may be asleep
-    if (!gone && !quiet) return match.owner === myId()
-    const next = ids.filter(id => id !== match.owner)
-    return here() && myId() === Math.min(...(next.length ? next : ids))
-  }
+  const boss = () => V.looksAfter(match, humans.map(h => h.n), myId(), clock) // prettier-ignore
 
   /* ---------- Telling the others ---------- */
   const share = to =>
@@ -1137,7 +1130,7 @@ export default function make(game) {
           change({ phase: 'held', by: match.by, kind: '' })
         else if (match.phase === 'live' && match.down && clock - match.down.at > 0.35)
           point(match.down.to, match.down.why)
-        else if (match.phase === 'dead' && clock - match.since > (V.won(match.score) ? 4 : 1.9)) nextServe()
+        else if (match.phase === 'dead' && clock - match.since > V.pause(match.score)) nextServe()
         else if (match.phase === 'held' && !match.who && match.by !== myId() && !humans.some(h => h.n === match.by))
           lay()
         else botPlays()

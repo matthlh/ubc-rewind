@@ -726,3 +726,20 @@ test('a bot jumps as high whatever the frame rate of whoever moves it', () => {
     assert.ok(Math.abs(top - 0.735) < 0.01, `${top} m at ${fps} frames a second`)
   }
 })
+
+test('when whoever looks after the ball goes quiet, somebody else takes over soon, and not before', () => {
+  const says = (m, clock, me = 2, ids = [1, 2, 3]) =>
+      V.looksAfter({ owner: 1, since: 0, score: [3, 2], down: null, phase: 'live', ...m }, ids, me, clock),
+    down = { at: 4 }
+  // The ball lies on the ground, and they have not called the point.
+  assert.ok(!says({ down }, 4.5) && says({ down }, 4.5, 1))
+  assert.ok(says({ down }, 6) && !says({ down }, 6, 3) && !says({ down }, 6, 1))
+  // The pause after a point is not quiet, and it is longer after a won game.
+  const dead = { phase: 'dead' }
+  assert.ok(!says(dead, 2.5) && says(dead, 4))
+  assert.ok(!says({ ...dead, score: [15, 3] }, 5) && says({ ...dead, score: [15, 3] }, 6))
+  // In the air, or while a bot walks to the serve, there may be nothing to say for longer.
+  assert.ok(!says({}, 5) && !says({ phase: 'held' }, 5) && says({}, 10))
+  // Someone who left is replaced at once, and someone who only watches never takes over.
+  assert.ok(says({}, 0.1, 2, [2, 3]) && !says({}, 10, 9))
+})
