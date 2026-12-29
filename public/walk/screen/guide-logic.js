@@ -9,7 +9,7 @@
 //   missing                   whether Photos shows a building with a view nobody has sent yet
 //   busy                      whether something covers the walk, and the card with it
 import { clamp } from '../engine/maths.js'
-import { CARDS } from './guide-cards.js'
+import { CARDS, SKIPPED } from './guide-cards.js'
 import { THERE } from './waypoint-logic.js'
 
 // Where the guide stands. By the E it is in sight of everyone who starts, and out of the rings they start in when it is
@@ -70,6 +70,7 @@ export class FirstDay {
   // The card whose words fit just now. Put the ball down and you have to pick it up again before you can throw it.
   says(now) {
     const { card } = this
+    if (card.last && !this.finished) return SKIPPED
     return card.id === 'throw-basketball' && now.holding !== BALL
       ? CARDS.find(c => c.id === 'pick-up-basketball')
       : card
@@ -81,6 +82,10 @@ export class FirstDay {
   }
   stop() {
     this.at = -1
+  }
+  // Past every errand that is left, to the card that asks what you want next.
+  skip(now) {
+    this.show(CARDS.length - 1, now)
   }
   // Goes to card i, past any that are done already or can't be done.
   show(i, now) {

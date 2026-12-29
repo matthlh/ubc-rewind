@@ -1,9 +1,9 @@
 // The card a new player gets before they walk: how light campus is, and how much to draw. Continue sets what you picked, and
-// Skip changes nothing. It opens like any other card, so it works with a mouse, keys and touch.
+// Skip only closes it. It opens like any other card, so it works with a mouse, keys and touch.
 import { LABEL, WELCOME } from './guide-cards.js'
 import { codeOf, keyCap } from './bindings.js'
 
-// done(true) runs once it is closed with Continue, or if something else took its place. done(false) runs after Skip.
+// done runs once it is closed, however that happened.
 export function welcome(game, done) {
   const { $, el, phone } = game,
     find = id => game.settings?.find(s => s.id === id)
@@ -55,7 +55,7 @@ export function welcome(game, done) {
     'close',
     () => {
       if (went) rows.forEach(([setting], i) => setting.on() === picked[i] || setting.set(picked[i]))
-      done(went || !form.isConnected)
+      done()
     },
     { once: true },
   )
