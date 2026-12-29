@@ -85,10 +85,10 @@ export function layLamps(lamps) {
   box.set(x0, z0, CELL, box.w)
   Object.assign(how, { x: wide, y: rows })
 }
-// on goes from 0 by day to 1 at night. Graphics on Low counts fewer lamps for each pixel.
+// on goes from 0 by day to 1 at night. level is the graphics level, which says how many lamps count for each pixel.
 export function setLamps(on, level) {
   box.w = on
-  how.z = level?.name === 'Low' ? 2 : NEAREST
+  how.z = level?.lamps ?? NEAREST
 }
 export const lampShare = () => box.w
 // Flashlights, yours first: [x, y, z] of each, which way it points, and how strong. count says how many of them are on.

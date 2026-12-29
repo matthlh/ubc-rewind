@@ -113,7 +113,7 @@ export default function make(game) {
         }
       }
       if (lit.size) {
-        const most = real + (game.graphics?.level.name === 'Low' ? 1 : BEAMS - 1)
+        const most = real + (game.graphics?.level.beams ?? BEAMS - 1)
         for (const p of seen(lit, others.people, me.pos, MOST - 1)) {
           const { x, y, z } = p.body.position,
             yaw = p.body.rotation.y,

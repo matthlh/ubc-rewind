@@ -6,6 +6,8 @@
 // shadow  the sharp shadows near you: size in pixels, how far they reach and how far behind you they may lag, in metres
 // trees   full trees near you: how many of each kind, how far out, and within how many metres they have every leaf
 // crowd   the most students around you. Guessed: nobody has measured what one costs to draw
+// lamps   how many street lamps light each spot, at most the NEAREST in lamps-logic.js
+// beams   how many other people's flashlights light what they point at, at most one less than the BEAMS in lamps.js
 // Only read while loading, so a change waits until the game is opened again:
 // smooth  smooth edges
 // small   smaller pictures of the ground and of far shadows, which take less memory
@@ -14,19 +16,19 @@ export const LEVELS = {
     ...{ name: 'Low', fps: 30, sharp: 1, smooth: false, small: true },
     shadow: { size: 1024, reach: 60, slack: 7 },
     trees: { room: 14, reach: 30, full: 0 },
-    crowd: 120,
+    ...{ crowd: 120, lamps: 2, beams: 1 },
   },
   medium: {
     ...{ name: 'Medium', fps: 60, sharp: 1.25, smooth: true, small: false },
     shadow: { size: 2048, reach: 80, slack: 8 },
     trees: { room: 30, reach: 50, full: 20 },
-    crowd: 200,
+    ...{ crowd: 200, lamps: 4, beams: 3 },
   },
   high: {
     ...{ name: 'High', fps: 60, sharp: 1.75, smooth: true, small: false },
     shadow: { size: 4096, reach: 105, slack: 10 },
     trees: { room: 60, reach: 72, full: 34 },
-    crowd: 300,
+    ...{ crowd: 300, lamps: 4, beams: 3 },
   },
 }
 const ORDER = Object.keys(LEVELS)
