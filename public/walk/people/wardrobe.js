@@ -50,7 +50,8 @@ export default function make(game) {
   // A costume can hide the top or bottom you choose.
   function cover(own) {
     const seen = dressed(own, now()),
-      why = `Your ${worn.outfit?.name.toLowerCase()} covers it.`,
+      // "lab coat", but still "UBC hoodie".
+      why = `Your ${worn.outfit?.name.replace(/^.(?=[a-z])/, c => c.toLowerCase())} covers it.`,
       hidden = {}
     if (seen.top !== own.top || seen.colors.top !== own.colors.top) hidden.top = why
     if (seen.bottom !== own.bottom || seen.colors.legs !== own.colors.legs) hidden.bottom = why

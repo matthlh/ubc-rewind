@@ -48,6 +48,7 @@
 //   clock                  set by crowd.js: t is minutes on a Vancouver clock, ahead how many of them are skipped, skip() what N does.
 //                          minutes is t since midnight, day the day of the week, wave the class change that is on now
 //   mainMenu()             set by main-menu.js: leaves the server and goes back to the start screen. A host is asked first
+//   toStart()              only the screen part of that: puts you on the E behind the start screen, whatever server you are on
 //   cheat                  set by dev.js, and empty without ?dev: speed, jump and time multiply yours, god means nothing knocks you over
 //   ragdoll                null until shove.js sets it: ragdoll(body, { vx, vy, vz }, onUp). Makes a makePerson body fall over,
 //                          then stand up where it landed; onUp(x, z) runs when it is standing again. Always call as game.ragdoll?.()

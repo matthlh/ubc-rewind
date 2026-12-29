@@ -377,12 +377,13 @@ game.toStart = () => {
   game.keys.clear()
   $('talk').hidden = $('hud').hidden = true
   $('start').hidden = false
+  $('start').scrollTop = 0
   document.body.classList.add('intro')
   firstLook.back()
   me.act = ''
   me.speed = me.vx = me.vz = 0
   you.arrive()
-  $('go').focus()
+  $('go').focus({ preventScroll: true })
 }
 
 function resize() {

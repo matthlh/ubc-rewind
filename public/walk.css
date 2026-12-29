@@ -244,6 +244,7 @@ textarea {
   margin: 0;
   font-size: 0.86rem;
   line-height: 1.25;
+  text-wrap: balance;
 }
 #look-random,
 .look-row .words button {
