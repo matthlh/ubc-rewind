@@ -10,6 +10,8 @@
 //   online  can't be done alone, so the version without a server leaves it out
 // How to go about each one is in achievements-hints.js. A new one that isn't secret needs a line there.
 export const ACHIEVEMENTS = [
+  { id: 'first-day', name: 'First day', how: 'Finish your first day', gives: 'ubc-hoodie' },
+
   // Getting around
   { id: 'walk-1', of: 'walk', goal: 1000, unit: 'km', name: 'First kilometre', how: 'Walk 1 km' },
   { id: 'walk-5', of: 'walk', goal: 5000, unit: 'km', name: 'Five kilometres', how: 'Walk 5 km', gives: 'rain-hat' },

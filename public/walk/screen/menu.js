@@ -266,11 +266,7 @@ export default function menu(game) {
       },
       fromApp('wardrobe'),
       fromApp('settings'),
-      game.guide && {
-        id: 'guide',
-        name: game.guide.on ? 'Stop showing me around' : 'Show me around',
-        act: game.guide.toggle,
-      },
+      game.guide?.ready && { id: 'guide', name: game.guide.label, act: game.guide.start },
     ].filter(Boolean)
 
   const nav = el('nav', { ariaLabel: 'Menu' }),

@@ -21,6 +21,9 @@ export class Progress {
     this.done = new Set()
     this.n = new Map()
     this.things = new Map()
+    // Costumes that were everyone's from the start when you first played. See first-visit-logic.js.
+    const kept = store.get('rewind-kept', [])
+    this.kept = new Set(Array.isArray(kept) ? kept : [])
     this.read()
   }
   // Adds what is saved to what is known here, so two tabs never undo each other.
@@ -89,7 +92,11 @@ export class Progress {
 
 const givers = c => ACHIEVEMENTS.filter(a => a.gives === c.id)
 export const owns = (progress, c) =>
-  Boolean(c.free || (c.at ? progress?.has('finds', c.id) : givers(c).some(a => progress?.done.has(a.id))))
+  Boolean(
+    c.free ||
+    progress?.kept.has(c.id) ||
+    (c.at ? progress?.has('finds', c.id) : givers(c).some(a => progress?.done.has(a.id))),
+  )
 // What to do to get a costume, as the start of a sentence.
 export const howTo = c =>
   c.at ? `Look ${c.area}` : c.free ? 'Yours from the start' : givers(c).find(a => !a.retired).how

@@ -1,0 +1,96 @@
+// The words on the card of each errand of the first day, in order. say({ phone, key }) gives what to do and one more line
+// that helps. key(code) is what a key is called. light is where the light leads while it is up: see STOPS in guide-logic.js.
+export const CARDS = [
+  {
+    id: 'walk-to-guide',
+    errand: 1,
+    light: 'e',
+    say: ({ phone, key }) => [
+      'Walk over to the guide at the E.',
+      phone
+        ? 'Use your left thumb to walk. Look around with your right.'
+        : `Use ${key('KeyW')}, ${key('KeyA')}, ${key('KeyS')} and ${key('KeyD')}. Move the mouse to look.`,
+    ],
+  },
+  {
+    id: 'pick-up-basketball',
+    errand: 2,
+    say: ({ phone, key }) => [
+      'Pick up the basketball by the E.',
+      phone
+        ? 'Walk close, then tap the button. If your hands are full, tap Drop first.'
+        : `Walk close and press ${key('KeyE')}. If your hands are full, press ${key('KeyQ')} to drop what you hold.`,
+    ],
+  },
+  {
+    id: 'throw-basketball',
+    errand: 2,
+    say: ({ phone }) => [
+      'Throw the basketball.',
+      phone ? 'Tap Throw. Hold longer to throw harder.' : 'Click. Hold longer to throw harder.',
+    ],
+  },
+  {
+    id: 'high-five',
+    errand: 3,
+    light: 'e',
+    say: ({ phone, key }) => [
+      'Stand close to the guide.',
+      phone ? 'Tap Emote, then tap High five.' : `Hold ${key('KeyT')}, point at High five, then let go.`,
+    ],
+  },
+  {
+    id: 'open-map',
+    errand: 4,
+    say: ({ phone, key }) =>
+      phone
+        ? ['Open Map on your phone.', 'Tap Phone, then Map. Look for you, other players and the 99 bus.']
+        : ['Open the map.', `Press ${key('KeyM')}. It shows you, other players and the 99 bus.`],
+  },
+  {
+    id: 'show-way-to-nest',
+    errand: 4,
+    say: ({ phone }) => [
+      phone ? 'Open Map again. Pick the Nest.' : 'Open the map again. Pick the Nest.',
+      'Choose Show the way, then follow the light.',
+    ],
+  },
+  {
+    id: 'take-bike',
+    errand: 5,
+    say: ({ phone, key }) => [
+      'Take a nearby bike if one is free.',
+      phone ? 'Walk close, then tap Ride this bike.' : `Walk close and use ${key('KeyE')} when Ride this bike appears.`,
+    ],
+  },
+  {
+    id: 'ride-to-nest',
+    errand: 5,
+    light: 'nest',
+    say: ({ phone, key }) => [
+      'Ride the bike to the Nest.',
+      phone
+        ? 'Use the left thumb circle to pedal and steer. If no bike is free, walk there.'
+        : `${key('KeyW')} pedals. ${key('KeyA')} and ${key('KeyD')} steer. If no bike is free, walk there.`,
+    ],
+  },
+  {
+    id: 'choose-photo-building',
+    errand: 6,
+    say: ({ phone, key }) => [
+      'Open Photos and pick a building with a missing view.',
+      phone
+        ? 'Tap Phone, then Photos. Pick a building marked No photo yet.'
+        : `Press ${key('KeyI')}, then choose Photos.`,
+    ],
+  },
+  {
+    id: 'last-card',
+    last: true,
+    say: () => ['Check Wardrobe for the UBC hoodie.', 'Pick a missing view in Photos to add a photo.'],
+  },
+]
+export const ERRANDS = 6
+// What the game calls the student, for example when someone pulls their hand away from a high five.
+export const GUIDE = 'The guide'
+export const LABEL = { day: 'First day', start: 'Start your first day', skip: 'Skip', close: 'Close' }
