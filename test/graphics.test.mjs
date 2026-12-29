@@ -82,6 +82,14 @@ test('only a computer that stays slow steps down', () => {
   assert.equal(run(330, 15), true)
 })
 
+test('a computer has fewer students on the lower levels, and a phone always has 80', () => {
+  assert.deepEqual(
+    Object.keys(LEVELS).map(id => levelOf(id, false).crowd),
+    [120, 200, 300],
+  )
+  for (const id of Object.keys(LEVELS)) assert.equal(levelOf(id, true).crowd, 80)
+})
+
 test('each level draws no more than the one above it', () => {
   const ids = Object.keys(LEVELS)
   assert.equal(below('low'), undefined)
@@ -97,6 +105,7 @@ test('each level draws no more than the one above it', () => {
         [a.trees.room, b.trees.room],
         [a.trees.reach, b.trees.reach],
         [a.trees.full, b.trees.full],
+        [a.crowd, b.crowd],
       ])
         assert.ok(x <= y, `${id}${phone ? ' on a phone' : ''}`)
       // The trees are planted with room for this many, and looked up in squares this wide.

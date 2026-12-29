@@ -327,6 +327,7 @@ const game = {
   others,
   posters,
   phone,
+  graphics,
   calm,
   store,
   project,

@@ -7,13 +7,13 @@ To play, read the [game manual](MANUAL.md). This page is for anyone who wants to
 The game comes in two parts, and they can live in different places:
 
 - **The site** is plain files, built by `scripts/build-site.mjs`. Every push to `main` puts it on Vercel, at https://ubc-rewind.vercel.app, once the tests pass. The bottom of **Settings** says which version you are playing: when it was built, and the start of its commit. The build fills it in.
-- **The game server** in `server/` keeps the public lobbies. It is not online yet. Without it, players host private lobbies themselves.
+- **The game server** in `server/` keeps the public lobbies. It is online, on a small Amazon computer. When it doesn't answer, players host private lobbies themselves.
 
 [HOSTING.md](HOSTING.md) has how each one is set up.
 
 | | Live site | `npm start` |
 | --- | --- | --- |
-| Other players, lobbies, chat and voice | Players host private lobbies themselves. See [HOSTING.md](HOSTING.md) | Yes |
+| Other players, lobbies, chat and voice | Yes, with voice in private lobbies only. See [HOSTING.md](HOSTING.md) | Yes |
 | What you leave | Saved in your own browser | Saved in `data/` for everyone on the server |
 | Everything else | Yes | Yes |
 
@@ -141,7 +141,7 @@ A file ending in `-logic.js` has the rules of something and draws nothing, so te
 | `guide.js`, `guide-logic.js` | Showing a new player around, and how full the bar is for each step |
 | `phone.js`, `phone.css` | The phone: its case, home screen and dock (`DOCK`), and opening apps |
 | `start-view*.js` | The picture behind the start screen: you, standing on the E |
-| `dev.js` | Developer tools |
+| `dev.js` | Developer tools. They only open with `?dev` in the address, because a newcomer who hit the `` ` `` key got a wall of developer buttons, and other players could see the cheats. Start with some on: `?dev&fly&speed=5&clones=20` |
 | `bindings.js`, `menu.js` | Which key does what, and the Esc menu |
 | `posters.js` | Photos and notes, hung on walls or standing where they were left |
 
@@ -243,6 +243,10 @@ They have no more detail than that on purpose, to keep the game fast. Together t
 **Ball games:** the campus basketball courts are real, from OpenStreetMap, and the hoops on them are guessed. The hoop by the E and the volleyball court are made up, and so are the players on it. So are its two benches and its two floors, the gym mat and the sand: the real spot is lawn. While nobody plays, two of the players pepper and up to four sit (`relax` in `volley-team.js`). The rest are not drawn until a game starts. How one player on the beach blocks at the net and drops back from a set that is too far off it follows [AVP's guides to blocking](https://avp.com/news/blocking-in-beach-volleyball-101) and [pulling](https://avp.com/news/pulling-in-beach-volleyball-101), and the distances are guesses. The ground is cut away under it (`matCorners` in `volley-logic.js`), or it would come up through the court.
 
 **The squirrel:** this one, and its home by the E, are made up. The trees it climbs are surveyed. [Eastern grey squirrels](https://bcinvasives.ca/invasives/eastern-grey-squirrel/) came to Vancouver through Stanley Park, and they can be [grey or black](https://spca.bc.ca/wp-content/uploads/best-practices-squirrels.pdf). Each player sees their own.
+
+**Students on days off:** not real, on purpose. Holidays, breaks and weekends have the same everyday crowd as a day in term, so campus never looks empty (the owner’s choice, 2026-12-28). The real campus is much quieter then. Still real: UBC’s term dates and holidays (`term-dates.js`), what the bar at the top says about them, and that classes only change on days with classes. Guessed: how busy each hour is, class start times, and that weekdays in exams and in summer are a little quieter. Cars still thin out on days off, which is a guess too (`traffic` in `crowd-plan.js`).
+
+**How many students are drawn:** at most 120 around you on Low, 200 on Medium and 300 on High, and 80 on every phone (`crowd` in `LEVELS`, `graphics-logic.js`). These numbers are guessed: nobody has measured what a student costs to draw. If the level drops while you play, the ones furthest off fade out over about a minute.
 
 **What students say:** made-up small talk. The building names, floors, distances, bus stops and dates in it come from the game’s data. Floor counts may include basements. Building years are left out because some are renovation dates. Students never name the buildings in `leaveAlone`.
 
