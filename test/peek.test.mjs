@@ -53,11 +53,11 @@ test('?dev&hour holds the light at that time today, whatever the clock says', t 
   scene.add(new THREE.DirectionalLight(), new THREE.HemisphereLight())
   const game = {
     ...{ THREE, scene, settings: [], me: { pos: new THREE.Vector3() } },
-    store: { get: () => false, set() {} },
+    store: { get: () => true, set() {} },
     uniforms: { uSun: { value: new THREE.Vector3(0, 1, 0) } },
     clock: { t: at, ahead: 0 },
   }
   daylight(game).update(0.1)
   assert.equal(game.daylight.phase, 'night')
-  assert.equal(game.settings[0].on(), true, 'even if Real daylight was switched off before')
+  assert.equal(game.settings[0].on(), false, 'even if Always bright was switched on before')
 })

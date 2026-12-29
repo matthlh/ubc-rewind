@@ -87,7 +87,7 @@ export const glowOf = elevation => clamp(1 - Math.abs(elevation + RAD) / (9 * RA
 export const darkOf = elevation => clamp(0.5 - elevation / 0.12)
 
 // Each is how much is left at night, where 1 is the day. A guess, like every number in mixLight.
-const NIGHT = { sun: 0.05, bounce: 0.3, around: 0.07 }
+const NIGHT = { sun: 0.095, bounce: 1.5, around: 0.19 }
 // The one place where the time of day, the weather and being indoors meet. clouds is what the weather lets through, from
 // light.js, and inside goes from 0 to 1. Fills in and returns `out`, each a share of what it is on a clear afternoon:
 //   day     how light it is, with the weather left out     glow    how red the low sun makes things. None through thick cloud

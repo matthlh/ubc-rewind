@@ -54,8 +54,8 @@
 //   daylight               set by daylight.js, from the real sun over campus at the time on game.clock: elevation (radians above the
 //                          horizon), azimuth (radians clockwise from north), phase ('night', 'dawn', 'day', 'sunset' or 'dusk'),
 //                          night (true once twilight is over), light (0 dark to 1 full day), glow (0 to 1, how red the low sun is)
-//                          and real (false while Real daylight is off in Settings: then it is always day). Always read as
-//                          game.daylight?.night, and never keep a copy: the same object is filled in again as the sun moves
+//                          and real (false while Always bright is on in Settings: then it is always day). bright is the opposite
+//                          of real. Always read as game.daylight?.night, and never keep a copy: the same object is filled in again as the sun moves
 //   traffic                set by cars.js: cars is a list of { x, z, yaw, v, body: 3 points along it }
 //   weather                set by weather.js: the real weather over campus now. kind is 'clear', 'cloud', 'fog', 'rain' or 'snow'.
 //                          cloud, rain, snow and fog go from 0 to 1. windKmh, tempC (null if unknown), at (when it was fetched,
@@ -129,6 +129,7 @@ import hoops from './play/hoops.js'
 import squirrel from './play/squirrel.js'
 import nightAnimals from './play/night-animals.js'
 import gulls from './play/gulls.js'
+import flashlight from './play/flashlight.js'
 import volley from './play/volley.js'
 import marker from './play/marker.js'
 import security from './play/security.js'
@@ -199,6 +200,7 @@ export const MODS = [
   squirrel,
   nightAnimals,
   gulls,
+  flashlight,
   marker,
   security,
   carry,

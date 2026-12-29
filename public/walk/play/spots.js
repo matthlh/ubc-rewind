@@ -1,7 +1,6 @@
 // Boards around campus where real r/UBC posts are pinned, and a few toys. The list is campuses/<id>.spots.json.
 // A post is only ever its address. Reddit's own embed shows it, so the words, the credit and any deletion stay theirs.
 import * as THREE from 'three'
-import { keyCap } from '../screen/bindings.js'
 import { closest, inside } from '../buildings/campus.js'
 import { compass } from '../engine/maths.js'
 import { board, boardFace, TOYS } from './toys.js'
@@ -294,15 +293,16 @@ export default async function make(game) {
     count()
     game.toast(`Found ${s.p.name}. ${total()} of ${spots.length} spots`)
   }
-  function list() {
+  // The Spots app on the phone.
+  function list(root) {
     const got = spots.filter(s => found[s.p.id]),
       nearest = spots
         .filter(s => !found[s.p.id])
         .map(s => ({ dx: s.mark.x - me.pos.x, dz: s.mark.z - me.pos.z }))
         .sort((a, b) => Math.hypot(a.dx, a.dz) - Math.hypot(b.dx, b.dz))[0]
     const mine = Object.entries(pins)
-    game.card(
-      `${got.length} of ${spots.length} spots found`,
+    const parts = [
+      el('p', { textContent: `${got.length} of ${spots.length} spots found` }),
       el('progress', { max: spots.length, value: got.length, ariaLabel: 'Spots found' }),
       nearest &&
         el('p', {
@@ -336,21 +336,25 @@ export default async function make(game) {
                 .catch(() => game.toast('Couldn’t copy to the clipboard.')),
           }),
         ),
-    )
+    ]
+    root.append(...parts.filter(Boolean))
   }
 
   /* ---- Your count, tucked under the place name ---- */
-  const chip = el('button', { className: 'spots-count', type: 'button', hidden: true, onclick: list }),
-    tap = game.button('', list)
+  const chip = el('span', { className: 'spots-count', hidden: true })
   $('place').parentElement.append(chip)
   function count() {
     const n = total()
-    chip.replaceChildren(`${n} of ${spots.length} spots `, keyCap('KeyL'))
+    chip.textContent = `${n} of ${spots.length} spots`
     chip.hidden = !n
-    tap.textContent = `Spots ${n}/${spots.length}`
-    tap.hidden = !n
   }
   count()
+  ;(game.apps ??= []).push({
+    id: 'spots',
+    name: 'Spots',
+    icon: 'M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11zM12 12.2a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4z',
+    open: list,
+  })
 
   /* ---- E ---- */
   let near = null,
@@ -406,14 +410,7 @@ export default async function make(game) {
   return {
     spots,
     unfound,
-    list,
     open,
-    key(code) {
-      if (code !== 'KeyL') return
-      list()
-      game.closesOn('KeyL')
-      return true
-    },
     offer() {
       if (!near) return null
       offered.text = near.toy ? near.toy.label() : `Read the posts at ${near.p.name}`
