@@ -71,6 +71,8 @@ test('a host is asked first, and only then does it close', () => {
   const [yes, no] = game.asked[2].kids
   no.onclick()
   assert.deepEqual(game.did, [])
+  assert.equal(game.asked[0].corner, false, 'no Close that means keep it open')
+  assert.ok(no.autofocus && !yes.autofocus, 'Enter keeps the server')
   yes.onclick()
   assert.deepEqual(game.did, ['close', 'leave true', 'start screen'])
   assert.equal(location.hash, '', 'not back into the one that closed')

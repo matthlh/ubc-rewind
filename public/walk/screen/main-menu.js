@@ -1,7 +1,9 @@
 // Back to the start screen without loading campus again: you leave your server, everyone there sees you go, and Start brings
 // you in again. menu.js shows Main menu when there is a game.mainMenu().
+import { leaving } from '../online/leaving.js'
+
 export default function make(game) {
-  const { $, el, others, state, body, id } = game
+  const { others, state, body, id } = game
   let down = false // you were still lying on the ground when you left
 
   function go() {
@@ -22,34 +24,11 @@ export default function make(game) {
     // A guest's way back in, as if they had just opened the invite. Reloading the page takes them there too.
     if (back) location.hash = `#${id}/~${back}`
   }
-  function ask() {
-    const answer = (textContent, className, act) =>
-      el('button', {
-        ...{ type: 'button', textContent, className },
-        onclick: () => {
-          $('card').close()
-          act?.()
-        },
-      })
-    game.card(
-      'Close your server?',
-      el('p', { textContent: 'You host this private server. Going to the main menu closes it for everyone in it.' }),
-      el(
-        'div',
-        { className: 'people-do' },
-        answer('Close it and go', 'primary', go),
-        answer('Keep playing', 'people-button'),
-      ),
-    )
-  }
   game.mainMenu = () => {
     if (!state.started) return
     game.closePhone?.()
     game.closeMenu?.()
-    // A game server older than the site does not close: it passes the server on to the next player, as leaving always did.
-    // So there is nothing to warn about. Only a server that knows 'close' sends the time.
-    if (game.lobby?.hosting && game.lobby.now) ask()
-    else go()
+    leaving(game, 'Going to the main menu', go)
   }
   return {
     update() {

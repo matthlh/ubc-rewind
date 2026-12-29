@@ -7,8 +7,10 @@ export function makePanels(game) {
   const { $, el, id, me, state, keys, others, unproject, toast } = game,
     memories = (game.memories = makeMemories(game))
   // Shows a card with your own content in it. Closing it puts you back in the walk.
+  // about is the title, or { title, corner: false } for a question whose own buttons are the only answers.
   let closer = '' // the key that opened this card, which also closes it
-  function card(title, ...content) {
+  function card(about, ...content) {
+    const { title, corner = true } = typeof about === 'string' ? { title: about } : about
     closer = ''
     document.exitPointerLock?.()
     $('card').replaceChildren(
@@ -19,7 +21,7 @@ export function makePanels(game) {
           'header',
           {},
           el('h2', { textContent: title }),
-          el('button', { className: 'quiet', textContent: 'Close', onclick: () => $('card').close() }),
+          corner && el('button', { className: 'quiet', textContent: 'Close', onclick: () => $('card').close() }),
         ),
         ...content,
       ),
