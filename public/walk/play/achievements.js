@@ -138,7 +138,7 @@ export default function make(game) {
     more.textContent = many
       ? 'For what you had already done'
       : gift
-        ? `Unlocked: ${gift.name}. ${game.phone ? 'It’s in your wardrobe' : 'Your wardrobe is in the Esc menu'}`
+        ? `Unlocked: ${gift.name}. ${game.phone ? 'It’s in your wardrobe' : 'It’s in the Esc menu, under Character'}`
         : a.how
     notice.classList.add('on')
     shown = now + 4800
@@ -197,7 +197,12 @@ export default function make(game) {
   }
   function tipFor(a) {
     const rides = RIDES.filter(([kind]) => !progress.has('rides', kind)).map(([, name]) => name)
-    const hint = HINTS[a.id]?.({ phone: game.phone, key: game.keyName, rides })
+    const hint = HINTS[a.id]?.({
+      phone: game.phone,
+      key: game.keyName,
+      rides,
+      guided: game.guide?.on && !game.guide.ready,
+    })
     if (!hint) return null
     const place = here && WHERE[a.of ?? a.id]?.()
     if (!place) return { text: hint }

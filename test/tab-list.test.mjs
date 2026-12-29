@@ -111,10 +111,10 @@ test('a lobby is called by what it is', () => {
   const mine = { id: 1, host: 1, open: false }
   assert.equal(titleOf(undefined, false, 1), 'Just you')
   assert.equal(titleOf(mine, true, 1), 'Just you')
-  assert.equal(titleOf(mine, true, 2), 'Your lobby')
-  assert.equal(titleOf({ ...mine, host: 2 }, true, 2, 'Bo'), 'Bo’s lobby')
-  assert.equal(titleOf({ ...mine, host: 2 }, true, 2, ''), 'Private lobby')
-  assert.equal(titleOf({ id: 1, host: 0, open: true }, true, 9), 'Public lobby')
+  assert.equal(titleOf(mine, true, 2), 'Your server')
+  assert.equal(titleOf({ ...mine, host: 2 }, true, 2, 'Bo'), 'Bo’s server')
+  assert.equal(titleOf({ ...mine, host: 2 }, true, 2, ''), 'Private server')
+  assert.equal(titleOf({ id: 1, host: 0, open: true }, true, 9), 'Public server')
 })
 
 test('everyone gets a picture, in anything they can wear, and the same look gets the same one', () => {
@@ -135,14 +135,14 @@ test('everyone gets a picture, in anything they can wear, and the same look gets
 test('the start screen says what an invite means only when there is one', () => {
   assert.equal(invited(''), '')
   assert.equal(invited('p-abc'), '')
-  assert.match(invited('h-abc'), /private lobby/)
+  assert.match(invited('h-abc'), /private server/)
   assert.match(invited('b-abc'), /network address/)
 })
 
 test('the top left says which kind of lobby you are in, and how many people that is with you', () => {
-  assert.equal(lobbyLine({ id: 1, open: true }, 1), 'Public lobby, just you')
-  assert.equal(lobbyLine({ id: 1, open: true }, 12), 'Public lobby, 12 people')
-  assert.equal(lobbyLine({ id: 1, open: false }, 2), 'Private lobby, 2 people')
+  assert.equal(lobbyLine({ id: 1, open: true }, 1), 'Public server, just you')
+  assert.equal(lobbyLine({ id: 1, open: true }, 12), 'Public server, 12 people')
+  assert.equal(lobbyLine({ id: 1, open: false }, 2), 'Private server, 2 people')
   assert.equal(lobbyLine({ id: 0, open: true }, 1), '', 'walking by yourself')
   assert.equal(lobbyLine(undefined, 1), '', 'a version with no lobbies')
 })

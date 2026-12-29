@@ -26,14 +26,14 @@ export function fit(n, wide, high) {
 // What the lobby is called. They have no names of their own, so a private one goes by its host.
 export function titleOf(lobby, on, people, name) {
   if (!on || people === 1) return 'Just you'
-  if (lobby.open) return 'Public lobby'
-  if (lobby.host === lobby.id) return 'Your lobby'
-  return name ? `${name}’s lobby` : 'Private lobby'
+  if (lobby.open) return 'Public server'
+  if (lobby.host === lobby.id) return 'Your server'
+  return name ? `${name}’s server` : 'Private server'
 }
 // Which kind of lobby this is and how many are in it, for under the name of the place. people counts you too.
 export function lobbyLine(lobby, people) {
   if (!lobby?.id) return ''
-  return `${lobby.open ? 'Public' : 'Private'} lobby, ${people > 1 ? `${people} people` : 'just you'}`
+  return `${lobby.open ? 'Public' : 'Private'} server, ${people > 1 ? `${people} people` : 'just you'}`
 }
 // You, whoever hosts, then nearest first. all: [{ id, d }]
 export const inOrder = (all, me, host) => {
@@ -113,7 +113,7 @@ export function tabList(game) {
         ? `${n} people`
         : ALONE || others.lost || game.queue?.text
           ? ''
-          : `Press ${game.keyName('Escape')}, then Friends to invite people.`,
+          : `Press ${game.keyName('Escape')}, then Private server, to invite people.`,
     )
 
     // People stay where they are while you look. Whoever comes in goes last.

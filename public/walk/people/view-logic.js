@@ -1,5 +1,11 @@
-// The three ways to look at yourself, where the camera goes to look back at your face, and how it bobs as you walk. No drawing here.
+// How much you see, the three ways to look at yourself, where the camera goes to look back at your face, and how it bobs as you
+// walk. No drawing here.
 import { WALK } from './pace.js'
+
+// Degrees from top to bottom, on a wide screen and a tall one. A trial from 2026-12-29, to make campus feel less big and walking
+// less fast. It was 66 and 78.
+export const ANGLE = { wide: 60, tall: 72 }
+export const angleFor = (width, height) => (width < height ? ANGLE.tall : ANGLE.wide)
 
 // In the order V goes through them. The words are for the list in Settings on a phone, where it is called See yourself.
 export const VIEWS = [

@@ -98,7 +98,7 @@ test('letting go early keeps you in the lobby and says how it works', () => {
   g.wait(HOLD * 2)
   assert.equal(g.made.length, 0)
   assert.equal(g.said.length, 1)
-  assert.match(g.said[0], /private lobby.*Hold R/)
+  assert.match(g.said[0], /private server.*Hold R/)
 })
 test('a guest in a private lobby hears that only the host can', () => {
   const g = start(FRIENDS)

@@ -15,3 +15,6 @@ export const startsItself = (get, room) => !played(get) && !room
 
 // What was everyone's from the start and now has to be earned. Whoever played before that keeps it.
 export const keeps = get => (played(get) ? ['ubc-hoodie'] : [])
+
+// This visit, as start.js found it: whether it is their first, and whether the first day is to start by itself. guide.js uses it.
+export const visit = { first: false, day: false }

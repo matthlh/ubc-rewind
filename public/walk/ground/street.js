@@ -4,6 +4,7 @@ import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { dressBeach } from './beach.js'
 import { breathe } from '../engine/breathe.js'
+import { layLamps } from './lamps.js'
 import { buildingsNear, inside } from '../buildings/campus.js'
 import { still } from '../engine/herd.js'
 import { chunks } from './land.js'
@@ -52,13 +53,15 @@ const tube = (r0, r1, h, x, y, z, colour, sides = 8) =>
 const DARK = 0x1d2023,
   WOOD = 0x7a5a3c,
   STEEL = 0x9aa0a4
-// The glass of every lamp. daylight.js turns its glow up when it gets dark.
+// The glass of every lamp. daylight.js turns its glow up when it gets dark, and lamps.js lights what is around it.
 export const lampGlass = new THREE.MeshStandardMaterial({
   color: 0xf4f1e8,
   roughness: 0.25,
   emissive: 0xfff2d8,
   emissiveIntensity: 0.12,
 })
+// How high the middle of that glass is.
+const BULB = 4.45
 // How high the seat of a bench and the lid of a bin are.
 const BENCH = 0.48,
   BIN = 1.01
@@ -69,7 +72,7 @@ const SHAPES = {
     tube(0.1, 0.13, 0.12, 0, 4.16, 0, DARK),
     painted(new THREE.SphereGeometry(0.23, 14, 9, 0, Math.PI * 2, 0, Math.PI * 0.36).translate(0, 4.46, 0), DARK),
   ],
-  globe: () => [painted(new THREE.SphereGeometry(0.215, 14, 10).translate(0, 4.45, 0), 0xffffff)],
+  globe: () => [painted(new THREE.SphereGeometry(0.215, 14, 10).translate(0, BULB, 0), 0xffffff)],
   bench: () => [
     ...[-0.17, -0.02, 0.13].map(z => box(1.8, 0.045, 0.13, 0, 0.45, z, WOOD)),
     ...[0.62, 0.78].map((y, i) => box(1.8, 0.12, 0.035, 0, y, -0.26 - i * 0.04, WOOD)),
@@ -116,7 +119,7 @@ const SHAPES = {
     tube(0.06, 0.045, 3.7, 0, 0.5, 0, DARK, 4),
     painted(new THREE.SphereGeometry(0.23, 7, 4, 0, Math.PI * 2, 0, Math.PI * 0.36).translate(0, 4.46, 0), DARK),
   ],
-  globeFar: () => [painted(new THREE.SphereGeometry(0.215, 7, 5).translate(0, 4.45, 0), 0xffffff)],
+  globeFar: () => [painted(new THREE.SphereGeometry(0.215, 7, 5).translate(0, BULB, 0), 0xffffff)],
   rackFar: () => [
     painted(new THREE.TorusGeometry(0.3, 0.025, 3, 5, Math.PI).rotateY(Math.PI / 2).translate(0, 0.55, 0), STEEL),
     tube(0.025, 0.025, 0.55, 0, 0, 0.3, STEEL, 3),
@@ -202,6 +205,7 @@ export async function dressStreets({ scene, herds, world, street, land, building
       // One is mapped in the middle of the fountain.
       benches = clear(furniture.benches).filter(([x, z]) => !rimAt(x, z))
     put(shape('lamp'), solid, lamps, { far: shape('lampFar') })
+    layLamps(lamps.map(([x, z]) => [x, land.at(x, z) + BULB, z]))
     put(shape('globe'), lampGlass, lamps, { cast: false, far: shape('globeFar') })
     put(
       shape('bench'),

@@ -73,4 +73,8 @@
     -webkit-line-clamp: 1;
     overflow: hidden;
   }
+  /* The Spots app has it. */
+  .where .spots-count {
+    display: none;
+  }
 }

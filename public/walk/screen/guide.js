@@ -1,26 +1,26 @@
 // A new player's first day: a student waits at each stop, and a card gives six small errands that end in Photos. The bar fills
-// as you do each, then it is ticked off and the next one comes. The words are in guide-cards.js, the rules in guide-logic.js
-// and the student in guide-student.js. items.js draws the ring around the ball or bike a card means.
-import { keyCap, onKeys } from './bindings.js'
+// as you do each, then it is ticked off and the next one comes. The words are in guide-cards.js, the rules in guide-logic.js,
+// the card itself in guide-card.js, the one before you walk in guide-welcome.js and the student in guide-student.js. items.js
+// draws the ring around the ball or bike a card means.
+import { inGame, makeCard, makeLight } from './guide-card.js'
+import { visit } from './first-visit-logic.js'
 import { ERRANDS, LABEL } from './guide-cards.js'
 import { BESIDE, findBall, FirstDay, SHORT, STOPS, swung } from './guide-logic.js'
 import { makeStudent } from './guide-student.js'
 import { distance, doorstep, reachable } from './waypoint-logic.js'
-import { note } from '../engine/sounds.js'
-import { atCourt } from '../play/volley-logic.js'
+import { welcome } from './guide-welcome.js'
 
 const NEAR = 60, // metres from the E that the ball may have rolled
-  FAR = 25, // metres from a stop before a light is needed
   WAVED = 45, // metres from which the guide waves you over
   NEST = 'VBL10407'
 
 export default function guide(game) {
-  const { $, el, me, body, land, state, store, phone, buildings } = game
+  const { $, me, body, land, state, store, phone, buildings } = game
   const nest = buildings.find(b => b.id === NEST),
     door = nest && reachable(doorstep(nest), buildings),
     // Before the Nest was built, there is nowhere to go.
     built = () => Boolean(nest) && state.year >= nest.year,
-    ready = () => built() && !inGame()
+    ready = () => built() && !inGame(game)
   const day = new FirstDay(),
     student = makeStudent(game)
   const app = name => $('phone').open && $('phone').querySelector(name)
@@ -57,99 +57,27 @@ export default function guide(game) {
     }
   }
 
-  /* ---------- The card ---------- */
-  const count = el('span', { className: 'guide-count', role: 'status' }),
-    text = el('p'),
-    more = el('small'),
-    skip = el('button', { type: 'button', className: 'quiet', onclick: () => (stop(), game.resume()) }),
-    fill = el('i'),
-    bar = el('div', { className: 'guide-bar' }, fill),
-    tick = el('div', { className: 'guide-tick' }),
-    box = el(
-      'div',
-      { className: 'guide', hidden: true },
-      el('div', { className: 'guide-top' }, count, skip),
-      el('div', { className: 'guide-say', role: 'status' }, text, more),
-      bar,
-      tick,
-    )
-  tick.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M5 12.5l4.6 4.6L19 7.6"/></svg>'
-  tick.setAttribute('aria-hidden', 'true')
-  bar.setAttribute('role', 'progressbar')
-  bar.setAttribute('aria-label', 'This step')
-  bar.setAttribute('aria-valuemin', 0)
-  bar.setAttribute('aria-valuemax', 100)
-  $('hud').append(box)
-  // How tall the card is, so that the line for E can stay above it on a phone. See touch.css.
-  new ResizeObserver(() => $('hud').style.setProperty('--guide', `${box.offsetHeight}px`)).observe(box)
-
-  let full = 0
-  function fillTo(n) {
-    const share = Math.round(n * 100)
-    if (share === full) return
-    full = share
-    fill.style.transform = `scaleX(${share / 100})`
-    // In quarters, or a screen reader would say every step you take.
-    const quarter = Math.floor(n * 4) * 25
-    if (bar.getAttribute('aria-valuenow') !== String(quarter)) bar.setAttribute('aria-valuenow', quarter)
-  }
-  let said = null // the card whose words are up
-  function say(card) {
-    said = card
-    ;[text.textContent, more.textContent] = card.say({ phone, key: game.keyName })
-  }
+  /* ---------- The card and the light ---------- */
+  const card = makeCard(game),
+    light = makeLight(game)
   function show(now) {
-    const { card } = day,
-      word = card.last ? LABEL.close : LABEL.skip
-    // Before the words, or a screen reader has nothing to read them from.
-    box.hidden = false
-    full = -1
-    fillTo(0)
-    count.textContent = card.last ? LABEL.day : `${card.errand} of ${ERRANDS}`
-    say(day.says(now))
-    // A phone has no key for it.
-    skip.replaceChildren(...(phone ? [word] : [`${word} · `, keyCap('KeyG')]))
-    bar.hidden = Boolean(card.last)
-    box.classList.remove('ticked')
-    // Starts the little slide over again.
-    box.classList.remove('next')
-    void box.offsetWidth
-    box.classList.add('next')
-    dark()
-    out = false
-    light()
+    const { last, errand } = day.card
+    card.show(day, {
+      count: last ? LABEL.day : `${errand} of ${ERRANDS}`,
+      say: day.says(now).say,
+      skip: last ? [LABEL.skip, free] : [LABEL.all, skip],
+      picks: last && [
+        ['Digit1', LABEL.quests, () => (stop(), game.quests?.start())],
+        ['Digit2', LABEL.free, free],
+      ],
+      whole: !last,
+    })
+    light.dark()
+    lead()
   }
-  function ticked() {
-    box.classList.add('ticked')
-    note(587, 587, 0.13, { type: 'triangle', loud: 0.035 })
-    note(880, 880, 0.3, { type: 'triangle', loud: 0.035, wait: 0.1 })
-  }
-  onKeys(() => day.on && say(said))
-
-  /* ---------- The light and the ring ---------- */
-  let lit = null, // where our own light leads, so that one you set yourself is left alone
-    out = false // whether you put ours out yourself, so it stays out until the next card
-  function dark() {
-    if (lit && game.waypoint.at === lit) game.waypoint.clear()
-    lit = null
-  }
-  // Every frame, because you may wander off, or be done with a light of your own.
-  function light() {
-    const stop = STOPS[day.card.light],
-      { waypoint } = game
-    if (!stop || !waypoint) return
-    if (waypoint.at) {
-      if (waypoint.at !== lit) lit = null
-      return
-    }
-    const to = stop === STOPS.nest ? door : stop,
-      near = distance(me.pos, to) < FAR
-    // Near a stop it goes out by itself. Anywhere else, that was you.
-    if (lit && !near) out = true
-    lit = null
-    if (near || out) return
-    waypoint.set({ x: to.x, z: to.z, name: stop.name })
-    lit = waypoint.at
+  function lead() {
+    const stop = STOPS[day.card.light]
+    light.lead(stop === STOPS.nest ? { ...door, name: stop.name } : stop)
   }
   // The thing a card means, for items.js to draw a ring around.
   function meant(now) {
@@ -173,45 +101,59 @@ export default function guide(game) {
   function stop() {
     day.stop()
     mark(null)
-    dark()
-    box.hidden = true
+    light.dark()
+    card.hide(day)
   }
-  // A game needs the room, and your attention: volleyball once the ball is in play and you are in the team, or a game that says so.
-  function inGame() {
-    const { S, folk } = game.volley ?? {}
-    if (S && S.phase !== 'idle' && atCourt(me.pos) && folk.some(p => p.me)) return true
-    return Boolean(game.modes?.some(m => m.playing?.()))
+  function skip() {
+    const now = look()
+    day.skip(now)
+    mark(null)
+    show(now)
   }
-  const ask = $('shown'),
-    offer = { text: LABEL.start, d: 0, act: start }
-  let begun = false
+  // Also what Skip on the last card means, so quests go off even if they were on before.
+  function free() {
+    stop()
+    game.quests?.stop()
+  }
+  const offer = { text: LABEL.start, d: 0, act: start }
+  let begun = false,
+    asking = false // whether the card before you walk is up
   game.guide = {
     get on() {
       return day.on
     },
-    // Whether there is a first day to start just now. label is what a button for it says.
+    // Whether there is a first day to start just now, also from its last card. label is what a button for it says.
     get ready() {
-      return !day.on && ready()
+      return (!day.on || day.card.last) && ready()
     },
     label: LABEL.start,
+    // From Start until the first day is over. voice.js keeps its question until then.
+    get newcomer() {
+      return asking || day.on || (!begun && visit.day)
+    },
     start,
+    card,
+    // The card before a new player walks, once. Start calls it before the mouse is taken.
+    welcome() {
+      if (!visit.first) return
+      visit.first = false
+      store.set('rewind-shown', true)
+      asking = true
+      welcome(game, () => (asking = false))
+    },
   }
   return {
-    key(code) {
-      if (code !== 'KeyG' || !day.on) return false
-      stop()
-      return true
-    },
+    key: code => card.key(day, code),
     offer() {
       if (day.on || !ready() || !student.free || student.d > BESIDE - 0.8 || game.ride?.kind) return null
       offer.d = student.d
       return offer
     },
     update(dt) {
-      if (!begun && state.started) {
+      if (!begun && state.started && !asking) {
         begun = true
         store.set('rewind-shown', true)
-        if (ask.checked) start()
+        if (visit.day) start()
       }
       if (me.act !== 'pair') asked = ''
       const swing = asked === 'five' && swung(body.userData.pair)
@@ -222,18 +164,17 @@ export default function guide(game) {
         const now = look(),
           what = day.step(now, dt)
         if (what && day.finished) game.award?.('first-day')
-        if (what === 'ticked') ticked()
+        if (what === 'ticked') card.tick(day)
         else if (what === 'next') show(now)
-        else if (what === 'over') stop()
-        else fillTo(day.full)
-        if (day.on && !day.done) {
-          light()
-          if (day.says(now) !== said) say(day.says(now))
+        else card.fill(day, day.full)
+        if (!day.done) {
+          lead()
+          card.say(day, day.says(now).say)
         }
         mark(meant(now))
       }
       // From the ride on they wait at the Nest, and by the E otherwise.
-      const at = !built() ? null : day.card?.errand >= 5 || day.card?.last ? STOPS.nest : STOPS.e,
+      const at = !built() ? null : day.card?.errand >= 5 || (day.card?.last && day.finished) ? STOPS.nest : STOPS.e,
         waving = STOPS[day.card?.light] === at && !day.done && student.d > BESIDE && student.d < WAVED
       student.update(dt, at, waving)
     },

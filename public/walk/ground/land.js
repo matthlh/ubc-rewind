@@ -149,9 +149,10 @@ export class Land {
     }
     return all ? { d: near, y: sum / all } : null
   }
-  at(x, z) {
+  // high is the height of something that may be upstairs in a building. Without it you get the ground floor.
+  at(x, z, high) {
     if (this.flat) return 0
-    if (this.floors) for (const f of this.floors) if (f.near(x, z)) return f.floorAt(x, z, this.bare(x, z))
+    if (this.floors) for (const f of this.floors) if (f.near(x, z)) return f.floorAt(x, z, this.bare(x, z), high)
     const y = this.bare(x, z),
       // Every trail is in the west, so most of the map skips the search.
       deck = x < 160 && this.decks ? this.deck(x, z) : null

@@ -179,7 +179,8 @@ export default function make(game) {
 
   /* ---------- What a ball does ---------- */
   const near = h => clamp(1 - Math.hypot(h.x - me.pos.x, h.z - me.pos.z) / 45)
-  function basket(h) {
+  function basket(h, by) {
+    if (by === 'me') game.award?.('basket')
     const loud = near(h)
     sparkle(h)
     if (loud <= 0) return
@@ -219,7 +220,7 @@ export default function make(game) {
           h.pace[2] += f.vz * 0.05
           h.wild = 1
         }
-        if (got === 'basket') basket(h)
+        if (got === 'basket') basket(h, f.by)
         else if (got === 'net') {
           h.pace[0] += f.vx * 0.12
           h.pace[2] += f.vz * 0.12

@@ -46,7 +46,7 @@ export default function make(game) {
     game.lobby.back()
     game.resume()
   }
-  // The message, and Connect once there is room. The corner has one, and so does the Friends page, which the mouse can reach.
+  // The message, and Connect once there is room. The corner has one, and so does the Private server page, which the mouse can reach.
   function notice() {
     if (state === 'full') {
       const say = el('button', { type: 'button', className: 'queue-say', textContent: FULL }),

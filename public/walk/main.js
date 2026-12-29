@@ -27,9 +27,10 @@ import { fetchAgain } from './engine/again.js'
 import { dressStreets, offRoads, offStairs, pavers } from './ground/street.js'
 import { farSun, NearSun, takeFarSun } from './engine/sunlight.js'
 import { plantTrees, treeLibrary } from './ground/trees.js'
-import { gazeOf } from './people/view-logic.js'
+import { angleFor, gazeOf } from './people/view-logic.js'
 import { makeYou } from './people/you.js'
 import { firstLook } from './people/look.js'
+import { anyLook, savedLook, saveLook } from './people/look-logic.js'
 import { api } from '../api.js'
 import { lobbyLine } from './online/tab-list.js'
 import { CAMPUSES } from '../lib.js'
@@ -139,6 +140,7 @@ if (extras) {
 await breathe()
 const buildings = readBuildings(campus, world, scan, tones)
 layFloors(land, buildings)
+for (const b of buildings) b.indoors?.clear(land.trees ?? world.trees)
 await breathe()
 const walls = new Walls(buildings, land.trees ?? world.trees)
 await breathe()
@@ -251,8 +253,8 @@ const me = {
   bob: 0,
   up: 0,
 }
-let look = store.get('rewind-look', null)
-if (look === null) store.set('rewind-look', (look = Math.floor(Math.random() * 99999)))
+let look = savedLook(store)
+if (look === null) saveLook(store, (look = anyLook()))
 const body = makePerson(look)
 body.visible = false
 scene.add(body)
@@ -354,7 +356,7 @@ const controls = listen(game, {
   KeyB: () => game.report?.(),
 })
 // A card can close with the phone still up. Then the phone keeps the mouse.
-game.resume = () => game.busy() || controls.resume()
+game.resume = () => game.busy() || !state.started || controls.resume()
 
 you.arrive(spotId)
 
@@ -363,16 +365,35 @@ function enter() {
   $('start').hidden = true
   $('hud').hidden = false
   state.started = true
+  game.begin?.()
   $('name').blur()
+  game.guide?.welcome()
   game.resume()
   others.join(id, $('name').value.trim(), others.look ?? look)
+}
+
+// Back to the start screen, standing on the E as you look now. main-menu.js leaves the server first.
+game.toStart = () => {
+  state.started = false
+  document.exitPointerLock?.()
+  document.activeElement?.blur()
+  game.keys.clear()
+  $('talk').hidden = $('hud').hidden = true
+  $('start').hidden = false
+  $('start').scrollTop = 0
+  document.body.classList.add('intro')
+  firstLook.back()
+  me.act = ''
+  me.speed = me.vx = me.vz = 0
+  you.arrive()
+  $('go').focus({ preventScroll: true })
 }
 
 function resize() {
   renderer.setPixelRatio(sharpness.ratio)
   renderer.setSize(innerWidth, innerHeight, false)
   camera.aspect = innerWidth / innerHeight
-  camera.fov = innerWidth < innerHeight ? 78 : 66
+  camera.fov = angleFor(innerWidth, innerHeight)
   camera.updateProjectionMatrix()
 }
 addEventListener('resize', resize)

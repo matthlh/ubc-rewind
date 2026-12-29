@@ -1,4 +1,4 @@
-// The page for reading reports, at /reports.html. The secret stays in this tab's memory and is never saved.
+// The page for reading reports and suggestions, at /reports.html. The secret stays in this tab's memory and is never saved.
 import { el } from './walk/engine/page.js'
 
 const $ = id => document.getElementById(id)
@@ -13,8 +13,8 @@ const WHY = {
 const when = t => new Date(t).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })
 const called = p => `${p.name || 'No name'} (${p.id})`
 
-async function ask(path = '', body) {
-  const res = await fetch(`/api/reports${path}`, {
+async function ask(path, body) {
+  const res = await fetch(`/api/${path}`, {
     method: body ? 'POST' : 'GET',
     headers: { authorization: `Bearer ${$('secret').value}` },
     body: body && JSON.stringify(body),
@@ -33,7 +33,7 @@ function draw(r) {
       onclick: async () => {
         if (sure && !confirm(sure)) return
         try {
-          await ask(`/${r.id}`, body)
+          await ask(`reports/${r.id}`, body)
           await load()
         } catch (error) {
           $('note').textContent = error.message
@@ -46,7 +46,7 @@ function draw(r) {
     el('h2', { textContent: `${called(r.about)}: ${WHY[r.why] ?? r.why}` }),
     el('p', { className: 'soft', textContent: `${when(r.at)}, reported by ${called(r.by)}` }),
     r.words && el('p', { textContent: r.words }),
-    r.until && el('p', { className: 'about', textContent: `Out of public lobbies until ${when(r.until)}` }),
+    r.until && el('p', { className: 'about', textContent: `Out of public servers until ${when(r.until)}` }),
     r.lines.length &&
       el(
         'ul',
@@ -71,12 +71,29 @@ function draw(r) {
     ),
   )
 }
+const drawIdea = ({ at, text, place, x, z }) =>
+  el(
+    'article',
+    {},
+    el('p', { className: 'words', textContent: text }),
+    el('p', {
+      className: 'soft',
+      textContent: [when(at), place && `near ${place}`, x !== null && z !== null && `(${x}, ${z})`]
+        .filter(Boolean)
+        .join(', '),
+    }),
+  )
+let ideas = false // whether suggestions are showing, rather than reports
 async function load() {
-  const all = await ask($('all').checked ? '?all=yes' : '')
+  const now = ideas,
+    all = await ask(now ? 'suggestions' : `reports${$('all').checked ? '?all=yes' : ''}`)
+  // The other one was asked for while this was on its way.
+  if (now !== ideas) return
   $('open').hidden = true
-  $('old').hidden = false
-  $('note').textContent = all.length ? '' : 'Nothing to look at.'
-  $('list').replaceChildren(...all.map(draw))
+  $('which').hidden = false
+  $('old').hidden = ideas
+  $('note').textContent = all.length ? '' : ideas ? 'No suggestions yet.' : 'Nothing to look at.'
+  $('list').replaceChildren(...all.map(ideas ? drawIdea : draw))
 }
 const tryLoad = () => load().catch(error => ($('note').textContent = error.message))
 $('open').onsubmit = e => {
@@ -84,3 +101,10 @@ $('open').onsubmit = e => {
   tryLoad()
 }
 $('all').onchange = tryLoad
+for (const [id, on] of Object.entries({ 'show-reports': false, 'show-suggestions': true }))
+  $(id).onclick = () => {
+    ideas = on
+    $('show-reports').setAttribute('aria-pressed', !on)
+    $('show-suggestions').setAttribute('aria-pressed', on)
+    tryLoad()
+  }

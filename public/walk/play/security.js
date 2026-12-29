@@ -1,6 +1,7 @@
 // Security guards on their rounds. Everyone sees them in the same places, because the time decides where they are.
 // Draw in front of one and they run after you, take the marker, and walk you away from it.
 import * as THREE from 'three'
+import { vancouver } from '../crowd/crowd-plan.js'
 import { label, makePerson, stroll } from '../people/people.js'
 import { lerp, wrap } from '../engine/maths.js'
 import { note } from '../engine/sounds.js'
@@ -259,9 +260,10 @@ export default function make(game) {
     if (guard) done(guard)
   }
 
-  function act(guard, dt) {
+  // now: seconds on the clock everyone shares, whatever hour the host has set.
+  function act(guard, dt, now) {
     guard.t += dt
-    const on = onRounds(guard.points, Date.now() / 1000 + guard.i * 97),
+    const on = onRounds(guard.points, now + guard.i * 97),
       was = [guard.x, guard.z]
     if (guard.limp) return
     if (guard.by && guard.by !== 'me') {
@@ -323,8 +325,9 @@ export default function make(game) {
     },
     update(dt) {
       clock += dt
+      const now = (game.clock?.real ?? vancouver(Date.now())) * 60
       for (const guard of guards) {
-        act(guard, dt)
+        act(guard, dt, now)
         const d2 = (guard.x - me.pos.x) ** 2 + (guard.z - me.pos.z) ** 2,
           seen = d2 < SHOW * SHOW
         if (seen && !guard.body) dress(guard)

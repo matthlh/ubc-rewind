@@ -22,32 +22,16 @@
   font-size: 0.98rem;
 }
 .time-day,
-.time-then,
-.time-hint {
+.time-then {
   color: #c9d3d7;
 }
 .time-line {
   font-weight: 600;
 }
-.time-then,
-.time-hint {
+.time-then {
   grid-area: 1 / 3;
   text-align: right;
   overflow: hidden;
-}
-.time-bar kbd {
-  margin-left: 6px;
-}
-.time-hint kbd {
-  margin: 0 3px 0 0;
-}
-/* What N does, for anyone who points at the bar. */
-.time-hint,
-.time-bar:hover:has(.time-hint:not([hidden])) .time-then {
-  visibility: hidden;
-}
-.time-bar:hover .time-hint {
-  visibility: visible;
 }
 .time-year {
   color: var(--stamp);
@@ -58,6 +42,12 @@
 }
 .time-bar.ahead strong {
   color: var(--stamp);
+}
+/* Room for the date too, on another day than today. */
+@media (min-width: 761px) and (pointer: fine) {
+  .hud .time-bar.ahead {
+    --wide: 500px;
+  }
 }
 .time-track {
   grid-column: 1 / -1;
@@ -92,6 +82,94 @@
   background: var(--stamp);
   box-shadow: 0 0 0 2px var(--ink);
 }
+
+/* The whole bar opens the time. */
+.time-open {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  cursor: pointer;
+}
+.time-open:hover {
+  background: #fff1;
+}
+
+/* Setting the time, in a card under the bar and in the Time app. Campus stays in sight, to see the light change. */
+#card:has(.time-set) {
+  width: min(400px, calc(100vw - 24px));
+  margin-top: 84px;
+  box-shadow: 0 8px 30px #18232966;
+}
+#card:has(.time-set)::backdrop {
+  background: none;
+}
+.time-set {
+  display: grid;
+  gap: 14px;
+}
+.time-shown {
+  color: var(--soft);
+  font-variant-numeric: tabular-nums;
+}
+.time-shown output {
+  margin-right: 6px;
+  color: var(--ink);
+  font-size: 1.7rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.time-slide {
+  display: grid;
+  gap: 4px;
+}
+.time-slide input {
+  width: 100%;
+  min-height: 32px;
+  margin: 0;
+  accent-color: var(--ink);
+}
+/* The knob stops half its own width from each end, so the hours start and end there too. */
+.time-scale {
+  display: flex;
+  justify-content: space-between;
+  padding: 0 8px;
+  color: var(--soft);
+  font-size: 0.8rem;
+}
+/* Each one is centred under its hour, however long its word is. The first and last keep inside the card. */
+.time-scale span {
+  display: flex;
+  justify-content: center;
+  width: 0;
+  white-space: nowrap;
+}
+.time-scale span:first-child {
+  justify-content: flex-start;
+  translate: -8px;
+}
+.time-scale span:last-child {
+  justify-content: flex-end;
+  translate: 8px;
+}
+.time-slide .people-do {
+  margin-top: 12px;
+}
+.time-slide button:disabled {
+  opacity: 0.5;
+}
+.time-set > button {
+  justify-self: start;
+}
+@media (pointer: coarse) {
+  .time-set > button,
+  .time-slide input,
+  .time-slide button {
+    min-height: 44px;
+  }
+}
+
 /* On a phone: the time and one line, under the name of the place, beside the round map. */
 @media (pointer: coarse), (max-width: 760px) {
   .hud .time-bar {
@@ -115,8 +193,7 @@
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  .hud .time-then,
-  .hud .time-hint {
+  .hud .time-then {
     display: none;
   }
 }

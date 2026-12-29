@@ -150,7 +150,8 @@
   font-weight: 600;
 }
 @media (pointer: coarse), (max-width: 760px) {
-  .people-button {
+  .people-button,
+  .people-do .primary {
     min-height: 44px;
   }
 }

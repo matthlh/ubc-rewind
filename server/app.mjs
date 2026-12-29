@@ -7,11 +7,12 @@ import { DatabaseSync } from 'node:sqlite'
 import { fileURLToPath } from 'node:url'
 import { makeFiles } from './files.mjs'
 import { locate, Problem, receive } from './http.mjs'
-import { goLive, welcome } from './live.mjs'
+import { addressOf, goLive, welcome } from './live.mjs'
 import { hash, makeMemories } from './memories.mjs'
 import { voiceSettings } from './relay.mjs'
 import { Safety } from './reports.mjs'
 import { rules, VENDOR } from './site.mjs'
+import { readSuggestion, TOO_LONG } from '../public/walk/screen/suggest-logic.js'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 
@@ -65,6 +66,20 @@ export function createApp({
     if (got.until) live.sendOut(got.uid, got.until)
   }
 
+  // What a player wrote in the box in the game. The pass is what the browser shows when it joins: see Safety.meet.
+  async function suggest(req) {
+    if (!welcome(req, players.sites)) throw new Problem(403, 'Send suggestions from the game.')
+    const body = await receive(req, () => true, 8000, TOO_LONG)
+    let sent
+    try {
+      sent = JSON.parse(body)
+    } catch {}
+    const { ok, no } = readSuggestion(sent)
+    if (no) throw new Problem(400, no)
+    if (!safety.suggest(safety.meet(sent.pass, addressOf(req, players.header)), ok))
+      throw new Problem(429, 'That’s a lot of suggestions. Try again in an hour.')
+  }
+
   const policy = `${rules(readFileSync(join(root, 'public/index.html'), 'utf8'))}; frame-ancestors 'self'`
   const server = createServer(async (req, res) => {
     res.setHeader('x-content-type-options', 'nosniff')
@@ -75,8 +90,8 @@ export function createApp({
       res.writeHead(status, { 'content-type': 'application/json' }).end(JSON.stringify(value))
     try {
       const { path, query } = locate(req.url)
-      // The two things a page on another of our sites asks for. See SITES in docs/HOSTING.md.
-      if (['/api/lobbies', '/api/health'].includes(path)) {
+      // What a page on another of our sites may ask for. See SITES in docs/HOSTING.md.
+      if (['/api/lobbies', '/api/health', '/api/suggestions'].includes(path)) {
         res.setHeader('vary', 'origin')
         if (welcome(req, players.sites)) res.setHeader('access-control-allow-origin', req.headers.origin)
       }
@@ -89,7 +104,19 @@ export function createApp({
       if (path === '/api/lobbies' && req.method === 'GET') return json(200, live.lobbies(query.get('campus') ?? ''))
       if (path === '/api/health' && req.method === 'GET') {
         res.setHeader('cache-control', 'no-store')
-        return json(200, { ok: true, people: live.size, full: live.full })
+        // suggestions: an older server takes none, and then the game opens the form instead.
+        return json(200, { ok: true, people: live.size, full: live.full, suggestions: true })
+      }
+      if (path === '/api/suggestions') {
+        res.setHeader('cache-control', 'no-store')
+        if (req.method === 'POST') {
+          await suggest(req)
+          return json(201, { ok: true })
+        }
+        if (req.method === 'GET') {
+          mayRead(req)
+          return json(200, safety.suggestions())
+        }
       }
       const report = /^\/api\/reports(?:\/(\d{1,12}))?$/.exec(path)
       if (report) {

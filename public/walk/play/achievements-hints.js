@@ -1,12 +1,11 @@
 // How to go about each achievement, in a line. achievements.js adds how far away the nearest place for it is.
 // Every line has to match what really gives the achievement. Secret ones have none.
 //
-// Each is a function of { phone, key, rides }: key(code) is what a key is called, and rides the ones still to ride.
+// Each is a function of { phone, key, rides, guided }: key(code) is what a key is called, rides the ones still to ride, and guided
+// whether the first day is on, with its card on the screen.
 const walk = () => 'Only walking and running count, not rides.',
   spots = ({ phone, key }) =>
-    phone
-      ? 'Walk up to an orange marker and tap the button.'
-      : `Walk up to an orange marker and press ${key('KeyE')}. ${key('KeyL')} says how far the nearest one is.`,
+    `Walk up to an orange marker and ${phone ? 'tap the button' : `press ${key('KeyE')}`}. Spots on your phone says how far the nearest one is.`,
   faculties = () => 'Walk up to the building.',
   read = ({ phone, key }) =>
     phone
@@ -14,7 +13,10 @@ const walk = () => 'Only walking and running count, not rides.',
       : `Stand beside one and press ${key('KeyE')} to read about it.`
 
 export const HINTS = {
-  'first-day': ({ phone }) => `${phone ? 'Tap Menu' : 'Press Esc'}, then Start your first day.`,
+  'first-day': ({ phone, guided }) =>
+    guided
+      ? 'Follow the card on your screen.'
+      : `${phone ? 'Tap Menu' : 'Press Esc'}, then Settings, then Start your first day.`,
   'walk-1': walk,
   'walk-5': walk,
   'walk-20': walk,
@@ -41,7 +43,7 @@ export const HINTS = {
     phone ? 'Tap Emote, then pick one of those.' : `Hold ${key('KeyT')}, point at one of those and let go.`,
   'knocked-down': () => 'Riding fast into a wall does it.',
   'left-something': ({ phone, key }) => `${phone ? 'Tap Phone' : `Press ${key('KeyI')}`}, then Leave something.`,
-  'dressed-up': ({ phone }) => `${phone ? 'Tap Menu' : 'Press Esc'}, then Wardrobe. You start with the striped toque.`,
+  'dressed-up': ({ phone }) => `${phone ? 'Tap Menu' : 'Press Esc'}, then Character. You start with the striped toque.`,
   finds: () => 'Pick one you don’t have in your wardrobe to see where to find it.',
   'first-throw': ({ phone, key }) =>
     phone ? 'Pick something up, then tap Throw.' : `Pick something up with ${key('KeyE')}, then click.`,
@@ -53,8 +55,8 @@ export const HINTS = {
   'carried-e': () => 'Lift it and walk 10 m. It takes 2 to 4 people when others are around.',
   'first-voice': ({ phone, key }) =>
     phone
-      ? 'In a lobby with a friend, turn on your microphone when they are close.'
-      : `In a lobby with a friend, press ${key('KeyY')} when they are close.`,
+      ? 'On a server with a friend, turn on your microphone when they are close.'
+      : `On a server with a friend, press ${key('KeyY')} when they are close.`,
   'hosted-lobby': ({ phone }) =>
-    `${phone ? 'Tap Menu' : 'Press Esc'}, then Friends. You earn it when someone joins your lobby.`,
+    `${phone ? 'Tap Menu' : 'Press Esc'}, then Private server. You earn it when someone joins your server.`,
 }

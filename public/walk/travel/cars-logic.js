@@ -17,7 +17,8 @@ const PULL = 2,
   SLAM = 7,
   LOOK = 48,
   STEP = 1.5,
-  EDGE = 1.5
+  EDGE = 1.5,
+  KERB = 2.7 // metres a car pulls over to let the 99 past
 
 /* ---------- Roads ---------- */
 export class Roads {
@@ -149,7 +150,7 @@ export class Roads {
 // Each moment, update(dt, around) moves everyone. `around` is what drivers can see:
 //   you      { x, z }: cars live within FAR metres of this
 //   people   [{ x, z, vx, vz }], everyone on foot or on wheels
-//   bus      null, or { body: [{ x, z }], ahead: [{ x, z }] }: where the 99 is, and where it is about to be
+//   bus      null, or { body: [{ x, z, yaw }], ahead: [{ x, z, yaw }] }: where the 99 is, and where it is about to be
 //   want     how many cars there should be
 //   hidden   (x, z) => true if you would not see a car appear there
 // Is this person on the crossing, or walking up to it? crossing: its middle, and which way the road goes there.
@@ -188,6 +189,7 @@ export class Traffic {
         held: 0,
         brake: false,
         why: '',
+        aside: 0, // metres right of its lane
         body: [{}, {}, {}],
       }
     this.plan(car)
@@ -234,6 +236,11 @@ export class Traffic {
     this.at(car, -0.4, car.body[0])
     this.at(car, -car.long / 2, car.body[1])
     this.at(car, 0.4 - car.long, car.body[2])
+    if (car.aside)
+      for (const p of car.body) {
+        p.x += Math.cos(p.yaw) * car.aside
+        p.z -= Math.sin(p.yaw) * car.aside
+      }
     car.x = car.body[1].x
     car.z = car.body[1].z
     car.yaw = Math.atan2(car.body[2].x - car.body[0].x, car.body[2].z - car.body[0].z)
@@ -255,7 +262,24 @@ export class Traffic {
       for (let n = fresh ? want : 1; n > 0 && this.cars.length < want; n--) this.arrive(around, fresh)
     }
     for (const car of this.cars) this.look(car, around)
+    for (const car of this.cars) this.pullOver(car, around.bus, dt)
     for (const car of this.cars) this.drive(car, dt)
+  }
+  // The 99 keeps to the clock and brakes for nobody. Whoever it is coming up behind stops at the side until it is past,
+  // unless they are already going through a junction: then they are soon out of its way.
+  pullOver(car, bus, dt) {
+    const reach = car.aside ? KERB + 1 : 2.2,
+      blocks = p => car.body.some(c => away(c, p) < reach) && Math.cos(p.yaw - car.yaw) > 0.8,
+      over =
+        Boolean(bus) &&
+        away(car, bus.body[0]) < 80 &&
+        (car.aside > 0 || !car.claim) &&
+        (bus.ahead.some(blocks) || bus.body.some(blocks))
+    if (over) {
+      car.gap = 0
+      car.why = 'bus'
+    }
+    car.aside = over ? Math.min(KERB, car.aside + 2.4 * dt) : Math.max(0, car.aside - 1.5 * dt)
   }
   arrive({ you, bus, hidden = () => true }, fresh) {
     const { spots } = this.roads

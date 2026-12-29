@@ -7,6 +7,7 @@ import { dressed } from './costumes.js'
 import { HAT_SHAPES, HOOD_SHAPES, OUTFIT_SHAPES } from './costumes-shape.js'
 import { chance, lerp, smooth } from '../engine/maths.js'
 import { AT_REST, dropped, MOVED, posePicture, sculpt, writeFace } from './faces-shape.js'
+import { choicesOf, CLOTH, COATS, HAIR, LEGS, LONG, SKIN, split, TEES } from './look-logic.js'
 import { atlas, PRINT, PRINT_SLOTS, writePrints } from './prints.js'
 
 // name, parent, then where the joint sits on someone standing straight with their arms down.
@@ -1120,21 +1121,42 @@ function buildHead({ hair, hat, slight, gear, over, hood, outfit }, detail) {
 }
 
 /* ---------- Colours ---------- */
-const CLOTH = [
-    0x1f3a5f, 0x7a2e2b, 0x3c4a3a, 0x3f4147, 0xb0762c, 0x5a4468, 0x2f6a6b, 0x8d939b, 0xc9c2b2, 0x24262b, 0x9c5a4a,
-    0x4d6d8f,
-  ],
-  COATS = [0x8a6f4d, 0x2b2d33, 0x565b63, 0x3a3f35, 0x6f5a48],
-  TEES = [0xd8d5cc, 0x2c3038, 0x7d8f7a, 0xb65a44, 0x3e5c86, 0xc99c3d]
-const LEGS = [0x23262d, 0x33435f, 0x5b5346, 0x4b5c78, 0x3a3d42, 0x7a7059],
-  SKIN = [0xd9a585, 0xcc936c, 0xbd8258, 0xa36a42, 0x7d4c2e, 0x573522],
-  HAIR = [0x17120f, 0x1d1613, 0x3a2416, 0x6b4526, 0x9a7a4d, 0x7a3b20, 0x55504c]
 const SHOES = [0xd9d6cf, 0x2a2b2e, 0x8c2f2a, 0x34507a, 0x6b6f74, 0x6a4a30],
   BAGS = [0x2b2d30, 0x2f4536, 0x39435a, 0x6b3029, 0x77623f],
   HATTED = [0x2a2c31, 0x7a2e2b, 0x34507a, 0xa87b2e, 0x4c5a45, 0x8b8f94]
 
-// Everything about someone's looks, worked out from one number so all players see the same person.
+// Everything about someone's looks, worked out from one number so all players see the same person. Whatever they chose
+// themselves (look-logic.js) goes on top. The rolls stay the same either way, so nothing else about them changes.
 export function style(look = 0) {
+  const { look: number, chosen } = split(look)
+  return chosen ? choosing(rolled(number), choicesOf(chosen)) : rolled(number)
+}
+function choosing(own, want) {
+  const top = want.top ?? own.top,
+    asked = want.bottom ?? own.bottom,
+    // A coat hangs open over the legs, and only trousers are drawn that high.
+    bottom = top === 'coat' && !LONG.includes(asked) ? 'trousers' : asked,
+    skin = want.skin ?? own.colors.skin,
+    slight = want.body ?? own.slight
+  return {
+    ...own,
+    ...{ slight, top, bottom },
+    tall: slight === own.slight ? own.tall : own.tall + tallness(slight) - tallness(own.slight),
+    hair: want.hair ?? own.hair,
+    hat: want.hair ? '' : own.hat, // it would hide the hair they asked for
+    colors: {
+      ...own.colors,
+      skin,
+      top: want.topColour ?? own.colors.top,
+      legs: want.legsColour ?? own.colors.legs,
+      hair: want.hairColour ?? own.colors.hair,
+      shin: bottom === 'skirt' && own.colors.shin === TIGHTS ? TIGHTS : skin,
+    },
+  }
+}
+const TIGHTS = 0x1d1e22,
+  tallness = slight => (slight ? 0.955 : 0.985)
+function rolled(look) {
   const roll = chance(Math.imul((Math.abs(Math.trunc(look)) || 0) + 1, 0x9e3779b1) ^ 0x5bd1e995)
   const one = list => list[Math.floor(roll() * list.length)],
     odds = pairs => {
@@ -1196,7 +1218,7 @@ export function style(look = 0) {
     hair,
     hat,
     bag,
-    tall: (slight ? 0.955 : 0.985) + roll() * 0.045,
+    tall: tallness(slight) + roll() * 0.045,
     seed: roll() * 100,
     colors: {
       top: shirt,
@@ -1210,7 +1232,7 @@ export function style(look = 0) {
       hat: one(HATTED),
       dark: 0x1a1210,
       white: 0xe9e5df,
-      shin: bottom === 'skirt' && roll() < 0.55 ? 0x1d1e22 : skin,
+      shin: bottom === 'skirt' && roll() < 0.55 ? TIGHTS : skin,
       under: one([0xd8d5cc, 0x2b2d32, 0x6d7480]),
       gob: 0x2a0c0d,
       tongue: 0xb8525a,

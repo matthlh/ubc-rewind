@@ -1,4 +1,4 @@
-// Turning campus back to an earlier year, with R or in the Friends app. A private lobby has one year, set by its host.
+// Turning campus back to an earlier year, with R or in the Private server app. A private lobby has one year, set by its host.
 // The buildings follow game.state.year by themselves. From a public lobby, both ways start a private one first, after asking.
 import { clamp } from '../engine/maths.js'
 import { put } from '../engine/page.js'
@@ -47,14 +47,14 @@ export default function rewind(game) {
     warning = el(
       'div',
       { className: 'toast leaving', role: 'status', hidden: true },
-      el('p', {}, 'Keep holding ', keyCap('KeyR'), ' to leave this lobby and rewind.'),
+      el('p', {}, 'Keep holding ', keyCap('KeyR'), ' to leave this server and rewind.'),
       bar,
     )
   $('toast').after(warning)
   async function leave() {
     if (starting) return
     starting = true
-    toast('Starting a private lobby…')
+    toast('Starting a private server…')
     soon = await lobby.start()
     starting = false
   }
@@ -68,9 +68,9 @@ export default function rewind(game) {
     since = null
     if (holding) leave()
     else if (!game.busy() && mustLeave(here()))
-      toast(`Rewind needs a private lobby. Hold ${game.keyName('KeyR')} to leave this lobby and start one.`)
+      toast(`Rewind needs a private server. Hold ${game.keyName('KeyR')} to leave this server and start one.`)
   }
-  // The same on the Friends page, where the first press says what will happen and the second does it.
+  // The same on the Private server page, where the first press says what will happen and the second does it.
   function wayOut() {
     let sure = false,
       asked = 0 // when you were last asked
@@ -108,8 +108,8 @@ export default function rewind(game) {
       put(
         say,
         sure
-          ? 'You’ll leave this lobby and start a private one. Friends need a new invite link to come along.'
-          : 'Rewinding starts a private lobby, where everyone sees the same year.',
+          ? 'You’ll leave this server and start a private one. Friends need a new invite link to come along.'
+          : 'Rewinding starts a private server, where everyone sees the same year.',
       )
     }
     ask(false)
@@ -122,7 +122,7 @@ export default function rewind(game) {
     )
   }
 
-  // For the Friends app: a slider for whoever may change the year. In a private lobby everyone else reads which year the host
+  // For the Private server app: a slider for whoever may change the year. In a private lobby everyone else reads which year the host
   // set, and in a public one they can start their own.
   function control() {
     const year = el('output'),
@@ -146,7 +146,7 @@ export default function rewind(game) {
       out.hidden = !leaving
       put(year, now)
       if (slider.value !== now) slider.value = now
-      put(note, !may ? `The host set the year to ${now}.` : here()?.id ? 'Everyone in this lobby sees this year.' : '')
+      put(note, !may ? `The host set the year to ${now}.` : here()?.id ? 'Everyone on this server sees this year.' : '')
     }
     draw()
     controls.add({ node, draw })

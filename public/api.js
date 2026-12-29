@@ -162,3 +162,11 @@ export const api = (path, options) => {
   if (path.startsWith('/api/lobbies')) return fetch(SERVER.replace(/^ws/, 'http') + path, options)
   return solo(path, options)
 }
+// What a player wrote in the suggestions box, for the game server. Sent as plain text, or a browser on another address would
+// first ask the server whether it may.
+export const suggest = sent =>
+  fetch(`${SERVER.replace(/^ws/, 'http')}/api/suggestions`, {
+    method: 'POST',
+    body: JSON.stringify(sent),
+    signal: AbortSignal.timeout(10e3),
+  })

@@ -1,9 +1,10 @@
-// The Friends page, in the menu and on the phone. Inviting people is at the top, and who is here below it, with what to do about
+// The Private server page, in the menu and on the phone. Inviting people is at the top, and who is here below it, with what to do about
 // someone you would rather not hear.
 // Holding Tab shows who is here: see tab-list.js.
 import { ALONE, api, MEET } from '../../api.js'
 import { avatar } from '../people/avatar.js'
 import { length } from '../engine/maths.js'
+import { goPublic, offers } from './leaving.js'
 import { tabList } from './tab-list.js'
 import { put } from '../engine/page.js'
 
@@ -26,15 +27,15 @@ const ICON =
 export default function make(game) {
   const tab = tabList(game)
   const { $, el, id, me, others, lobby } = game
-  const app = open => (game.apps ??= []).push({ id: 'people', name: 'Friends', icon: ICON, open })
+  const app = open => (game.apps ??= []).push({ id: 'people', name: 'Private server', icon: ICON, open })
 
+  const onPublic = () => Boolean(!MEET && lobby?.room && lobby.open)
   // One link does it all: it opens the game right where you are standing, in your lobby if you are in one.
   function inviting() {
     const about = el('p'),
       say = el('p', { className: 'hint', role: 'status' }),
       copy = el('button', {
         type: 'button',
-        className: 'primary',
         textContent: 'Copy invite link',
         onclick: async () => {
           say.textContent = ''
@@ -50,13 +51,20 @@ export default function make(game) {
           link.select()
         },
       }),
+      // On a public server this is what the page is for, so it comes first. Everywhere else it is further down.
+      own = el('button', {
+        type: 'button',
+        className: 'primary',
+        textContent: 'Start a private server',
+        onclick: () => lobby.start(),
+      }),
       link = el('input', { readOnly: true, hidden: true, ariaLabel: 'Invite link' }),
       node = el(
         'section',
         { className: 'people-invite' },
         el('h3', { textContent: 'Invite friends' }),
         about,
-        copy,
+        el('div', { className: 'people-do' }, own, copy),
         say,
         link,
       )
@@ -67,11 +75,15 @@ export default function make(game) {
       was = now
       say.textContent = ''
       link.hidden = true
+      own.hidden = !onPublic()
+      copy.className = own.hidden ? 'primary' : 'people-button'
       about.textContent = !lobby?.room
         ? 'The link opens the game right where you’re standing.'
         : lobby.locked
-          ? 'This lobby is locked, so nobody new can join.'
-          : `The link brings friends into this ${lobby.open ? 'public' : 'private'} lobby, right where you’re standing.`
+          ? 'This server is locked, so nobody new can join.'
+          : lobby.open
+            ? 'Start a private server, or copy an invite link to this server.'
+            : 'The link brings friends into this private server, right where you’re standing.'
     }
     refresh()
     return { node, refresh }
@@ -107,7 +119,7 @@ export default function make(game) {
         el('p', {
           className: 'hint',
           textContent:
-            'We save your report, both names, and the last few minutes of chat in this lobby. They are not told who reported them.',
+            'We save your report, both names, and the last few minutes of chat on this server. They are not told who reported them.',
         }),
         el('button', { className: 'primary', textContent: 'Send report' }),
       )
@@ -138,7 +150,7 @@ export default function make(game) {
         acts = {
           mute: button('Mute', () => send('mute', { to: id, on: !lobby.mutes.includes(id) })),
           report: button('Report', () => report({ id, name: others.people.get(id)?.name })),
-          kick: button('Kick', () => confirm(`Remove ${lobby.name(id)} from this lobby?`) && send('kick', { to: id })),
+          kick: button('Kick', () => confirm(`Remove ${lobby.name(id)} from this server?`) && send('kick', { to: id })),
           block: button(
             'Block',
             () =>
@@ -166,7 +178,7 @@ export default function make(game) {
     }
     // Only what changed is touched, so a button does not vanish from under a finger or lose the keyboard.
     let drawn = '',
-      room // The one the list of other lobbies was made for. None yet
+      listed // What the list of other lobbies was made for. Nothing yet
     function refresh() {
       const { hosting } = lobby,
         joined = Boolean(others.ws && lobby.id),
@@ -186,8 +198,8 @@ export default function make(game) {
         }
         invite.refresh()
         // Starting a lobby leaves this page open, so what it offers has to follow you into the new one.
-        if (!MEET && lobby.room !== room) {
-          room = lobby.room
+        if (!MEET && listed !== `${lobby.room} ${hosting}`) {
+          listed = `${lobby.room} ${hosting}`
           lobbies()
         }
         top.replaceChildren(
@@ -197,7 +209,7 @@ export default function make(game) {
             : el('p', {
                 textContent: !joined
                   ? 'You’re walking by yourself.'
-                  : `${lobby.open ? 'Public' : lobby.locked ? 'Locked private' : 'Private'} lobby. ${n === 1 ? 'Just you so far' : `${n} people`}, room for ${lobby.seats}.`,
+                  : `${lobby.open ? 'Public' : lobby.locked ? 'Locked private' : 'Private'} server. ${n === 1 ? 'Just you so far' : `${n} people`}, room for ${lobby.seats}.`,
               }),
         )
         host.replaceChildren(
@@ -297,7 +309,7 @@ export default function make(game) {
       const inside = Boolean(others.ws && lobby.id),
         mine = Boolean(others.ws?.hosting)
       more.replaceChildren(
-        el('h3', { textContent: inside ? 'This lobby' : 'Play with friends' }),
+        el('h3', { textContent: inside ? 'This server' : 'Play with friends' }),
         el('p', {
           className: 'hint',
           textContent: mine
@@ -311,12 +323,12 @@ export default function make(game) {
           { className: 'people-do' },
           inside
             ? button(
-                mine ? 'Close the lobby' : 'Leave the lobby',
+                mine ? 'Close the server' : 'Leave the server',
                 () =>
-                  (!mine || !others.people.size || confirm('Close the lobby? Everyone in it will be disconnected.')) &&
+                  (!mine || !others.people.size || confirm('Close the server? Everyone in it will be disconnected.')) &&
                   leave(lobby.leave)(),
               )
-            : button('Host a lobby', lobby.start, 'primary'),
+            : button('Host a server', lobby.start, 'primary'),
         ),
       )
     }
@@ -324,9 +336,11 @@ export default function make(game) {
       const all = await api(`/api/lobbies?campus=${id}`)
         .then(r => r.json())
         .catch(() => [])
-      const other = all.filter(l => l.room !== lobby.room)
+      const other = all.filter(l => l.room !== lobby.room),
+        can = offers(lobby, other.length)
+      more.hidden = onPublic() && !other.length
       more.replaceChildren(
-        el('h3', { textContent: 'Other lobbies' }),
+        el('h3', { textContent: 'Other servers' }),
         el(
           'ul',
           { className: 'people-list' },
@@ -340,10 +354,7 @@ export default function make(game) {
                 el('strong', { textContent: `Public, ${l.people} ${l.people === 1 ? 'person' : 'people'}` }),
               ),
               l.people < l.seats
-                ? button(
-                    'Go there',
-                    leave(() => lobby.go(l.room)),
-                  )
+                ? button('Go there', () => goPublic(game, l.room))
                 : el('span', { className: 'hint', textContent: 'Full' }),
             ),
           ),
@@ -351,13 +362,8 @@ export default function make(game) {
         el(
           'div',
           { className: 'people-do' },
-          (!lobby.open || !lobby.room) &&
-            !other.length &&
-            button(
-              'Join a public lobby',
-              leave(() => lobby.go()),
-            ),
-          button('Start a private lobby', lobby.start),
+          can.join && button('Join a public server', () => goPublic(game)),
+          can.start && button('Start a private server', lobby.start),
         ),
       )
     }

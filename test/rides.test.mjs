@@ -1,7 +1,20 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { keyName } from '../public/walk/screen/bindings.js'
-import { bump, KINDS, layRides, newRide, pedalling, ride, scrape, windLoud } from '../public/walk/travel/rides-logic.js'
+import {
+  bump,
+  KINDS,
+  LEFT_MOST,
+  layRides,
+  newRide,
+  packLeft,
+  pedalling,
+  ride,
+  scrape,
+  unpackLeft,
+  windLoud,
+} from '../public/walk/travel/rides-logic.js'
+import { Props } from '../server/props.mjs'
 import { inside, readBuildings, Walls } from '../public/walk/buildings/campus.js'
 import { RUN } from '../public/walk/people/pace.js'
 import { read, unpack } from './helpers/campus.mjs'
@@ -476,6 +489,117 @@ test('you cannot get on anything while falling or flying, and taking off gets yo
   game.cheat.fly = true
   frame()
   assert.equal(game.ride.kind, null)
+})
+
+/* ---------- Left for everyone ---------- */
+test('what the server knows of a ride someone left: where, for late arrivals too, and never more than so many', () => {
+  const props = new Props(() => 0),
+    a = { id: 1, x: 0, z: 0 },
+    b = { id: 2, x: 5, z: 0 },
+    left = (x, from = 0) => packLeft({ kind: 'bike', from, fall: 0, x, z: 0, yaw: 1 }),
+    late = () => props.enter('l', { id: 9 }).filter(m => m.k === 'rides')
+  props.enter('l', a)
+  props.enter('l', b)
+  assert.deepEqual(late(), [])
+  assert.equal(props.act('l', a, 'park', left(2, 7)).pass, true)
+  assert.equal(props.act('l', a, 'park', left(-3)).pass, true)
+  assert.deepEqual(late()[0].n, [...left(2, 7), ...left(-3)])
+  // From across campus, or nonsense.
+  assert.ok(!props.act('l', a, 'park', left(400)).pass)
+  assert.ok(!props.act('l', a, 'park', [0, 99, 0, 0, 0]).pass)
+  assert.ok(!props.act('l', { id: 3, x: 90, z: 0 }, 'unpark', [2, 0]).pass)
+  // Someone rides off on it.
+  assert.ok(props.act('l', b, 'unpark', [2, 0]).pass)
+  assert.deepEqual(late()[0].n, left(-3))
+  // The same one from a rack can't lie in two places.
+  props.act('l', a, 'park', left(1, 7))
+  props.act('l', a, 'park', left(4, 7))
+  assert.deepEqual(late()[0].n, [...left(-3), ...left(4, 7)])
+  // One too many: the oldest goes back, and everyone hears which.
+  let gone = []
+  for (let i = 0; i < LEFT_MOST; i++) gone.push(...(props.act('l', a, 'park', left(6 + i / 2)).all ?? []))
+  assert.equal(late()[0].n.length, LEFT_MOST * 5)
+  assert.deepEqual(
+    gone.map(m => [m.k, m.id, ...m.n]),
+    [
+      ['unpark', 0, -3, 0],
+      ['unpark', 0, 4, 0],
+    ],
+  )
+})
+
+test('a ride somebody left reads the same after a message, and nonsense is nothing', () => {
+  for (const kind of Object.keys(KINDS))
+    for (const fall of [-1, 0, 1]) {
+      const o = { kind, from: 12, fall, x: 3.25, z: -800.5, yaw: 2.5 }
+      assert.deepEqual(unpackLeft(packLeft(o)), o)
+    }
+  for (const n of [[], [0, 0, 0, 0], [-1, 0, 0, 0, 0], [0, 9, 0, 0, 0], [0, 0.5, 0, 0, 0], [0, 0, NaN, 0, 0]])
+    assert.equal(unpackLeft(n), null)
+})
+
+test('a bike left by someone stays where they left it, for a friend and for someone who comes later', async () => {
+  const a = await campus(),
+    b = await campus(),
+    c = await campus(),
+    props = new Props(() => 0),
+    bodyOfA = new a.game.THREE.Group(),
+    p = { act: '', body: bodyOfA, to: {} }
+  bodyOfA.userData = {}
+  b.game.others.people.set(1, p)
+  props.enter('l', { id: 1 })
+  // What the server passes on, and where A is on B's screen: always a moment behind.
+  a.game.others.send = m => {
+    if (m.t !== 'do') return
+    const who = { id: 1, x: a.me.pos.x, z: a.me.pos.z },
+      { pass, all = [] } = props.act('l', who, m.k, m.n ?? [])
+    if (pass) b.mod.hear(1, { k: m.k, n: m.n ?? [] })
+    for (const s of all) b.mod.hear(0, s)
+  }
+  const run = (seconds, input) => {
+    for (let i = 0; i < seconds * 60; i++) {
+      a.frame(input)
+      if (i % 6 === 0) {
+        bodyOfA.position.copy(a.me.pos)
+        bodyOfA.rotation.y = a.me.yaw
+        p.act = a.me.act
+      }
+      b.frame()
+    }
+  }
+  a.me.pos.set(-308, a.land.at(-308, -165), -165)
+  b.me.pos.copy(a.me.pos)
+  const bike = a.mod.peek.park
+    .filter(o => o.kind === 'bike')
+    .sort((q, w) => Math.hypot(q.x + 308, q.z + 165) - Math.hypot(w.x + 308, w.z + 165))[0]
+  a.mod.peek.getOn(bike)
+  run(4, { f: 1 })
+  assert.equal(b.mod.peek.theirs.size, 1)
+  a.mod.peek.getOff()
+  run(6)
+  const [mine] = a.mod.peek.loose,
+    [seen, ...more] = b.mod.peek.loose
+  assert.equal(more.length, 0, 'one bike, not two')
+  assert.ok(Math.hypot(mine.x - seen.x, mine.z - seen.z) < 0.02, `${mine.x}, ${mine.z} and ${seen.x}, ${seen.z}`)
+  assert.ok(b.mod.peek.park[bike.id].gone, 'and the rack is empty')
+  // A new arrival.
+  for (const m of props.enter('l', { id: 3 })) c.mod.hear(m.id, m)
+  c.frame()
+  const [old] = c.mod.peek.loose
+  assert.ok(old.kind === 'bike' && Math.hypot(mine.x - old.x, mine.z - old.z) < 0.02)
+  assert.ok(c.mod.peek.park[bike.id].gone)
+  // A rides off on it again: it is gone from where it was, and under them.
+  a.me.pos.set(mine.x, a.land.at(mine.x, mine.z), mine.z)
+  a.mod.peek.getOn(mine)
+  run(1)
+  assert.equal(b.mod.peek.loose.length, 0)
+  assert.equal(b.mod.peek.theirs.size, 1)
+  assert.equal(b.mod.peek.theirs.get(1).from.id, bike.id)
+  assert.deepEqual(props.enter('l', { id: 4 }), [])
+  // Another lobby: nothing here was left there.
+  c.mod.fresh()
+  assert.equal(c.mod.peek.loose.length, 0)
+  assert.ok(!c.mod.peek.park[bike.id].gone)
 })
 
 test('the wind on a ride stays quiet, even flat out', () => {

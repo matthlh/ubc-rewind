@@ -1,15 +1,29 @@
 // What a group of players shares and someone arriving late still has to be told: things that were picked up, lines drawn on
-// the walls, and where the E is. Nothing here is written to disk. rooms.js passes on what people do, and asks this first.
+// the walls, rides that were left somewhere, and where the E is. Nothing here is written to disk. rooms.js passes on what people do, and asks this first.
 import { AWAY, couldBe, FASTEST, ITEMS } from '../play/items-logic.js'
 import { Ink, LASTS, long, MOST, refuse, unpack } from '../play/marker-logic.js'
 import { DRIES, HOME, need, PACE, passes, PLACES, stands, STAY } from '../play/carry-logic.js'
 import { apart as far } from '../engine/maths.js'
+import { LEFT_MOST, packLeft, unpackLeft } from '../travel/rides-logic.js'
 import { atCourt, unpack as unpackVolley, unpackTeams, unpackTurns } from '../play/volley-logic.js'
 
 const FORGET = 600 // seconds an empty group is kept, so a dropped connection does not wipe everything
 const COATS = 40 // more paint than there is
 // What people do to the things everyone shares.
-export const SHARED = new Set(['grab', 'throw', 'catch', 'kick', 'rest', 'home', 'lift', 'heave', 'e', 'paint'])
+export const SHARED = new Set([
+  'grab',
+  'throw',
+  'catch',
+  'kick',
+  'rest',
+  'home',
+  'lift',
+  'heave',
+  'e',
+  'paint',
+  'park',
+  'unpark',
+])
 const said = (id, k, n) => ({ t: 'do', id, k, n, to: 0 })
 
 export class Props {
@@ -26,6 +40,7 @@ export class Props {
         items: new Map(), // place in ITEMS: { by } while held, { x, y, z, from, at } once let go, and fly, how it was thrown
         ink: new Map(), // person: Ink
         lines: [], // { n, at, by }
+        rides: [], // bikes, scooters and boards someone left, as unpackLeft gives them, the oldest first
         e: { ...HOME, up: false, at: -Infinity, ok: HOME, paint: -1, painted: -Infinity },
         hands: new Map(), // person: which place at the E
         empty: 0,
@@ -58,6 +73,7 @@ export class Props {
     if (e.up || now - e.at < STAY) out.push(said(0, 'e', [e.x, e.z, e.turn, e.up ? 1 : 0, now - e.at]))
     if (e.paint >= 0 && now - e.painted < DRIES) out.push(said(0, 'paint', [e.paint, now - e.painted]))
     for (const [id, i] of g.hands) out.push(said(id, 'lift', [i]))
+    if (g.rides.length) out.push(said(0, 'rides', g.rides.flatMap(packLeft)))
     return out
   }
   // Someone left. Returns what everyone else has to know.
@@ -203,6 +219,22 @@ export class Props {
     if (!e.up) e.ok = { x: was.x, z: was.z }
     Object.assign(e, { x, z, turn, up: !down, at: now })
     if (stands(x, z, this.paths())) e.ok = { x, z }
+    return { pass: true }
+  }
+  // Someone got off, and left what they rode here. It can still roll a little without them.
+  do_park(g, me, n) {
+    const o = unpackLeft(n)
+    if (!o || far(o, me) > 40) return {}
+    g.rides = g.rides.filter(q => !o.from || q.from !== o.from)
+    g.rides.push(o)
+    if (g.rides.length <= LEFT_MOST) return { pass: true }
+    const old = g.rides.shift()
+    return { pass: true, all: [said(0, 'unpark', [old.x, old.z])] }
+  }
+  // Someone rode off on one.
+  do_unpark(g, me, [x, z]) {
+    if (!(far({ x, z }, me) < 12)) return {}
+    g.rides = g.rides.filter(q => far(q, { x, z }) > 0.1)
     return { pass: true }
   }
   do_paint(g, me, [i], now) {

@@ -20,7 +20,7 @@ import { darkness } from '../public/walk/travel/cars-logic.js'
 import { localTime, vancouver } from '../public/walk/crowd/crowd-plan.js'
 import daylight from '../public/walk/ground/daylight.js'
 import { isNight } from '../public/walk/play/night-animals-logic.js'
-import { clouds, leafGlow, skyLook } from '../public/walk/ground/light.js'
+import { clouds, lampsOn, leafGlow, skyLook } from '../public/walk/ground/light.js'
 import { lampGlass } from '../public/walk/ground/street.js'
 import * as THREE from 'three'
 
@@ -211,8 +211,8 @@ test('skipping across a change to or from summer time lands on the right moment'
 
 /* ---------- What is drawn ---------- */
 // Nothing here can draw, so this only reads the numbers daylight.js hands to the lights, the haze, the sky and the lamps.
-// The world of someone who has turned Real daylight on in Settings, unless `kept` says what their browser remembers.
-function world(t, now, kept = { 'rewind-daylight': true }) {
+// The world of a first visit, unless `kept` says what their browser remembers.
+function world(t, now, kept = {}) {
   const scene = new THREE.Scene(),
     sun = new THREE.DirectionalLight(0xffedd2, 4.1),
     bounce = new THREE.HemisphereLight(0xe6ecf2, 0x9a8c74, 0.8)
@@ -278,7 +278,7 @@ test('by day everything is lit as it always was, and at night it is dark with th
   w.numbers().forEach((v, i) => assert.ok(Math.abs(v - BY_DAY[i]) < (BY_DAY[i] > 255 ? 1 : 1e-3), `${i}: ${v}`))
 })
 
-test('sunset is red, and Real daylight can be turned off', t => {
+test('sunset is red, and Always bright brings the afternoon back', t => {
   const now = midday(2027, 6, 21),
     w = world(t, now)
   w.skip((sunTimes(now).set - now) / MIN - 10)
@@ -289,48 +289,38 @@ test('sunset is red, and Real daylight can be turned off', t => {
   assert.ok(w.sun.color.r > w.sun.color.b)
 
   const [setting] = w.game.settings
-  assert.equal(setting.name, 'Real daylight')
-  assert.equal(setting.on(), true)
+  assert.deepEqual([setting.id, setting.name, setting.on()], ['bright', 'Always bright', false])
   w.skip(300)
   assert.equal(w.game.daylight.night, true)
-  setting.set(false)
-  w.skip(0)
-  assert.equal(setting.on(), false)
-  assert.equal(w.kept['rewind-daylight'], false)
-  assert.deepEqual(
-    [w.game.daylight.phase, w.game.daylight.night, w.game.daylight.light, w.game.daylight.real],
-    ['day', false, 1, false],
-  )
-  w.numbers().forEach((v, i) => assert.ok(Math.abs(v - BY_DAY[i]) < (BY_DAY[i] > 255 ? 1 : 1e-3), `${i}: ${v}`))
-  // It stays off the next time the game is opened.
-  const again = world(t, now, { 'rewind-daylight': false })
-  assert.equal(again.game.daylight.real, false)
-})
-
-test('Real daylight starts off: a first visit at night is lit like the afternoon, until you turn it on', t => {
-  const night = midday(2027, 1, 6) + 11 * 60 * MIN,
-    w = world(t, night, {})
-  w.skip(0)
-  const [setting] = w.game.settings
-  assert.equal(setting.on(), false)
-  assert.deepEqual(
-    [w.game.daylight.phase, w.game.daylight.night, w.game.daylight.light, w.game.daylight.real],
-    ['day', false, 1, false],
-  )
-  w.numbers().forEach((v, i) => assert.ok(Math.abs(v - BY_DAY[i]) < (BY_DAY[i] > 255 ? 1 : 1e-3), `${i}: ${v}`))
-  assert.deepEqual(w.kept, {}, 'nothing is saved until they choose')
-  // Raccoons and coyotes keep to the real night all the same, as the car lights do.
-  assert.equal(isNight(w.game), true)
-  assert.equal(isNight(world(t, midday(2027, 1, 6), {}).game), false)
-
+  assert.equal(lampsOn.value, 1)
   setting.set(true)
   w.skip(0)
-  assert.equal(w.kept['rewind-daylight'], true)
-  assert.deepEqual([w.game.daylight.night, w.game.daylight.real], [true, true])
+  assert.equal(setting.on(), true)
+  assert.equal(w.kept['rewind-bright'], true)
+  assert.equal(lampsOn.value, 0, 'the lamps and windows go off')
+  assert.deepEqual(
+    [w.game.daylight.phase, w.game.daylight.night, w.game.daylight.light, w.game.daylight.real],
+    ['day', false, 1, false],
+  )
+  w.numbers().forEach((v, i) => assert.ok(Math.abs(v - BY_DAY[i]) < (BY_DAY[i] > 255 ? 1 : 1e-3), `${i}: ${v}`))
+  assert.equal(w.game.daylight.bright, true)
+  // Raccoons and coyotes keep to the real night all the same, as the car lights do.
+  assert.equal(isNight(w.game), true)
+  assert.equal(isNight(world(t, now, { 'rewind-bright': true }).game), false)
   // It stays on the next time the game is opened.
-  const again = world(t, night, { 'rewind-daylight': true })
-  again.skip(0)
-  assert.equal(again.game.daylight.night, true)
+  const again = world(t, now, { 'rewind-bright': true })
+  assert.deepEqual([again.game.daylight.real, again.game.daylight.bright], [false, true])
+})
+
+test('campus follows the time of day from the first visit, whatever Real daylight was before', t => {
+  const night = midday(2027, 1, 6) + 11 * 60 * MIN
+  for (const kept of [{}, { 'rewind-daylight': false }]) {
+    const w = world(t, night, { ...kept })
+    w.skip(0)
+    assert.equal(w.game.settings[0].on(), false)
+    assert.deepEqual([w.game.daylight.night, w.game.daylight.real, w.game.daylight.bright], [true, true, false])
+    assert.deepEqual(w.kept, kept, 'nothing is saved until they choose')
+  }
 })
 
 test('sunrise, sunset and twilight match the times the US Naval Observatory publishes', () => {
@@ -380,8 +370,8 @@ test('daylight.js draws what the weather lets through, on top of the hour', t =>
   assert.ok(Math.abs(skyLook.tint.value.r - 0.9) < 1e-9 && Math.abs(leafGlow.value - 0.25) < 1e-9)
   w.skip(720)
   assert.ok(w.sun.intensity < 4.1 * 0.25 * 0.1 && leafGlow.value === 0)
-  // The weather still counts with Real daylight off.
-  w.game.settings[0].set(false)
+  // The weather still counts with Always bright on.
+  w.game.settings[0].set(true)
   w.skip(0)
   assert.ok(Math.abs(w.sun.intensity - 4.1 * 0.25) < 0.01)
   Object.assign(clouds, { sun: 1, sky: 1 })

@@ -30,6 +30,27 @@
       "VBL10093": {
         "year": 1959,
         "why": "UBC's record gives 2008, a renovation. https://www.library.ubc.ca/archives/bldgs/leontheakoerunivercentre.htm"
+      },
+      "VBL10434": {
+        "height": 10.8,
+        "roof": "record",
+        "why": "The scan caught the trees over it. UBC's record gives 20.9 m for 3 floors, which is the trees too, so this is 3 floors of 3.6 m, as for a building with no height. The Guest House beside it, also 3 floors, is recorded at 10.8 m"
+      },
+      "VBL10406": {
+        "roof": "record",
+        "why": "The scan caught the trees over it. It came out at 6.9 m. UBC's record gives 2.7 m and 1 floor"
+      },
+      "VBL10023": {
+        "roof": "record",
+        "why": "The scan caught the trees over it. It came out at 4.7 m. UBC's record gives 2.3 m and 1 floor"
+      },
+      "VBL10244": {
+        "roof": "record",
+        "why": "The scan caught the trees over it. One corner came out at 9.9 m. UBC's record gives 6.7 m, and the rest of the scan 6.1 to 7.3 m"
+      },
+      "OSMw682008464": {
+        "roof": "record",
+        "why": "The scan caught the trees over it. One side came out at 10.6 m. The 2016 scan has a flat roof at 6.8 m"
       }
     }
   }

@@ -1,12 +1,15 @@
-// The 99 B-Line. It drives its real route through campus. You can ride it.
+// The 99 B-Line. It drives its real route through campus, and you can ride it. bus-logic.js says where it is from the time
+// alone, so everyone sees it in the same place. Riders say which seat they took, and are drawn in it.
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { drive, JOINT, LENGTH, newBus, routeOf } from './bus-logic.js'
+import { vancouver } from '../crowd/crowd-plan.js'
+import { busAt, JOINT, keepUp, LENGTH, routeOf, SEATS, seatFor, timetable } from './bus-logic.js'
 
 const WIDE = 2.55,
   FLOOR = 0.36,
   ROOF = 3.1,
-  SEE = 420
+  SEE = 420,
+  BUMP = 2.6 // m/s: any faster and it knocks you over
 const BODY = 0xe9ecee,
   BLUE = 0x0f3d6e,
   DARK = 0x1c2226,
@@ -157,19 +160,22 @@ function buildBus() {
 
 export default async function make(game) {
   if (game.id !== 'ubcv') return {}
-  const { scene, land, me, body, crowd, cheat } = game
+  const { scene, land, me, body, state, others, walls, buildings, cheat } = game
   const data = await fetch('/campuses/ubcv.bus.json')
     .then(r => (r.ok ? r.json() : null))
     .catch(() => null)
   if (!data) return {}
   const route = routeOf(data),
     { line } = route,
+    table = timetable(route),
     turn = route.stops.find(t => t.loop).s
   const model = buildBus()
   scene.add(model.all)
-  let bus = newBus(line.length * 0.3),
-    aboard = null,
+  const bus = {}
+  let aboard = null, // { yaw, seat }
     far = 0,
+    at = 0, // the moment it is drawn at, in seconds
+    safe = 0,
     saying = ''
   const p0 = {},
     p1 = {},
@@ -192,24 +198,33 @@ export default async function make(game) {
     const text = bus.s < turn - 60 ? '99 UBC B-LINE' : '99 COMMERCIAL–BROADWAY'
     if (text !== saying) model.say((saying = text))
   }
-  // Clear road in front of the bumper, up to 26 m. It waits for students and for you.
-  const spot = {}
-  function gapAhead() {
-    let gap = Infinity
-    const check = (x, z) => {
-      if (Math.abs(x - p0.x) > 30 || Math.abs(z - p0.z) > 30) return
-      for (let d = 1; d <= 26; d += 1.5) {
-        line.at(bus.s + d, spot)
-        if (Math.hypot(spot.x - x, spot.z - z) < 1.75) {
-          gap = Math.min(gap, d - 2)
-          return
-        }
-      }
+  const now = () => (game.clock?.real ?? vancouver(Date.now())) * 60
+  // It waits for nobody. Students in its way step to the side they are on, a moment before it gets there.
+  function warn() {
+    if (bus.v < 1 || !game.people?.people) return
+    const long = 2 + bus.v * 1.1,
+      fx = -Math.sin(p0.yaw),
+      fz = -Math.cos(p0.yaw)
+    for (const p of game.people.people) {
+      const dx = p.x - p0.x,
+        dz = p.z - p0.z,
+        on = dx * fx + dz * fz,
+        side = dx * -fz + dz * fx
+      if (on < -1 || on > long || Math.abs(side) > WIDE / 2 + 0.4) continue
+      const k = side < 0 ? -2.6 : 2.6
+      if (!(p.stagger > 0.6)) game.people.nudge?.(p, -fz * k, fx * k)
     }
-    if (!aboard) check(me.pos.x, me.pos.z)
-    for (const c of crowd) check(c.pos.x, c.pos.z)
-    for (const c of game.traffic?.cars ?? []) for (const p of c.body) check(p.x, p.z)
-    return gap
+  }
+  // It hit you: off to the side, as a car would.
+  function knock(side, c, s) {
+    if (bus.v < BUMP || safe > 0 || cheat.god || !state.started) return
+    safe = 4
+    const push = Math.min(6, bus.v * 0.6),
+      out = side < 0 ? -3.2 : 3.2,
+      v = { vx: -s * push + c * out, vy: 2.6, vz: -c * push - s * out }
+    body.position.copy(me.pos)
+    body.rotation.y = me.yaw
+    if (game.ragdoll?.(body, v)) game.tell('flop', [v.vx, v.vy, v.vz])
   }
   // The bus is solid: anyone it touches is moved out from beside it.
   const inside = new THREE.Vector3()
@@ -221,7 +236,10 @@ export default async function make(game) {
       z = inside.x * s + inside.z * c,
       halfWide = WIDE / 2 + 0.4
     if (Math.abs(x) >= halfWide || z <= -0.4 || z >= long + 0.4) return
-    const to = z < 0.8 && Math.abs(x) < 0.9 ? [x, -0.45] : [Math.sign(x || 1) * halfWide, z]
+    const front = part === model.front && z < 1.2
+    if (front) knock(x, c, s)
+    if (body.userData.limp) return
+    const to = front && bus.v < 1 && Math.abs(x) < 0.9 ? [x, -0.45] : [Math.sign(x || 1) * halfWide, z]
     me.pos.x = part.position.x + to[0] * c + to[1] * s
     me.pos.z = part.position.z - to[0] * s + to[1] * c
   }
@@ -229,33 +247,58 @@ export default async function make(game) {
 
   /* ---------- Riding it ---------- */
   const seat = new THREE.Vector3(),
-    SEATED = [-0.98, FLOOR - 0.5, 3.4]
+    riders = new Map(), // who is in which of SEATS
+    sitAt = (n, out) => atPart(model.front, SEATS[n][0], FLOOR - 0.5, SEATS[n][1], out)
   // On the bus you look out of its windows, with your own eyes.
   ;(game.fromBehind ??= []).push(() => Boolean(aboard))
   function getOn() {
     game.ride?.leave?.()
-    aboard = { yaw: model.front.rotation.y }
+    aboard = { yaw: model.front.rotation.y, seat: seatFor(myId(), riders) }
+    tellSeat()
     me.yaw = aboard.yaw
     me.pitch = 0
     me.up = me.vy = 0
-    atPart(model.front, ...SEATED, seat)
+    sitAt(aboard.seat, seat)
     me.pos.copy(seat)
     me.act = 'sit'
     body.userData.pose?.('sit')
-    game.toast(`${game.phone ? 'The button' : game.keyName('KeyE')} asks the driver to stop`)
+    game.toast(`${game.phone ? 'The button' : game.keyName('KeyE')} gets you off, wherever the bus is`)
     game.award?.('ride-99')
   }
   function getOff() {
     atPart(model.front, WIDE / 2 + 1.1, 0, 1.1, seat)
     aboard = null
+    tellSeat()
     me.act = ''
     body.userData.pose?.('')
     me.pos.set(seat.x, land.at(seat.x, seat.z), seat.z)
+    walls.step(me.pos, 0, 0, 0.38, buildings, state.year)
     me.vx = me.vz = me.speed = 0
+  }
+  const myId = () => game.lobby?.id ?? 0,
+    tellSeat = () => game.tell('seat', [aboard ? aboard.seat : -1])
+  // Whoever comes in later hears it too, once their game is ready to listen.
+  let later = 0
+  others.ears.push(m => m.t === 'who' && aboard && (later = 1.2))
+  // Everyone else aboard, in their seats. Where they say they are is always a moment old, which on the move is metres behind.
+  const theirs = new THREE.Vector3()
+  function seatThem() {
+    for (const [id, n] of riders) {
+      const p = others.people.get(id)
+      if (!p) riders.delete(id)
+      else if (p.act === 'sit' && p.body.visible && !p.body.userData.limp && !bus.gone) {
+        atPart(model.front, SEATS[n][0], FLOOR, SEATS[n][1], theirs)
+        if (Math.hypot(p.to.x - theirs.x, p.to.z - theirs.z) > 40) continue
+        p.body.position.copy(theirs)
+        p.high = theirs.y
+        p.body.rotation.y = model.front.rotation.y
+      }
+    }
   }
 
   const offered = { text: '', d: 0, act: null }
   const offer = (text, d, act) => Object.assign(offered, { text, d, act })
+  busAt(table, (at = now()), bus)
   placeBus()
   return {
     // Where it is, for the maps. Null while it is off campus.
@@ -267,12 +310,7 @@ export default async function make(game) {
     line,
     long: LENGTH,
     offer() {
-      if (aboard)
-        return bus.v < 0.4
-          ? offer('Get off', 0, getOff)
-          : bus.hail
-            ? null
-            : offer('Ask to get off', 0, () => (bus.hail = true))
+      if (aboard) return offer('Get off', 0, getOff)
       if (cheat.fly || body.userData.limp) return null
       if (far < 30 && bus.v < 0.4 && !bus.gone) {
         atPart(model.front, WIDE / 2 + 0.6, 0, 1.1, seat)
@@ -293,10 +331,13 @@ export default async function make(game) {
       // Far away it isn't drawn, but it still moves on the maps and comes back round to you.
       line.at(bus.s, p0)
       far = Math.hypot(p0.x - me.pos.x, p0.z - me.pos.z)
-      drive(bus, route, dt, far < 90 ? gapAhead() : Infinity)
+      busAt(table, (at = keepUp(at, now(), dt)), bus)
+      safe -= dt
+      if (far < 220 && !bus.gone) warn()
       // The map or a cheat took you somewhere else, or someone knocked you over.
       if (aboard && (cheat.fly || body.userData.limp || seat.distanceTo(me.pos) > 1.5)) {
         aboard = null
+        tellSeat()
         if (me.act === 'sit') me.act = ''
         if (!body.userData.limp) body.userData.pose?.('')
       }
@@ -307,13 +348,15 @@ export default async function make(game) {
       model.all.visible = !bus.gone && far < SEE
       if (model.all.visible) {
         placeBus()
-        if (!aboard && far < 24 && !me.up) {
+        if (riders.size) seatThem()
+        if (!aboard && !cheat.fly && far < 24 && !me.up && !body.userData.limp) {
           keepOut(model.front, JOINT)
           keepOut(model.back, LENGTH - JOINT)
         }
       }
       if (aboard) {
-        atPart(model.front, ...SEATED, seat)
+        if (later > 0 && (later -= dt) <= 0) tellSeat()
+        sitAt(aboard.seat, seat)
         me.pos.copy(seat)
         me.speed = 0
         me.yaw += Math.atan2(
@@ -323,7 +366,28 @@ export default async function make(game) {
         aboard.yaw = model.front.rotation.y
       }
     },
+    hear(id, { k, n: [seat] }) {
+      if (k !== 'seat') return
+      if (!SEATS[seat]) return void riders.delete(id)
+      riders.set(id, seat)
+      if (seat !== aboard?.seat) return
+      // You both took it in the same moment. One of you moves, and both hear where to.
+      aboard.seat = seatFor(myId(), new Map([...riders, [myId(), seat]]))
+      tellSeat()
+    },
+    // A new server, and other people in it.
+    fresh: () => riders.clear(),
+    // For tests and for looking at things.
+    riders,
+    get seat() {
+      return aboard?.seat ?? null
+    },
     camera() {
+      // Before anyone is posed: how high the bench is over the floor. inside.js says 0 for everyone outdoors.
+      for (const id of riders.keys()) {
+        const p = others.people.get(id)
+        if (p?.act === 'sit') p.body.userData.seat = 0.5
+      }
       if (!aboard) return
       const { camera } = game
       camera.position.set(me.pos.x, me.pos.y + 1.66, me.pos.z)

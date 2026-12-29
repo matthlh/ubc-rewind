@@ -46,8 +46,20 @@ test('on a short screen Start sticks to the bottom of the card', () => {
   assert.match(start, /box-shadow:[^;]*var\(--paper\)/)
 })
 
-test('Start is sticky only on short screens', () => {
-  const outside = short.reduce((text, m) => text.replace(m.body, ''), css)
+// An upright phone: the card is under your character, so it is kept short there and scrolls too.
+const upright = [...css.matchAll(/@media \(max-width: 760px\) and \(orientation: portrait\)/g)].map(m =>
+  block(css, m.index),
+)
+test('an upright phone leaves room for your character over the card, with Start in view', () => {
+  const body = upright.find(b => rule(b, '#start'))
+  assert.ok(body, 'no #start rule for upright phones')
+  assert.ok(Number(/max-height:\s*(\d+)dvh/.exec(rule(body, '#start'))?.[1]) <= 65)
+  assert.match(rule(body, '#start .primary'), /position:\s*sticky/)
+  assert.doesNotMatch(body, /\.looks[^{]*\{[^}]*display:\s*none/, 'the rows stay once campus is there')
+})
+
+test('Start is sticky only where the card is cut short', () => {
+  const outside = [...short.map(m => m.body), ...upright].reduce((text, b) => text.replace(b, ''), css)
   assert.doesNotMatch(outside, /position:\s*sticky/)
 })
 
@@ -60,11 +72,11 @@ test('the card still fits the screen and still scrolls', () => {
   assert.doesNotMatch(card, /overflow/)
 })
 
-test('nothing on the card is hidden on a short screen, so the credits and Your look stay', () => {
+test('nothing on the card is hidden on a short screen, so the credits and your looks stay', () => {
   assert.doesNotMatch(forCard[0].body, /display:\s*none|visibility:\s*hidden/)
   // The licence notices are only on this card, after Start, where scrolling reaches them.
   const card = page.slice(page.indexOf('<main id="start">'), page.indexOf('</main>'))
   for (const credit of ['CC BY 4.0', 'Open Government Licence', 'OpenStreetMap contributors'])
     assert.ok(card.includes(credit), `${credit} is no longer on the start card`)
-  assert.ok(card.indexOf('id="looks"') > 0)
+  assert.ok(card.indexOf('id="looks"') > 0 && card.indexOf('id="look-random"') > 0)
 })

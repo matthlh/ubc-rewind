@@ -114,7 +114,7 @@ export default function make(game) {
   }
 
   function clone(n = 1, same = true) {
-    const mine = game.store.get('rewind-look', 0)
+    const mine = game.others.look ?? game.store.get('rewind-look', 0)
     for (let i = 0; i < n && clones.length < 150; i++) {
       const at =
           n === 1
@@ -373,8 +373,10 @@ export default function make(game) {
             cheat.time = next(TIMES, cheat.time ?? 1)
           },
         ),
-        makeButton('Class change', () =>
-          game.clock?.skip ? game.clock.skip() : game.toast('No students on this campus'),
+        makeButton(
+          'Class change',
+          () =>
+            game.clock?.set(game.clock.next()) || game.toast('Only the host can set the time, and nobody in public'),
         ),
         makeButton('Wireframe', wire, () => wires),
         makeButton(

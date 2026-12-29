@@ -35,7 +35,7 @@ test('the card offers a public lobby, which loads the page again without the inv
   assert.equal(title, 'The host isn’t here')
   assert.deepEqual(
     kids.map(b => b.textContent),
-    ['Try again', 'Join a public lobby', 'Host a lobby', 'Walk by myself'],
+    ['Try again', 'Join a public server', 'Host a server', 'Walk by myself'],
   )
   kids[1].onclick()
   assert.equal(reloads, 1)

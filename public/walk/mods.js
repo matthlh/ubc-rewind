@@ -17,13 +17,14 @@
 //   arrive(spot)           puts you somewhere: a building's id, or '@lng,lat,turn' as wayTo() in map-places.js writes it
 //   setYear(year)          which buildings, photos and notes are up. Only rewind.js calls it, so a lobby keeps one year. state.year
 //                          is the year now, state.latest today's
-//   rewind                 set by rewind.js: control() makes the year slider for the Friends app. In a public lobby it is a button to
-//                          a private one instead
+//   rewind                 set by rewind.js: control() makes the year slider for the Private server app. In a public lobby it is a
+//                          button to a private one instead
 //   timeShown              set by timebar.js: true while the bar at the top is on screen
-//   indoors(x, z)          set by inside.js: the building you, or a spot, are inside of, or null. lid(x, z) is the ceiling's height
+//   indoors(x, z)          set by inside.js: the building you, or a spot, are inside of, or null. lid(x, z, y) is the ceiling's height
+//                          over something at height y, which says which floor it is on
 //   button(text, act)      a touch button, only shown on phones
 //   talk()                 opens the chat box, as Enter does
-//   card(title, ...nodes)  opens a dialog
+//   card(title, ...nodes)  opens a dialog. With { title, corner: false } for the title it has no Close in the corner
 //   crowd                  a Set of everyone who can be bumped or pushed:
 //                          { body, name, get pos(), shove(vx, vz, power) }   (vx, vz in m/s; power 0 to 1)
 //   apps                   (game.apps ??= []).push({ id, name, open(el) }) puts an app on the phone. open fills el, and may return
@@ -36,18 +37,30 @@
 //                          what a key does on a ride. The keys in bindings.js are there already, and are left out if pushed
 //   codeOf(e) keyName(code)   which of the game's keys a press means, and what to call one, since players can change them.
 //                          keyCap(code) in bindings.js draws one that stays right. See bindings.js
-//   openMenu(id)           opens the Esc menu, on a page if you name one: 'people' ('invite' is the same page), 'keys', 'wardrobe'
-//                          or 'settings'. closeMenu() closes it
-//   report()               set by menu.js: opens the form for ideas and bugs, with where you are filled in
+//   openMenu(id)           opens the Esc menu, on a page if you name one: 'people' ('invite' is the same page), 'wardrobe',
+//                          'settings', or 'keys' for the Keybinds tab in Settings. closeMenu() closes it
+//   report()               set by menu.js: opens the suggestions box, or the form if no server takes them
 //   closesOn(code)         right after card(): the key that opened it closes it too
 //   invite()               copies a link to this exact spot and your lobby. Resolves to false if the browser won't copy
 //   wheel                  set by emotes.js: open, and close()
 //   settings               game.settings?.push({ name, on(), set(on) }) adds a switch to the Esc menu and the Settings app.
+//                          Give it an id if another feature has to find it, or to put it on the Graphics tab: see menu-logic.js.
 //                          With choices() too, a list of [value, name], it is a list to pick from instead
-//   guide                  set by guide.js: on, start() for a new player's first day, ready (whether it can start now) and label
+//   guide                  set by guide.js: on, start() for a new player's first day, ready (whether it can start now) and label.
+//                          newcomer is true from Start until that day is over or skipped, for questions that can wait.
+//                          card is the one in the corner that quests share, and welcome() the one before a new player walks
+//   quests                 set by quests.js: on, start() and stop() for one goal at a time
 //   memories               photos and notes: list(), leave(fields, file), mine(m), takeDown(m)
-//   clock                  set by crowd.js: t is minutes on a Vancouver clock, ahead how many of them are skipped, skip() what N does.
-//                          minutes is t since midnight, day the day of the week, wave the class change that is on now
+//   clock                  set by crowd.js, and the same for everyone in a server, by the server's own clock. t is minutes on a
+//                          Vancouver clock, ahead how many of them it is set ahead of the real time, or 0. minutes is t since
+//                          midnight, day the day of the week, wave the class change that is on now. mine is true if you may set
+//                          the time. set(minutes) sets it, in minutes since midnight of the day it is on, with more than 1440 for
+//                          a later day and null for now. False if you may not. next() is the next class change as set() takes it.
+//                          jumped is a Set of functions called with the new t when the time jumps. control() makes the slider.
+//                          real is the real time, as t is, whatever hour the host set: what the 99 and the squirrel run on
+//   mainMenu()             set by main-menu.js: leaves the server and goes back to the start screen. A host is asked first
+//   toStart()              only the screen part of that: puts you on the E behind the start screen, whatever server you are on
+//   begin()                set by carry.js: Start calls it to put you on the grass in front of the E, unless a link led somewhere
 //   cheat                  set by dev.js, and empty without ?dev: speed, jump and time multiply yours, god means nothing knocks you over
 //   ragdoll                null until shove.js sets it: ragdoll(body, { vx, vy, vz }, onUp). Makes a makePerson body fall over,
 //                          then stand up where it landed; onUp(x, z) runs when it is standing again. Always call as game.ragdoll?.()
@@ -55,8 +68,8 @@
 //   daylight               set by daylight.js, from the real sun over campus at the time on game.clock: elevation (radians above the
 //                          horizon), azimuth (radians clockwise from north), phase ('night', 'dawn', 'day', 'sunset' or 'dusk'),
 //                          night (true once twilight is over), light (0 dark to 1 full day), glow (0 to 1, how red the low sun is)
-//                          and real (false while Real daylight is off in Settings: then it is always day). Always read as
-//                          game.daylight?.night, and never keep a copy: the same object is filled in again as the sun moves
+//                          and real (false while Always bright is on in Settings: then it is always day). bright is the opposite
+//                          of real. Always read as game.daylight?.night, and never keep a copy: the same object is filled in again as the sun moves
 //   traffic                set by cars.js: cars is a list of { x, z, yaw, v, body: 3 points along it }
 //   weather                set by weather.js: the real weather over campus now. kind is 'clear', 'cloud', 'fog', 'rain' or 'snow'.
 //                          cloud, rain, snow and fog go from 0 to 1. windKmh, tempC (null if unknown), at (when it was fetched,
@@ -131,6 +144,7 @@ import hoops from './play/hoops.js'
 import squirrel from './play/squirrel.js'
 import nightAnimals from './play/night-animals.js'
 import gulls from './play/gulls.js'
+import flashlight from './play/flashlight.js'
 import volley from './play/volley.js'
 import marker from './play/marker.js'
 import security from './play/security.js'
@@ -153,15 +167,19 @@ import queue from './online/queue.js'
 import voice from './online/voice.js'
 import faces from './people/faces.js'
 import rewind from './online/rewind.js'
+import sharedClock from './online/clock.js'
 import peopleList from './online/people-list.js'
 import chatButton from './screen/chat-button.js'
 import turnKeys from './screen/turn-keys.js'
 import wardrobe from './people/wardrobe.js'
 import guide from './screen/guide.js'
+import quests from './play/quests.js'
 import startView from './screen/start-view.js'
+import mainMenu from './screen/main-menu.js'
 import menu from './screen/menu.js'
 import inside from './buildings/inside.js'
 import doors from './buildings/doors.js'
+import tape from './buildings/tape.js'
 // achievements goes first, so the others can call award. lobby, voice, rewind and peopleList use the ones before.
 // shove goes last: it bends the joints of people who are falling, after everyone else has moved theirs.
 export const MODS = [
@@ -191,6 +209,7 @@ export const MODS = [
   voice,
   faces,
   rewind,
+  sharedClock,
   peopleList,
   chatButton,
   turnKeys,
@@ -201,6 +220,7 @@ export const MODS = [
   squirrel,
   nightAnimals,
   gulls,
+  flashlight,
   marker,
   security,
   carry,
@@ -210,9 +230,12 @@ export const MODS = [
   minimap,
   waypoint,
   guide,
+  quests, // after guide, whose card it shares
   inside,
   doors,
+  tape,
   startView,
+  mainMenu,
   menu,
   shove,
 ]

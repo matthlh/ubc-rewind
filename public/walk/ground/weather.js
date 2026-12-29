@@ -7,7 +7,7 @@
 //
 // It sets game.weather = { kind, cloud, rain, snow, fog, windKmh, tempC, at, live }. The object stays the same one, so other
 // features can keep hold of it. live is false when the weather is not known, or is switched off: then it is a clear day.
-// Skipping the clock ahead with N does not change the weather, because nobody knows what it will be then.
+// Setting another time does not change the weather, because nobody knows what it will be then.
 //
 // It makes the scene's fog thicker, wets the ground, and draws three things of its own: the rain or snow, a lid over the sky
 // and a thin grey veil over the picture. It never touches the sun: it says in `clouds` how much gets through, and daylight.js

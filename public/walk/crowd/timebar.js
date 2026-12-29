@@ -15,20 +15,20 @@ export default function timebar(game) {
     year = span('time-year'), // only when campus is not in today's
     line = span('time-line'),
     then = span('time-then'),
-    thenText = span(''),
-    thenKey = el('kbd', { hidden: true }),
-    hint = span('time-hint'),
-    hintKey = el('kbd'),
     classes = el('div'),
     now = el('i', { className: 'time-now' }),
     track = el('div', { className: 'time-track' }, classes, now),
     // A name for screen readers, and no live region, or they would read it out every minute.
-    bar = el('div', { className: 'time-bar', role: 'group', ariaLabel: 'Campus time' })
+    bar = el('div', { className: 'time-bar', role: 'group', ariaLabel: 'Campus time' }),
+    // Lies over the whole bar. While the mouse is captured nothing can press it, and the Time app on the phone does the same.
+    open = el('button', {
+      type: 'button',
+      className: 'time-open',
+      ariaLabel: 'Open the time',
+      onclick: () => game.clock?.control && game.card('Time', game.clock.control()),
+    })
   track.setAttribute('aria-hidden', 'true')
-  hint.setAttribute('aria-hidden', 'true')
-  then.append(thenText, thenKey)
-  hint.append(hintKey, ' skip ahead')
-  bar.append(el('div', { className: 'time-at' }, time, ' ', day, ' ', year), line, then, hint, track)
+  bar.append(el('div', { className: 'time-at' }, time, ' ', day, ' ', year), line, then, track, open)
   $('hud').append(bar)
 
   const wanted = () => store.get(SAVED, true) !== false
@@ -68,24 +68,17 @@ export default function timebar(game) {
     )
   }
   function draw() {
-    const real = vancouver(Date.now()),
-      t = game.clock?.t ?? real,
-      ahead = Boolean(game.clock?.ahead),
+    const t = game.clock?.t ?? vancouver(Date.now()),
+      ahead = game.clock?.ahead ?? 0,
       d = Math.floor(t / 1440),
-      m = moment(t),
-      key = game.keyName('KeyN'),
-      skips = Boolean(game.clock?.skip)
+      m = moment(t)
     write(time, sayTime(t))
-    write(day, d === Math.floor(real / 1440) ? shortDay(d) : shortDate(d))
+    write(day, d === Math.floor((t - ahead) / 1440) ? shortDay(d) : shortDate(d))
     write(year, pastYear(game.state) || '')
     write(line, m.line)
-    // Skipped ahead, this isn't the real time. The time turns orange, and this says how to get back.
-    write(thenText, ahead ? 'Back to now' : m.then)
-    write(thenKey, key)
-    show(thenKey, skips && (ahead || m.near))
-    write(hintKey, key)
-    show(hint, skips && !ahead && m.then !== '')
-    bar.classList.toggle('ahead', ahead)
+    write(then, m.then)
+    // The time is orange while it isn't the real one.
+    bar.classList.toggle('ahead', ahead !== 0)
     if (d !== drawn) drawDay(d)
     // A tenth of a percent is about a minute.
     const place = `translateX(${(placeOf(t) * 100).toFixed(1)}%)`

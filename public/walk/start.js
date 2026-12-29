@@ -3,7 +3,7 @@ import { ALONE, MEET, SOLO } from '../api.js'
 import { feedbackFrom, PHOTO_FORM } from '../lib.js'
 import { failure } from './start-logic.js'
 import { invited, roomOf } from './online/invites.js'
-import { keeps, startsItself } from './screen/first-visit-logic.js'
+import { keeps, played, startsItself, visit } from './screen/first-visit-logic.js'
 import { store } from './engine/store.js'
 
 const $ = id => document.getElementById(id)
@@ -14,10 +14,10 @@ const relabel = () => {
   $('go').textContent = label()
 }
 
-// A new player gets a first day, unless they say no or came to join a friend. guide.js runs it. Both of these are settled here,
-// before Start saves anything that would make them look like someone who has played.
-$('shown').checked = startsItself(store.get, roomOf(location.hash))
-addEventListener('hashchange', () => ($('shown').checked &&= !roomOf(location.hash)))
+// A new player gets a card before they walk, and then a first day unless they came to join a friend. guide.js runs both. All of
+// this is settled here, before Start saves anything that would make them look like someone who has played.
+Object.assign(visit, { first: !played(store.get), day: startsItself(store.get, roomOf(location.hash)) })
+addEventListener('hashchange', () => (visit.day &&= !roomOf(location.hash)))
 if (store.get('rewind-kept', null) === null) store.set('rewind-kept', keeps(store.get))
 $('name').value ||= store.get('rewind-name', '')
 const hook = 'Carry off the E and ride the 99 with friends, or rewind campus to 1911.',
@@ -29,7 +29,7 @@ const pitch = (...lines) => {
 if (ALONE) {
   $('name').hidden = document.querySelector('label[for=name]').hidden = true
   pitch('Carry off the E and ride the 99, or rewind campus to 1911.', photos, 'This version is just you.', kept)
-} else if (MEET) pitch(hook, 'Walk by yourself, or host a lobby and send friends the link.', photos, kept)
+} else if (MEET) pitch(hook, 'Walk by yourself, or host a server and send friends the link.', photos, kept)
 else pitch(hook, photos, SOLO && kept)
 // Said at once, so nobody who presses Start early joins a friend without having seen what that means.
 if (invited()) pitch(invited())

@@ -135,8 +135,8 @@ async function start(game) {
     ninety.body = []
     ninety.ahead = []
     for (let d = 0; d <= bus.long; d += 1.6) ninety.body.push(bus.line.at(s - d))
-    // Where it will be in the next few seconds, or is about to pull out to.
-    for (let d = 1.6; d < 5 + v * 3.2; d += 1.6) ninety.ahead.push(bus.line.at(s + d))
+    // Where it will be in the next few seconds, or is about to pull out to. It never brakes for them, so they see it coming early.
+    for (let d = 1.6; d < 5 + v * 4.5; d += 1.6) ninety.ahead.push(bus.line.at(s + d))
     return ninety
   }
   // Would you notice a car appearing here?

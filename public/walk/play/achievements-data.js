@@ -44,7 +44,13 @@ export const ACHIEVEMENTS = [
     how: 'Visit a building of each of the 11 faculties',
     gives: 'grad-gown',
   },
-  { id: 'spots-10', of: 'spots', goal: 10, name: 'Ten spots', how: 'Find 10 spots. L lists them' },
+  {
+    id: 'spots-10',
+    of: 'spots',
+    goal: 10,
+    name: 'Ten spots',
+    how: 'Find 10 spots. The Spots app on your phone lists them',
+  },
   { id: 'spots-25', of: 'spots', goal: 25, name: 'Twenty-five spots', how: 'Find 25 spots', gives: 'raccoon' },
   { id: 'spots-60', of: 'spots', goal: 60, name: 'Sixty spots', how: 'Find 60 spots' },
 
@@ -76,7 +82,7 @@ export const ACHIEVEMENTS = [
   { id: 'gull-took', name: 'Seagull', how: 'Lose your food to a seagull' },
   { id: 'carried-e', name: 'The E, moved', how: 'Help carry the E', online: true },
   { id: 'first-voice', name: 'First words', how: 'Talk to someone by voice', online: true },
-  { id: 'hosted-lobby', name: 'Host', how: 'Host a lobby', online: true },
+  { id: 'hosted-lobby', name: 'Host', how: 'Host a server', online: true },
 
   // Secret
   { id: 'labyrinth', secret: true, name: 'Labyrinth', how: 'Stand in the middle of the Labyrinth' },

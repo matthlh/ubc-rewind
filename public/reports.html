@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex" />
-    <title>Reports, UBC Rewind</title>
+    <title>Reports and suggestions, UBC Rewind</title>
     <style>
       body {
         max-width: 760px;
@@ -75,6 +75,16 @@
       .about {
         font-weight: 600;
       }
+      button[aria-pressed='true'] {
+        color: #fff;
+        background: #182329;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      .words {
+        white-space: pre-wrap;
+      }
       .do {
         display: flex;
         flex-wrap: wrap;
@@ -85,12 +95,16 @@
     <script type="module" src="/reports.js"></script>
   </head>
   <body>
-    <h1>Reports</h1>
+    <h1>Reports and suggestions</h1>
     <form id="open">
       <label for="secret">The admin secret for this server</label>
       <input id="secret" type="password" autocomplete="current-password" required />
-      <button>Open reports</button>
+      <button>Open</button>
     </form>
+    <div class="do" id="which" hidden>
+      <button type="button" id="show-reports" aria-pressed="true">Reports</button>
+      <button type="button" id="show-suggestions" aria-pressed="false">Suggestions</button>
+    </div>
     <p id="note" role="status"></p>
     <label id="old" hidden><input type="checkbox" id="all" /> Show the ones already dealt with</label>
     <main id="list"></main>

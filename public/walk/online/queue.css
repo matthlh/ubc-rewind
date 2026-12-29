@@ -1,4 +1,4 @@
-/* What you see in the corner, and on the Friends page, while the server is full. */
+/* What you see in the corner, and on the Private server page, while the server is full. */
 .queue {
   position: relative;
   display: grid;

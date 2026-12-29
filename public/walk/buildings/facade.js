@@ -5,6 +5,7 @@ import * as THREE from 'three'
 import { fetchAgain } from '../engine/again.js'
 import { breathe } from '../engine/breathe.js'
 import { farLight } from '../engine/sunlight.js'
+import { lampsOn } from '../ground/light.js'
 
 const LAYERS = 7
 // How many metres one copy of each wall photo covers.
@@ -65,7 +66,12 @@ export async function facadeMaterial(renderer, photos, uniforms, anisotropy) {
     arm = await stack(renderer, photos[2], false, 4)
   const material = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide })
   material.onBeforeCompile = shader => {
-    Object.assign(shader.uniforms, uniforms, { tDiff: { value: diff }, tNor: { value: nor }, tArm: { value: arm } })
+    Object.assign(shader.uniforms, uniforms, {
+      tDiff: { value: diff },
+      tNor: { value: nor },
+      tArm: { value: arm },
+      uLampsOn: lampsOn,
+    })
     farLight(shader, uniforms, 'vWP', 'normalize(vWN)')
     shader.vertexShader = shader.vertexShader
       .replace(
@@ -85,7 +91,7 @@ export async function facadeMaterial(renderer, photos, uniforms, anisotropy) {
       .replace(
         '#include <common>',
         `#include <common>
-        uniform highp sampler2DArray tDiff; uniform highp sampler2DArray tNor; uniform highp sampler2DArray tArm;
+        uniform highp sampler2DArray tDiff; uniform highp sampler2DArray tNor; uniform highp sampler2DArray tArm; uniform float uLampsOn;
         varying vec2 vM; varying vec4 vWall; varying vec4 vWin; varying vec4 vLook; varying vec3 vTint; varying vec4 vGlass; varying vec4 vAccent; varying vec3 vWP; varying vec3 vWN;
         ${NOISE}`,
       )
@@ -164,10 +170,12 @@ export async function facadeMaterial(renderer, photos, uniforms, anisotropy) {
             if (t == ty) room = r.y > 0. ? vec3(.62) + 2.2 * lit * step(abs(fract(hit.z * .42) - .5), .1) * step(abs(hit.x), bay * .3) : vec3(.23, .18, .14);
             else if (t == tz) room *= .75 + .4 * vnoise(vec2(hit.x * 1.6 + seed * 60., hit.y * 1.1));
             float day = exp(hit.z * .55);
-            e = room * (.1 + .4 * day + .26 * lit);
+            // By day light falls in from the window. At night the lit rooms are the bright, warm ones, and the rest are dark.
+            vec3 bulb = mix(vec3(1., .6, .24), vec3(1., .78, .46), seed);
+            e = mix(room * (.1 + .4 * day + .26 * lit), min(room, vec3(1.1)) * bulb * (.02 + 1.9 * lit), uLampsOn);
             float drop = seed > .52 && kind == 0. ? (seed - .52) * 1.7 : 0.;      // blinds, some half down
             if (g.y > hw.y - 2. * hw.y * drop && drop > .06)
-              e = vec3(.46, .45, .41) * (.72 + .28 * smoothstep(.2, .5, abs(fract(g.y * 16.) - .5)) * step(px, .03));
+              e = vec3(.46, .45, .41) * (.72 + .28 * smoothstep(.2, .5, abs(fract(g.y * 16.) - .5)) * step(px, .03)) * mix(vec3(1.), bulb * (.03 + 1.3 * lit), uLampsOn);
             if (kind == 2.) { c = e * .55; e *= .12; rough = 1.; }
             else {
               c = vec3(.13, .15, .155) * vGlass.rgb; metal = 1.; rough = .04; e *= mix(vec3(1.), vGlass.rgb, .8);
@@ -706,7 +714,11 @@ export function styleFor(building, x = 0, z = 0, sloped = false) {
       look(WALL.darkBrick, [1.1, 1.05, 1], [0.6, 0.7, 0.15, 0.22], 3),
     ])
   const floors = Math.max(1, Math.min(building.floors, Math.round(building.height / 2.7)))
-  const floor = Math.min(5.2, Math.max(2.7, (building.height - (building.height > 5 ? 0.8 : 0.3)) / floors))
+  // A roof with a peak makes a house taller than its floors. Homes don't have the high floors of a lab or a gym.
+  const floor = Math.min(
+    building.home ? 4 : 5.2,
+    Math.max(2.7, (building.height - (building.height > 5 ? 0.8 : 0.3)) / floors),
+  )
   const roof =
     building.use === 'Housing'
       ? [0.42, 0.42, 0.42]

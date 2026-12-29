@@ -116,6 +116,36 @@ test('feet stay on the ground and do not slide when walking, jogging and running
   }
 })
 
+test('the pace you walk at looks like an easy jog, and running is still a run', () => {
+  const look = speed => {
+    const p = makePerson(3),
+      b = p.userData.bones,
+      dt = 1 / 240,
+      hips = [],
+      elbows = []
+    run(p, speed, 2)
+    let steps = 0,
+      wasDown = true
+    for (let i = 0; i < 240 * 5; i++) {
+      p.userData.walk(speed, dt)
+      p.updateMatrixWorld(true)
+      const down = at(b.toeL).y < 0.024
+      if (down && !wasDown) steps++
+      wasDown = down
+      hips.push(at(b.hips).y)
+      elbows.push(at(b.foreR).z)
+    }
+    const range = list => Math.max(...list) - Math.min(...list)
+    return { steps: (steps * 2) / 5, bounce: range(hips), swing: range(elbows) }
+  }
+  const jog = look(WALK),
+    flat = look(RUN)
+  // An easy jog is about 150 to 165 steps a minute. It was over 180.
+  assert.ok(jog.steps >= 2.3 && jog.steps <= 2.8, `${jog.steps} steps a second`)
+  assert.ok(jog.bounce > 0.05 && jog.bounce < 0.13, `bounces ${jog.bounce} m`)
+  assert.ok(flat.steps > jog.steps * 1.4 && flat.swing > jog.swing * 1.3, `${flat.steps} steps, swings ${flat.swing} m`)
+})
+
 test('every pose can be struck, standing or moving, and lets go again', () => {
   for (const look of [wear(s => s.bag), wear(s => !s.bag)])
     for (const speed of [0, 2.6]) {

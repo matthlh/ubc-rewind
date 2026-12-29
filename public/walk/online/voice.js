@@ -158,7 +158,8 @@ export default function make(game) {
   // connects before then.
   let note = null
   function notice() {
-    if (!open() || !asks(choice, lobby.voice)) {
+    // One thing at a time: a new player gets the question after their first day. Until then nothing connects either.
+    if (!open() || !asks(choice, lobby.voice) || game.guide?.newcomer) {
       note?.remove()
       note = null
       return
@@ -179,7 +180,7 @@ export default function make(game) {
         { className: 'voice-note', role: 'status' },
         el('p', {
           textContent:
-            'Hear people near you? Your browsers would connect directly, so people in this lobby could find your network address (IP). Turning on your microphone connects you too.',
+            'Hear people near you? Your browsers would connect directly, so people on this server could find your network address (IP). Turning on your microphone connects you too.',
         }),
         el('p', {
           className: 'voice-esc',
@@ -188,6 +189,9 @@ export default function make(game) {
         el('div', {}, pick('Hear people', true, 'primary'), pick('No thanks', false, 'people-button')),
       )
       $('hud').append(note)
+      // How tall it is, so the buttons on a phone can end above it. See touch.css.
+      const asked = note
+      new ResizeObserver(() => $('hud').style.setProperty('--asked', `${asked.offsetHeight}px`)).observe(asked)
     }
     // Buttons are no use while the game has the mouse.
     note.classList.toggle('held', Boolean(document.pointerLockElement))
@@ -201,10 +205,10 @@ export default function make(game) {
   }
   async function speak() {
     if (!others.ws || !lobby.id)
-      return toast(MEET ? 'Host or join a lobby first, then you can talk.' : 'Join a lobby first.')
+      return toast(MEET ? 'Host or join a server first, then you can talk.' : 'Join a server first.')
     if (!lobby.voice)
       return toast(
-        lobby.open ? 'Voice is only for private lobbies. Start one to talk with friends.' : 'There is no voice here.',
+        lobby.open ? 'Voice is only for private servers. Start one to talk with friends.' : 'There is no voice here.',
       )
     if (choice === false) return toast('To talk, turn on “Hear people nearby” in Settings.')
     if (muted()) return toast('The host has muted you.')

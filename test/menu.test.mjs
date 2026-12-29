@@ -4,6 +4,7 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { basename } from 'node:path'
 import { KEYS } from '../public/walk/screen/bindings.js'
 import { extrasOf } from '../public/walk/screen/menu.js'
+import { tabOf } from '../public/walk/screen/menu-logic.js'
 import { FEEDBACK_FORM, feedbackFrom, PHOTO_FORM } from '../public/lib.js'
 
 const dir = new URL('../public/walk/', import.meta.url),
@@ -74,5 +75,14 @@ test('the photo form is left empty or is a full web address', () => {
 test('a form that could not open in a new tab is offered as a link', () => {
   for (const [f, src] of Object.entries(code))
     assert.doesNotMatch(src, /window\.open\([^)]*noopener/, `${f} can't tell if its tab opened`)
-  assert.match(code['menu.js'], /className: 'primary form-link'/)
+  assert.match(code['suggest.js'], /className: 'primary form-link'/)
+})
+
+test('Settings keeps how campus looks on one tab, whether a setting has an id yet or only a name', () => {
+  for (const s of [{ name: 'Graphics' }, { id: 'graphics', name: 'Quality' }, { id: 'bright', name: 'Always bright' }])
+    assert.equal(tabOf(s), 'graphics', s.name)
+  for (const s of [{ name: 'Time bar' }, { id: 'quests', name: 'Quests' }]) assert.equal(tabOf(s), 'game', s.name)
+  // The names it goes by are still the ones in use.
+  const all = Object.values(code).join('')
+  for (const name of ['Graphics', 'Season', 'Live weather']) assert.ok(all.includes(`name: '${name}'`), name)
 })
