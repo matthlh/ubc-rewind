@@ -4,19 +4,35 @@ This guide covers the controls and activities in [UBC Rewind](https://ubc-rewind
 
 ## Start
 
-1. Open the game and press **Start walking**. While campus loads, the button says **Start when it’s ready**: press it then and the game starts by itself. Keep **Show me around first** ticked for [your first day](#your-first-day). While campus loads, press **New look** until you see someone you like.
-2. Move your mouse to look around. If nothing turns, click the game once. `Esc` gives you the mouse back and opens the menu, with the controls and settings.
-3. When you see an **orange marker**, walk up to it and press `E`.
+1. Open the game. While campus loads, type a name if you like and choose your character: body, skin, hair and hair colour. **Random** picks for you, and the game remembers your choice. More clothes are in the [wardrobe](#things-to-do) once you’re in.
+2. Press **Start walking**. While campus loads, the button says **Start when it’s ready**: press it then and the game starts by itself. The first time you play, a card asks for the **Time of day** and the **Graphics** level. **Real time** follows the real sun, and **Always bright** keeps it an afternoon. Both are in Settings later too. Press **Continue**, or **Skip** to change nothing and skip your first day too.
+3. Move your mouse to look around. If nothing turns, click the game once. `Esc` gives you the mouse back and opens the [menu](#the-menu).
+4. When you see an **orange marker**, walk up to it and press `E`.
 
 ### Your first day
 
 A student in a UBC hoodie waits by the E and gives you six small errands: walk over to them, throw the basketball, high-five them, find the Nest on the map, ride a bike there, and open **Photos**. A card in the corner says what to do next. Finish and the UBC hoodie is in your wardrobe.
 
-It starts by itself the first time you play, unless you came through a friend’s link. `G` skips it. To start it later, walk up to the student and press `E`, or press `Esc` and choose **Start your first day**. There is none in the years before the Nest was built.
+It starts by itself the first time you play, unless you came through a friend’s link. `G` skips it. To start it later, walk up to the student and press `E`, or press `Esc`, then **Settings**, and choose **Start your first day**. There is none in the years before the Nest was built.
+
+The last card asks what you want next: **Quests** or **Free play**. Press `1` or `2`, or click one.
+
+### Quests
+
+Quests give you one goal at a time, on the same card in the corner. A column of light shows where to go. There are six:
+
+1. Carry the E off, at least 10 metres.
+2. Ride the 99.
+3. Walk to Wreck Beach.
+4. Score a basket.
+5. Read an r/UBC board.
+6. Add a photo of a building that has none.
+
+`G` skips a quest and moves on to the next. If you do a later one early, it counts. To turn quests on or off, press `Esc`, then **Settings**, and change **Quests**. The game remembers how far you got.
 
 ## Controls
 
-To change a key, press `Esc`, open **Keybinds** and click the key you want to change. Then press its replacement.
+To change a key, press `Esc`, then **Settings**, then **Keybinds**, and click the key you want to change. Then press its replacement.
 
 **Moving**
 
@@ -51,16 +67,34 @@ To change a key, press `Esc`, open **Keybinds** and click the key you want to ch
 | `I` | Your phone. Again to put it away |
 | `M` | The map |
 | `O` | Achievements |
-| `L` | Spots you have found, and the way to the next one |
-| `N` | Skip to the next class change. Again to come back |
+| `L` | Flashlight on or off. See [Day and night](#day-and-night) |
 | `R` | Rewind campus. See [Rewind](#rewind) for who can |
-| `G` | Skip your first day |
-| `B` | Suggest something, or report a bug. It already says where you are standing. There is a button at the top of the screen too |
-| `Esc` | Menu: invite friends, people, keys, wardrobe and settings. Send a photo, a suggestion or a bug here too |
+| `G` | Skip your first day, or a quest |
+| `B` | Suggest something, or report a bug. See [Suggestions](#suggestions) |
+| `Esc` | The [menu](#the-menu). Again to go back |
 
 **Your face changes by itself.** It laughs when you cheer, goes dizzy when you get knocked over and looks surprised when someone pushes you. If someone near you can hear you on voice, they see your mouth move.
 
 **Playing on a phone or tablet:** left thumb walks, right thumb looks. The faint circle at the bottom left is for walking, but anywhere on the left side works. Everything else is a button, and **Menu** has the rest.
+
+## The menu
+
+Press `Esc`, or tap **Menu** on a phone.
+
+| Entry | What it does |
+| --- | --- |
+| Resume | Back to the game |
+| Private server | Invite people, see who is here, and [rewind campus](#rewind) |
+| Character | How you look: body, hair, clothes, hats and outfits |
+| Settings | **Game** has quests, the time bar, mouse speed, whether people can push you, and starting your first day again. **Graphics** has the graphics level, **Always bright**, the season and live weather. **Keybinds** has the keys, on a computer only |
+| Suggestions | Tell us what to add, change or fix |
+| Main menu | Leaves your server and goes back to the start screen. If you host a server, it closes for everyone, so the game asks first |
+
+During a game such as volleyball, there is an entry to quit it too.
+
+### Suggestions
+
+Press `B`, or the button at the top of the screen, and write what we should add, change or fix. It takes up to 1000 characters. Where you are standing is sent with it. Other players can’t see it. If the server can’t take it, a form opens instead.
 
 ## Your phone
 
@@ -70,12 +104,16 @@ Press `I`, or the **Phone** button on a touch screen.
 | --- | --- |
 | Map | Shows where you are and which way you face. Search or tap a place, then press **Go there** to be there at once, or **Show the way** to walk |
 | Photos | The photo record of campus, year by year: which well-known buildings have a photo and which views are missing. Orange places on the map have something |
-| Friends | Invite people, see who is here, and [rewind campus](#rewind) |
+| Private server | Invite people, see who is here, and [rewind campus](#rewind) |
 | Leave something | Leaves a photo, clip or note right where you stand |
 | Timetable | Type in your own classes: the days, the times and the building. It shows the walk from each class to the next. See below |
 | Games | Everything you can play |
 | Weather | What the weather over campus is right now, and where the report comes from |
-| Settings | Graphics, with a line on what each level means, live weather, real daylight, the season, the time bar, look or mouse speed, whether people can push you, and which version you are playing |
+| Settings | The same settings as in the [menu](#the-menu), in one list, without the keys. The bottom says which version you are playing |
+| Time | What time it is on campus, and [setting it](#setting-the-time) |
+| Spots | How many of the 79 spots you have found, how far the nearest one left is and which way, and the posts you pinned |
+| Achievements | What you have earned, and how to get the rest |
+| Wardrobe | The same page as **Character** in the menu |
 
 The round map at the top left turns as you look around and shows where the 99 is. N marks north. Click the map to open it fully.
 
@@ -90,24 +128,36 @@ Search knows short names such as IKB, the Nest and the E. It also finds Wreck Be
 Turn campus back as far as 1911, and only the UBC buildings that were up by then are left. The houses and apartments around campus stay, because we don't know when they were built. They look the way they do in the game today, so it is a rough picture of what stood where, not of how it looked.
 
 - **With `R`.** The years run back until you press it again. At 1911 they run forward.
-- **On your phone.** Open **Friends** and drag the slider under **Rewind campus**. It is on the **Friends** page in the menu too.
+- **On your phone.** Open **Private server** and drag the slider under **Rewind campus**. It is on the **Private server** page in the menu too.
 - **By yourself,** only you see it.
-- **In a private lobby,** the host sets the year and everyone sees it, also friends who join later. Nobody else can change it. **Friends** shows them which year it is. A new lobby starts in this year.
-- **In a public lobby,** campus is always in this year.
+- **In a private server,** the host sets the year and everyone sees it, also friends who join later. Nobody else can change it. The **Private server** page shows them which year it is. A new server starts in this year.
+- **In the public server,** campus is always in this year.
 
 While campus is in another year, that year shows beside the time at the top. With the **Time bar** off, it is under the name of the place.
 
 ## Weather
 
-Campus has the weather Vancouver really has right now: rain, snow, a grey sky or fog. It is checked about every 15 minutes, and the rain stays out of buildings you walk into. The sun dims behind the clouds, and rain wets the ground. If the report can’t be fetched, you get a clear day. Skipping the clock ahead with `N` doesn’t change it.
+Campus has the weather Vancouver really has right now: rain, snow, a grey sky or fog. It is checked about every 15 minutes, and the rain stays out of buildings you walk into. The sun dims behind the clouds, and rain wets the ground. If the report can’t be fetched, you get a clear day. Setting another time doesn’t change it.
 
-To get the report, your browser asks a weather service called Open-Meteo about campus. It is never told where you are, but like any website it sees your network address. To stop that, press `Esc`, then **Settings**, and turn **Live weather** off. Campus then always has a clear day.
+To get the report, your browser asks a weather service called Open-Meteo about campus. It is never told where you are, but like any website it sees your network address. To stop that, press `Esc`, then **Settings**, then **Graphics**, and turn **Live weather** off. Campus then always has a clear day.
 
 ## Day and night
 
-Campus is lit like an afternoon, whatever the hour. To have the light follow the real sun, press `Esc`, then **Settings**, and turn on **Real daylight**. Then it is light by day, red around sunset and dark at night with the lamps lit, when each really happens in Vancouver, and skipping ahead with `N` moves the sun too.
+The light follows the real sun in Vancouver: light by day, red around sunset and dark at night. After dark the lamps light the ground and walls around them, and some windows glow.
+
+**To keep it bright,** press `Esc`, then **Settings**, then **Graphics**, and turn on **Always bright**. Then it is an afternoon at any hour. Only you see that.
+
+**Flashlight:** press `L`, or tap **Flashlight** on a phone when it is dark. Press it again to turn it off. It works indoors too, and friends see your beam.
 
 The sun in the sky and the shadows stay where they are all day. Only the light changes.
+
+### Setting the time
+
+Press `I` and open **Time**. On a phone or tablet, you can also tap the time at the top of the screen. On a computer, clicking it works while the game doesn’t have your mouse. Drag the slider to an hour, or press **Next class change**. **Now** goes back to the real time. The sun and the students follow. While it isn’t the real time, the time at the top is orange.
+
+- **By yourself,** you set your own.
+- **In a private server,** the host sets it for everyone.
+- **In the public server,** it is always the real time.
 
 ## Things to pick up
 
@@ -149,60 +199,61 @@ The **99** runs its real route to the bus loop. When it stops, walk up to the fr
 - **Play basketball.** There is a hoop by the E. Pick up a basketball, look at the hoop, hold the left button and let go at about half. It bounces off the board and the ring.
 - **Play volleyball, six a side indoors or two a side on the beach.** The court is on Main Mall, behind the hoop. Press `P` there, or tap **Setup**, to pick your position, to choose Beginner or Advanced, to change the game, and to add or drop bots on each side. Step onto the court to join in, or pick up the ball. If you only want to watch, stay off the court or use a bench. The thin ring on the ground is where to stand. `E` picks up the ball and `Q` puts it down. To serve, stand behind the back line and click: that is an easy one that always goes in. Or hold the button for a moment to toss the ball up, jump when the ring on the ground turns gold, and click as the ball comes down. The better your timing, the harder it is to pass, and a badly timed one can miss. Click to pass a low ball to the setter. Click under a high one to set it. In Beginner the timing is easy and the game picks who hits. In Advanced your timing counts for more, and you pick who you set with `1` left, `2` middle, `3` right or `4` pipe, whichever way you face, so you can set behind you. Press the same one again for a high set, or in the middle for a 51, 31 or 61. When you hit, that is the set you want. Jump and click to hit. On your side's second touch, a click in the air is a jump set, to the same player as from the ground, and a right-click, or holding the button, is a dump: the ball drops just over the net on the side you face. On a phone, hold **Hit** to dump. Jump at the net just before they hit to block: well timed, the ball goes straight down, and early or late it bounces up or flies out off your hands. On the beach one of you blocks and the other stays back, so be at the net if you want to block, and your partner goes up when you are not. Hold the button to send the ball over. Everyone on a team serves in turn, bots too: you keep the serve while your side wins, and the next one has it when you win it back. If somebody does not serve for 20 seconds, the ball goes to the next player on their side. Press `E` at a net pole for the rules.
 - **Pet the squirrel.** A black squirrel lives by the E. Walk up slowly and press `E`. Run at it and it goes up a tree.
-- **Raccoons and coyotes at night.** With **Real daylight** on in Settings, a raccoon or a coyote sometimes turns up near you outdoors after dark. With it off they never come, because it is never night. A coyote watches you from a distance and trots off if you come closer. A raccoon goes about its business and moves off when you get close. Follow or run at either and it leaves. You can't feed, pet or catch them. Real ones are wild animals too: Metro Vancouver asks people [never to feed coyotes or try to get close to wildlife](https://metrovancouver.org/services/regional-parks/wildlife-safety). Each player sees their own.
-- **Survive a class change.** The paths fill up when classes let out, around 2:50 for example. The crowd thins out afterward.
+- **Raccoons and coyotes at night.** A raccoon or a coyote sometimes turns up near you outdoors after dark. With **Always bright** on they never come, because it is never night. A coyote watches you from a distance and trots off if you come closer. A raccoon goes about its business and moves off when you get close. Follow or run at either and it leaves. You can't feed, pet or catch them. Real ones are wild animals too: Metro Vancouver asks people [never to feed coyotes or try to get close to wildlife](https://metrovancouver.org/services/regional-parks/wildlife-safety). Each player sees their own.
+- **Survive a class change.** The paths fill up when classes let out, around 2:50 for example. The crowd thins out afterward. **Next class change** takes you to the next one: see [Setting the time](#setting-the-time).
 - **Knock people over.** They’ll get back up, though they won’t be happy about it.
 - **High five someone.** Hold `T` next to a friend or a student, point at **High five**, **Dap** or **Rock paper scissors**, and let go. They press `E` to join in. Press `E` at the last moment to pull your hand away.
 - **Talk to students.** They say where they are going and what is on today, and point you to spots you have not found. Friends talk to each other too.
-- **Go inside.** The Abdul Ladha Science Student Centre on East Mall is open. Walk in through either open door, find room 104, and press `E` by a chair to sit down. The whiteboards work with the marker. The other buildings can’t be entered. Stop at one of their doors and the game says so.
+- **Go inside.** The Abdul Ladha Science Student Centre on East Mall is open. Walk in through either open door and press `E` by a chair or sofa to sit down. The stairs lead up to a mezzanine with more tables. Room 104 is off the corridor by the stairs. The whiteboards work with the marker. The other buildings can’t be entered: yellow and black tape across a door means you can’t go in.
 - **Ride on a car roof.** Jump on while it waits, then hold on.
 - **Find every spot.** There are 79 around campus.
 - **Pin a Reddit post.** Each board shows r/UBC posts about that spot. To pin one, copy the post’s address and paste it into the board.
 - **Paint the Engineers’ Cairn.** The engineers will paint it back.
 - **Look at the art.** Press `E` beside a sculpture or pole to read who made it and where the facts come from.
-- **Change how you look.** Press `Esc`, then **Wardrobe**, then **New look** until you see someone you like. The game remembers.
-- **Dress up.** There are [10 hats and 7 outfits](costumes.png). Some stand around campus and some come with achievements. Press `Esc`, then **Wardrobe**, to see what is left and where to look.
+- **Change how you look.** Press `Esc`, then **Character**. Pick your body, skin, hair, top, bottom and their colours, or press **Random**. Shorts and skirts don’t go with a coat. The game remembers.
+- **Dress up.** There are [10 hats and 7 outfits](costumes.png). Some stand around campus and some come with achievements. Press `Esc`, then **Character**, to see what is left and where to look. You can try on the ones you don’t have yet.
 - **Earn achievements.** Ride the 99, visit every faculty, walk 20 km. Three are secret. Press `O` to see how to go about the ones you have left, and roughly how far away they are.
 - **Walk down to Wreck Beach.** Trails 3, 4, 6 and 7 all reach the sand.
 - **Fill in the photo record.** Press `I`, then **Photos**. Pick a year and a building, then add a view it is missing. Once a building has photos from two years, you can compare them.
-- **Change the season.** Press `Esc`, then **Settings**, and pick a **Season**. In spring some of the small trees are in flower and drop petals. In fall the leafy trees turn and drop leaves. In winter the leafy trees are brown. Conifers stay green. **Auto** goes by today’s date in Vancouver, and the game remembers what you pick. Only you see your season.
+- **Change the season.** Press `Esc`, then **Settings**, then **Graphics**, and pick a **Season**. In spring some of the small trees are in flower and drop petals. In fall the leafy trees turn and drop leaves. In winter the leafy trees are brown. Conifers stay green. **Auto** goes by today’s date in Vancouver, and the game remembers what you pick. Only you see your season.
 - **Leave your mark.** Stand by a wall, press `I`, then **Leave something**. Your photo stays on that wall.
 
 ![The Engineers' Cairn on Main Mall](engineers-e.jpg)
 
 ## Play with other people
 
-Press **Start walking** and you're in a **public lobby** with whoever else is playing, up to 100 people. The top left says which kind of lobby you're in and how many people are there. Hold `Tab` to see who they are.
+Press **Start walking** and you're in the **public server** with whoever else is playing, up to 100 people. The top left says which kind of server you're in and how many people are there. Hold `Tab` to see who they are.
 
-**To bring a friend,** press `Esc`, then **Friends**, then **Copy invite link**. The link puts them in your lobby, right where you're standing.
+**To bring a friend,** press `Esc`, then **Private server**, then **Copy invite link**. The link puts them in your server, right where you're standing.
 
-If you open a friend's link after they have left, the game says that nobody is there, or that the host isn't. You can still join a public lobby from the **Friends** page, or from the message itself if it has the button.
+If you open a friend's link after they have left, the game says that nobody is there, or that the host isn't. You can still join a public server from the **Private server** page, or from the message itself if it has the button.
 
-**To play with friends only,** press **Start a private lobby** on the same page, then copy the link. Only people with the link can get in.
+**To play with friends only,** press **Start a private server** on the start screen or on the same page, then copy the link. Only people with the link can get in.
 
-| | Public lobby | Private lobby |
+| | Public server | Private server |
 | --- | --- | --- |
 | Who can join | Anyone | People with the link |
 | Voice | No | Yes |
 | Host | Nobody | You, if you started it |
 | [Rewind](#rewind) | No | The host sets the year |
+| [The time](#setting-the-time) | Always the real time | The host sets it |
 
-- **If you're the host,** you can lock the lobby, mute or kick someone, and [rewind campus](#rewind) for everyone in it. If you leave, whoever has been there longest takes over.
-- **Voice:** the game asks once if you want to hear people near you. Voice connects you straight to each other, so people in the lobby could find your network address (IP). Nothing connects until you press **Hear people**, or turn your microphone on with `Y`. Press `Y` again to turn it off. The closer you are, the louder. To change your mind, use **Hear people nearby** in Settings. Only invite people you trust.
-- **Someone being awful?** Press `Esc`, then **Friends**, then **Mute**. **Block** and **Report** are under **More**.
+- **If you're the host,** you can lock the server, mute or kick someone, and [rewind campus](#rewind) or [set the time](#setting-the-time) for everyone in it. **Main menu** closes the server for everyone, and the game asks first. If you leave any other way, such as closing the tab, whoever has been there longest takes over.
+- **Voice:** the game asks once if you want to hear people near you. Voice connects you straight to each other, so people in the server could find your network address (IP). Nothing connects until you press **Hear people**, or turn your microphone on with `Y`. Press `Y` again to turn it off. The closer you are, the louder. To change your mind, use **Hear people nearby** in Settings. Only invite people you trust.
+- **Someone being awful?** Press `Esc`, then **Private server**, then **Mute**. **Block** and **Report** are under **More**.
 
 Notes and photos are saved in your own browser, so only you see them. To help fix the 3D buildings, send photos to us with the photo form too. The form for adding a photo has a link to it.
 
-**If the campus is full,** you walk alone and the top left says so. When someone leaves, a **Connect** button shows there and on the **Friends** page. Press it, or `J`. First come, first served. You can't start a private lobby while it's full either.
+**If the campus is full,** you walk alone and the top left says so. When someone leaves, a **Connect** button shows there and on the **Private server** page. Press it, or `J`. First come, first served. You can't start a private server while it's full either.
 
-**If the server is down,** the **Friends** page has **Host a lobby** instead. That one runs in your browser for up to 9 friends, and closes when you close the game. On a phone, it may pause while you use another app, so come straight back after sending the link. Everyone connects straight to you, so you could each find the other's network address. Some school and work Wi-Fi blocks it, so try home Wi-Fi or phone data.
+**If the server is down,** the **Private server** page has **Host a server** instead. That one runs in your browser for up to 9 friends, and closes when you close the game. On a phone, it may pause while you use another app, so come straight back after sending the link. Everyone connects straight to you, so you could each find the other's network address. Some school and work Wi-Fi blocks it, so try home Wi-Fi or phone data.
 
 To run your own server, see [Hosting](HOSTING.md).
 
 ## Stuck?
 
-- **Slow, or is your computer getting hot?** Press `Esc`, then **Settings**, and set **Graphics** to **Low**. Closing other tabs helps too. On **Auto**, the game picks for you and turns itself down if it can’t keep up. A day later it tries a level higher again.
-- **Too dark to see?** **Real daylight** is on and it is night in Vancouver. Press `Esc`, then **Settings**, and turn it off.
+- **Slow, or is your computer getting hot?** Press `Esc`, then **Settings**, then **Graphics**, and set the level to **Low**. Closing other tabs helps too. On **Auto**, the game picks for you and turns itself down if it can’t keep up. A day later it tries a level higher again.
+- **Too dark to see?** It is night on campus. Press `L` for your flashlight, or press `Esc`, then **Settings**, then **Graphics**, and turn on **Always bright**.
 - **Mouse won’t look around?** Click the game once. `Esc` gives you the mouse back.
 - **“This browser or device can’t show 3D”?** The game needs WebGL. Try an up-to-date Chrome, Firefox, Edge or Safari, or another device. Some work and school computers switch it off.
 - **“This browser is too old”?** Update it, or try another one.
