@@ -209,20 +209,20 @@ export class Voices {
     if (this.said.size > 600) for (const [k, at] of this.said) if (now - at > this.gap) this.said.delete(k)
   }
   // Any of a list, but those nobody has used lately go first.
-  freshest(list, age) {
+  freshest(list, age, random = this.random) {
     if (list.length < 2) return list[0]
     const unused = list.filter(x => age(x) > this.gap),
       from = unused.length ? unused : list.sort((a, b) => age(b) - age(a)).slice(0, Math.ceil(list.length / 4))
-    return from[Math.floor(this.random() * from.length)]
+    return from[Math.floor(random() * from.length)]
   }
   // One line of a kind that fits. Nothing at all if everything that fits has been said, unless there has to be one.
-  choose(kind, list, f, now, topics, must = false) {
+  choose(kind, list, f, now, topics, must = false, random = this.random) {
     const all = list
         .filter(([, when, , topic]) => !(topic && topics?.has(topic)) && when(f))
         .map(([id, , say, topic]) => ({ id: `${kind}-${id}`, topic, text: say(f) })),
       fresh = all.filter(x => ![x.text].flat().some(s => this.ago(this.said, s, now) < this.gap)),
       got = fresh.length
-        ? this.freshest(fresh, x => this.ago(this.used, x.id, now))
+        ? this.freshest(fresh, x => this.ago(this.used, x.id, now), random)
         : must
           ? all.sort((a, b) => this.ago(this.said, b.text, now) - this.ago(this.said, a.text, now))[0]
           : null
@@ -254,15 +254,16 @@ export class Voices {
     return lines.filter(Boolean)
   }
   // One of the short things people say when you bump into them.
-  react(kind, now) {
+  // random: the same for everyone who hears it.
+  react(kind, now, random) {
     const list = LINES[kind]
     if (!list?.length) return undefined
-    const text = this.freshest(list.slice(), s => this.ago(this.said, s, now))
+    const text = this.freshest(list.slice(), s => this.ago(this.said, s, now), random)
     this.tell(text, '', now)
     return text
   }
   // A few words between two friends, or nothing.
-  exchange(f, now) {
-    return this.choose('two', EXCHANGES, f, now, null) || null
+  exchange(f, now, random) {
+    return this.choose('two', EXCHANGES, f, now, null, false, random) || null
   }
 }

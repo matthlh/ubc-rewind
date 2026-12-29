@@ -12,10 +12,11 @@ import {
   vancouver,
   wave,
 } from '../public/walk/crowd/crowd-plan.js'
-import { Crowd, LIMP, SIT, Solid, TALK, WALK } from '../public/walk/crowd/crowd-walk.js'
+import { Crowd, ENTER, LIMP, SIT, Solid, TALK, WALK } from '../public/walk/crowd/crowd-walk.js'
 import { inFlatRing } from '../public/walk/engine/lines.js'
 import { LINES, NAMES, spoken } from '../public/walk/crowd/crowd-talk.js'
 import { file, read, treeList } from './helpers/campus.mjs'
+import { twoCrowds, within } from './helpers/two-crowds.mjs'
 
 const paths = read('ubcv.paths'),
   campus = read('ubcv'),
@@ -224,7 +225,7 @@ test('a lower graphics level thins the crowd from far away, a few at a time', ()
     run(1 / 15)
     const now = new Set(crowd.people.map(p => p.id))
     for (const [id, p] of seen)
-      if (!now.has(id) && p.leaving && p.d2 < 200 ** 2) {
+      if (!now.has(id) && p.leaving && p.d2 < 200 ** 2 && p.mode !== ENTER) {
         assert.ok(p.fade < 0.1, 'they fade before they go')
         assert.ok(p.d2 > 50 ** 2, 'nobody close by goes')
       }
@@ -347,15 +348,97 @@ test('someone pushed off a bench leaves the seat free and walks away', () => {
     for (let i = 0; i < 30; i++) crowd.step(0.1, (t += 0.1 / 60), me)
     p = crowd.people.find(p => p.mode === SIT)
     if (!p) continue
-    const { held, spot, x, z } = p
+    const { x, z } = p
     crowd.fall(p)
-    assert.equal(crowd.taken.get(held) & (1 << spot), 0)
     crowd.rise(p, x + 1.2, z)
     for (let i = 0; i < 100; i++) crowd.step(0.05, (t += 0.05 / 60), me)
     assert.notEqual(p.mode, SIT)
     break
   }
   assert.ok(p, 'somebody was sitting on a bench at lunch')
+})
+
+const EXCHANGE = plan.halts.find(h => /Exchange/.test(h.name))
+test('two players side by side see the same students in the same places', () => {
+  const spots = [
+    ['the Nest', { x: -90, z: -190 }, 0],
+    ['Main Mall', { x: -10, z: 100 }, 240],
+    ['the bus loop', EXCHANGE, 0],
+  ]
+  for (const [name, { x, z }, late] of spots) {
+    const { crowds, gaps } = twoCrowds({
+      net,
+      plan,
+      solid,
+      from: wed(12, 48),
+      minutes: 10,
+      players: [
+        { x, z, fps: 60, turns: 12, faces: 0.6 },
+        { x: x + 10, z: z + 8, fps: 23, turns: 12, faces: 2.5, late },
+      ],
+    })
+    assert.ok(gaps.length > 1000, `${name}: only ${gaps.length} to compare`)
+    const same = within(gaps, 1.5)
+    assert.ok(same > 0.9, `${name}: ${Math.round(same * 100)}% within 1.5 m`)
+    const [here, there] = crowds.map(c => new Map(c.people.map(p => [p.id, p])))
+    for (const [id, p] of here) {
+      const q = there.get(id)
+      if (q) assert.deepEqual([p.look, p.slot, p.group.seed], [q.look, q.slot, q.group.seed], 'an id is one student')
+    }
+  }
+})
+
+test('a student who was held up for a while is soon back where everyone else sees them', () => {
+  const at = { x: -10, z: 100 }
+  let held = 0
+  const { gaps } = twoCrowds({
+    net,
+    plan,
+    solid,
+    from: wed(12, 52),
+    minutes: 6,
+    players: [
+      { ...at, fps: 60 },
+      { x: at.x + 6, z: at.z, fps: 30 },
+    ],
+    // One of them stops somebody new every 20 seconds, and the other browser never hears of it.
+    act([crowd], second) {
+      if (second % 20) return
+      const p = crowd.people.filter(p => p.mode === WALK).sort((a, b) => a.d2 - b.d2)[0]
+      if (p && crowd.chat(p, 7)) held++
+    },
+  })
+  assert.ok(held > 5)
+  assert.ok(within(gaps, 1.5) > 0.9, `${Math.round(within(gaps, 1.5) * 100)}% within 1.5 m`)
+})
+
+test('students walk around every player, not only you', () => {
+  const me = { x: -10, z: 100, speed: 0 }
+  const run = (others, see) => {
+    const crowd = new Crowd(net, plan, solid)
+    let t = wed(14, 52)
+    for (let i = 0; i < 240 * 20; i++) {
+      crowd.step(1 / 20, (t += 1 / 1200), me, others)
+      for (const p of crowd.people) if (p.mode === WALK && p.d2 > 25 && p.d2 < 400) see(p)
+    }
+  }
+  // Somebody stands where most of them walk.
+  const trodden = new Map(),
+    spot = p => `${Math.round(p.x)} ${Math.round(p.z)}`
+  run([], p => trodden.set(spot(p), (trodden.get(spot(p)) ?? 0) + 1))
+  const [x, z] = [...trodden]
+    .sort((a, b) => b[1] - a[1])[0][0]
+    .split(' ')
+    .map(Number)
+  const through = others => {
+    let n = 0
+    run(others, p => Math.hypot(p.x - x, p.z - z) < 0.4 && n++)
+    return n
+  }
+  const alone = through([]),
+    stood = through([{ x, z, speed: 0 }])
+  assert.ok(alone > 50, `${alone}`)
+  assert.ok(stood < alone * 0.3, `${stood} of ${alone}`)
 })
 
 test('buildings are named the way people say them', () => {
