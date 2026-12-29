@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { blinking, FACES, faceFor, picture, saying, WHEN } from '../public/walk/people/faces-logic.js'
 import { CELL, PICTURES } from '../public/walk/people/faces-shape.js'
 import { FACE, style } from '../public/walk/people/limbs-shape.js'
-import { makePerson } from '../public/walk/people/people.js'
+import { makePerson, stroll } from '../public/walk/people/people.js'
 import { POSES } from '../public/walk/mods.js'
 import make from '../public/walk/people/faces.js'
 
@@ -128,10 +128,26 @@ test('someone knocked over is dizzy at once, though nobody walks them while they
 
 test('a push that leaves you standing is a surprise for about a second', () => {
   const p = makePerson(3)
-  p.userData.startled = 1
+  p.userData.startle()
   assert.deepEqual(settle(p), FACES.surprised)
   for (let t = 0; t < 1.1; t += STEP) p.userData.walk(0, STEP)
   assert.deepEqual(settle(p), FACES.neutral)
+})
+
+test('surprise wears off while you are not looking, and one from before you looked still shows', () => {
+  const p = makePerson(3),
+    pass = (seconds, seen) => {
+      for (let t = 0; t < seconds; t += STEP) stroll(p, 0, STEP, 9, seen)
+    }
+  p.userData.startle()
+  pass(5, false)
+  pass(STEP, true)
+  assert.equal(p.userData.startled, 0)
+  // Pushed after a long time out of view, and seen straight away.
+  pass(5, false)
+  p.userData.startle()
+  pass(STEP, true)
+  assert.ok(p.userData.startled > 0.9, `${p.userData.startled} s left`)
 })
 
 test('a new expression changes no shapes and nothing else about them', () => {

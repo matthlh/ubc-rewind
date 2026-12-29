@@ -16,7 +16,7 @@ import { makeMotion } from './limbs-motion.js'
 //   userData.style           their own looks: fits, colours and prints, as style() in limbs-shape.js gives them
 //   userData.crank = angle    sets the pedals yourself, for coasting. Leave it unset and they turn with speed
 //   userData.kick             how far through a push a longboarder is, from 0 to 1. 0 is both feet on the board
-//   userData.startled = 1     looks surprised for that many seconds
+//   userData.startle()        looks surprised for a second
 //   userData.talking = true   their mouth moves until you set it back to false. faces.js does this from voice chat
 //   userData.face             the eyes, eyebrows and mouth they show now. faces-logic.js picks them, so don't set it
 export function makePerson(look = 0, ghost = false, wear = '') {

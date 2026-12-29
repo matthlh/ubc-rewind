@@ -189,13 +189,17 @@ export function makeMotion(root, { joints, express, style: { seed, tall, bag, co
     reaching: false,
     goal: null, // where both hands go in the catch pose, from the feet. items.js says
     pair: null, // where their hands go in an emote for two, out in the world. pairs.js says
-    startled: 0, // seconds they still look surprised for. shove.js and crowd.js set it
+    startled: 0, // seconds they still look surprised for
     talking: false, // you can hear their voice. faces.js says
     face: null, // the eyes, eyebrows and mouth drawn on them now
   })
   userData.bones = joints
   userData.pose = name => {
     userData.act = name
+  }
+  // owed is time that has passed but not reached walk() yet, so it must not count against a surprise that starts now.
+  userData.startle = () => {
+    userData.startled = 1 + userData.owed
   }
   // The same body with someone else's looks. How tall they are and whether they have a bag change how they move.
   userData.restyle = s => {
@@ -1082,7 +1086,8 @@ export function makeMotion(root, { joints, express, style: { seed, tall, bag, co
     last.copy(root.position)
     time += dt
     since += dt
-    userData.startled = Math.max(0, userData.startled - dt)
+    // Someone out of view is not walked, and then only by a moment, but they get over it all the same.
+    userData.startled = Math.max(0, userData.startled - Math.max(dt, userData.owed))
     showFace()
     if (limp) {
       if (prop) prop.visible = false
