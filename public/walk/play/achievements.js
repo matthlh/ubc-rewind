@@ -21,7 +21,7 @@ export class Progress {
     this.done = new Set()
     this.n = new Map()
     this.things = new Map()
-    // Costumes that were everyone's from the start when you first played. See first-visit.js.
+    // Costumes that were everyone's from the start when you first played. See first-visit-logic.js.
     const kept = store.get('rewind-kept', [])
     this.kept = new Set(Array.isArray(kept) ? kept : [])
     this.read()

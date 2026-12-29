@@ -3,7 +3,7 @@ import { ALONE, MEET, SOLO } from '../api.js'
 import { feedbackFrom, PHOTO_FORM } from '../lib.js'
 import { failure } from './start-logic.js'
 import { invited, roomOf } from './online/invites.js'
-import { keeps, startsItself } from './screen/first-visit.js'
+import { keeps, startsItself } from './screen/first-visit-logic.js'
 import { store } from './engine/store.js'
 
 const $ = id => document.getElementById(id)

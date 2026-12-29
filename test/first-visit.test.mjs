@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { roomOf } from '../public/walk/online/invites.js'
 import { Progress, owns } from '../public/walk/play/achievements.js'
 import { COSTUMES } from '../public/walk/people/costumes.js'
-import { keeps, played, startsItself } from '../public/walk/screen/first-visit.js'
+import { keeps, played, startsItself } from '../public/walk/screen/first-visit-logic.js'
 
 const HOODIE = COSTUMES.find(c => c.id === 'ubc-hoodie')
 const shop = (has = {}) => {
