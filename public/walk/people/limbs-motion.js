@@ -1,6 +1,7 @@
 // How a person moves: walking, running, jumping, standing about, and every pose in mods.js.
 // Feet follow paths over the ground and the legs are solved to reach them, so a planted foot stays planted.
 import * as THREE from 'three'
+import { picture } from './faces-logic.js'
 import { BONES, phoneProp, twoFingers } from './limbs-shape.js'
 import { clamp, lerp, smooth, TAU } from '../engine/maths.js'
 
@@ -137,7 +138,7 @@ const fingers = vector(),
   wrist = vector(),
   ankle = vector()
 
-export function makeMotion(root, { joints, style: { seed, tall, bag, colors } }) {
+export function makeMotion(root, { joints, express, style: { seed, tall, bag, colors } }) {
   const userData = root.userData,
     list = BONES.map(([name]) => joints[name]),
     from = list.map(() => turned()),
@@ -188,6 +189,9 @@ export function makeMotion(root, { joints, style: { seed, tall, bag, colors } })
     reaching: false,
     goal: null, // where both hands go in the catch pose, from the feet. items.js says
     pair: null, // where their hands go in an emote for two, out in the world. pairs.js says
+    startled: 0, // seconds they still look surprised for. shove.js and crowd.js set it
+    talking: false, // you can hear their voice. faces.js says
+    face: null, // the eyes, eyebrows and mouth drawn on them now
   })
   userData.bones = joints
   userData.pose = name => {
@@ -198,6 +202,10 @@ export function makeMotion(root, { joints, style: { seed, tall, bag, colors } })
     ;({ seed, tall, bag, colors } = s)
     two?.material.color.set(colors.skin)
   }
+
+  // What their face shows, from faces-logic.js.
+  const look = () => express((userData.face = picture(userData, time, seed)))
+  look()
 
   // Start easing from wherever the body is right now.
   function ease(seconds) {
@@ -214,12 +222,14 @@ export function makeMotion(root, { joints, style: { seed, tall, bag, colors } })
     set(on) {
       if (Boolean(on) === limp) return
       limp = Boolean(on)
+      userData.startled = 0
       if (limp) {
         joints.all.position.y += (joints.hips.position.y - REST.hips.y) * tall
         joints.hips.position.copy(REST.hips)
         for (const b of [joints.hips, joints.chest, joints.head, joints.handL, joints.handR, joints.toeL, joints.toeR])
           b.rotation.set(0, 0, 0)
       } else ease(0.55)
+      look()
     },
   })
 
@@ -1073,6 +1083,8 @@ export function makeMotion(root, { joints, style: { seed, tall, bag, colors } })
     last.copy(root.position)
     time += dt
     since += dt
+    userData.startled = Math.max(0, userData.startled - dt)
+    look()
     if (limp) {
       if (prop) prop.visible = false
       if (two) two.visible = false

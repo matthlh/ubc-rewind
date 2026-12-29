@@ -52,6 +52,8 @@ To change a key, press `Esc`, open **Keybinds** and click the key you want to ch
 | `B` | Suggest something, or report a bug. It already says where you are standing. There is a button at the top of the screen too |
 | `Esc` | Menu: invite friends, people, keys, wardrobe and settings. Send a photo, a suggestion or a bug here too |
 
+**Your face changes by itself.** It laughs when you cheer, goes dizzy when you get knocked over and looks surprised when someone pushes you. If someone near you can hear you on voice, they see your mouth move. Press `V`, or look in the wardrobe, to see yourself.
+
 **Playing on a phone or tablet:** left thumb walks, right thumb looks. The faint circle at the bottom left is for walking, but anywhere on the left side works. Everything else is a button, and **Menu** has the rest.
 
 ## Your phone

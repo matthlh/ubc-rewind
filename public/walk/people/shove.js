@@ -762,6 +762,7 @@ export function takeShove(game, body, vx, vz, power, { moved, up } = {}) {
   const l = Math.hypot(c.vx, c.vz) || 1,
     v = 1.5 + c.power * 2.6
   stumbles.set(body, { vx: (c.vx / l) * v, vz: (c.vz / l) * v, t: 0, moved, up })
+  body.userData.startled = 1
   return 'stumble'
 }
 
@@ -1201,6 +1202,7 @@ export default function make(game) {
     seat = 0.5
     nudge = Math.max(nudge, 0.8)
     stumbles.set(mine, { vx: (vx / l) * v, vz: (vz / l) * v, t: 0, mine: true })
+    mine.userData.startled = 1
   }
 
   game.settings?.push({
