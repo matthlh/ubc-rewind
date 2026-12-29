@@ -285,7 +285,7 @@ export function guard(folk, side) {
 }
 const SAVES = 0.5 // of the balls that a block sends straight down, how many get dug up, for a player of 0.5
 export const PULL = 2.3 // metres. A set further off the net than this is not worth a block on the beach
-const SIDE = 0.78, // metres from one pair of hands to the next, for two who go up together
+const APART = 0.78, // metres from one pair of hands to the next, for two who go up together
   MIDDLE = 6 // metres past the net that most hits go
 // Who goes up at the net against a hit: [{ b, w, jump, lead }]. A quick one leaves time for one blocker at most, a high one for two.
 // w: where their hands go. lead: how long before the hit they jump. About 0.26 s is right. The better they are, the more often they
@@ -308,18 +308,17 @@ export function blockers(plan, folk, seq, skill) {
         reads = (beach() ? 0.95 : plan.t < 0.75 ? 0.57 : plan.t < 1.25 ? 0.75 : 0.87) * Math.min(1, 0.55 + good * 0.75)
       return {
         b,
-        w: (roll() - 0.5) * 0.5 * (1.3 - good),
+        off: (roll() - 0.5) * 0.5 * (1.3 - good),
         lead: 0.26 + (roll() - 0.5) * (0.81 - good * 0.36),
         jump: roll() < reads && Math.abs(b.w - w) / RUN + 0.12 < plan.t,
       }
     }),
     // With six, whoever does not go up is off the net for the tips. Two who do have the ball between them.
     out = up.filter(x => x.jump || beach()).sort((a, b) => a.b.w - b.b.w)
-  out.forEach((x, i) => {
+  return out.map(({ off, ...x }, i) => {
     const beside = first ? Math.sign(x.b.w - first.w) || 1 : i - (out.length - 1) / 2
-    x.w = clamp((first?.w ?? w) + beside * SIDE + x.w, -4.2, 4.2)
+    return { ...x, w: clamp((first?.w ?? w) + beside * APART + off, -4.2, 4.2) }
   })
-  return out
 }
 // Who it will be set to. For a quick set the hitter runs in before it is set. A person can call another one until they touch it.
 export function heed(plan, folk, seq) {

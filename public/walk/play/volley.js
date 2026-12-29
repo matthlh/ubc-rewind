@@ -376,10 +376,10 @@ export default function make(game) {
     if (sideOf(ball.u) !== mine) return
     if (lifted()) return serveIt(at, d, ball.y - feet)
     const two = second(),
-      up = me.up > V.LEAP
+      jumped = two && me.up > V.LEAP
     // Pressed before you jumped, or before somebody else touched it.
     if (press?.kind && !press.dump && V.above(ball, me.up)) press.kind = two ? 'set' : 'spike'
-    if (press?.kind && (!press.dump || (two && up))) {
+    if (press?.kind && (!press.dump || jumped)) {
       const { kind } = press,
         y = ball.y - feet,
         level = V.REACH[kind],
@@ -388,11 +388,11 @@ export default function make(game) {
       if (d < reach && y >= lowest && y <= level + 0.06 && (ball.vy <= 0 || !closing || d < 0.5)) {
         const lead = clock - press.at,
           // In the air a click and holding it do different things, and at first they look the same: so while there is time it waits.
-          unsure = two && up && press.down && !press.dump && lead < 0.25
+          unsure = jumped && press.down && !press.dump && lead < 0.25
         if (unsure && y > 1.8) return
         const held = press.down && lead > (unsure ? 0.16 : 0.25),
           last = match.rally.side === mine && match.rally.touches === 2 && match.rally.kind !== 'serve',
-          dump = press.dump || (two && up && held),
+          dump = press.dump || (jumped && held),
           real = dump || (kind === 'spike' && held) ? 'tip' : kind,
           q = V.quality(lead, press.far + Math.max(0, d - 0.5), ball.speed, me.speed, known.sharp),
           off = V.timing(lead, known.sharp)
@@ -400,7 +400,7 @@ export default function make(game) {
         press = null
         ownHit = clock + 0.35
         if (kind !== 'spike') strikePose(dump ? 'spike' : kind, 0.42)
-        if (two && (known.set >= 3 || up)) learnt('air')
+        if (two && (known.set >= 3 || jumped)) learnt('air')
         if (!dump) learnt(kind)
         const wild = [Math.random() * 2 - 1, Math.random() * 2 - 1],
           from = { u: mine ? Math.max(0.16, ball.u) : Math.min(-0.16, ball.u), y: ball.y, w: ball.w },
@@ -1016,11 +1016,10 @@ export default function make(game) {
       ),
     )
   }
+  const group = KEYS.find(k => k[0] === 'KeyE')[1]
   game.hotkeys?.push(
-    ...[
-      ['Click', 'At the volleyball net: pass, set, hit or serve'],
-      ['Right click', 'In the air on the second touch in volleyball: drop it just over the net'],
-    ].map(line => [KEYS.find(k => k[0] === 'KeyE')[1], ...line]),
+    [group, 'Click', 'At the volleyball net: pass, set, hit or serve'],
+    [group, 'Right click', 'In the air on the second touch in volleyball: drop it just over the net'],
   )
   // For checking, and for anything that wants to know how the game is going.
   game.volley = {

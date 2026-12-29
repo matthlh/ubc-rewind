@@ -573,7 +573,7 @@ export function unpack(n) {
   if (!Array.isArray(n) || n.length < 6 || n.length > 7) return null
   if (!n.every(v => Number.isFinite(v) && Math.abs(v) < 5000)) return null
   const [[vu, u], [vy, y], [vw, w], [spin, what], [points, seq], [state, by]] = n.map(part),
-    turns = n.length > 6 ? { turns: [Math.floor(n[6] / 10) - 1, (n[6] % 10) - 1] } : {},
+    turns = n.length > 6 ? [Math.floor(n[6] / 10) - 1, (n[6] % 10) - 1] : null,
     why = what % WHY.length,
     touches = Math.floor(what / WHY.length) % 5,
     hand = Math.floor(what / WHY.length / 5),
@@ -585,10 +585,11 @@ export function unpack(n) {
     score = [Math.floor(points / 100), points % 100],
     ball = new Ball(u / 100 - 50, y / 100 - 10, w / 100 - 50, vu / 100, vy / 100, vw / 100, spin / 1000)
   if (kind === undefined || !phase || state < 0 || points < 0) return null
-  if (turns.turns && (!Number.isInteger(n[6]) || !turns.turns.every(t => t >= -1 && t < 6))) return null
+  if (turns && (!Number.isInteger(n[6]) || !turns.every(t => t >= -1 && t < 6))) return null
   if (side > 1 || first > 1 || state % 10 > 1 || Math.max(...score) > 40 || Math.abs(ball.spin) > 1) return null
   if (Math.abs(ball.u) > 30 || Math.abs(ball.w) > 30 || ball.y < -3 || ball.y > 30 || ball.speed > 40) return null
-  return { ball, phase, kind, who, by, side, touches, first, counts: state % 10 === 1, why, score, seq, ...turns }
+  const all = { ball, phase, kind, who, by, side, touches, first, counts: state % 10 === 1, why, score, seq }
+  return turns ? { ...all, turns } : all
 }
 // Is a message newer than what we have? The numbers go round after 9999. With two at once, the lower id wins on every screen.
 export function newer(seq, from, mine, owner) {

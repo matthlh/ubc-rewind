@@ -181,14 +181,15 @@ function second({
   known,
 } = {}) {
   const at = V.spot(0, 1.3, -0.9),
+    feet = [at.u - 0.35 * face[0], at.w - 0.35 * face[1]],
     p = player({
-      at: [at.u + 0.35 * -face[0], at.w - 0.35 * face[1]],
+      at: feet,
       phone,
       known: { seen: 1, spots: [0, 0], sharp: !!call, ...known },
     })
   p.run()
   if (sizes) for (const [s, n] of sizes.entries()) for (let i = 0; i < 6; i++) p.volley.moreBots(s, i < n ? 1 : -1)
-  p.put(at.u - 0.35 * face[0], at.w - 0.35 * face[1], face)
+  p.put(...feet, face)
   const ball = new V.Ball().put(V.loft({ ...V.spot(0, 5, 1), y: 0.8 }, { ...at, y: 2 }, 4.9)),
     from = {
       by: 9,
@@ -219,23 +220,20 @@ function second({
     set = null,
     y = 0 // how far above your feet the ball was
   const lines = new Set(), // what the game told you
-    chip = p.hud.kids[0]
-  const played = p.until(
+    chip = p.hud.kids[0],
+    // Is it time to press? up: where the ball comes down to hands in the air.
+    now = up => {
+      if (early) return up?.t < (jump ? 0.45 : 0.25)
+      if (late) return S.ball.vy < 0 && S.ball.y - p.me.up < 2.4
+      return jump ? p.me.up > 0.15 : fall(S.ball, 2.05)?.t < 0.25
+    }
+  p.until(
     () => S.seq !== 50,
     3,
     () => {
       const up = fall(S.ball, 2.55)
       if (jump && up && up.t < 0.33) p.jump()
-      if (
-        !pressed &&
-        (early
-          ? up?.t < (jump ? 0.45 : 0.25)
-          : late
-            ? S.ball.vy < 0 && S.ball.y - p.me.up < 2.4
-            : jump
-              ? p.me.up > 0.15
-              : fall(S.ball, 2.05)?.t < 0.25)
-      ) {
+      if (!pressed && now(up)) {
         pressed = p.volley.clock
         press('pointerdown')
       } else if (pressed && !hold && p.volley.clock - pressed > 0.08) press('pointerup')
@@ -250,12 +248,10 @@ function second({
     p,
     y,
     lines: [...lines].join('\n'),
-    played,
     set,
     kind: S.kind,
     by: S.kind && (S.who || S.by),
     down: fall(S.ball),
-    up: p.me.up,
   }
 }
 

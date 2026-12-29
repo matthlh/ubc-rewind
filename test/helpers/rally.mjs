@@ -1,27 +1,25 @@
 import { mix } from '../../public/walk/engine/maths.js'
-import { JUMP } from '../../public/walk/people/pace.js'
 import * as V from '../../public/walk/play/volley-logic.js'
 import * as T from '../../public/walk/play/volley-team.js'
 
-const { Ball, COURT } = V,
-  TOP = JUMP / 12 // seconds from the ground to the top of a jump
+const { Ball, COURT } = V
 
-// A whole rally between bots, step by step, as the game plays it. nets: for every hit, who was up to block it as the ball got to
-// the net, how far their hands were from it to the side, and how far the top of their jump was from that moment, in seconds.
+// A whole rally between bots, step by step, as the game plays it. nets: for every hit, the tempo of the set, and for everyone who
+// was up to block it as the ball got to the net, how far their hands were from it to the side.
 export function rally(seed, good, people = [], seen = () => {}) {
   let i = seed * 7919,
     clock = 0,
     plan = null,
     end = null,
-    set = null,
-    net = null
+    tempo, // of the touch before
+    net = null // a hit on its way to the net
   const any = () => mix(++i, seed) / 2 ** 32,
     bots = T.makeBots(),
     folk = T.lineup(people, bots, true),
     ball = new Ball(),
     S = { ball, phase: 'live', who: 0, rally: V.rally(), seq: seed * 100 },
     skill = () => good,
-    pose = (b, name, s) => Object.assign(b, { act: name, until: clock + s, from: clock }),
+    pose = (b, name, s) => Object.assign(b, { act: name, until: clock + s }),
     hits = [],
     nets = [],
     think = () => (plan = T.think(S, folk, clock, skill)),
@@ -33,9 +31,8 @@ export function rally(seed, good, people = [], seen = () => {}) {
         [0, 1].map(s => folk.filter(p => p.side === s)),
       )
       ball.put(go)
-      if (kind === 'spike') net = { ...set, side: b.side, at: clock, hit: { u: go.u, w: go.w } }
-      else net = null
-      set = { tempo: give?.tempo, zone: give?.zone }
+      net = kind === 'spike' ? { tempo, side: b.side } : null
+      tempo = give?.tempo
       S.rally = r
       S.seq++
       if (why) end = { to: 1 - b.side, why }
@@ -57,12 +54,7 @@ export function rally(seed, good, people = [], seen = () => {}) {
       })
       if (net && was.u * ball.u <= 0) {
         const up = bots.filter(b => b.on && b.side !== net.side && b.up > 0.12 && b.act === 'block')
-        nets.push({
-          ...net,
-          took: clock - net.at,
-          w: ball.w,
-          up: up.map(b => ({ off: Math.abs(b.w - ball.w), late: b.from + TOP - clock, up: b.up })),
-        })
+        nets.push({ tempo: net.tempo, up: up.map(b => Math.abs(b.w - ball.w)) })
         net = null
       }
       const b = !end && bots.find(b => b.on && b.up > 0.12 && b.act === 'block' && V.blocked(ball, was, b))

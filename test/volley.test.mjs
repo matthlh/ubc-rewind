@@ -603,7 +603,7 @@ test('they go up for most sets, two for a high one, and get their hands to the b
       return {
         one: up.length / nets.length,
         two: nets.filter(n => n.up.length > 1).length / nets.length,
-        near: up.filter(n => Math.min(...n.up.map(b => b.off)) <= 0.35).length / up.length,
+        near: up.filter(n => Math.min(...n.up) <= 0.35).length / up.length,
       }
     })
   }

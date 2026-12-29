@@ -13,7 +13,7 @@ const pen = new Proxy(
 class Part {
   constructor(tag) {
     Object.assign(this, { tag, dataset: {}, style: {}, kids: [], hears: {}, hidden: false, isConnected: true })
-    this.classList = { toggle() {}, contains: () => false, add() {}, remove() {} }
+    this.classList = { toggle() {}, contains: () => false }
   }
   append(...kids) {
     this.kids.push(...kids)
@@ -33,19 +33,14 @@ class Part {
   getContext() {
     return pen
   }
-  // Everything that can be read in it.
-  get says() {
-    return this.textContent ?? this.kids.map(k => k?.says ?? k).join('')
-  }
 }
-const page = Object.assign(new Part('document'), {
+export const page = Object.assign(new Part('document'), {
   createElement: tag => new Part(tag),
   querySelectorAll: () => [],
   pointerLockElement: null,
 })
 globalThis.document ??= page
 globalThis.addEventListener ??= () => {}
-export { page }
 // The same luck every time, so that a test that passes keeps passing.
 let luck = 1
 Math.random = () => (luck = (luck * 16807) % 2147483647) / 2147483647
@@ -60,15 +55,14 @@ export function player({ id = 1, at = [-5, 0], phone = false, known = { seen: 1 
     canvas = new Part('canvas'),
     hud = new Part('hud'),
     buttons = {},
-    cards = [],
     me = {
-      ...{ pos: new THREE.Vector3(x, 0, z), yaw: 0, pitch: 0, up: 0, vy: 0, on: 0, act: '', speed: 0 },
-      ...{ vx: 0, vz: 0, third: false },
+      ...{ pos: new THREE.Vector3(x, 0, z), yaw: 0, pitch: 0, up: 0, vy: 0, act: '', speed: 0 },
+      third: false,
     },
     body = makePerson(1),
     game = {
       ...{ id: 'ubcv', me, body, canvas, phone, scene: new THREE.Group(), camera: new THREE.PerspectiveCamera() },
-      ...{ land: { at: () => 0 }, buildings: [], state: { started: true, year: 2026 }, hotkeys: [], cheat: {} },
+      ...{ land: { at: () => 0 }, buildings: [], state: { started: true, year: 2026 }, hotkeys: [] },
       walls: {
         ...{ block() {}, tops: { add() {} }, look: () => null },
         step(p, dx, dz) {
@@ -76,7 +70,7 @@ export function player({ id = 1, at = [-5, 0], phone = false, known = { seen: 1 
           p.z += dz
         },
       },
-      others: { id, people: new Map(), ears: [], ghosts: [] },
+      others: { id, people: new Map(), ears: [] },
       store: { get: (_, or) => ({ ...or, ...known }), set() {} },
       hands: { item: null },
       busy: () => false,
@@ -88,18 +82,16 @@ export function player({ id = 1, at = [-5, 0], phone = false, known = { seen: 1 
         return p
       },
       button: name => (buttons[name] = new Part(name)),
-      card: (name, ...kids) => cards.push({ name, kids }),
+      card() {},
       wire: [], // who hears what this one says
-      said: [],
       tell(k, n, to = 0) {
         const m = JSON.parse(JSON.stringify({ t: 'do', id, k, n, to }))
-        game.said.push(m)
         for (const p of game.wire) if (!to || to === p.id) p.inbox.push(m)
       },
     },
     mod = make(game),
     fairly = fair(),
-    self = { id, game, me, body, mod, hud, canvas, buttons, cards, inbox: [], volley: game.volley }
+    self = { id, game, me, body, mod, hud, canvas, buttons, inbox: [], volley: game.volley }
   return Object.assign(self, {
     get S() {
       return game.volley.S
