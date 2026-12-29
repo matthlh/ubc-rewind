@@ -312,9 +312,10 @@ textarea {
 .look-row button:hover:enabled {
   border-color: var(--ink);
 }
-.look-row button[aria-pressed='true'] {
-  border-color: var(--stamp);
-  box-shadow: inset 0 0 0 2px var(--stamp);
+.look-row .words button[aria-pressed='true'] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: #fff;
 }
 /* A ring of its own around a colour, so it shows on every one of them. */
 .look-row .colours button[aria-pressed='true'],
