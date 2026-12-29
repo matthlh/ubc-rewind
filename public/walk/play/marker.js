@@ -203,6 +203,8 @@ export default function make(game) {
     button.addEventListener('contextmenu', e => e.preventDefault())
   }
   game.pen = { start, stop }
+  // You draw on what is in the middle of the screen, so never with the camera in front of you.
+  ;(game.fromBehind ??= []).push(() => game.hands?.item?.kind === 'marker')
 
   return {
     update(dt) {

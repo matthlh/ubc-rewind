@@ -68,7 +68,7 @@ A file ending in `-logic.js` has the rules of something and draws nothing, so te
 | --- | --- |
 | `campus.js`, `facade.js`, `roof.js` | Buildings, walls and windows, roofs, and what you bump into. `level()` in `campus.js` lays small torn pieces of scanned roof flat |
 | `handbuilt.js`, `kit.js` | Buildings modelled by hand: which ones, by UBC’s building id, and the walls, windows, glass, roofs and columns they are made from |
-| `inside*.js` | Buildings you can walk into. `inside-data.js` has the rooms, doors, furniture and labels of each one, `inside-logic.js` the walls, floors and seats, `inside-build.js` the shapes and the light, and `inside.js` the seats and the indoor camera |
+| `inside*.js` | Buildings you can walk into. `inside-data.js` has the rooms, doors, furniture and labels of each one, `inside-logic.js` the walls, floors and seats, `inside-build.js` the shapes and the light, and `inside.js` the seats and the camera behind you indoors |
 | `doors*.js` | The line you get at a door you can’t go through. `doors-logic.js` finds the door you stand at and face, and says which buildings are homes |
 | `nest.js`, `totem-house.js`, `aquatic.js`, `koerner.js`, `moa.js`, `alumni.js` | The buildings modelled by hand: the AMS Student Nest, the Totem Park house c̓əsnaʔəm leləm̓, the Aquatic Centre, Koerner Library, the Museum of Anthropology’s Great Hall and the Alumni Centre |
 
@@ -84,11 +84,12 @@ A file ending in `-logic.js` has the rules of something and draws nothing, so te
 
 | File | What it does |
 | --- | --- |
-| `you.js` | Moving, and the camera |
+| `you.js`, `view-logic.js` | Moving, and the camera: through your eyes, from behind you, or from in front of you |
 | `pace.js` | How fast you walk, run and leave the ground. Walking and running are much quicker than real life, because campus is its real size. Rides are set to beat running |
 | `crouch.js` | Crouching. It sits beside the poses, so you can throw or wave while low |
 | `jump.js` | The **Jump** button on phones. A tap is the `Space` key going down, and the jump itself is `jumpUp` in `controls.js`, which the volleyball pad's Jump uses too. It steps aside while that pad shows |
 | `people.js`, `person.js`, `limbs*.js` | Other players, bodies, walking and gestures. `person.js` is one body by itself, so the start screen can use it early |
+| `faces*.js` | Drawn faces: a few dark lines straight on the skin of the head, not shapes and not extra things to draw. `faces-shape.js` has the drawings, on one small picture everybody shares, and each person keeps three numbers for which eyes, eyebrows and mouth to show, next to their clothing colours. `faces-logic.js` says which face goes with what someone is doing, when they blink and how a mouth moves. `faces.js` tells it who you can hear and who won rock paper scissors. Students far away have no face |
 | `first-look.js`, `look.js` | You on the start screen while campus loads, with **New look**. `look.js` is how it and the campus talk to each other |
 | `costumes*.js`, `wardrobe.js` | Hats and outfits: the list and how you get each one, their shapes, trying them on, and **New look** |
 | `mirror.js` | The small picture of you that you can drag round, on the start screen and in the wardrobe |
@@ -175,7 +176,7 @@ A file ending in `-logic.js` has the rules of something and draws nothing, so te
 | `server/` | The game server. `index.mjs` starts it, and `app.mjs` says what it answers at each address. `memories.mjs` keeps photos, notes and paths, `files.mjs` sends files, `live.mjs` connects players, `reports.mjs` has mutes, reports and removals, and `relay.mjs` what voice needs to connect. `switches.mjs` reads the settings that open voice and posts. `lobbies.mjs` and `props.mjs` add to the files in `online/` what only a server has. `site.mjs` is what the server and the live-site builder must agree on |
 | `meet/` | Introduces friends to whoever is hosting. `room.mjs` is the rules, `worker.mjs` runs them on Cloudflare, `node.mjs` anywhere else |
 | `Dockerfile`, `compose.yaml`, `.env.example`, `scripts/*-server.sh` | For running the server online. See [HOSTING.md](HOSTING.md) |
-| `test/` | `files.test.mjs` finds imports that go nowhere, or that nothing uses. `helpers/` reads the campus files and starts a server for tests |
+| `test/` | `files.test.mjs` finds imports that go nowhere, or that nothing uses. `helpers/` reads the campus files, starts a server for tests, and plays volleyball without a browser: `rally.mjs` with only bots, `volley.mjs` as a player |
 | `scripts/` | Turns open data into `public/campuses/`. `shared.mjs` has what these scripts share: reading and writing campus files, trees and open maps. See [README-scans.md](../scripts/README-scans.md) |
 | `data/` | Uploads and the database. Not in git. Back this up |
 
@@ -402,7 +403,7 @@ The server decides everything. The browser only asks, so a changed copy of the g
 - Someone the server has never seen gets a signed pass, kept in their browser. That is how a mute, a kick or a removal lasts.
 - Muting is only for you. Blocking hides you both from each other.
 - `test/lobbies.test.mjs` and `test/reports.test.mjs` show each rule at work.
-- Only someone within 60 metres of the volleyball court can send the score or change the teams. The rule is in `props.js`, so it holds in a lobby a player hosts too. Where you are is what your own browser says, so a changed copy of the game can still pretend to be at the court. `test/together.test.mjs` and `test/direct.test.mjs` show it.
+- Only someone within 60 metres of the volleyball court can send the score, whose turn it is to serve, or change the teams. The rule is in `props.js`, so it holds in a lobby a player hosts too. Where you are is what your own browser says, so a changed copy of the game can still pretend to be at the court. `test/together.test.mjs` and `test/direct.test.mjs` show it.
 
 When a player hosts, their browser decides everything instead. So friends trust the host, and the game trusts nobody:
 

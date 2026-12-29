@@ -2,6 +2,7 @@
 import { codeOf } from './bindings.js'
 import { lookHint } from './look-logic.js'
 import { JUMP } from '../people/pace.js'
+import { VIEWS } from '../people/view-logic.js'
 
 const typing = () => document.activeElement?.matches?.('input, textarea') && document.activeElement.type !== 'range'
 
@@ -15,8 +16,14 @@ export function jumpUp(game) {
 export function listen(game, doing) {
   const { $, canvas, state, me, keys, mods, busy, phone } = game
   const locked = () => document.pointerLockElement === canvas
-  // A phone has no V key, so it gets a switch in Settings.
-  if (phone) game.settings?.push({ name: 'See yourself', on: () => me.third, set: on => (me.third = on) })
+  // A phone has no V key, so it gets a list in Settings.
+  if (phone)
+    game.settings?.push({
+      name: 'See yourself',
+      choices: () => VIEWS,
+      on: () => game.view.now,
+      set: game.view.set,
+    })
   // Newer browsers also say no through the promise, older ones only with pointerlockerror.
   const refused = lookHint({ doc: document, canvas, phone })
   const grab = () => {

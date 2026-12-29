@@ -27,6 +27,7 @@ import { fetchAgain } from './engine/again.js'
 import { dressStreets, offRoads, offStairs, pavers } from './ground/street.js'
 import { farSun, NearSun, takeFarSun } from './engine/sunlight.js'
 import { plantTrees, treeLibrary } from './ground/trees.js'
+import { gazeOf } from './people/view-logic.js'
 import { makeYou } from './people/you.js'
 import { firstLook } from './people/look.js'
 import { api } from '../api.js'
@@ -337,13 +338,16 @@ const game = {
   cheat: {},
 }
 const you = makeYou(game)
-Object.assign(game, { glide: you.glide, nearestBuilding: you.nearestBuilding, arrive: spot => you.arrive(spot) })
+Object.assign(game, {
+  glide: you.glide,
+  nearestBuilding: you.nearestBuilding,
+  arrive: spot => you.arrive(spot),
+  view: you.view,
+})
 const panels = makePanels(game)
 Object.assign(game, { card: panels.card, closesOn: panels.closesOn, invite: panels.invite, talk: panels.openTalk })
 const controls = listen(game, {
-  KeyV: () => {
-    me.third = !me.third
-  },
+  KeyV: you.view.next,
   KeyE: panels.openNear,
   Enter: panels.openTalk,
   KeyI: () => $('phone-button').click(),
@@ -473,7 +477,7 @@ function followYou() {
   grass.follow(x, z)
   // Not both in one frame: each is a little work.
   if (trees.follow(x, z) || plants.follow(x, z)) shadows.stale = true
-  shadows.follow(me)
+  shadows.follow({ pos: me.pos, yaw: gazeOf(me) })
   stats.swap = Math.max(stats.swap ?? 0, performance.now() - t)
 }
 // Whatever you can use is offered first, nearest first. Then things people left.

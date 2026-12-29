@@ -1,6 +1,7 @@
 // Pushing people over, and falling over. Nobody gets hurt.
 import * as THREE from 'three'
 import { clamp, smooth, wrap } from '../engine/maths.js'
+import { gazeOf } from './view-logic.js'
 
 const STEP = 1 / 120,
   LOOPS = 8,
@@ -762,6 +763,7 @@ export function takeShove(game, body, vx, vz, power, { moved, up } = {}) {
   const l = Math.hypot(c.vx, c.vz) || 1,
     v = 1.5 + c.power * 2.6
   stumbles.set(body, { vx: (c.vx / l) * v, vz: (c.vz / l) * v, t: 0, moved, up })
+  body.userData.startle()
   return 'stumble'
 }
 
@@ -1201,6 +1203,7 @@ export default function make(game) {
     seat = 0.5
     nudge = Math.max(nudge, 0.8)
     stumbles.set(mine, { vx: (vx / l) * v, vz: (vz / l) * v, t: 0, mine: true })
+    mine.userData.startle()
   }
 
   game.settings?.push({
@@ -1401,7 +1404,8 @@ export default function make(game) {
       const s = stumbles.get(mine)
       if (s && !calm) camera.rotation.z += Math.sin(s.t * 13) * 0.035 * (1 - s.t / 0.55)
       if (!fallen) return
-      // Watch yourself from behind, then slide back to the view you had.
+      // Watch yourself from the side you were seen from when you fell, or from behind, then slide back to the view you have.
+      fallen.round ??= gazeOf(me) - me.yaw
       const p = fallen.rag.show,
         rising = fallen.stage === 'rise',
         hx = rising ? me.pos.x : (p[9] + p[12]) / 2,
@@ -1421,7 +1425,7 @@ export default function make(game) {
           ? 0
           : 1
         : Math.min(ease(fallen.seen / 0.4), rising ? 1 - ease((fallen.t - RISE * 0.55) / (RISE * 0.45)) : 1)
-      turn.set(clamp(me.pitch - 0.32, -1.25, 0.05), me.yaw, 0)
+      turn.set(clamp(me.pitch - 0.32, -1.25, 0.05), me.yaw + fallen.round, 0)
       tilt.setFromEuler(turn)
       const d = from.set(0, 0, 1).applyQuaternion(tilt),
         flat = Math.hypot(d.x, d.z) || 1,

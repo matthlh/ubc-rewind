@@ -3,7 +3,7 @@
 import { cleanWear } from '../people/costumes.js'
 import { fits } from '../people/pairs-logic.js'
 import { MOST } from './ping.js'
-import { unpack, unpackPlace, unpackTeams } from '../play/volley-logic.js'
+import { unpack, unpackPlace, unpackTeams, unpackTurns } from '../play/volley-logic.js'
 import { isYear } from './rewind-logic.js'
 import { clean, line } from './words.js'
 
@@ -53,6 +53,7 @@ const KNOWN = {
     m.n.every(number) &&
     fits(m.k, m.n) &&
     (m.k !== 'volley' || unpack(m.n)) &&
+    (m.k !== 'turns' || unpackTurns(m.n)) &&
     (m.k !== 'court' || unpackPlace(m.n)) &&
     (m.k !== 'teams' || unpackTeams(m.n)) && { id: m.id, k: m.k, n: m.n, to: id(m.to) ? m.to : 0 },
   shut: m => ({

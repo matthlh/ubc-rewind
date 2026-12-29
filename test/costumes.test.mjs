@@ -5,7 +5,7 @@ import { Walls } from '../public/walk/buildings/campus.js'
 import { HAT_SHAPES, HOOD_SHAPES, OUTFIT_SHAPES } from '../public/walk/people/costumes-shape.js'
 import { cleanWear, COSTUMES, dressed, HATS, OUTFITS, readWear, wearOf } from '../public/walk/people/costumes.js'
 import { LANDMARKS } from '../public/walk/art/landmarks-data.js'
-import { BONES, style } from '../public/walk/people/limbs-shape.js'
+import { BONES, FACE, style } from '../public/walk/people/limbs-shape.js'
 import { makePerson } from '../public/walk/people/people.js'
 import { clear } from '../public/walk/play/spots.js'
 import { projector } from '../public/walk/engine/maths.js'
@@ -127,7 +127,9 @@ test('a new look turns the same body into someone else, in the same costume', ()
         skins(body).map(m => m.geometry),
         skins(fresh).map(m => m.geometry),
       )
-      const [now, then] = [body, fresh].map(b => [...skins(b)[0].skeleton.boneMatrices.slice(BONES.length * 16)])
+      const [now, then] = [body, fresh].map(b => [
+        ...skins(b)[0].skeleton.boneMatrices.slice(BONES.length * 16, FACE * 4),
+      ])
       assert.deepEqual(now, then, 'the same colours')
       body.userData.walk(1.4, 0.016)
     }

@@ -6,7 +6,8 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { dressed } from './costumes.js'
 import { HAT_SHAPES, HOOD_SHAPES, OUTFIT_SHAPES } from './costumes-shape.js'
 import { chance, lerp, smooth } from '../engine/maths.js'
-import { atlas, PRINT, writePrints } from './prints.js'
+import { DRAWN_FACE, faceAtlas, writeFace } from './faces-shape.js'
+import { atlas, PRINT, PRINT_SLOTS, writePrints } from './prints.js'
 
 // name, parent, then where the joint sits on someone standing straight with their arms down.
 export const BONES = [
@@ -47,7 +48,6 @@ const SLOTS = [
     'hat',
     'dark',
     'white',
-    'lip',
     'shin',
     'under',
     // For costumes. New ones go last, because the paint below knows the others by number.
@@ -862,20 +862,14 @@ const SKULL = [0.0755, 0.121, 0.097],
   CENTRE = [0, 1.692, -0.004],
   SIT = 0.034
 const bump = (x, y, z, cx, cy, cz, r) => Math.exp(-((x - cx) ** 2 + (y - cy) ** 2 + (z - cz) ** 2) / (r * r))
-// The face: narrow at the jaw, flat at the front, with sockets, cheeks and a chin.
+// The front of the head: narrow at the jaw, flat and smooth, with a chin. The face itself is drawn on it: faces-shape.js.
 function face(dx, dy, dz) {
   const low = Math.max(0, -dy),
     front = Math.max(0, -dz)
   let x = dx * SKULL[0] * (1 - 0.2 * low ** 2 + 0.16 * bump(low, 0, 0, 0.78, 0, 0, 0.22)),
     y = dy * SKULL[1],
     z = dz * SKULL[2] * (dz < 0 ? 1 - 0.08 * front : 1.04 - 0.34 * low)
-  z -= low * front * 0.012
-  const ax = Math.abs(dx)
-  z +=
-    0.0095 * bump(ax, dy, 0, 0.4, 0.07, 0, 0.2) * front -
-    0.006 * bump(ax, dy, 0, 0.5, -0.24, 0, 0.24) * front -
-    0.008 * bump(ax, dy, 0, 0, -0.88, 0, 0.24) * front -
-    0.004 * bump(ax, dy, 0, 0.35, 0.3, 0, 0.22) * front
+  z -= low * front * 0.012 + 0.008 * bump(dx, dy, 0, 0, -0.88, 0, 0.24) * front
   return [CENTRE[0] + x, CENTRE[1] + y, CENTRE[2] + z]
 }
 function buildHead({ hair, hat, slight, gear, over, hood, outfit }, detail) {
@@ -901,63 +895,15 @@ function buildHead({ hair, hat, slight, gear, over, hood, outfit }, detail) {
     slot: SLOT.skin,
     seg: 30,
     rows: 24,
-    shade: (x, y, z) =>
-      1 - 0.2 * smooth(-0.6, -0.95, y) - (z < 0 ? 0.1 * bump(Math.abs(x), y, 0, 0.4, 0.07, 0, 0.16) : 0),
+    shade: (x, y) => 1 - 0.2 * smooth(-0.6, -0.95, y),
   })
-  // Nose
-  shape.sweep(
-    [
-      [0, 1.712, -0.082, 0.0085, 0.006],
-      [0, 1.697, -0.0885, 0.0085, 0.0085],
-      [0, 1.682, -0.0965, 0.0105, 0.0105],
-      [0, 1.672, -0.1, 0.0145, 0.0105],
-      [0, 1.665, -0.096, 0.0135, 0.007],
-      [0, 1.658, -0.093, 0.006, 0.004],
-    ],
-    on,
-    { slot: SLOT.skin, seg: 10, out: () => [0, 0, -1] },
-  )
-  for (const s of [-1, 1]) {
-    shape.egg(s * 0.0305, 1.7005, -0.0755, 0.0145, 0.0105, 0.011, on, { slot: SLOT.white, seg: 12, rows: 8 })
-    shape.egg(s * 0.0302, 1.7, -0.0838, 0.0068, 0.0076, 0.0035, on, { slot: SLOT.dark, seg: 10, rows: 6 })
-    shape.sweep(
-      [
-        [s * 0.0155, 1.7035, -0.0835, 0.0025, 0.0025],
-        [s * 0.023, 1.7095, -0.086, 0.0035, 0.003],
-        [s * 0.032, 1.711, -0.0845, 0.004, 0.003],
-        [s * 0.04, 1.7085, -0.0795, 0.0035, 0.003],
-        [s * 0.046, 1.7035, -0.073, 0.002, 0.002],
-      ],
-      on,
-      { slot: SLOT.skin, shade: 0.72, seg: 6, out: () => [0, 0, -1] },
-    )
-    shape.sweep(
-      [
-        [s * 0.013, 1.7205, -0.089, 0.0035, 0.0025],
-        [s * 0.026, 1.7255, -0.0895, 0.004, 0.003],
-        [s * 0.04, 1.7245, -0.083, 0.0033, 0.0025],
-        [s * 0.05, 1.719, -0.073, 0.0015, 0.0015],
-      ],
-      on,
-      { slot: SLOT.hair, shade: 0.85, seg: 6, out: () => [0, 0, -1] },
-    )
+  // Ears
+  for (const s of [-1, 1])
     shape.ball(
       (x, y, z) => [s * (0.0755 + x * s * 0.009 + Math.max(0, z) * 0.008), 1.69 + y * 0.03, 0.006 + z * 0.017],
       on,
       { slot: SLOT.skin, shade: 0.93, seg: 10, rows: 8 },
     )
-  }
-  shape.sweep(
-    [
-      [-0.024, 1.6375, -0.083, 0.002, 0.002],
-      [-0.012, 1.6355, -0.0935, 0.0042, 0.004],
-      [0, 1.6352, -0.0965, 0.0046, 0.0045],
-      [0.012, 1.6355, -0.0935, 0.0042, 0.004],
-      [0.024, 1.6375, -0.083, 0.002, 0.002],
-    ],
-    on,
-    { slot: SLOT.lip, seg: 8, out: () => [0, 0, -1] },
-  )
   // Hair is a shell that dives under the skin below the hairline.
   const shell = (line, thick, look, spread = 0) =>
     shape.ball(
@@ -1183,7 +1129,6 @@ export function style(look = 0) {
       hat: one(HATTED),
       dark: 0x1a1210,
       white: 0xe9e5df,
-      lip: skin,
       shin: bottom === 'skirt' && roll() < 0.55 ? 0x1d1e22 : skin,
       under: one([0xd8d5cc, 0x2b2d32, 0x6d7480]),
     },
@@ -1194,21 +1139,24 @@ const WOOD = 0xc9ab82,
   DUMMY = {
     ...style(0),
     ...{ slight: false, top: 'tee', bottom: 'slim', hair: 'crop', hat: '', bag: false, tall: 1 },
-    // Its eyes are painted on. Costumes use the same two colours for theirs.
+    // Costumes with a head of their own use these two for its eyes.
     colors: { ...Object.fromEntries(SLOTS.map(slot => [slot, WOOD])), dark: 0x1a1210, white: 0xe9e5df },
   }
-const SHINE = { skin: 0.58, lip: 0.5, hair: 0.62, shoe: 0.7, sole: 0.75, bag: 0.78, dark: 0.25, white: 0.35 }
+const SHINE = { skin: 0.58, hair: 0.62, shoe: 0.7, sole: 0.75, bag: 0.78, dark: 0.25, white: 0.35 }
 const colour = new THREE.Color()
 
 /* ---------- Materials ---------- */
 // Where someone's prints start in the spare room of their bone texture, after the bones and the colours.
 const KEPT = BONES.length * 4 + SLOTS.length
+// And their face, right after those.
+export const FACE = KEPT + PRINT_SLOTS
 const paint = s => {
   s.uniforms.uPrints = { value: atlas() }
+  s.uniforms.uFaces = { value: faceAtlas() }
   s.vertexShader = s.vertexShader
     .replace(
       '#include <common>',
-      '#include <common>\nattribute vec2 tint; varying vec4 vTint; varying vec3 vRest; varying float vCloth; varying float vPlace;',
+      '#include <common>\nattribute vec2 tint; varying vec4 vTint; varying vec3 vRest; varying float vCloth; varying float vPlace; varying float vFace;',
     )
     .replace(
       '#include <skinbase_vertex>',
@@ -1217,6 +1165,7 @@ const paint = s => {
       vTint = texelFetch(boneTexture, ivec2(spot % wide, spot / wide), 0); vTint.rgb *= tint.y;
       vRest = position; vCloth = tint.x == 4. ? 2. : tint.x < 2.5 && tint.x != 1. ? 1. : 0.;
       int slot = int(tint.x + .5), pull = int(skinIndex.x);
+      vFace = slot == ${SLOT.skin} && pull == ${BONE.head} ? 1. : 0.;
       vPlace = slot == ${SLOT.bag} ? 3. : slot == ${SLOT.hat} || slot == ${SLOT.cap} ? 4. : slot == ${SLOT.skin} ? 0. : pull >= ${BONE.armL} && pull <= ${BONE.gripR} ? 2. : slot == ${SLOT.legs} && pull >= ${BONE.thighL} ? 5. : slot == ${SLOT.top} ? 1. : 0.;`,
     )
   // Cloth gets folds, deepest at the elbows, knees and waist. They fade out before they would shimmer.
@@ -1224,19 +1173,24 @@ const paint = s => {
     .replace(
       '#include <common>',
       `#include <common>
-      varying vec4 vTint; varying vec3 vRest; varying float vCloth; varying float vPlace;
+      varying vec4 vTint; varying vec3 vRest; varying float vCloth; varying float vPlace; varying float vFace;
       uniform highp sampler2D boneTexture;
       vec4 kept(int i) { int wide = textureSize(boneTexture, 0).x, spot = ${KEPT} + i; return texelFetch(boneTexture, ivec2(spot % wide, spot / wide), 0); }
-      ${PRINT}`,
+      ${PRINT}
+      ${DRAWN_FACE}`,
     )
     .replace(
       '#include <color_fragment>',
       `#include <color_fragment>
       diffuseColor.rgb *= vTint.rgb;
       print(diffuseColor.rgb, vRest, int(vPlace + .5));
+      float ink = inked(vRest, vFace);
+      diffuseColor.rgb = mix(diffuseColor.rgb, INK, ink);
       if (vCloth > 1.5) { float a = atan(vRest.x, vRest.z + .01) * 26. + vRest.y * 9.; diffuseColor.rgb *= 1. + .2 * (sin(a) * .5 + sin(a * 2.7 + 1.) * .5) * (1. - smoothstep(.002, .008, fwidth(vRest.y) + fwidth(vRest.x))); }`,
     )
     .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vTint.a;')
+    // Ink that is all metal has no sheen of its own, so lines stay dark on dark skin too.
+    .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = ink;')
     .replace(
       '#include <normal_fragment_maps>',
       `#include <normal_fragment_maps>
@@ -1319,7 +1273,6 @@ export function shapePerson(root, look, ghost, wear = '') {
     tops = [s.hood ? '' : s.hair, s.hat, s.slight, s.gear, s.hood && s.outfit].join(' ')
     SLOTS.forEach((slot, i) => {
       colour.set(s.colors[slot] ?? 0)
-      if (slot === 'lip') colour.multiply(new THREE.Color(0.8, 0.56, 0.55))
       const rough = s.shine?.[slot] ?? SHINE[slot] ?? 0.88
       skeleton.boneMatrices.set([colour.r, colour.g, colour.b, rough], (BONES.length * 4 + i) * 4)
     })
@@ -1328,6 +1281,9 @@ export function shapePerson(root, look, ghost, wear = '') {
     shape()
   }
   dress(wear)
+  // Puts a face on: { eyes, brows, mouth }, by their names in faces-shape.js. The bone texture goes to the graphics chip
+  // again every frame anyway, so this costs nothing more.
+  const express = face => writeFace(skeleton.boneMatrices, FACE * 4, face)
   // Turns the same body into someone else, in the same costume, and gives back their style.
   const become = look => {
     own = style(look)
@@ -1335,7 +1291,7 @@ export function shapePerson(root, look, ghost, wear = '') {
     dress(worn)
     return own
   }
-  return { joints, body, head, plain, dress, become, style: own }
+  return { joints, body, head, plain, dress, become, express, style: own }
 }
 // A phone that turns up in the right hand only when it is needed.
 export function phoneProp(hand) {

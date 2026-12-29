@@ -156,6 +156,10 @@ export class Indoors {
     const room = this.room(x, z)
     return room ? this.y + room.high : Infinity
   }
+  // How high a camera may go, with some room under the ceiling.
+  headroom(wx, wz) {
+    return Math.min(this.lid(wx, wz), this.y + 2.8) - 0.2
+  }
   // The outlines the ground is cut away under, as corners on the campus.
   holes() {
     const ramp = this.exits.map(({ gap: [, x1, z0, z1] }) => [x1 - 0.1, x1 + RAMP, z0 - EDGE, z1 + EDGE])

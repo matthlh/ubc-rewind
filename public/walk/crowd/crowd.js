@@ -9,6 +9,7 @@ import { NAMES, today, Voices } from './crowd-talk.js'
 import { length, wrap } from '../engine/maths.js'
 import { student } from './students.js'
 import { levelOf } from '../engine/graphics-logic.js'
+import { gazeOf } from '../people/view-logic.js'
 import { pathsOf } from '../engine/paths.js'
 
 const TUMBLE = 0.45,
@@ -186,14 +187,15 @@ export default async function make(game) {
   }
 
   /* ---------- The crowd itself ---------- */
-  const view = { x: 0, z: -1 },
+  const heading = { x: 0, z: -1 }, // the way you face
+    gaze = { x: 0, z: -1 }, // and the way the camera looks
     you = { x: 0, z: 0, speed: 0 }
-  // Roughly in front of you? wide is the cosine of how far to the side still counts.
+  // Roughly in front of the camera? wide is the cosine of how far to the side still counts.
   const inFront = (x, z, wide, deep) => {
     const dx = x - me.pos.x,
       dz = z - me.pos.z,
       d = length(dx, dz) || 1
-    return d < deep && (d < 4 || (dx * view.x + dz * view.z) / d > wide)
+    return d < deep && (d < 4 || (dx * gaze.x + dz * gaze.z) / d > wide)
   }
   let crowd = null
   function begin() {
@@ -247,6 +249,7 @@ export default async function make(game) {
     const v = length(vx, vz) || 1,
       k = Math.min(3.4, 1 + v * 0.5) / v
     crowd.nudge(person, vx * k, vz * k)
+    body.userData.startle()
     say(slot, pick('stumble'), true)
   }
   function dodge(slot) {
@@ -335,7 +338,7 @@ export default async function make(game) {
       const p = s.person
       if (!p || s.body.userData.limp || !talks.includes(p.mode) || Math.abs(p.y - me.pos.y) > 1.3) continue
       const d = away(s),
-        ahead = ((p.x - me.pos.x) * view.x + (p.z - me.pos.z) * view.z) / (d || 1),
+        ahead = ((p.x - me.pos.x) * heading.x + (p.z - me.pos.z) * heading.z) / (d || 1),
         score = d - ahead - (p.id === chat.id ? 1 : 0)
       if (d < EAR && ahead > 0.75 && score < least) {
         least = score
@@ -419,7 +422,7 @@ export default async function make(game) {
   function closest() {
     choice.length = 0
     for (const p of crowd.people) {
-      const behind = (p.x - me.pos.x) * view.x + (p.z - me.pos.z) * view.z < -2
+      const behind = (p.x - me.pos.x) * gaze.x + (p.z - me.pos.z) * gaze.z < -2
       p.rank = Math.sqrt(p.d2) * (p.near ? 0.82 : 1) * (behind && p.d2 > 30 ? 1.6 : 1) - (p.mode === LIMP ? 1000 : 0)
       if (p.rank < 46) choice.push(p)
     }
@@ -527,8 +530,10 @@ export default async function make(game) {
     clock += dt
     frames++
     time = vancouver(Date.now()) + ahead
-    view.x = -Math.sin(me.yaw)
-    view.z = -Math.cos(me.yaw)
+    heading.x = -Math.sin(me.yaw)
+    heading.z = -Math.cos(me.yaw)
+    gaze.x = -Math.sin(gazeOf(me))
+    gaze.z = -Math.cos(gazeOf(me))
     if (!prepare(start)) return
     you.x = me.pos.x
     you.z = me.pos.z
