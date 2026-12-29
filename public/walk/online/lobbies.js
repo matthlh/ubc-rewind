@@ -3,6 +3,8 @@
 //
 // A code says what kind it is: p- public, h- private on a server, b- run by someone's browser. 14 letters follow.
 
+import { thisYear, yearIn } from './rewind-logic.js'
+
 const SEATS = 100 // people in one lobby
 const KEEP = 10 * 60e3 // ms an empty private lobby remembers who was removed or muted
 const IDLE = 500 // empty private lobbies remembered at once
@@ -21,6 +23,7 @@ class Lobby {
     this.people = new Map() // id: person, in the order they came
     this.host = 0 // the id of whoever is in charge. Always 0 in a public lobby
     this.locked = false
+    this.year = 0 // the year the host turned campus back to, or 0 for today's
     this.hushed = new Set() // uid of everyone the host has muted for all
     this.out = [] // { uid, net, at } of everyone the host has removed
     this.known = new Set() // uid of everyone who has been in, so a lock does not keep them out
@@ -34,7 +37,7 @@ class Lobby {
   // What everyone in it may know.
   rules() {
     const hushed = [...this.people.values()].filter(p => this.hushed.has(p.uid)).map(p => p.id)
-    return { host: this.host, locked: this.locked, hushed }
+    return { host: this.host, locked: this.locked, hushed, ...(!this.open && { year: this.year || thisYear() }) }
   }
 }
 
@@ -104,9 +107,14 @@ export class Lobbies {
     lobby.known.add(person.uid)
     const { away } = lobby
     if (!lobby.host || (away?.uid === person.uid && this.now() - away.at < BACK)) {
-      lobby.host = person.id
+      this.#crown(lobby, person)
       lobby.away = null
     }
+  }
+  // Nobody can mute or unmute themselves, so a host who was still muted could never speak again.
+  #crown(lobby, person) {
+    lobby.host = person?.id ?? 0
+    if (person) lobby.hushed.delete(person.uid)
   }
   // True if someone else is host now.
   leave(lobby, person) {
@@ -116,9 +124,12 @@ export class Lobbies {
       else lobby.emptied = this.now()
     }
     if (lobby.host !== person.id) return false
-    lobby.away = { uid: person.uid, at: this.now() }
-    // Whoever has been here longest. If they are all gone, the next to come in.
-    lobby.host = lobby.people.keys().next().value ?? 0
+    // The host's own newer connection, if they have one here: a second window, or the line that came back before the
+    // server noticed the old one was dead. Otherwise whoever has been here longest, until the host comes back.
+    // If they are all gone, the next to come in.
+    const same = [...lobby.people.values()].find(p => p.uid === person.uid)
+    lobby.away = same ? null : { uid: person.uid, at: this.now() }
+    this.#crown(lobby, same ?? lobby.people.values().next().value)
     return lobby.host > 0
   }
   #forget() {
@@ -149,6 +160,14 @@ export class Lobbies {
     lobby.locked = Boolean(on)
     return true
   }
+  // Kept as 0 when it is this year's, so a lobby that lasts past New Year's Eve is not left behind.
+  rewind(lobby, me, year) {
+    if (!this.#runs(lobby, me) || !Number.isFinite(year)) return false
+    const latest = thisYear(this.now()),
+      to = yearIn(year, latest)
+    lobby.year = to < latest ? to : 0
+    return true
+  }
   hush(lobby, me, id, on) {
     const p = this.#other(lobby, me, id)
     if (!p) return false
@@ -159,8 +178,7 @@ export class Lobbies {
   handOver(lobby, me, id) {
     const p = !lobby.fixed && this.#other(lobby, me, id)
     if (!p) return false
-    lobby.host = p.id
-    lobby.hushed.delete(p.uid)
+    this.#crown(lobby, p)
     lobby.away = null
     return true
   }

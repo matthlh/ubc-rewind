@@ -2,6 +2,7 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { unlink, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { viewOf } from '../public/walk/screen/record-data.js'
 import { Problem, receive } from './http.mjs'
 
 const MAX_ARRIVING = 240 * 1024 * 1024 // for all uploads at once, since each is held in memory until it is checked
@@ -20,6 +21,47 @@ export function sniff(b) {
   return null
 }
 
+// A JPEG without anything that could say where, when or with what it was taken. The game redraws photos before sending them,
+// which drops all that, but not everything has to come from the game. Of the notes beside the picture, only what is needed
+// to show its colours stays. Everything after its end goes: phones put a second picture there, with notes of its own.
+// Null if it does not read as a JPEG.
+export function clean(b) {
+  const keep = [b.subarray(0, 2)]
+  for (let i = 2; i < b.length;) {
+    if (b[i] !== 0xff) return null
+    const kind = b[i + 1]
+    if (kind === 0xff) {
+      i++ // padding
+      continue
+    }
+    if (kind === 0xd9) {
+      keep.push(b.subarray(i, i + 2))
+      break
+    }
+    if (i + 4 > b.length) return null
+    let end = i + 2 + b.readUInt16BE(i + 2)
+    if (end < i + 4 || end > b.length) return null
+    // The picture itself follows, up to the next mark. FF 00 and the numbered restarts are part of it.
+    if (kind === 0xda)
+      for (end = b.indexOf(0xff, end); ; end = b.indexOf(0xff, end + 2)) {
+        if (end < 0 || end + 1 >= b.length) end = b.length
+        else if (b[end + 1] === 0 || (b[end + 1] >= 0xd0 && b[end + 1] <= 0xd7)) continue
+        break
+      }
+    const note = (kind >= 0xe0 && kind <= 0xef) || kind === 0xfe,
+      says = name => b.toString('latin1', i + 4, i + 4 + name.length) === name
+    if (
+      !note ||
+      (kind === 0xe0 && says('JFIF\0')) ||
+      (kind === 0xe2 && says('ICC_PROFILE\0')) ||
+      (kind === 0xee && says('Adobe'))
+    )
+      keep.push(b.subarray(i, end))
+    i = end
+  }
+  return Buffer.concat(keep)
+}
+
 export const hash = t => createHash('sha256').update(t).digest('hex')
 
 // places: every building of each campus, by id. open: false when nobody may add anything.
@@ -34,16 +76,19 @@ export function makeMemories({ db, places, mediaDir, open, onAdd }) {
   CREATE INDEX IF NOT EXISTS by_place ON memories (campus, place_id);
   CREATE TABLE IF NOT EXISTS trails (id INTEGER PRIMARY KEY, campus TEXT NOT NULL, points TEXT NOT NULL, created_at TEXT NOT NULL);
   CREATE INDEX IF NOT EXISTS trails_by_campus ON trails (campus, id);`)
-  if (
-    !db
-      .prepare('PRAGMA table_info(memories)')
-      .all()
-      .some(c => c.name === 'facing')
-  )
-    db.exec('ALTER TABLE memories ADD COLUMN facing REAL')
+  // Columns that came later. What was left before them has nothing there.
+  const columns = db
+    .prepare('PRAGMA table_info(memories)')
+    .all()
+    .map(c => c.name)
+  for (const [name, type] of [
+    ['facing', 'REAL'],
+    ['view', 'TEXT'],
+  ])
+    if (!columns.includes(name)) db.exec(`ALTER TABLE memories ADD COLUMN ${name} ${type}`)
 
   const COLUMNS =
-    'id, campus, place_id AS placeId, place_name AS placeName, lng, lat, facing, year, kind, body, author, media, media_type AS mediaType, created_at AS createdAt'
+    'id, campus, place_id AS placeId, place_name AS placeName, lng, lat, facing, year, kind, view, body, author, media, media_type AS mediaType, created_at AS createdAt'
 
   const sql = {
     list: db.prepare(`SELECT ${COLUMNS} FROM memories WHERE campus = ? ORDER BY year, created_at`),
@@ -51,8 +96,8 @@ export function makeMemories({ db, places, mediaDir, open, onAdd }) {
     pin: db.prepare('SELECT place_name, lng, lat, facing FROM memories WHERE campus = ? AND place_id = ? LIMIT 1'),
     owner: db.prepare('SELECT campus, media, token_hash FROM memories WHERE id = ?'),
     add: db.prepare(
-      `INSERT INTO memories (id, campus, place_id, place_name, lng, lat, facing, year, kind, body, author, media, media_type, token_hash, created_at)
-      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+      `INSERT INTO memories (id, campus, place_id, place_name, lng, lat, facing, year, kind, view, body, author, media, media_type, token_hash, created_at)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
     ),
     remove: db.prepare('DELETE FROM memories WHERE id = ?'),
     trails: db.prepare('SELECT points, created_at AS createdAt FROM trails WHERE campus = ? ORDER BY id DESC LIMIT 12'),
@@ -164,9 +209,10 @@ export function makeMemories({ db, places, mediaDir, open, onAdd }) {
 
     const body = text('body', 600)
     const file = form.get('file')
-    const bytes = file && typeof file === 'object' && file.size ? Buffer.from(await file.arrayBuffer()) : null
-    const found = bytes && sniff(bytes)
-    if (bytes && !found) throw new Problem(415, 'Use a photo, or an MP4, MOV or WebM clip.')
+    const raw = file && typeof file === 'object' && file.size ? Buffer.from(await file.arrayBuffer()) : null
+    const found = raw && sniff(raw)
+    const bytes = found?.type === 'image' ? clean(raw) : raw
+    if (raw && (!found || !bytes)) throw new Problem(415, 'Use a photo, or an MP4, MOV or WebM clip.')
     if (kind === 'words' && !body) throw new Problem(400, 'Write the memory first.')
     if (kind !== 'words' && !bytes) throw new Problem(400, 'Add a photo or clip.')
 
@@ -185,6 +231,7 @@ export function makeMemories({ db, places, mediaDir, open, onAdd }) {
         facing,
         year,
         kind,
+        viewOf(kind, text('view', 10)),
         body,
         text('author', 60),
         media,

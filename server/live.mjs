@@ -74,6 +74,10 @@ export function goLive(server, { campuses, safety, voice = null, onWalk, ...opti
     tell: rooms.tell,
     sendOut: rooms.sendOut,
     lobbies: campus => lobbies.list(campus),
+    // No room for one more connection.
+    get full() {
+      return wss.clients.size >= crowd
+    },
     get size() {
       return rooms.size
     },

@@ -16,6 +16,10 @@ export const REASONS = [
   ['other', 'Something else'],
 ]
 
+// For whoever runs a lobby in their own browser. On a phone, sending the link means going to another app.
+export const hostNote = phone =>
+  `It runs in this tab, and closes when you close the tab. Mutes and blocks last until then.${phone ? ' Your phone may pause it while you use another app, so come straight back after sending the link.' : ''}`
+
 const ICON =
   'M9 11a3.2 3.2 0 1 0 0-6.4A3.2 3.2 0 0 0 9 11zM3 19.5c0-3.4 2.6-5.5 6-5.5s6 2.1 6 5.5M15.5 5a3 3 0 0 1 0 5.6M17.5 14.4c2.2.7 3.5 2.6 3.5 5.1'
 
@@ -34,11 +38,19 @@ export default function make(game) {
         textContent: 'Copy invite link',
         onclick: async () => {
           say.textContent = ''
-          say.textContent = (await game.invite())
+          const copied = await game.invite()
+          link.hidden = copied
+          say.textContent = copied
             ? 'Copied. Paste it to a friend.'
-            : 'This browser didn’t allow copying. The link is in the address bar.'
+            : 'This browser didn’t allow copying. Copy the link below yourself.'
+          if (copied) return
+          // invite() put it in the address, but a browser inside another app may not show that.
+          link.value = location.href
+          link.focus()
+          link.select()
         },
       }),
+      link = el('input', { readOnly: true, hidden: true, ariaLabel: 'Invite link' }),
       node = el(
         'section',
         { className: 'people-invite' },
@@ -46,6 +58,7 @@ export default function make(game) {
         about,
         copy,
         say,
+        link,
       )
     let was = ''
     const refresh = () => {
@@ -53,6 +66,7 @@ export default function make(game) {
       if (now === was) return
       was = now
       say.textContent = ''
+      link.hidden = true
       about.textContent = !lobby?.room
         ? 'The link opens the game right where you’re standing.'
         : lobby.locked
@@ -65,7 +79,7 @@ export default function make(game) {
   if (ALONE) {
     app(root => {
       root.classList.add('people')
-      root.replaceChildren(inviting().node)
+      root.replaceChildren(inviting().node, game.rewind.control())
     })
     return { update: tab.update }
   }
@@ -115,7 +129,7 @@ export default function make(game) {
       rest = el('div', { className: 'people-rest' }),
       more = el('div', { className: 'people-rest' })
     root.classList.add('people')
-    root.replaceChildren(invite.node, top, host, list, rest, more)
+    root.replaceChildren(invite.node, top, host, game.rewind.control(), list, rest, more)
 
     const far = p => (p.to ? length(p.to.x - me.pos.x, p.to.z - me.pos.z) : Infinity)
     function row(id) {
@@ -160,7 +174,7 @@ export default function make(game) {
         near = game.voice?.near().length
       const key = JSON.stringify([
         joined, lobby.room, n, hosting, lobby.locked, lobby.blocks, lobby.gone.map(g => g.id), game.voice?.on, near,
-        lobby.voice,
+        lobby.voice, game.queue?.state,
       ]) // prettier-ignore
       if (key !== drawn) {
         drawn = key
@@ -178,11 +192,13 @@ export default function make(game) {
         }
         top.replaceChildren(
           el('h3', { textContent: 'Who is here' }),
-          el('p', {
-            textContent: !joined
-              ? 'You’re walking by yourself.'
-              : `${lobby.open ? 'Public' : lobby.locked ? 'Locked private' : 'Private'} lobby. ${n === 1 ? 'Just you so far' : `${n} people`}, room for ${lobby.seats}.`,
-          }),
+          game.queue?.text
+            ? el('div', { className: 'queue' }, ...game.queue.notice())
+            : el('p', {
+                textContent: !joined
+                  ? 'You’re walking by yourself.'
+                  : `${lobby.open ? 'Public' : lobby.locked ? 'Locked private' : 'Private'} lobby. ${n === 1 ? 'Just you so far' : `${n} people`}, room for ${lobby.seats}.`,
+              }),
         )
         host.replaceChildren(
           ...[
@@ -285,7 +301,7 @@ export default function make(game) {
         el('p', {
           className: 'hint',
           textContent: mine
-            ? 'It runs in this tab, and closes when you close the tab. Mutes and blocks last until then.'
+            ? hostNote(game.phone)
             : inside
               ? 'It runs in the host’s browser, and closes when they leave.'
               : 'You host from this tab, for up to 9 friends. They connect straight to you, so you could each find the other’s network address (IP).',

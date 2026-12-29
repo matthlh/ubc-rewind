@@ -204,3 +204,16 @@ test('names of buildings, stops and faculties are said the way people say them',
   assert.equal(studies({ prints: { back: { design: 'forestry' } } }), 'forestry')
   assert.equal(studies({}), '')
 })
+
+test('on a day off nobody is off to class or says campus is empty', () => {
+  for (const start of [localTime(2027, 1, 1, 12, 45), localTime(2027, 1, 2, 12, 45), localTime(2027, 2, 16, 12, 45)])
+    halfHour(start, 3, ({ f }) => {
+      assert.equal(f.class, false)
+      assert.equal(f.between, 0)
+      const said = [HELLO, OPEN, MORE, BYE, EXCHANGES].flatMap(list =>
+        list.filter(([, when]) => when(f)).flatMap(([, , say]) => say(f)),
+      )
+      for (const s of said)
+        assert.ok(!/quiet|many of us|(got|have) class|to class|my next class|more class|let out/i.test(s), s)
+    })
+})

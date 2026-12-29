@@ -21,6 +21,7 @@ const MOST = 48 // people in one message. In a bigger crowd, the longest waiting
 const TALK = { rate: 40, burst: 120, flood: -600 }
 const CHAT = { gap: 800, most: 6, within: 12e3, same: 3 } // one line per gap, most of them within that long, and no repeating
 const HELLO = 10000 // ms to say hi after connecting
+const PROVE = 3000 // ms an older line has to show it is still there, once the same person comes in again
 const EARSHOT = 90 // metres. Voice is never set up between people further apart than this
 const LINES = 60 // chat lines a lobby remembers, for reports
 const REMEMBER = 10 * 60e3 // ms chat lines, and people who left, can still be reported
@@ -133,6 +134,7 @@ export function makeRooms({
       looked: 0,
       ping: new Ping(),
       asked: 0,
+      alive: 0, // when anything last came from them
     }
     for (const s of safety.shuts(me.uid)) (s.kind === 'block' ? me.blocks : me.mutes).add(s.whom)
     lobbies.enter(lobby, me)
@@ -159,7 +161,17 @@ export function makeRooms({
     shuts(me)
     for (const p of lobby.people.values()) if (p !== me && p.mutes.has(me.uid)) shuts(p)
     for (const message of props.enter(lobby, me)) send(me, message)
+    for (const p of all(lobby, me.uid)) if (p !== me) prove(p)
     return me
+  }
+  // Someone is here twice. It may be a second window, which answers. If their connection dropped, the old line never will,
+  // and everyone would see a frozen copy of them until it was noticed.
+  function prove(p) {
+    if (!p.ws.probe) return
+    const asked = performance.now()
+    if (p.ws.readyState === 1) p.ws.probe(0)
+    const late = setTimeout(() => people.has(p.id) && p.alive < asked && p.ws.terminate(), PROVE)
+    late.unref?.() // so it never keeps the server from stopping
   }
   const voiceIn = lobby => (voice?.friends && lobby.open ? null : voice)
   const hide = (a, b) => {
@@ -290,6 +302,7 @@ export function makeRooms({
 
     /* ---------- For the host of a private lobby ---------- */
     lock: (me, message) => lobbies.lock(me.lobby, me, message.on) && rules(me.lobby),
+    year: (me, message) => lobbies.rewind(me.lobby, me, message.year) && rules(me.lobby),
     hush(me, message) {
       if (!lobbies.hush(me.lobby, me, message.to, message.on)) return
       const { uid } = me.lobby.people.get(message.to)
@@ -410,6 +423,7 @@ export function makeRooms({
         }
         if (typeof message?.t !== 'string' || (raw.length > BIG && message.t !== 'rtc')) return
         if (me) {
+          me.alive = performance.now()
           if (people.has(me.id) && Object.hasOwn(says, message.t)) says[message.t](me, message)
         } else if (
           message.t === 'hi' &&
@@ -422,7 +436,9 @@ export function makeRooms({
         }
       },
       pong(n) {
-        if (me) says.pong(me, { n })
+        if (!me) return
+        me.alive = performance.now()
+        says.pong(me, { n })
       },
       gone() {
         clearTimeout(late)

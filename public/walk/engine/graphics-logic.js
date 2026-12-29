@@ -5,6 +5,7 @@
 // sharp   the most pixels drawn for each point on the screen. sharpness.js goes lower by itself when frames come late
 // shadow  the sharp shadows near you: size in pixels, how far they reach and how far behind you they may lag, in metres
 // trees   full trees near you: how many of each kind, how far out, and within how many metres they have every leaf
+// crowd   the most students around you. Guessed: nobody has measured what one costs to draw
 // Only read while loading, so a change waits until the game is opened again:
 // smooth  smooth edges
 // small   smaller pictures of the ground and of far shadows, which take less memory
@@ -13,16 +14,19 @@ export const LEVELS = {
     ...{ name: 'Low', fps: 30, sharp: 1, smooth: false, small: true },
     shadow: { size: 1024, reach: 60, slack: 7 },
     trees: { room: 14, reach: 30, full: 0 },
+    crowd: 120,
   },
   medium: {
     ...{ name: 'Medium', fps: 60, sharp: 1.25, smooth: true, small: false },
     shadow: { size: 2048, reach: 80, slack: 8 },
     trees: { room: 30, reach: 50, full: 20 },
+    crowd: 200,
   },
   high: {
     ...{ name: 'High', fps: 60, sharp: 1.75, smooth: true, small: false },
     shadow: { size: 4096, reach: 105, slack: 10 },
     trees: { room: 60, reach: 72, full: 34 },
+    crowd: 300,
   },
 }
 const ORDER = Object.keys(LEVELS)
@@ -33,7 +37,18 @@ const PHONE = {
   medium: { sharp: 1.4, shadow: { size: 1536, reach: 60, slack: 7 }, trees: { room: 14, reach: 24, full: 34 } },
   high: { sharp: 1.75, shadow: { size: 2048, reach: 60, slack: 7 }, trees: { room: 14, reach: 24, full: 34 } },
 }
-export const levelOf = (id, phone) => ({ ...LEVELS[id], ...(phone && { ...PHONE[id], small: true }) })
+export const levelOf = (id, phone) => ({ ...LEVELS[id], ...(phone && { ...PHONE[id], small: true, crowd: 80 }) })
+// What a level means, in one line for Settings. On a phone Medium and High draw the same trees and reach as far.
+export function meaning(id, phone) {
+  if (id === 'auto')
+    return `Picks a level for your ${phone ? 'phone' : 'computer'}, and goes lower if it can’t keep up.`
+  const { fps } = levelOf(id, phone)
+  return {
+    low: `Up to ${fps} frames a second. The least sharp, with fewer detailed trees and shadows.`,
+    medium: `Up to ${fps} frames a second. Sharper than Low, with more detailed trees and shadows.`,
+    high: `Up to ${fps} frames a second. The sharpest, ${phone ? 'with the sharpest shadows' : 'with detailed trees and shadows furthest out'}.`,
+  }[id]
+}
 export const isLevel = id => ORDER.includes(id)
 // The next one down, or nothing below Low.
 export const below = id => ORDER[ORDER.indexOf(id) - 1]
@@ -75,6 +90,17 @@ export class Pace {
     this.due = now + gap - (late > EARLY && late < gap ? late : 0)
     return true
   }
+}
+
+// How to play a frame that took this many ms: { times, dt }, dt in seconds. A long one is played as two shorter ones and drawn once,
+// so that a slow computer isn't in slow motion and nothing has to cope with a bigger step than it was made for. Longer than
+// a tenth of a second is cut short: most often the tab was in the background, and nobody should jump ahead after that.
+const STEP = 0.05,
+  LONGEST = 0.1
+export function steps(ms) {
+  const all = Math.min(LONGEST, ms / 1000),
+    times = Math.max(1, Math.ceil(all / STEP))
+  return { times, dt: all / times }
 }
 
 // Says when a computer can't keep up, even after sharpness.js has drawn fewer pixels for a while.

@@ -1,17 +1,31 @@
 // Keys, mouse and thumbs. Fills game.keys and turns you, and tells movement what you are asking for.
 import { codeOf } from './bindings.js'
+import { lookHint } from './look-logic.js'
+import { JUMP } from '../people/pace.js'
 
 const typing = () => document.activeElement?.matches?.('input, textarea') && document.activeElement.type !== 'range'
+
+// Up off the ground, as Space does. The Jump buttons on a phone (jump.js, and the volleyball pad) use it too. From a bench
+// you are not on the ground, so this does nothing there: carry.js jumps you off the top of the E itself.
+export function jumpUp(game) {
+  if (!game.me.up) game.me.vy = JUMP * (game.cheat.jump ?? 1)
+}
 
 // doing: { KeyM: function, ... }, what each key does.
 export function listen(game, doing) {
   const { $, canvas, state, me, keys, mods, busy, phone } = game
   const locked = () => document.pointerLockElement === canvas
+  // A phone has no V key, so it gets a switch in Settings.
+  if (phone) game.settings?.push({ name: 'See yourself', on: () => me.third, set: on => (me.third = on) })
+  // Newer browsers also say no through the promise, older ones only with pointerlockerror.
+  const refused = lookHint({ doc: document, canvas, phone })
   const grab = () => {
     if (!phone)
       try {
-        canvas.requestPointerLock()?.catch?.(() => {})
-      } catch {}
+        canvas.requestPointerLock()?.catch?.(refused)
+      } catch {
+        refused()
+      }
   }
   // For a second after Esc the browser won't take the mouse again, so ask twice.
   let again
@@ -29,7 +43,7 @@ export function listen(game, doing) {
     // The space bar also presses whatever button has the keyboard.
     if (code === 'Space' && (e.code !== 'Space' || e.target === document.body || e.target === canvas)) {
       e.preventDefault()
-      if (!me.up) me.vy = 4.3 * (game.cheat.jump ?? 1)
+      jumpUp(game)
     }
     if (e.repeat) return
     // Enter opens the chat, and must not also press a button or send the empty box. Other keys must not land in it either.

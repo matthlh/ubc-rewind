@@ -373,9 +373,22 @@ export default function make(game) {
     })
   }
   // For games built on top: get on a fresh one wherever you stand, and off again.
+  // nearest(kind) is the closest one still parked, as { x, z }, or null.
   game.ride = {
     get kind() {
       return cur?.kind ?? null
+    },
+    nearest(kind) {
+      let best = null,
+        least = Infinity
+      for (const p of park) {
+        if (p.gone || p.kind !== kind) continue
+        const d = Math.hypot(p.x - me.pos.x, p.z - me.pos.z)
+        if (d >= least) continue
+        least = d
+        best = p
+      }
+      return best && { x: best.x, z: best.z }
     },
     mount(kind, yaw = me.yaw) {
       if (!Object.hasOwn(KINDS, kind) || !able()) return false

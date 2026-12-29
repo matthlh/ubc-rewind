@@ -2,6 +2,7 @@
 // other. Only the ones near you exist. No drawing here, so tests can run it.
 import { Line } from './bus-logic.js'
 import { addTo, apart as away, wrap } from '../engine/maths.js'
+import { darkOf, sunAt } from '../ground/daylight-logic.js'
 
 export const KINDS = [
   { name: 'hatchback', long: 4.05, wide: 1.76, high: 1.5 },
@@ -430,16 +431,6 @@ export class Traffic {
 /* ---------- How many, and when it is dark ---------- */
 // Cars for each kilometre of lane around you. busy and wave come from crowd-plan.js, both 0 to 1.
 export const howMany = (km, busy, wave, most) => Math.min(most, Math.round(km * (0.3 + 4.2 * busy + 2.6 * wave)))
-// 0 by day and 1 at night, from the real sun over campus. ms is a normal timestamp.
-export function darkness(ms) {
-  const days = ms / 864e5 - 10957.5,
-    g = ((357.53 + 0.9856 * days) * Math.PI) / 180,
-    q = 280.46 + 0.98565 * days,
-    l = ((q + 1.915 * Math.sin(g) + 0.02 * Math.sin(2 * g)) * Math.PI) / 180,
-    tilt = Math.asin(0.3978 * Math.sin(l)),
-    right = Math.atan2(0.9175 * Math.sin(l), Math.cos(l)),
-    hour = ((280.46 + 360.98565 * days - 123.2525) * Math.PI) / 180 - right,
-    north = (49.2655 * Math.PI) / 180,
-    up = Math.asin(Math.sin(north) * Math.sin(tilt) + Math.cos(north) * Math.cos(tilt) * Math.cos(hour))
-  return Math.max(0, Math.min(1, 0.5 - up / 0.12))
-}
+// 0 by day and 1 at night, from the real sun over campus. ms is a normal timestamp. The sums are in daylight-logic.js.
+const sun = {}
+export const darkness = ms => darkOf(sunAt(ms, sun).elevation)

@@ -49,8 +49,12 @@ button {
   cursor: pointer;
 }
 :focus-visible {
-  outline: 3px solid var(--stamp);
+  outline: 3px solid var(--ink);
   outline-offset: 2px;
+}
+/* Campus behind it can be light or dark, so there the ring is edged in white. */
+#hud :focus-visible {
+  box-shadow: 0 0 0 7px #fff;
 }
 #view {
   position: fixed;
@@ -131,13 +135,34 @@ input:not([type='range'], [type='checkbox'], [type='file']),
 textarea {
   width: 100%;
   background: #fff;
-  border: 1px solid #9fafb5;
+  border: 1px solid var(--soft);
   border-radius: 7px;
   padding: 10px 11px;
 }
 #start .primary {
   width: 100%;
   margin-top: 12px;
+}
+/* A phone on its side is too short for the whole card. Spacing gets tighter, and Start stays in view at the bottom
+   of the card while the rest scrolls under it. Nothing is hidden: Your look and the credits are still on the card. */
+@media (max-height: 520px) {
+  #start {
+    bottom: 12px;
+    max-height: calc(100vh - 24px);
+    max-height: calc(100dvh - 24px);
+    padding: 16px 20px;
+  }
+  #start h1 {
+    font-size: 2rem;
+  }
+  #start p {
+    margin: 8px 0 12px;
+  }
+  #start .primary {
+    position: sticky;
+    bottom: 8px;
+    box-shadow: 0 0 0 8px var(--paper);
+  }
 }
 .load {
   margin-top: 16px;
@@ -245,6 +270,11 @@ textarea {
 .hud > * {
   position: fixed;
 }
+/* The top of the line for E, up from the bottom of the screen. What people say goes above it and notices go below, so it
+   moves up on a low window. touch.css has its own. */
+.hud {
+  --offer: max(26%, 212px);
+}
 .where {
   color: #fff;
   text-shadow:
@@ -311,7 +341,7 @@ textarea {
 }
 .prompt {
   left: 50%;
-  top: 74%;
+  top: calc(100% - var(--offer));
   transform: translateX(-50%);
   border: 0;
   border-radius: 10px;
@@ -320,38 +350,6 @@ textarea {
   color: #fff;
   font-weight: 600;
   max-width: 80vw;
-}
-.tape {
-  left: 16px;
-  bottom: 16px;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  background: var(--ink);
-  color: #e8eeef;
-  border-radius: 10px;
-  padding: 9px 16px 9px 10px;
-}
-.tape button {
-  background: none;
-  border: 0;
-  padding: 8px;
-  display: flex;
-  border-radius: 6px;
-}
-.tape button.forward svg {
-  transform: scaleX(-1);
-}
-#year {
-  font:
-    26px/1 Stamp,
-    monospace;
-  color: var(--stamp);
-  min-width: 92px;
-}
-#slider {
-  width: clamp(90px, 17vw, 220px);
-  accent-color: var(--stamp);
 }
 .keys {
   left: 372px;
@@ -365,6 +363,21 @@ textarea {
 }
 .keys kbd {
   margin-left: 8px;
+}
+/* The first time on a computer: how the mouse works. Under the middle, and clear of the prompt. */
+.mouse-hint {
+  left: 50%;
+  top: 60%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 80vw;
+  border-radius: 10px;
+  padding: 10px 16px;
+  background: var(--ink);
+  color: #fff;
+  font-weight: 600;
+  text-align: center;
+  pointer-events: none;
 }
 #talk {
   left: 50%;
@@ -443,12 +456,18 @@ textarea {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+@media (pointer: coarse) {
+  .quiet {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
 .drop {
   position: relative;
   display: grid;
   place-items: center;
   min-height: 96px;
-  border: 2px dashed #9fafb5;
+  border: 2px dashed var(--soft);
   border-radius: 10px;
   text-align: center;
   color: var(--soft);
@@ -466,7 +485,7 @@ textarea {
   max-height: 190px;
 }
 .drop:focus-within {
-  outline: 3px solid var(--stamp);
+  outline: 3px solid var(--ink);
   outline-offset: 2px;
 }
 dialog label.check {
@@ -519,6 +538,7 @@ dialog label.check {
   width: max-content;
   max-width: 90vw;
   z-index: 9;
+  pointer-events: none;
 }
 .toast:empty {
   display: none;
@@ -544,7 +564,7 @@ dialog label.check {
   }
   .actions {
     top: auto;
-    bottom: 76px;
+    bottom: max(16px, env(safe-area-inset-bottom));
     right: 12px;
     flex-direction: column;
     align-items: flex-end;
@@ -557,19 +577,7 @@ dialog label.check {
     font-size: 1.15rem;
     overflow: hidden;
   }
-  .tape {
-    left: 12px;
-    right: 12px;
-    bottom: max(12px, env(safe-area-inset-bottom));
-  }
-  #slider {
-    flex: 1;
-    width: auto;
-  }
   .stick.on {
     display: block;
-  }
-  .hud:has(#tape[hidden]) .actions {
-    bottom: max(16px, env(safe-area-inset-bottom));
   }
 }

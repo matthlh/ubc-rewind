@@ -174,17 +174,28 @@ const HOURS = [
   0.12, 0.07, 0.04, 0.03, 0.03, 0.05, 0.12, 0.3, 0.65, 0.9, 1, 1, 1, 1, 1, 1, 0.95, 0.85, 0.7, 0.55, 0.45, 0.36, 0.27,
   0.18,
 ]
+function byHour(t) {
+  const h = (((t % 1440) + 1440) % 1440) / 60,
+    i = Math.floor(h),
+    f = h - i
+  return HOURS[i] * (1 - f) + HOURS[(i + 1) % 24] * f
+}
+// Students. Days off are as busy as a day in term, on purpose, so campus never looks empty: see docs/BUILDING.md.
+// Weekdays in exams and in summer are a little quieter.
 export function bustle(t) {
   const day = Math.floor(t / 1440),
-    h = (t - day * 1440) / 60,
-    i = Math.floor(h),
-    f = h - i,
+    { classes } = season(day),
+    off = !classes || weekday(day) % 6 === 0
+  return byHour(t) * (off ? 1 : 0.5 + 0.5 * classes)
+}
+// Cars. These do thin out on days off.
+export function traffic(t) {
+  const day = Math.floor(t / 1440),
     wd = weekday(day),
-    s = season(day)
-  return (
-    (HOURS[i] * (1 - f) + HOURS[(i + 1) % 24] * f) *
-    (s.name === 'holiday' ? 0.4 : wd === 0 ? 0.42 : wd === 6 ? 0.48 : s.name === 'break' ? 0.5 : 0.5 + 0.5 * s.classes)
-  )
+    { classes, name } = season(day)
+  const share =
+    name === 'holiday' ? 0.4 : wd === 0 ? 0.42 : wd === 6 ? 0.48 : name === 'break' ? 0.5 : 0.5 + 0.5 * classes
+  return byHour(t) * share
 }
 
 /* ---------- The walking network ---------- */

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { darkness, howMany, KINDS, Roads, Traffic } from '../public/walk/travel/cars-logic.js'
 import { drive, LENGTH, newBus, routeOf } from '../public/walk/travel/bus-logic.js'
-import { bustle, localTime, wave } from '../public/walk/crowd/crowd-plan.js'
+import { localTime, traffic, wave } from '../public/walk/crowd/crowd-plan.js'
 import { onMap } from '../public/walk/ground/edge-logic.js'
 import { inRing } from '../public/walk/engine/lines.js'
 import { buildings, read } from './helpers/campus.mjs'
@@ -198,7 +198,7 @@ test('more cars around class changes, hardly any at night', () => {
   // A Wednesday in term.
   const cars = (h, m = 0) => {
     const t = localTime(2027, 1, 20, h, m)
-    return howMany(3, bustle(t), wave(t), 18)
+    return howMany(3, traffic(t), wave(t), 18)
   }
   assert.ok(cars(3) <= 2, `${cars(3)} at 3 am`)
   assert.ok(cars(10, 54) > cars(10, 30), `${cars(10, 54)} and ${cars(10, 30)}`)

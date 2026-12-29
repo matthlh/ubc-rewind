@@ -3,17 +3,19 @@
 // E or a click as something flies to you catches it.
 import * as THREE from 'three'
 import { closest, inside } from '../buildings/campus.js'
-import { AWAY, Flight, Hands, hits, ITEMS, KINDS, loose, meets, throwSpeed } from './items-logic.js'
+import { AWAY, Flight, Hands, hits, ITEMS, KINDS, loose, meets, Misses, throwSpeed } from './items-logic.js'
 import { INKS } from './marker-logic.js'
 import { clamp } from '../engine/maths.js'
 import { ball, box, build, painted, tube } from '../engine/shapes.js'
 import { note, whoosh } from '../engine/sounds.js'
+import { lunch } from './toys.js'
 
 const SEE = 55, // metres
   CLOSE = 1.9,
   FULL = 0.9, // seconds of holding the button for the hardest throw
   OUT = 0.45, // how far in front of you it leaves your hand
   SNAP = 0.16, // seconds for something to settle into a hand
+  TAP = 0.12, // and before the bar for it shows, so that a quick click has none
   WAIT = 2, // seconds to hear that somebody else had it first
   UP = new THREE.Vector3(0, 1.6, -0.4), // hands ready for a catch, from your feet
   IN = new THREE.Vector3(0.14, 1.36, -0.46) // and with it in them, where you can see it
@@ -80,6 +82,7 @@ const MADE = {
       INKS[ink],
     ),
   ],
+  wrap: lunch,
 }
 // Where each sits in your hand: metres out of the palm, along the fingers and up, then how far it is tipped.
 const HELD = {
@@ -91,6 +94,7 @@ const HELD = {
   cup: [0.045, 0.075, 0.02],
   cone: [0.25, 0.08, 0],
   marker: [0.03, 0.1, 0.01],
+  wrap: [0.045, 0.08, 0.01],
 }
 // Your own, seen through your eyes: high enough to see, low enough to see past.
 const LOW = { backpack: -0.12, cone: -0.2 }
@@ -103,15 +107,18 @@ export default function make(game) {
     out = new THREE.Vector3(),
     turn = new THREE.Quaternion(),
     tilt = new THREE.Euler(0, 0, 0, 'YXZ'),
-    palms = new Hands()
+    palms = new Hands(),
+    misses = new Misses()
   let clock = 0,
     mine = null, // what you hold
     near = null,
     look = 0,
     since = 0, // when the button went down, 0 for up
     swing = 0,
-    coming = null, // { in, jump } for whatever you could catch next
-    settled = 0 // when a press means something new again after a catch
+    coming = null, // { in, jump, flight } for whatever you could catch next
+    settled = 0, // when a press means something new again after a catch
+    thrown = 0,
+    mark = null // the one the guide is asking for
   const list = ITEMS.map(([kind, x, z, ink = 0], i) => ({
     i,
     kind,
@@ -192,7 +199,8 @@ export default function make(game) {
     game.tell('grab', [o.i])
     note(300, 520, 0.09, { loud: 0.03 })
     const seen = store.get('rewind-hands', 0)
-    if (!phone && seen < 4) {
+    // The guide says it already.
+    if (!phone && seen < 4 && !(game.guide?.on && o.kind !== 'marker')) {
       store.set('rewind-hands', seen + 1)
       game.toast(
         o.kind === 'marker'
@@ -204,13 +212,22 @@ export default function make(game) {
   // Hands up. Whether that catches anything is settled as it flies: see each().
   function reach() {
     if (mine || !able() || !palms.press(clock)) return
+    if (coming) misses.press(coming)
     me.act = 'catch'
     swing = 0.6
+  }
+  // What went wrong with a catch. Only the first times: see Misses.
+  function explain(why) {
+    if (!why) return
+    const how = phone ? 'Tap Catch' : `Press ${game.keyName('KeyE')}`
+    if (why === 'jump') game.toast(`That one was too high. Jump, then ${how[0].toLowerCase()}${how.slice(1)}.`)
+    else game.toast(`Too ${why}. ${how} just before it reaches you.`)
   }
   const able = () => state.started && !body.userData.limp && !game.ride?.kind && me.act !== 'lift' && me.act !== 'sit'
   function caught(o, f) {
     const n = [o.i, f.x, f.y, f.z, ...o.start].map(round)
     hold(o, 'me')
+    misses.forget()
     o.was = f
     game.tell('catch', n)
     me.act = 'catch'
@@ -257,6 +274,7 @@ export default function make(game) {
       swing = 0.45
     }
     whoosh(0.18, 700 + power * 900, 0.03 + power * 0.05)
+    thrown++
     game.award?.('first-throw')
   }
   function drop() {
@@ -271,6 +289,14 @@ export default function make(game) {
   game.hands = {
     get item() {
       return mine
+    },
+    // How many times you have really thrown something. Putting it down is not one.
+    get thrown() {
+      return thrown
+    },
+    // Something in the list to draw a ring around, or null. guide.js sets it.
+    set mark(o) {
+      mark = o
     },
     drop,
     home,
@@ -389,7 +415,7 @@ export default function make(game) {
       const f = o.flight
       if (!f || !loose(f, Infinity) || Math.hypot(f.x - me.pos.x, f.z - me.pos.z) > 30) continue
       const m = meets(f, stand, world.open)
-      if (m && !(coming && coming.in <= m.in)) coming = m
+      if (m && !(coming && coming.in <= m.in)) coming = Object.assign(m, { flight: f })
     }
   }
   // Hands follow what is flying at them, on you and on everyone else.
@@ -447,7 +473,7 @@ export default function make(game) {
   game.hands.letGo = letGo
   document.addEventListener('pointerdown', e => {
     if (e.button === 0 && e.pointerType === 'mouse' && document.pointerLockElement === canvas)
-      mine ? press() : coming && reach()
+      mine ? press() : coming ? reach() : explain(misses.late(clock))
   })
   document.addEventListener('pointerup', e => e.pointerType === 'mouse' && letGo())
   addEventListener('blur', () => {
@@ -474,6 +500,35 @@ export default function make(game) {
     if (!phone || !throwing) return
     throwing.hidden = !mine || mine.kind === 'marker'
     dropping.hidden = !mine
+  }
+
+  /* ---------- A ring around what E would pick up, and around the ball the guide means ----------
+     It always faces you and shows through the grass. */
+  const hoop = new THREE.RingGeometry(0.88, 1, 40)
+  const halo = opacity => {
+    const look = { color: 0xffffff, transparent: true, opacity, depthTest: false, depthWrite: false, fog: false }
+    const mesh = new THREE.Mesh(hoop, new THREE.MeshBasicMaterial({ ...look, toneMapped: false }))
+    mesh.visible = false
+    mesh.renderOrder = 5
+    scene.add(mesh)
+    return mesh
+  }
+  const picked = halo(0.6),
+    meant = halo(0.9)
+  // It never gets too small to see from far off.
+  function circle(mesh, o, swell) {
+    const far = o ? Math.hypot(o.x - me.pos.x, o.z - me.pos.z) : Infinity
+    mesh.visible = far < SEE
+    if (!mesh.visible) return
+    mesh.position.set(o.x, o.y, o.z)
+    mesh.quaternion.copy(game.camera.quaternion)
+    mesh.scale.setScalar(Math.max(o.k.r + 0.1, far * 0.025) * swell)
+  }
+  function rings() {
+    const o = mark && !mark.by && !game.busy() ? mark : null,
+      next = game.busy() ? null : state.offer?.item
+    circle(meant, o, game.calm ? 1 : 1 + 0.08 * Math.sin(clock * 4))
+    circle(picked, next && !next.by && next !== o ? next : null, 1)
   }
 
   /* ---------- Every frame ---------- */
@@ -578,6 +633,7 @@ export default function make(game) {
   game.hotkeys?.push(['Actions', 'Click', 'Throw or draw. Hold to throw harder'])
   return {
     key(code) {
+      if (code === 'KeyE' && !mine && !state.offer && !state.near) explain(misses.late(clock))
       if (code !== 'KeyQ' || !mine) return false
       drop()
       return true
@@ -587,7 +643,7 @@ export default function make(game) {
       if (coming || palms.open(clock) || clock < settled)
         return { text: coming?.jump ? 'Jump and catch' : 'Catch', d: -1, act: reach }
       if (!near || mine || me.act === 'lift' || body.userData.limp || game.ride?.kind) return null
-      return { text: `Pick up ${near.k.name}`, d: near.d, act: () => take(near) }
+      return { text: `Pick up ${near.k.name}`, d: near.d, item: near, act: () => take(near) }
     },
     update(dt) {
       clock += dt
@@ -618,9 +674,11 @@ export default function make(game) {
         }
       }
       watch()
+      explain(misses.follow(coming, palms.open(clock), clock))
+      rings()
       if (me.act === 'catch') aim(body, 'me')
       for (const [id, p] of others.people) if (p.act === 'catch') aim(p.body, id)
-      const show = Boolean(since && mine)
+      const show = Boolean(since && mine && clock - since > TAP)
       if (meter.hidden === show) meter.hidden = !show
       if (show) meter.classList.toggle('shot', mine?.kind === 'basketball' && !!game.hoops?.shot())
       if (show) fill.style.transform = `scaleX(${clamp((clock - since) / FULL).toFixed(3)})`

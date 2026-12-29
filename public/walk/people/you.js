@@ -114,8 +114,9 @@ export function makeYou(game) {
     } else {
       me.on = top
       if (air || me.up > top + 0.01) {
+        // At the middle speed of the frame, so that a jump is as high at any frame rate.
+        me.up = Math.max(me.on, me.up + (me.vy - 6 * dt) * dt)
         me.vy -= 12 * dt
-        me.up = Math.max(me.on, me.up + me.vy * dt)
         // Hop up at a walk and you land on the first thing you reach. At a run you go over it.
         if (me.vy > 0 && me.on > from + 0.2 && Math.hypot(me.vx, me.vz) < 6) {
           me.up = me.on

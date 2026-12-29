@@ -5,6 +5,7 @@
 //   update(dt, now)  runs every frame.
 //   offer()          { text, d, act } for the E key and the on-screen prompt, or null. d is metres away.
 //   where()          { x, z, yaw } to be drawn as the 99 on the maps, or null. Only bus.js has it.
+//   way()            the way you are taking the player along, as [x, z, x, z, ...], drawn on the maps, or null. See also waypoint
 //   hear(id, m)      another player sent game.others.send({ t: 'do', k: 'name', n: [up to 6 numbers], to: playerId }). m has k, n and to.
 //
 //   fresh()          you are in a lobby, maybe a new one. Forget what other players did. What is different here comes next.
@@ -14,9 +15,13 @@
 //   tell(k, [numbers], to) tells everyone in your lobby that you did something, or one of them. They get it in hear(id, m)
 //   resume()               gives the mouse back to looking around, once nothing is open over the walk
 //   arrive(spot)           puts you somewhere: a building's id, or '@lng,lat,turn' as wayTo() in map-places.js writes it
-//   setYear(year)          which photos and notes are up
+//   setYear(year)          which buildings, photos and notes are up. Only rewind.js calls it, so a lobby keeps one year. state.year
+//                          is the year now, state.latest today's
+//   rewind                 set by rewind.js: control() makes the year slider for the Friends app
+//   timeShown              set by timebar.js: true while the bar at the top is on screen
 //   indoors(x, z)          set by inside.js: the building you, or a spot, are inside of, or null. lid(x, z) is the ceiling's height
 //   button(text, act)      a touch button, only shown on phones
+//   talk()                 opens the chat box, as Enter does
 //   card(title, ...nodes)  opens a dialog
 //   crowd                  a Set of everyone who can be bumped or pushed:
 //                          { body, name, get pos(), shove(vx, vz, power) }   (vx, vz in m/s; power 0 to 1)
@@ -42,14 +47,25 @@
 //   memories               photos and notes: list(), leave(fields, file), mine(m), takeDown(m)
 //   clock                  set by crowd.js: t is minutes on a Vancouver clock, ahead how many of them are skipped, skip() what N does.
 //                          minutes is t since midnight, day the day of the week, wave the class change that is on now
-//   cheat                  set by dev.js: speed, jump and time multiply yours, god means nothing knocks you over
+//   cheat                  set by dev.js, and empty without ?dev: speed, jump and time multiply yours, god means nothing knocks you over
 //   ragdoll                null until shove.js sets it: ragdoll(body, { vx, vy, vz }, onUp). Makes a makePerson body fall over,
 //                          then stand up where it landed; onUp(x, z) runs when it is standing again. Always call as game.ragdoll?.()
+//   graphics               graphics.level is the numbers in use now: see LEVELS in graphics-logic.js. It can change while you play
+//   daylight               set by daylight.js, from the real sun over campus at the time on game.clock: elevation (radians above the
+//                          horizon), azimuth (radians clockwise from north), phase ('night', 'dawn', 'day', 'sunset' or 'dusk'),
+//                          night (true once twilight is over), light (0 dark to 1 full day), glow (0 to 1, how red the low sun is)
+//                          and real (false while Real daylight is off in Settings: then it is always day). Always read as
+//                          game.daylight?.night, and never keep a copy: the same object is filled in again as the sun moves
 //   traffic                set by cars.js: cars is a list of { x, z, yaw, v, body: 3 points along it }
+//   weather                set by weather.js: the real weather over campus now. kind is 'clear', 'cloud', 'fog', 'rain' or 'snow'.
+//                          cloud, rain, snow and fog go from 0 to 1. windKmh, tempC (null if unknown), at (when it was fetched,
+//                          in ms) and live, false when it is not known or switched off: then it is a clear day
 //   others.ears            functions that hear every message from the server: others.ears.push(m => ...)
-//   lobby                  set by lobby.js when there is a server: id (yours), room, open, host, locked, hushed, mutes, blocks,
+//   lobby                  set by lobby.js when there is a server: id (yours), room, open, host, locked, year, hushed, mutes, blocks,
 //                          name(id), go(room), start() for a new private one, and changed, a Set of functions to call
+//   queue                  set by queue.js when there is a server: text, what to say while it is full, or '' when you are not waiting
 //   region(at)             set by edge.js: the name of where you, or at, are when no building is near, or ''
+//   waypoint               set by waypoint.js: set({ x, z, name }) shows you the way there, clear() stops, at is where to, or null
 //   voice                  set by voice.js: talking(id), live (your microphone is on), listening, speak() to turn it on or off
 //   award(id)              set by achievements.js. Something was achieved: an id from achievements-data.js. Safe to call every time it
 //                          happens, and with ids that don't exist. Always call as game.award?.()
@@ -73,6 +89,8 @@
 //   ride                   set by rides.js. kind: 'bike', 'scooter', 'board' or null, whatever you are riding now.
 //                          mount(kind, yaw) puts a fresh one under you, standing still. False if you are falling or flying.
 //                          leave() gets off normally, with no fall. leave(true) sends it away too
+//   season                 set by seasons.js: name is 'spring', 'summer', 'fall' or 'winter', and auto is true while it follows
+//                          the game's date. Each player has their own. Always read as game.season?.name
 //
 // Bodies come from makePerson(look) in people.js. Feet at the origin, facing -z, 1.8 m tall.
 //   body.userData.dress(wear)      puts on a costume from costumes.js, as 'hat+outfit'. '' for their own clothes
@@ -87,20 +105,26 @@ export const POSES = [
 
 // Which keys are taken, and by what, is KEYS in bindings.js. A new one goes there, and then it can be changed like the rest.
 // Click is throw or draw, and Esc the menu.
-// The ` key opens the developer tools, which use B to fly and K to spawn a clone while they are on.
+// With ?dev in the address, the ` key opens the developer tools, which use B to fly and K to spawn a clone.
 import achievements from './play/achievements.js'
 import artCard from './art/art-card.js'
 import board from './play/board.js'
 import dev from './screen/dev.js'
+import lost from './engine/lost.js'
 import share from './online/share.js'
 import limbs from './people/limbs.js'
 import minimap from './screen/minimap.js'
+import waypoint from './screen/waypoint.js'
 import phone from './screen/phone.js'
+import timetable from './screen/phone-timetable.js'
 import emotes from './people/emotes.js'
 import crouch from './people/crouch.js'
+import jump from './people/jump.js'
 import items from './play/items.js'
 import hoops from './play/hoops.js'
 import squirrel from './play/squirrel.js'
+import nightAnimals from './play/night-animals.js'
+import gulls from './play/gulls.js'
 import volley from './play/volley.js'
 import marker from './play/marker.js'
 import security from './play/security.js'
@@ -114,22 +138,32 @@ import pairs from './people/pairs.js'
 import timebar from './crowd/timebar.js'
 import bus from './travel/bus.js'
 import edge from './ground/edge.js'
+import weather from './ground/weather.js'
+import seasons from './ground/seasons.js'
 import cars from './travel/cars.js'
+import daylight from './ground/daylight.js'
 import lobby from './online/lobby.js'
+import queue from './online/queue.js'
 import voice from './online/voice.js'
+import rewind from './online/rewind.js'
 import peopleList from './online/people-list.js'
+import chatButton from './screen/chat-button.js'
+import turnKeys from './screen/turn-keys.js'
 import wardrobe from './people/wardrobe.js'
 import guide from './screen/guide.js'
 import startView from './screen/start-view.js'
 import menu from './screen/menu.js'
 import inside from './buildings/inside.js'
-// achievements goes first, so the others can call award. lobby, voice and peopleList each use the one before.
+import doors from './buildings/doors.js'
+// achievements goes first, so the others can call award. lobby, voice, rewind and peopleList use the ones before.
 // shove goes last: it bends the joints of people who are falling, after everyone else has moved theirs.
 export const MODS = [
   share,
   dev,
+  lost,
   achievements,
   crouch,
+  jump,
   limbs,
   emotes,
   bus,
@@ -141,23 +175,35 @@ export const MODS = [
   pairs,
   timebar,
   edge,
+  weather,
+  seasons,
   cars,
+  daylight,
   lobby,
+  queue,
   voice,
+  rewind,
   peopleList,
+  chatButton,
+  turnKeys,
   wardrobe,
   items,
   hoops,
   volley,
   squirrel,
+  nightAnimals,
+  gulls,
   marker,
   security,
   carry,
   board,
   phone,
+  timetable,
   minimap,
+  waypoint,
   guide,
   inside,
+  doors,
   startView,
   menu,
   shove,

@@ -1,6 +1,7 @@
 // The start screen. It is a small file of its own, so it works from the first moment, long before the campus has arrived.
 import { ALONE, MEET, SOLO } from '../api.js'
-import { PHOTO_FORM } from '../lib.js'
+import { feedbackFrom, PHOTO_FORM } from '../lib.js'
+import { failure } from './start-logic.js'
 import { invited } from './online/invites.js'
 import { store } from './engine/store.js'
 
@@ -15,17 +16,20 @@ const relabel = () => {
 // New players are shown around, unless they say no. guide.js does the showing.
 $('shown').checked = !store.get('rewind-shown', false)
 $('name').value ||= store.get('rewind-name', '')
+const hook = 'Carry off the E, ride the 99 and walk down to Wreck Beach',
+  photos = PHOTO_FORM ? 'Photos you send us help make campus look right.' : '',
+  kept = 'Notes you leave are saved in this browser.'
+const pitch = (...lines) => {
+  $('pitch').textContent = lines.filter(Boolean).join(' ')
+}
 if (ALONE) {
   $('name').hidden = document.querySelector('label[for=name]').hidden = true
-  $('pitch').textContent =
-    'Walk around campus. This version is just you, and notes you leave are saved in this browser.'
-} else if (MEET)
-  $('pitch').textContent =
-    'Walk around campus by yourself, or host a lobby and send friends the link. Notes you leave are saved in this browser.'
-else if (SOLO)
-  $('pitch').textContent = 'Walk around campus with whoever is here. Notes you leave are saved in this browser.'
+  pitch(`${hook}.`, photos, 'This version is just you. Notes you leave are saved in this browser.')
+} else if (MEET) pitch(`${hook}. Walk by yourself, or host a lobby and send friends the link.`, photos, kept)
+else if (SOLO) pitch(`${hook} with everyone here.`, photos, kept)
+else pitch(`${hook} with friends.`, photos)
 // Said at once, so nobody who presses Start early joins a friend without having seen what that means.
-if (invited()) $('pitch').textContent = invited()
+if (invited()) pitch(invited())
 $('enter').onsubmit = e => {
   e.preventDefault()
   store.set('rewind-name', $('name').value.trim())
@@ -34,17 +38,19 @@ $('enter').onsubmit = e => {
   waiting = !waiting
   relabel()
 }
+// index.html sends Start switched off, so a press before this file has run does nothing, rather than reload the page.
+$('go').disabled = false
 relabel()
-if (PHOTO_FORM)
+// A link to one of our forms, right under Start. Nothing if there is no such form.
+const formLink = (textContent, href) =>
+  href &&
   $('enter').after(
     Object.assign(document.createElement('a'), {
       className: 'send-photo',
-      href: PHOTO_FORM,
-      target: '_blank',
-      rel: 'noopener',
-      textContent: 'Send a photo of UBC',
+      ...{ href, textContent, target: '_blank', rel: 'noopener' },
     }),
   )
+formLink('Send a photo of UBC', PHOTO_FORM)
 
 // done is from 0 to 1, and what says what is happening now. The bar never goes back.
 let far = 0
@@ -58,7 +64,9 @@ export function loading(done, what) {
 function failed() {
   $('load').hidden = true
   $('go').disabled = true
-  $('go').textContent = 'Campus did not load. Reload to try again.'
+  $('go').textContent = failure(document)
+  // The button for this is part of the walk, which never opens now.
+  formLink('Suggestions and bugs', feedbackFrom('Start screen'))
 }
 // The page starts main.js by itself. This only asks how that went, so a bar that stopped is never all you see.
 import('./main.js').catch(() => go || failed())

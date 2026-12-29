@@ -66,6 +66,7 @@ export class Others {
     this.ears = [] // functions that hear every message from the server, after this has
     this.lost = false // the line went by itself, and we are trying to get it back
     this.ping = null // ms to the lobby and back. Everyone else's is in people. Only asked for while someone looks
+    this.onLost = () => {} // queue.js: the line went, or never opened
     this.hello = () => ({}) // more for the first message. lobby.js says which lobby
     // A new line to everyone else, or null to walk alone. lobby.js changes this when players host lobbies themselves.
     this.line = () => (SERVER ? new WebSocket(`${SERVER}/live`) : null)
@@ -88,6 +89,7 @@ export class Others {
       this.onCount(null)
       this.retry = setTimeout(() => this.join(this.campus, this.name, this.look), this.wait)
       this.wait = Math.min(20000, this.wait * 2)
+      this.onLost()
     }
   }
   // Off the line, and nobody else is here any more. Join again to come back.

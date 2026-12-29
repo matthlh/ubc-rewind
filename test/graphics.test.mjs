@@ -1,6 +1,16 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { below, LEVELS, levelOf, Pace, retry, Struggle, suits } from '../public/walk/engine/graphics-logic.js'
+import {
+  below,
+  LEVELS,
+  levelOf,
+  meaning,
+  Pace,
+  retry,
+  steps,
+  Struggle,
+  suits,
+} from '../public/walk/engine/graphics-logic.js'
 import { Sharpness } from '../public/walk/engine/sharpness.js'
 
 // How many frames are drawn in ten seconds on a screen this fast, give or take what screens are off by.
@@ -82,6 +92,14 @@ test('only a computer that stays slow steps down', () => {
   assert.equal(run(330, 15), true)
 })
 
+test('a computer has fewer students on the lower levels, and a phone always has 80', () => {
+  assert.deepEqual(
+    Object.keys(LEVELS).map(id => levelOf(id, false).crowd),
+    [120, 200, 300],
+  )
+  for (const id of Object.keys(LEVELS)) assert.equal(levelOf(id, true).crowd, 80)
+})
+
 test('each level draws no more than the one above it', () => {
   const ids = Object.keys(LEVELS)
   assert.equal(below('low'), undefined)
@@ -97,9 +115,31 @@ test('each level draws no more than the one above it', () => {
         [a.trees.room, b.trees.room],
         [a.trees.reach, b.trees.reach],
         [a.trees.full, b.trees.full],
+        [a.crowd, b.crowd],
       ])
         assert.ok(x <= y, `${id}${phone ? ' on a phone' : ''}`)
       // The trees are planted with room for this many, and looked up in squares this wide.
       assert.ok(b.trees.room <= LEVELS.high.trees.room && b.trees.reach <= LEVELS.high.trees.reach)
     }
+})
+
+test('what a level means is said for each one, with its real limit', () => {
+  for (const phone of [true, false]) {
+    for (const id of Object.keys(LEVELS)) assert.match(meaning(id, phone), new RegExp(`Up to ${LEVELS[id].fps} frames`))
+    assert.ok(meaning('auto', phone).length > 20)
+  }
+  // On a phone High draws no further than Medium, so it must not say so.
+  assert.equal(levelOf('high', true).trees.full, levelOf('medium', true).trees.full)
+  assert.doesNotMatch(meaning('high', true), /furthest/)
+})
+
+test('a slow computer plays at full speed down to 10 frames a second, and never in a bigger step than 0.05 s', () => {
+  for (const fps of [60, 30, 20, 15, 10]) {
+    const { times, dt } = steps(1000 / fps)
+    assert.ok(Math.abs(times * dt - 1 / fps) < 1e-9, `${fps} frames a second`)
+    assert.ok(dt <= 0.05 && times === (fps < 20 ? 2 : 1))
+  }
+  // Back from another tab.
+  assert.ok(steps(60000).times * steps(60000).dt <= 0.1)
+  assert.deepEqual(steps(0), { times: 1, dt: 0 })
 })

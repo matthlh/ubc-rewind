@@ -632,6 +632,9 @@ const hashOf = s => {
   return ((h >>> 0) % 9973) / 9973
 }
 
+// Is this one's look set from photos of it, and not guessed from its age and use?
+export const matchedByEye = building => NAMED.some(([re]) => re.test(building.name))
+
 // The part of a building with a look of its own: a circle of r metres, or a box of [south, north, west, east] metres
 // along the building's own north.
 function inCore({ r, north, box }, dx, dz) {

@@ -1,4 +1,5 @@
 import { CAMPUSES, MAX_UPLOAD } from './lib.js'
+import { viewOf } from './walk/screen/record-data.js'
 
 // The game runs in one of three ways:
 //   its own server sent this page (npm start)     players and what they leave are both on that server
@@ -11,9 +12,10 @@ export const SOLO = Boolean(tag('rewind-solo')) // what you leave is saved in th
 // The game server, as wss://name.example, or '' if there is none or it does not answer. Asked once, before anything else
 // starts, so the game is one thing or the other from the first moment and never changes halfway.
 const PATIENCE = 2500 // ms
+// A friend is hosting this lobby in their own browser. The server has never heard of it.
+const byFriend = (meet, hash) => Boolean(meet) && /\/~b-/.test(hash)
 export async function pick({ server, meet, hash = '', ask = fetch }) {
-  // A friend is hosting this lobby in their own browser. The server has never heard of it.
-  if (!server || (meet && /\/~b-/.test(hash))) return ''
+  if (!server || byFriend(meet, hash)) return ''
   const there = await ask(`${server.replace(/^ws/, 'http')}/api/health`, { signal: AbortSignal.timeout(PATIENCE) })
     .then(r => r.ok)
     .catch(() => false)
@@ -26,6 +28,9 @@ export const SERVER = SOLO
   : page
     ? `${page.protocol === 'https:' ? 'wss' : 'ws'}://${page.host}`
     : ''
+// There is a game server, but this page was opened for a friend's own lobby and never asked it. Loading again without the
+// invite does.
+export const PASSED = SOLO && Boolean(tag('rewind-server')) && byFriend(tag('rewind-meet'), page.hash)
 // Where browsers are introduced to each other, so players can host lobbies themselves. Empty if there is no such place, or
 // if there is a server to do it better.
 export const MEET = SOLO && !SERVER ? tag('rewind-meet') : ''
@@ -110,6 +115,7 @@ export function readForm(data, places, old = [], now = new Date()) {
       facing,
       year,
       kind,
+      view: viewOf(kind, text('view', 10)),
       body,
       author: text('author', 60),
       media: blob ? id : null,

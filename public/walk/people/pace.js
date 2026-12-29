@@ -4,3 +4,5 @@
 export const WALK = 3.9,
   JOG = 6.9, // a phone's stick pushed all the way
   RUN = 10.8
+// How fast you leave the ground, in m/s. It gets your feet 0.735 m up.
+export const JUMP = 4.2

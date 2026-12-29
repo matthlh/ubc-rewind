@@ -9,6 +9,8 @@ export const KEYS = [
   ['KeyS', 'Move', 'Walk back'],
   ['KeyA', 'Move', 'Walk left'],
   ['KeyD', 'Move', 'Walk right'],
+  ['Comma', 'Move', 'Turn left'],
+  ['Period', 'Move', 'Turn right'],
   ['ShiftLeft', 'Move', 'Run'],
   ['Space', 'Move', 'Jump'],
   ['KeyC', 'Move', 'Crouch'],
@@ -20,12 +22,14 @@ export const KEYS = [
   ['Enter', 'People', 'Chat'],
   ['KeyY', 'People', 'Microphone on or off'],
   ['Tab', 'People', 'See who is here'],
+  ['KeyJ', 'People', 'Connect, once a full campus has room'],
   ['KeyI', 'Get around', 'Phone'],
   ['KeyM', 'Get around', 'Map'],
   ['KeyO', 'Get around', 'Achievements'],
   ['KeyV', 'Get around', 'See yourself'],
   ['KeyB', 'Get around', 'Suggest something, or report a bug'],
   ['KeyN', 'Get around', 'Skip to the next class change'],
+  ['KeyR', 'Get around', 'Rewind campus alone or as host of a private lobby'],
   ['KeyL', 'Get around', 'Spots'],
   ['KeyG', 'Get around', 'Skip the tour'],
   ['Digit1', 'Volleyball', 'Advanced: set left'],
@@ -35,7 +39,7 @@ export const KEYS = [
   ['KeyP', 'Volleyball', 'Your position, Beginner or Advanced, and the teams'],
 ]
 const OURS = new Set(KEYS.map(k => k[0]))
-// Esc opens the menu, where keys are changed, so it can't be given away. The arrows always walk, and ` is the cheat menu.
+// Esc opens the menu, where keys are changed, so it can't be given away. The arrows always walk, and ` is the developer tools with ?dev.
 // Nor can keys the browser or the system keeps, such as F5.
 const FIXED = new Set([
   ...['Escape', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Backquote', 'ContextMenu', ''],

@@ -11,6 +11,10 @@ export const GAMES = [
 ]
 export const COURT = { x: 150, z: 395, turn: 0.5, ...GAMES[0] } // the one that is being played
 export const SETTER = { ...COURT.set } // near the net, and with six a little right of the middle
+// Metres from the middle of the court that someone can be and still tell the others what happened in the game, or change the
+// teams. The ball cannot be more than about 42 m out (unpack refuses more), and whoever holds it puts it down before 18 m.
+export const NEAR = 60
+export const atCourt = p => Math.hypot(p.x - COURT.x, p.z - COURT.z) < NEAR
 export function playGame(n) {
   Object.assign(COURT, GAMES[n])
   Object.assign(SETTER, COURT.set)
@@ -495,6 +499,26 @@ export function landed(r, u, w) {
   return { to: 1 - at, why: block && at !== r.side ? 8 : 1 }
 }
 export const won = ([a, b]) => Math.max(a, b) >= BEST && Math.abs(a - b) >= 2
+
+/* ---------- Who looks after the ball ---------- */
+// Seconds from a point to the next serve: longer after a won game.
+export const pause = score => (won(score) ? 4 : 1.9)
+const LATE = 1.5 // seconds the one who looks after the ball may be late to say what happened
+// Have they gone quiet, as when they look at another tab? A ball on the ground and a point that was called are followed by
+// something at a known time. Otherwise nothing has to happen for a while, as while a bot walks to the serve.
+function quiet({ phase, down, since, score }, clock) {
+  if (phase === 'live' && down) return clock - down.at > LATE
+  return clock - since > (phase === 'dead' ? pause(score) + LATE : 9)
+}
+// Is it me who says what the bots do and when a point is over? ids: the people who play. The owner touched the ball last, and when
+// they are gone or quiet it is the lowest id of the others.
+export function looksAfter(match, ids, me, clock) {
+  const { owner } = match,
+    gone = owner !== me && !ids.includes(owner)
+  if (!gone && !quiet(match, clock)) return owner === me
+  const next = ids.filter(id => id !== owner)
+  return ids.includes(me) && me === Math.min(...(next.length ? next : ids))
+}
 
 /* ---------- Playing it by themselves ---------- */
 // How a bot would play the ball, with n touches gone on its side: { kind, y } and where and when, or null.
