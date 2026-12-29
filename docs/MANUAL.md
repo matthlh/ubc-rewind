@@ -97,7 +97,7 @@ To get the report, your browser asks a weather service called Open-Meteo about c
 
 ## Day and night
 
-The light follows the real sun over campus. It is light by day, red around sunset and dark at night with the lamps lit, when each really happens in Vancouver. Skipping ahead with `N` moves the sun too. To stay in daylight, press `Esc`, then **Settings**, and turn off **Real daylight**.
+Campus is lit like an afternoon, whatever the hour. To have the light follow the real sun, press `Esc`, then **Settings**, and turn on **Real daylight**. Then it is light by day, red around sunset and dark at night with the lamps lit, when each really happens in Vancouver, and skipping ahead with `N` moves the sun too.
 
 The sun in the sky and the shadows stay where they are all day. Only the light changes.
 
@@ -141,7 +141,7 @@ The **99** runs its real route to the bus loop. When it stops, walk up to the fr
 - **Play basketball.** There is a hoop by the E. Pick up a basketball, look at the hoop, hold the left button and let go at about half. It bounces off the board and the ring.
 - **Play volleyball, six a side indoors or two a side on the beach.** The court is on Main Mall, behind the hoop. Press `P` there, or tap **Setup**, to pick your position, to choose Beginner or Advanced, to change the game, and to add or drop bots on each side. Step onto the court to join in, or pick up the ball. If you only want to watch, stay off the court or use a bench. The thin ring on the ground is where to stand. `E` picks up the ball and `Q` puts it down. To serve, stand behind the back line and click: that is an easy one that always goes in. Or hold the button for a moment to toss the ball up, jump when the ring on the ground turns gold, and click as the ball comes down. The better your timing, the harder it is to pass, and a badly timed one can miss. Click to pass a low ball to the setter. Click under a high one to set it. In Beginner the timing is easy and the game picks who hits. In Advanced your timing counts for more, and you pick who you set with `1` left, `2` middle, `3` right or `4` pipe, whichever way you face, so you can set behind you. Press the same one again for a high set, or in the middle for a 51, 31 or 61. When you hit, that is the set you want. Jump and click to hit. Jump at the net just before they hit to block: well timed, the ball goes straight down, and early or late it bounces up or flies out off your hands. On the beach one of you blocks and the other stays back, so be at the net if you want to block, and your partner goes up when you are not. Hold the button to send the ball over. If somebody does not serve for 20 seconds, the ball goes to the next player on their side. Press `E` at a net pole for the rules.
 - **Pet the squirrel.** A black squirrel lives by the E. Walk up slowly and press `E`. Run at it and it goes up a tree.
-- **Raccoons and coyotes at night.** After dark, a raccoon or a coyote sometimes turns up near you outdoors. A coyote watches you from a distance and trots off if you come closer. A raccoon goes about its business and moves off when you get close. Follow or run at either and it leaves. You can't feed, pet or catch them. Real ones are wild animals too: Metro Vancouver asks people [never to feed coyotes or try to get close to wildlife](https://metrovancouver.org/services/regional-parks/wildlife-safety). Each player sees their own.
+- **Raccoons and coyotes at night.** With **Real daylight** on in Settings, a raccoon or a coyote sometimes turns up near you outdoors after dark. With it off they never come, because it is never night. A coyote watches you from a distance and trots off if you come closer. A raccoon goes about its business and moves off when you get close. Follow or run at either and it leaves. You can't feed, pet or catch them. Real ones are wild animals too: Metro Vancouver asks people [never to feed coyotes or try to get close to wildlife](https://metrovancouver.org/services/regional-parks/wildlife-safety). Each player sees their own.
 - **Survive a class change.** The paths fill up when classes let out, around 2:50 for example. The crowd thins out afterward.
 - **Knock people over.** They’ll get back up, though they won’t be happy about it.
 - **High five someone.** Press `T` next to a friend or a student and pick **High five**, **Dap** or **Rock paper scissors**. They press `E` to join in. Press `E` at the last moment to pull your hand away.
@@ -194,7 +194,7 @@ To run your own server, see [Hosting](HOSTING.md).
 ## Stuck?
 
 - **Slow, or is your computer getting hot?** Press `Esc`, then **Settings**, and set **Graphics** to **Low**. Closing other tabs helps too. On **Auto**, the game picks for you and turns itself down if it can’t keep up. A day later it tries a level higher again.
-- **Too dark to see?** It is night in Vancouver. Press `Esc`, then **Settings**, and turn off **Real daylight**.
+- **Too dark to see?** **Real daylight** is on and it is night in Vancouver. Press `Esc`, then **Settings**, and turn it off.
 - **Mouse won’t look around?** Click the game once. `Esc` gives you the mouse back.
 - **“This browser or device can’t show 3D”?** The game needs WebGL. Try an up-to-date Chrome, Firefox, Edge or Safari, or another device. Some work and school computers switch it off.
 - **“This browser is too old”?** Update it, or try another one.
