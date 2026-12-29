@@ -54,7 +54,8 @@
 //                          midnight, day the day of the week, wave the class change that is on now. mine is true if you may set
 //                          the time. set(minutes) sets it, in minutes since midnight of the day it is on, with more than 1440 for
 //                          a later day and null for now. False if you may not. next() is the next class change as set() takes it.
-//                          jumped is a Set of functions called with the new t when the time jumps. control() makes the slider
+//                          jumped is a Set of functions called with the new t when the time jumps. control() makes the slider.
+//                          real is the real time, as t is, whatever hour the host set: what the 99 and the squirrel run on
 //   mainMenu()             set by main-menu.js: leaves the server and goes back to the start screen. A host is asked first
 //   toStart()              only the screen part of that: puts you on the E behind the start screen, whatever server you are on
 //   cheat                  set by dev.js, and empty without ?dev: speed, jump and time multiply yours, god means nothing knocks you over

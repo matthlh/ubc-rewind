@@ -34,6 +34,10 @@ export class Clock {
   get day() {
     return weekday(Math.floor(this.t / 1440))
   }
+  // The real time everyone in the server shares, whatever hour the host has set. For what a new hour must not move, like the 99.
+  get real() {
+    return this.#real()
+  }
   get wave() {
     return wave(this.t)
   }

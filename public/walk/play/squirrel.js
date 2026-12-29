@@ -1,10 +1,11 @@
 // The squirrel on the grass by the engineers' E. An eastern grey, in the black coat many of Vancouver's have. What it does
-// is in squirrel-logic.js. Everyone has their own: it is not shared between players.
+// is in squirrel-logic.js. Everyone sees the same one in the same place, from the clock they share.
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { Ways } from './carry-logic.js'
 import { chance, clamp, lerp, smooth, wrap } from '../engine/maths.js'
-import { LAWN, Squirrel } from './squirrel-logic.js'
+import { vancouver } from '../crowd/crowd-plan.js'
+import { LAWN, LEAVE, PET, Squirrel, stamp, TICKS, trunk } from './squirrel-logic.js'
 import { pathsOf } from '../engine/paths.js'
 import { note } from '../engine/sounds.js'
 
@@ -264,7 +265,7 @@ export default function make(game) {
   }
 
   /* ---------- Moving its joints ---------- */
-  const now = Object.fromEntries(JOINTS.map(([n]) => [n, [0, 0, 0]])),
+  const held = Object.fromEntries(JOINTS.map(([n]) => [n, [0, 0, 0]])),
     out = new THREE.Vector3(),
     ahead = new THREE.Vector3(),
     side = new THREE.Vector3(),
@@ -278,14 +279,19 @@ export default function make(game) {
     const { mesh, of, nut } = drawn,
       { mode } = squirrel,
       fast = squirrel.speed > 4,
+      // How far it is on the way from its last step to this one.
+      part = clamp(now() * TICKS - squirrel.tick),
+      between = (a, b) => lerp(a, b, part),
       going = squirrel.speed > 0.05 && ['hop', 'come', 'dash'].includes(mode),
       onTree = ['up', 'cling', 'down'].includes(mode),
-      shape = SHAPES[going ? 'run' : onTree ? 'cling' : mode === 'come' ? 'stand' : mode] ?? SHAPES.stand
+      shape =
+        SHAPES[going ? 'run' : onTree ? 'cling' : mode === 'come' ? 'stand' : squirrel.watched ? 'sit' : mode] ??
+        SHAPES.stand
     clock += dt
     const k = 1 - Math.exp(-dt * (going || onTree ? 16 : 9))
     for (const [name] of JOINTS) {
       const to = shape[name] ?? ZERO,
-        n = now[name]
+        n = held[name]
       for (let i = 0; i < 3; i++) n[i] += (to[i] - n[i]) * k
       of[name].rotation.set(...n)
     }
@@ -341,22 +347,27 @@ export default function make(game) {
       of.tail4.rotation.y += f * 0.5
     }
     // Where it is, standing on the ground or on the bark.
-    const y = land.at(squirrel.x, squirrel.z)
     if (onTree) {
-      out.set(Math.sin(squirrel.round), 0, Math.cos(squirrel.round))
+      const { tree } = squirrel,
+        round = between(squirrel.round0, squirrel.round) + squirrel.slide,
+        up = between(squirrel.up0, squirrel.up),
+        r = trunk(tree.h, up)
+      out.set(Math.sin(round), 0, Math.cos(round))
       ahead.set(0, mode === 'down' ? 1 : -1, 0) // its tail end
       side.crossVectors(out, ahead)
       want.setFromRotationMatrix(frame.makeBasis(side, out, ahead))
       mesh.quaternion.slerp(want, 1 - Math.exp(-dt * 12))
-      mesh.position.set(squirrel.x, land.at(squirrel.tree.x, squirrel.tree.z) - 0.08 + squirrel.up + 0.12, squirrel.z)
+      mesh.position.set(tree.x + out.x * r, land.at(tree.x, tree.z) - 0.08 + up + 0.12, tree.z + out.z * r)
     } else {
       const s = 0.12,
+        x = between(squirrel.x0, squirrel.x),
+        z = between(squirrel.z0, squirrel.z),
         dx = Math.sin(squirrel.yaw) * s,
         dz = Math.cos(squirrel.yaw) * s,
-        slope = Math.atan2(land.at(squirrel.x - dx, squirrel.z - dz) - land.at(squirrel.x + dx, squirrel.z + dz), s * 2)
+        slope = Math.atan2(land.at(x - dx, z - dz) - land.at(x + dx, z + dz), s * 2)
       want.setFromEuler(spin.set(slope, squirrel.yaw, 0))
       mesh.quaternion.slerp(want, 1 - Math.exp(-dt * 16))
-      mesh.position.set(squirrel.x, y + rise * SIZE, squirrel.z)
+      mesh.position.set(x, land.at(x, z) + rise * SIZE, z)
     }
     mesh.castShadow = far < 30
   }
@@ -365,19 +376,28 @@ export default function make(game) {
 
   /* ---------- Petting ---------- */
   let petting = 0,
+    asked = 0, // seconds left for it to come, before you give up on it
     rustle = 0
   const mine = { x: 0, z: 0, yaw: 0, speed: 0 },
-    folk = []
+    folk = [],
+    now = () => (game.clock?.real ?? vancouver(Date.now())) * 60
+  // Something you did to it, for you and for everyone else.
+  function does(what) {
+    const n = [what, stamp(now()), mine.x, mine.z, mine.yaw]
+    squirrel.told(n)
+    game.tell('squirrel', n)
+  }
   function stop() {
-    petting = 0
+    petting = asked = 0
     if (me.act === 'pet') me.act = ''
-    squirrel.leave()
+    if (['come', 'pet'].includes(squirrel.mode)) does(LEAVE)
   }
   function pet() {
     if (me.act || !squirrel.tame(mine)) return
     game.hands?.drop()
     petting = 4.8
-    squirrel.pet({ ...mine })
+    asked = 1
+    does(PET)
     me.act = 'pet'
     me.vx = me.vz = 0
   }
@@ -406,27 +426,33 @@ export default function make(game) {
       drawn.mesh.visible = far < SEE
       if (far > SEE) return
       Object.assign(mine, { x: me.pos.x, z: me.pos.z, yaw: me.yaw, speed: me.speed })
+      squirrel.until(now())
+      // Everyone tells the others what they did to it themselves.
+      const minds = state.started && !me.up ? squirrel.minds(mine) : null
+      if (minds !== null) does(minds)
       folk.length = 0
       folk.push(mine)
-      for (const p of others.people.values())
-        if (p.to) {
-          const { position: at, rotation } = p.body
-          folk.push({ x: at.x, z: at.z, yaw: rotation.y, speed: p.speed ?? 0, petting: p.act === 'pet' })
-        }
-      squirrel.step(Math.min(dt, 0.1), folk)
+      for (const p of others.people.values()) if (p.to) folk.push(p.body.position)
+      squirrel.notice(folk, dt)
       if (petting) {
         petting -= dt
+        asked -= dt
+        const here = ['come', 'pet'].includes(squirrel.mode)
+        if (here) asked = 0
         const way = Math.atan2(me.pos.x - squirrel.x, me.pos.z - squirrel.z)
         me.yaw += wrap(way - me.yaw) * (1 - Math.exp(-dt * 5))
         // Look down at it, unless you asked for less motion.
         if (!calm) me.pitch += (-1.38 - me.pitch) * (1 - Math.exp(-dt * 4))
-        if (!['come', 'pet'].includes(squirrel.mode) || petting <= 0 || me.act !== 'pet') stop()
+        if ((!here && asked <= 0) || petting <= 0 || me.act !== 'pet') stop()
         else if (squirrel.mode === 'pet' && (rustle -= dt) < 0) {
           rustle = 0.87 // once a stroke
           note(1500, 900, 0.09, { type: 'triangle', loud: 0.006 })
         }
       }
       draw(dt, far)
+    },
+    hear(id, { k, n }) {
+      if (k === 'squirrel') squirrel?.told(n)
     },
     fresh() {
       if (petting) stop()

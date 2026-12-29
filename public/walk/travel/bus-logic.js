@@ -1,4 +1,6 @@
 // How the 99 drives: along its real route, slower in corners, stopping where it really stops. No drawing here, so tests can run it.
+// One loop is worked out in advance and takes LOOP seconds. Where the bus is depends only on the real time everyone in a server
+// shares, so it is in the same place on every screen. It waits for nobody: cars and people keep out of its way.
 import { wrap } from '../engine/maths.js'
 
 export const LENGTH = 18.2,
@@ -8,10 +10,10 @@ const CRUISE = 9.4,
   BRAKE = 1.5,
   GRIP = 1.3,
   STEP = 2,
-  LAYOVER = 45,
+  LAYOVER = 90,
   DWELL = 17,
-  STOP_AND_LIGHTS = 42,
-  AWAY = 12
+  STOP_AND_LIGHTS = 42
+export const LOOP = 600 // seconds from one bus to the next. What driving and stopping leave over, it is off campus
 
 const headingOf = (dx, dz) => Math.atan2(-dx, -dz)
 
@@ -89,42 +91,72 @@ function limitsOf(line) {
   return v
 }
 
-export const newBus = (s = LENGTH) => ({ s, v: 0, wait: 0, stop: null, served: null, gone: 0, hail: false })
-// One moment of driving. gap is the clear road ahead in metres. Returns how far it rolled.
-export function drive(bus, route, dt, gap = Infinity) {
-  if (bus.gone > 0) {
-    bus.gone -= dt
-    if (bus.gone <= 0) Object.assign(bus, newBus())
-    return 0
-  }
+export const newBus = () => ({ s: LENGTH, v: 0, wait: 0, stop: null, served: null, gone: false })
+// One moment of driving.
+export function drive(bus, route, dt) {
+  if (bus.gone) return
   if (bus.wait > 0) {
     bus.wait -= dt
-    bus.v = 0
     if (bus.wait <= 0) {
       bus.served = bus.stop
       bus.stop = null
-      bus.hail = false
     }
-    return 0
+    return
   }
   const next = route.stops.find(t => t !== bus.served && t.s > bus.s - 0.5),
-    toStop = next ? next.s - bus.s : Infinity
-  // Someone aboard asked to get off here.
-  const room = Math.min(toStop, Math.max(0, gap)),
-    want = bus.hail
-      ? 0
-      : Math.min(route.limits[Math.round(bus.s / STEP)] ?? CRUISE, Math.sqrt(2 * BRAKE * Math.max(0, room - 0.15)))
+    toStop = next ? next.s - bus.s : Infinity,
+    want = Math.min(route.limits[Math.round(bus.s / STEP)] ?? CRUISE, Math.sqrt(2 * BRAKE * Math.max(0, toStop - 0.15)))
   bus.v = want > bus.v ? Math.min(want, bus.v + PULL * dt) : Math.max(want, bus.v - BRAKE * 1.7 * dt)
-  const step = bus.v * dt
-  bus.s += step
+  bus.s += bus.v * dt
   if (next && toStop < 0.4 && bus.v < 0.7) {
     bus.stop = next
     bus.wait = next.wait
     bus.v = 0
-  } else if (bus.hail && bus.v < 0.05) {
-    bus.stop = { name: 'the side of the road', s: bus.s }
-    bus.wait = 6
   }
-  if (bus.s >= route.line.length) Object.assign(bus, { gone: AWAY, v: 0 })
-  return step
+  if (bus.s >= route.line.length) Object.assign(bus, { gone: true, v: 0 })
+}
+
+/* ---------- Where it is at a moment ---------- */
+const TICK = 0.1 // seconds between the places written down
+// How far along it is at every tick of a loop, or -1 while it is off campus.
+export function timetable(route) {
+  const bus = newBus(),
+    at = new Float32Array(Math.round(LOOP / TICK) + 1)
+  for (let i = 0; i < at.length; i++) {
+    at[i] = bus.gone ? -1 : bus.s
+    drive(bus, route, TICK / 2)
+    drive(bus, route, TICK / 2)
+  }
+  return at
+}
+// Where it is at a time in seconds, and how fast it goes.
+export function busAt(table, seconds, out = {}) {
+  const t = (((seconds % LOOP) + LOOP) % LOOP) / TICK,
+    i = Math.min(Math.floor(t), table.length - 2),
+    [a, b] = [table[i], table[i + 1]]
+  out.gone = a < 0 || b < 0
+  out.s = out.gone ? LENGTH : a + (b - a) * (t - i)
+  out.v = out.gone ? 0 : (b - a) / TICK
+  return out
+}
+// The time to draw it at: dt on from the last frame, eased to the real time, so a clock that jitters or is put right by a
+// moment doesn't shake whoever is aboard. Further out, it is simply the real time.
+export function keepUp(at, real, dt) {
+  const off = real - at - dt
+  return Math.abs(off) > 2 ? real : at + Math.max(0, dt + off * (1 - Math.exp(-dt * 3)))
+}
+
+/* ---------- Seats ---------- */
+// Metres right of the middle, and behind the front bumper. Windows first, on the left, where the first one has the best view.
+const LEFT = [3.4, 4.26, 5.12, 5.98, 6.84, 7.7, 8.56],
+  RIGHT = [3.4, 4.26, 7.7, 8.56]
+export const SEATS = [0.98, 0.52].flatMap(x => [...LEFT.map(z => [-x, z]), ...RIGHT.map(z => [x, z])])
+// The seat for someone: the one they have, unless someone who was here before them has it too, or else the first free one.
+// taken: who has which, as a Map of id to place in SEATS.
+export function seatFor(id, taken) {
+  const others = [...taken].filter(([who]) => who !== id),
+    mine = taken.get(id)
+  if (mine !== undefined && !others.some(([who, seat]) => seat === mine && who < id)) return mine
+  const free = SEATS.findIndex((_, i) => !others.some(([, seat]) => seat === i))
+  return free < 0 ? id % SEATS.length : free
 }

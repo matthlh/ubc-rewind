@@ -371,3 +371,15 @@ export function layRides({
   }
   return out
 }
+
+/* ---------- Left where someone got off ---------- */
+// The same for everyone, so it goes in a message: { kind, from, fall, x, z, yaw } as five numbers. from is one more than its
+// place in what layRides gave, or 0 if it came from nowhere. fall: which side it lies on, -1 or 1, or 0 standing.
+export const LEFT_MOST = 30 // for everyone together. One more, and the oldest goes back
+const NAMES = Object.keys(KINDS)
+export const packLeft = ({ kind, from, fall, x, z, yaw }) => [from, NAMES.indexOf(kind) + 3 * (fall + 1), x, z, yaw]
+export function unpackLeft([from, code, x, z, yaw]) {
+  if (![x, z, yaw].every(Number.isFinite) || !Number.isInteger(from) || from < 0) return null
+  if (!Number.isInteger(code) || code < 0 || code > 8) return null
+  return { kind: NAMES[code % 3], from, fall: Math.floor(code / 3) - 1, x, z, yaw }
+}

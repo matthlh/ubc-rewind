@@ -62,6 +62,19 @@ test('setting an hour keeps the day, runs on from there, and null comes back to 
   assert.equal(clock.ahead, 0)
 })
 
+test('the real time goes on by itself, whatever hour is set', () => {
+  const { clock, run } = start()
+  clock.set(20 * 60)
+  close(clock.real, wed(12))
+  run(MIN)
+  close(clock.real, wed(12, 1))
+  // So close to now that it is eased in, not jumped to.
+  clock.set(12 * 60 + 1.3)
+  close(clock.real, wed(12, 1))
+  clock.joined({ now: said(START) + 2 * MIN, ahead: 90 })
+  close(clock.real, vancouver(START) + 2)
+})
+
 test('the next class change is something you can set, also when it is on another day', () => {
   const { clock } = start()
   assert.equal(Math.floor(clock.next()), 12 * 60 + 50)
