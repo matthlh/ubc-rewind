@@ -91,15 +91,17 @@ export default function guide(game) {
     fill.style.transform = `scaleX(${share / 100})`
     bar.setAttribute('aria-valuenow', share)
   }
-  function say() {
-    ;[text.textContent, more.textContent] = day.card.say({ phone, key: game.keyName })
+  let said = null // the card whose words are up
+  function say(card) {
+    said = card
+    ;[text.textContent, more.textContent] = card.say({ phone, key: game.keyName })
   }
-  function show() {
+  function show(now) {
     const { card } = day
     full = -1
     fillTo(0)
     count.textContent = card.last ? LABEL.day : `${card.errand} of ${ERRANDS}`
-    say()
+    say(day.says(now))
     // A phone has no key for it.
     skip.replaceChildren(...(card.last ? [LABEL.close] : phone ? [LABEL.skip] : [`${LABEL.skip} · `, keyCap('KeyG')]))
     bar.hidden = Boolean(card.last)
@@ -118,7 +120,7 @@ export default function guide(game) {
     note(587, 587, 0.13, { type: 'triangle', loud: 0.035 })
     note(880, 880, 0.3, { type: 'triangle', loud: 0.035, wait: 0.1 })
   }
-  onKeys(() => day.on && say())
+  onKeys(() => day.on && say(said))
 
   /* ---------- The light and the ring ---------- */
   let lit = null, // where our own light leads, so that one you set yourself is left alone
@@ -160,8 +162,9 @@ export default function guide(game) {
 
   function start() {
     if (!ready()) return
-    day.start(look())
-    show()
+    const now = look()
+    day.start(now)
+    show(now)
   }
   function stop() {
     day.stop()
@@ -216,10 +219,13 @@ export default function guide(game) {
           what = day.step(now, dt)
         if (what && day.finished) game.award?.('first-day')
         if (what === 'ticked') ticked()
-        else if (what === 'next') show()
+        else if (what === 'next') show(now)
         else if (what === 'over') stop()
         else fillTo(day.full)
-        if (day.on && !day.done) light()
+        if (day.on && !day.done) {
+          light()
+          if (day.says(now) !== said) say(day.says(now))
+        }
         mark(meant(now))
       }
       // From the ride on they wait at the Nest, and by the E otherwise.

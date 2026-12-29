@@ -68,6 +68,13 @@ export class FirstDay {
   get finished() {
     return this.ticked.has(CARDS.at(-2).id)
   }
+  // The card whose words fit just now. Put the ball down and you have to pick it up again before you can throw it.
+  says(now) {
+    const { card } = this
+    return card.id === 'throw-basketball' && now.holding !== BALL
+      ? CARDS.find(c => c.id === 'pick-up-basketball')
+      : card
+  }
   start(now) {
     this.ticked.clear()
     this.picked = null // how things stood when you picked the ball up

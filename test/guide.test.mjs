@@ -181,6 +181,17 @@ test('the last errand counts even when it is ticked off without its card coming 
   assert.equal(d.day.finished, true)
 })
 
+test('with the ball put down again, the words go back to picking it up', () => {
+  const d = begin()
+  d.through(2)
+  const says = () => [d.id(), d.day.says(d.now).id]
+  assert.deepEqual(says(), ['throw-basketball', 'throw-basketball'])
+  d.then({ holding: null, ball: 1 })
+  assert.deepEqual(says(), ['throw-basketball', 'pick-up-basketball'])
+  d.then({ holding: 'basketball', ball: Infinity })
+  assert.deepEqual(says(), ['throw-basketball', 'throw-basketball'])
+})
+
 test('it can be left at any time and started again from the first errand', () => {
   const d = begin()
   d.then({ guide: 1 })
