@@ -68,12 +68,13 @@ The round map at the top left turns as you look around and shows where the 99 is
 
 ## Things to pick up
 
-Look around campus for balls, discs, backpacks, notebooks, coffee cups, cones and markers. Press `E` to pick one up. After a while, it returns to where you found it.
+Look around campus for balls, discs, backpacks, notebooks, coffee cups, wraps, cones and markers. Press `E` to pick one up. After a while, it returns to where you found it.
 
 - **Throw.** Balls bounce, roll downhill and knock people over.
 - **Catch.** Press `E` or click as something flies to you. Press a little before it reaches you. If you press too early, you’ll miss it. Jump for the high ones. Then throw it straight back.
 - **Draw.** A marker works on walls and on the ground. It runs dry, then slowly fills up again. Drawings fade after 4 minutes. Nobody can draw within 25 m of Indigenous works.
 - **Security.** Draw where a guard can see you and they take the marker and walk you away. You can outrun them.
+- **Seagulls.** Carry a wrap or a coffee cup around outside for a while and a seagull comes for it. It cries and circles over you first. Crouch, put the food down, throw it or go inside, and it gives up. If it gets there first, your food goes back to its usual place. It leaves you alone indoors, on a ride or the 99, during a game and near Indigenous works. Only you see your seagull.
 
 ## The E
 

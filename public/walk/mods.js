@@ -102,6 +102,7 @@ import items from './play/items.js'
 import hoops from './play/hoops.js'
 import squirrel from './play/squirrel.js'
 import nightAnimals from './play/night-animals.js'
+import gulls from './play/gulls.js'
 import volley from './play/volley.js'
 import marker from './play/marker.js'
 import security from './play/security.js'
@@ -152,6 +153,7 @@ export const MODS = [
   volley,
   squirrel,
   nightAnimals,
+  gulls,
   marker,
   security,
   carry,

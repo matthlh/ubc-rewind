@@ -116,6 +116,7 @@ A file ending in `-logic.js` has the rules of something and draws nothing, so te
 | `volley*.js`, `volley.css` | Volleyball: `volley-logic.js` has the flight, net, blocks, the sets you can call, timing, rules, score and messages, `volley-team.js` has the spots a side, six indoors and two on the beach, and how the players without a person choose and move, `volley-court.js` draws the court, and `volley.js` is playing it |
 | `squirrel.js`, `squirrel-logic.js` | The squirrel by the E: what it looks like and petting it, and what it does and when it runs |
 | `night-animals.js`, `night-animals-logic.js` | The raccoon and the coyote that turn up near you after dark: what they look like, and when one comes, where it walks, how it keeps away from people and when it leaves. `isNight()` in the logic file is the one place that says what night is |
+| `gulls.js`, `gulls-logic.js` | The gull that takes food out of your hands anywhere outdoors: the bird, its cries and sending the food back to its place, and when it comes, how long it warns you, what saves your food and how long it then stays away. It uses the bird from `toys.js` |
 | `spots.js`, `toys.js` | Boards for r/UBC posts, and things you can play with. The list is `public/campuses/ubcv.spots.json` |
 
 **`online/`** Playing together. The server runs some of these files too, so they never touch the page.
@@ -250,6 +251,8 @@ They have no more detail than that on purpose, to keep the game fast. Together t
 - **Guessed:** how both animals look, their sizes and colours, how many there are and how often one comes, where they walk, every speed and distance, and how long one stays. Their speeds are set against the game's walking and running, which are much faster than real ones.
 - **Left out on purpose:** a cornered animal only stands still and then goes from sight. Nothing in the game bites, chases or frightens.
 - **Missing or wrong:** cars do not see them, and they may cross a road. They keep away from students and guards as they do from players, but students take no notice of them. They do not climb, and there are no pups, dens or sounds.
+
+**The gulls:** the gull that takes your food is made up, and so is how it behaves. How long food has to be out, how long it circles first, and how long it stays away afterwards are tuned by guess, not taken from real gulls. We name no species. The five wraps and their places are made up too. A wrap or a coffee cup counts as food: that is `food` in `KINDS` in `items-logic.js`. Each player sees their own gull, and what it takes goes back to its place for everyone, the way a marker does when a guard takes it. It never comes indoors, on a ride or the 99, during a game, or within 12 m of the quiet areas round Indigenous works. Until the game knows day from night, it comes at any hour: `asleep` in `gulls-logic.js` is the one place to change that.
 
 **What students say:** made-up small talk. The building names, floors, distances, bus stops and dates in it come from the game’s data. Floor counts may include basements. Building years are left out because some are renovation dates. Students never name the buildings in `leaveAlone`.
 
