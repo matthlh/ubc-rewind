@@ -56,7 +56,9 @@ test('an invite to a private lobby with nobody in it says so once, and how to me
 
   const { game, others, said } = await open(t, at, link)
   assert.equal(game.lobby.room, room)
-  assert.deepEqual(said.splice(0), ['Nobody else is here right now. To join a public server, press Esc, then Private server.'])
+  assert.deepEqual(said.splice(0), [
+    'Nobody else is here right now. To join a public server, press Esc, then Private server.',
+  ])
   // Coming back after the line dropped is not opening an invite.
   others.again()
   await until(() => others.ws?.readyState === 1)

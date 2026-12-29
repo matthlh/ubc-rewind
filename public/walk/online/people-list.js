@@ -28,6 +28,7 @@ export default function make(game) {
   const { $, el, id, me, others, lobby } = game
   const app = open => (game.apps ??= []).push({ id: 'people', name: 'Private server', icon: ICON, open })
 
+  const onPublic = () => Boolean(!MEET && lobby?.room && lobby.open)
   // One link does it all: it opens the game right where you are standing, in your lobby if you are in one.
   function inviting() {
     const about = el('p'),
@@ -50,13 +51,20 @@ export default function make(game) {
           link.select()
         },
       }),
+      // On a public server, this is what the page is for. Everywhere else it is further down.
+      own = el('button', {
+        type: 'button',
+        className: 'people-button',
+        textContent: 'Start a private server',
+        onclick: () => lobby.start(),
+      }),
       link = el('input', { readOnly: true, hidden: true, ariaLabel: 'Invite link' }),
       node = el(
         'section',
         { className: 'people-invite' },
         el('h3', { textContent: 'Invite friends' }),
         about,
-        copy,
+        el('div', { className: 'people-do' }, copy, own),
         say,
         link,
       )
@@ -67,6 +75,7 @@ export default function make(game) {
       was = now
       say.textContent = ''
       link.hidden = true
+      own.hidden = !onPublic()
       about.textContent = !lobby?.room
         ? 'The link opens the game right where you’re standing.'
         : lobby.locked
@@ -325,6 +334,7 @@ export default function make(game) {
         .then(r => r.json())
         .catch(() => [])
       const other = all.filter(l => l.room !== lobby.room)
+      more.hidden = onPublic() && !other.length
       more.replaceChildren(
         el('h3', { textContent: 'Other servers' }),
         el(
@@ -357,7 +367,7 @@ export default function make(game) {
               'Join a public server',
               leave(() => lobby.go()),
             ),
-          button('Start a private server', lobby.start),
+          !onPublic() && button('Start a private server', lobby.start),
         ),
       )
     }

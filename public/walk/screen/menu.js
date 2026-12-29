@@ -1,10 +1,13 @@
-// The Esc menu: a few big options down the right of the screen, the campus still in view beside them. An option either does
-// something and closes the menu, or opens one page next to it. The pages for people, clothes and settings are the phone's own apps.
+// The Esc menu: a short list in the middle of the screen, over a dimmed campus. An entry either does something and closes the
+// menu, or opens a page in place of the list. Esc goes back to the list, and from there to the game.
+// The pages for your server, your character and the switches are the phone's own apps.
 // Features add to it with game.hotkeys.push([group, key, what it does]) and (game.settings ??= []).push(...): see mods.js.
 import { ALONE } from '../../api.js'
-import { FEEDBACK_FORM, feedbackFrom, PHOTO_FORM } from '../../lib.js'
 import { codeOf, isOurs, keyCap, keyName, KEYS, nameCaps, nameOf, pressed, rebind, resetKeys } from './bindings.js'
 import { modesOf } from '../play/board.js'
+import { picture } from './phone.js'
+import { makeSuggest } from './suggest.js'
+import { tabOf } from './menu-logic.js'
 
 const RIDE = 'On a ride',
   GROUPS = ['Move', 'Actions', 'People', 'Get around', 'Volleyball', RIDE]
@@ -83,23 +86,29 @@ export default function menu(game) {
       range,
     )
   }
+  const rows = list => list.flatMap(s => (s.choices ? choice(s) : toggle(s)))
+  const settings = tab => (game.settings ?? []).filter(s => !tab || tabOf(s) === tab)
   // Put there by scripts/build-site.mjs. A copy running on your own computer has none.
   const version = document.querySelector('meta[name=rewind-version]')?.content
-  ;(game.apps ??= []).push({
-    id: 'settings',
-    name: 'Settings',
-    icon: ICON,
-    open: root =>
+  // The switches, then your first day again while it can start, then which version this is.
+  function general(root, tab) {
+    root.append(el('div', { className: 'menu-set' }, ...rows(settings(tab)), speed()))
+    if (game.guide?.ready)
       root.append(
-        el(
-          'div',
-          { className: 'menu-set' },
-          ...(game.settings ?? []).flatMap(s => (s.choices ? choice(s) : toggle(s))),
-          speed(),
-        ),
-        version ? el('p', { className: 'version', textContent: `Version: ${version}` }) : '',
-      ),
-  })
+        el('button', {
+          type: 'button',
+          className: 'plain menu-guide',
+          textContent: game.guide.label,
+          onclick: () => {
+            game.closePhone?.()
+            game.closeMenu()
+            game.guide.start()
+          },
+        }),
+      )
+    if (version) root.append(el('p', { className: 'version', textContent: `Version: ${version}` }))
+  }
+  ;(game.apps ??= []).push({ id: 'settings', name: 'Settings', icon: ICON, open: root => general(root) })
 
   /* ---------- Keybinds ---------- */
   function keysPage(root) {
@@ -208,73 +217,90 @@ export default function menu(game) {
     }
   }
 
+  /* ---------- Settings, in tabs ---------- */
+  const TABS = [
+    ['game', 'Game', root => general(root, 'game')],
+    ['graphics', 'Graphics', root => root.append(el('div', { className: 'menu-set' }, ...rows(settings('graphics'))))],
+    !phone && ['keys', 'Keybinds', keysPage],
+  ].filter(Boolean)
+  function settingsPage(root, first) {
+    const body = el('div', { id: 'menu-tab', role: 'tabpanel' }),
+      list = el('div', { className: 'menu-tabs', role: 'tablist', ariaLabel: 'Settings' })
+    let run = null
+    const tabs = TABS.map(([id, name, fill]) => {
+      const b = el('button', { type: 'button', role: 'tab', id: `menu-tab-${id}`, textContent: name })
+      b.setAttribute('aria-controls', body.id)
+      const show = () => {
+        run?.()
+        for (const t of tabs) {
+          t.b.setAttribute('aria-selected', String(t.b === b))
+          t.b.tabIndex = t.b === b ? 0 : -1
+        }
+        body.setAttribute('aria-labelledby', b.id)
+        body.replaceChildren()
+        root.scrollTop = 0
+        run = fill(body)
+      }
+      b.onclick = show
+      return { id, b, show }
+    })
+    list.addEventListener('keydown', e => {
+      const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key],
+        at = tabs.findIndex(t => t.b === e.target)
+      if (!step || at < 0) return
+      e.preventDefault()
+      const next = tabs[(at + step + tabs.length) % tabs.length]
+      next.show()
+      next.b.focus()
+    })
+    list.append(...tabs.map(t => t.b))
+    root.before(list)
+    root.append(body)
+    const now = tabs.find(t => t.id === first) ?? tabs[0]
+    now.show()
+    // So the arrow keys change tabs straight away.
+    now.b.focus()
+    return () => run?.()
+  }
+
   /* ---------- The menu itself ---------- */
-  const app = id => game.apps.find(a => a?.id === id)
-  const fromApp = (id, note) => app(id) && { id, name: app(id).name, page: root => app(id).open(root), note }
-  // Worked out each time it opens. An option has either page(root), which may return a function to run when it closes, or act().
-  // Where you are, for a report about something there: the nearest building, and the numbers a developer can find it with.
-  const spot = () => {
-    const { x, z } = game.me.pos
-    return `Near ${game.nearestBuilding()?.name ?? game.campus.name} (${Math.round(x)}, ${Math.round(z)})`
+  const suggest = makeSuggest(game)
+  game.report = suggest.any && suggest.open
+  $('feedback-button').hidden = !suggest.any
+  $('feedback-button').onclick = suggest.open
+  const fromApp = (id, name) => {
+    const app = game.apps.find(a => a?.id === id)
+    return app && { id, name, page: app.open }
   }
-  // Some browsers block new tabs, and then pressing the button did nothing at all. A link you press yourself always works.
-  // Asking for 'noopener' here would hide whether it opened, so the tab is cut loose afterwards.
-  function openForm(title, link) {
-    document.exitPointerLock?.()
-    const tab = window.open(link, '_blank')
-    if (tab) {
-      tab.opener = null
-      return
-    }
-    game.card(
-      title,
-      el('p', { textContent: 'Your browser blocked the new tab. Open the form here instead.' }),
-      el('a', {
-        className: 'primary form-link',
-        href: link,
-        target: '_blank',
-        rel: 'noopener',
-        textContent: 'Open the form',
-        onclick: () => setTimeout(() => $('card').close()),
-      }),
-    )
-  }
-  // One form takes ideas, bugs and any other feedback.
-  const report = () => openForm('Suggestions and bugs', feedbackFrom(spot()))
-  game.report = FEEDBACK_FORM && report
-  $('feedback-button').hidden = !FEEDBACK_FORM
-  $('feedback-button').onclick = report
+  // Worked out each time it opens. An entry has either page(root), which may return a function to run when it closes, or act().
   const options = () =>
     [
-      { id: 'play', name: 'Keep playing', act() {}, note: !phone && 'Esc' },
+      { id: 'play', name: 'Resume', act() {} },
       ...modesOf(game)
         .filter(m => m.playing?.())
         .map(m => ({ id: `quit-${m.id}`, name: `Quit: ${m.name}`, act: m.stop })),
-      fromApp('people', game.lobby?.room ? `${game.others.people.size + 1} here` : 'Invite'),
-      FEEDBACK_FORM && {
-        id: 'feedback',
-        name: 'Suggestions and bugs',
-        note: phone ? 'New tab' : keyName('KeyB'),
-        act: report,
-      },
-      !phone && { id: 'keys', name: 'Keybinds', page: keysPage },
-      PHOTO_FORM && {
-        id: 'send-photo',
-        name: 'Send a photo',
-        note: 'New tab',
-        act: () => openForm('Send a photo', PHOTO_FORM),
-      },
-      fromApp('wardrobe'),
-      fromApp('settings'),
-      game.guide?.ready && { id: 'guide', name: game.guide.label, act: game.guide.start },
+      fromApp('people', 'Private server'),
+      fromApp('wardrobe', 'Character'),
+      { id: 'settings', name: 'Settings', page: settingsPage },
+      suggest.any && { id: 'suggest', name: 'Suggestions', page: suggest.page, act: suggest.open },
+      game.mainMenu && { id: 'main', name: 'Main menu', act: () => game.mainMenu() },
     ].filter(Boolean)
 
   const nav = el('nav', { ariaLabel: 'Menu' }),
-    page = el('section', { id: 'menu-page', hidden: true }),
-    narrow = matchMedia('(max-width: 760px)')
+    title = el('h2', { id: 'menu-title' }),
+    back = el(
+      'button',
+      { type: 'button', className: 'menu-back', onclick: goBack },
+      picture('M14.5 5.5 8 12l6.5 6.5'),
+      'Back',
+    ),
+    slot = el('div'),
+    page = el('section', { hidden: true }, el('header', {}, back, title), slot)
+  if (!phone) back.append(el('kbd', { textContent: 'Esc' }))
+  page.setAttribute('aria-labelledby', title.id)
   shell.append(nav, page)
   let buttons = new Map(),
-    chosen = '',
+    chosen = '', // the page that is open, or '' for the list
     tidy = null
   function leave() {
     const run = tidy
@@ -284,37 +310,36 @@ export default function menu(game) {
     } catch (e) {
       console.error('A page of the menu did not close', e)
     }
+    slot.replaceChildren()
   }
-  // Beside the options, or on a small screen right below the one it belongs to.
-  function place() {
-    const b = buttons.get(chosen)
-    if (b && narrow.matches) b.after(page)
-    else shell.append(page)
-  }
-  narrow.addEventListener('change', place)
-  function choose(option) {
+  function choose(option, tab) {
     leave()
-    chosen = option && option.id !== chosen ? option.id : ''
-    for (const [id, b] of buttons) if (b.hasAttribute('aria-expanded')) b.setAttribute('aria-expanded', id === chosen)
-    page.hidden = !chosen
-    page.replaceChildren()
-    shell.classList.toggle('paged', Boolean(chosen))
-    place()
-    if (!chosen) return
-    const root = el('div', { className: 'menu-body' })
+    chosen = option.id
+    nav.hidden = true
+    page.hidden = false
     page.className = `menu-${chosen}`
-    page.setAttribute('aria-label', option.name)
-    page.append(el('h2', { textContent: option.name }), root)
-    page.scrollTop = 0
+    title.textContent = option.name
+    const root = el('div', { className: 'menu-body' })
+    slot.append(root)
+    back.focus()
     try {
-      const done = option.page(root)
+      const done = option.page(root, tab)
       if (typeof done === 'function') tidy = done
     } catch (e) {
       console.error(`The menu page ${chosen} did not open`, e)
       root.replaceChildren(el('p', { className: 'hint', textContent: 'Couldn’t open this page. Try again.' }))
     }
-    if (narrow.matches) buttons.get(chosen)?.scrollIntoView({ block: 'start' })
   }
+  // Back to the list, on the entry you came from.
+  function goBack() {
+    const from = chosen
+    leave()
+    chosen = ''
+    page.hidden = true
+    nav.hidden = false
+    buttons.get(from)?.focus()
+  }
+  const oneBack = () => (chosen ? goBack() : shell.close())
   function open(id) {
     if (shell.open) return
     // Never two things at once.
@@ -322,43 +347,31 @@ export default function menu(game) {
     if ($('card').open) $('card').close()
     document.exitPointerLock?.()
     game.keys.clear()
-    buttons = new Map()
     const all = options()
-    nav.replaceChildren(
-      el('h2', { textContent: 'Menu' }),
-      ...all.map(o => {
-        const b = el(
-          'button',
-          {
-            type: 'button',
-            className: o.id === 'play' ? 'play' : '',
-            onclick: () => {
-              if (o.page) return choose(o)
-              shell.close()
-              o.act()
-            },
+    buttons = new Map(
+      all.map(o => [
+        o.id,
+        el('button', {
+          type: 'button',
+          textContent: o.name,
+          onclick: () => {
+            if (o.page) return choose(o)
+            shell.close()
+            o.act()
           },
-          el('span', { textContent: o.name }),
-          o.note && el('small', { textContent: o.note }),
-        )
-        if (o.page) {
-          b.setAttribute('aria-expanded', 'false')
-          b.setAttribute('aria-controls', 'menu-page')
-        }
-        buttons.set(o.id, b)
-        return b
-      }),
+        }),
+      ]),
     )
-    chosen = ''
-    choose(null)
+    nav.replaceChildren(el('h2', { textContent: 'UBC Rewind' }), ...buttons.values())
+    goBack()
     shell.showModal()
     // Short messages have to stay readable over the menu, and only what is inside it is drawn on top.
     shell.append($('toast'))
-    // Inviting was once a page of its own.
-    const want = id === 'invite' ? 'people' : id,
-      first = want && all.find(o => o.id === want && o.page)
-    if (first) choose(first)
-    buttons.get(first ? first.id : 'play').focus()
+    // Inviting and the keys were once pages of their own.
+    const [want, tab] = { invite: ['people'], keys: ['settings', 'keys'] }[id] ?? [id],
+      first = all.find(o => o.id === want && o.page)
+    if (first) choose(first, tab)
+    else buttons.get('play').focus()
   }
   nav.addEventListener('keydown', e => {
     const step = { ArrowDown: 1, ArrowUp: -1 }[e.key],
@@ -368,13 +381,34 @@ export default function menu(game) {
     e.preventDefault()
     list[(at + step + list.length) % list.length].focus()
   })
-  // A click on the campus beside it goes back to playing.
-  shell.addEventListener('pointerdown', e => {
-    if (e.target === shell) shell.close()
+  // The mouse and the keys move the same mark, so there is only ever one.
+  nav.addEventListener('pointermove', e => {
+    const b = e.pointerType === 'mouse' && e.target.closest('button')
+    if (b && b !== document.activeElement) b.focus({ preventScroll: true })
   })
-  shell.addEventListener('close', () => {
+  shell.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return
+    // Left alone, the browser would close the whole menu, and the listener below would open it again.
+    e.preventDefault()
+    e.stopPropagation()
+    if (!e.repeat) oneBack()
+  })
+  // The back button of an Android phone.
+  shell.addEventListener('cancel', e => {
+    if (e.target !== shell || !chosen) return
+    e.preventDefault()
+    goBack()
+  })
+  // So does a press on the campus around it.
+  shell.addEventListener('mousedown', e => {
+    if (e.target !== shell) return
+    e.preventDefault() // or the press would take the focus off the list again
+    oneBack()
+  })
+  shell.addEventListener('close', e => {
+    if (e.target !== shell) return
     leave()
-    page.replaceChildren()
+    chosen = ''
     document.body.append($('toast'))
     game.keys.clear()
     game.resume()
