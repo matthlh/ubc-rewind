@@ -69,7 +69,7 @@ The round map at the top left turns as you look around and shows where the 99 is
 
 ## Weather
 
-Campus has the weather Vancouver really has right now: rain, snow, a grey sky or fog. It is checked about every 15 minutes, and it stays out of buildings you walk into. If the report can’t be fetched, you get a clear day. Skipping the clock ahead with `N` doesn’t change it.
+Campus has the weather Vancouver really has right now: rain, snow, a grey sky or fog. It is checked about every 15 minutes, and the rain stays out of buildings you walk into. The sun dims behind the clouds, and rain wets the ground. If the report can’t be fetched, you get a clear day. Skipping the clock ahead with `N` doesn’t change it.
 
 To get the report, your browser asks a weather service called Open-Meteo about campus. It is never told where you are, but like any website it sees your network address. To stop that, press `Esc`, then **Settings**, and turn **Live weather** off. Campus then always has a clear day.
 
@@ -132,7 +132,7 @@ The **99** runs its real route to the bus loop. When it stops, walk up to the fr
 - **Dress up.** There are [10 hats and 7 outfits](costumes.png). Some stand around campus and some come with achievements. Press `Esc`, then **Wardrobe**, to see what is left and where to look.
 - **Earn achievements.** Ride the 99, visit every faculty, walk 20 km. Three are secret.
 - **Walk down to Wreck Beach.** Trails 3, 4, 6 and 7 all reach the sand.
-- **Change the season.** Press `Esc`, then **Settings**, and pick a **Season**. In spring some of the small trees are in flower and drop petals. In fall the leafy trees turn and drop leaves. In winter they are brown. Conifers stay green. **Auto** goes by today’s date in Vancouver, and the game remembers what you pick. Only you see your season.
+- **Change the season.** Press `Esc`, then **Settings**, and pick a **Season**. In spring some of the small trees are in flower and drop petals. In fall the leafy trees turn and drop leaves. In winter the leafy trees are brown. Conifers stay green. **Auto** goes by today’s date in Vancouver, and the game remembers what you pick. Only you see your season.
 - **Leave your mark.** Stand by a wall, press `I`, then **Leave something**. Your photo stays on that wall.
 
 ![The Engineers' Cairn on Main Mall](engineers-e.jpg)
