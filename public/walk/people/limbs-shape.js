@@ -48,7 +48,6 @@ const SLOTS = [
     'hat',
     'dark',
     'white',
-    'lip',
     'shin',
     'under',
     // For costumes. New ones go last, because the paint below knows the others by number.
@@ -977,12 +976,12 @@ function buildHead({ hair, hat, slight, gear, over, hood, outfit }, detail) {
   // Nose
   shape.sweep(
     [
-      [0, 1.712, -0.082, 0.0085, 0.006],
-      [0, 1.697, -0.0885, 0.0085, 0.0085],
-      [0, 1.682, -0.0965, 0.0105, 0.0105],
-      [0, 1.672, -0.1, 0.0145, 0.0105],
-      [0, 1.665, -0.096, 0.0135, 0.007],
-      [0, 1.658, -0.093, 0.006, 0.004],
+      [0, 1.7, -0.083, 0.003, 0.003],
+      [0, 1.694, -0.0885, 0.006, 0.006],
+      [0, 1.687, -0.0945, 0.0095, 0.009],
+      [0, 1.68, -0.097, 0.0115, 0.0105],
+      [0, 1.673, -0.094, 0.009, 0.008],
+      [0, 1.668, -0.088, 0.004, 0.004],
     ],
     on,
     { slot: SLOT.skin, seg: 10, out: () => [0, 0, -1] },
@@ -1211,7 +1210,6 @@ export function style(look = 0) {
       hat: one(HATTED),
       dark: 0x1a1210,
       white: 0xe9e5df,
-      lip: skin,
       shin: bottom === 'skirt' && roll() < 0.55 ? 0x1d1e22 : skin,
       under: one([0xd8d5cc, 0x2b2d32, 0x6d7480]),
       gob: 0x2a0c0d,
@@ -1227,7 +1225,7 @@ const WOOD = 0xc9ab82,
     // Its eyes are painted on. Costumes use the same two colours for theirs.
     colors: { ...Object.fromEntries(SLOTS.map(slot => [slot, WOOD])), dark: 0x1a1210, white: 0xe9e5df },
   }
-const SHINE = { skin: 0.58, lip: 0.5, hair: 0.62, shoe: 0.7, sole: 0.75, bag: 0.78, dark: 0.25, white: 0.35 }
+const SHINE = { skin: 0.58, hair: 0.62, shoe: 0.7, sole: 0.75, bag: 0.78, dark: 0.25, white: 0.35 }
 const colour = new THREE.Color()
 
 /* ---------- Materials ---------- */
@@ -1363,7 +1361,6 @@ export function shapePerson(root, look, ghost, wear = '') {
     tops = [s.hood ? '' : s.hair, s.hat, s.slight, s.gear, s.hood && s.outfit].join(' ')
     SLOTS.forEach((slot, i) => {
       colour.set(s.colors[slot] ?? 0)
-      if (slot === 'lip') colour.multiply(new THREE.Color(0.8, 0.56, 0.55))
       const rough = s.shine?.[slot] ?? SHINE[slot] ?? 0.88
       skeleton.boneMatrices.set([colour.r, colour.g, colour.b, rough], (BONES.length * 4 + i) * 4)
     })

@@ -8,7 +8,7 @@ import { seeded } from '../engine/maths.js'
 export const FACES = {
   neutral: { eyes: 'open', brows: 'level', mouth: 'closed' },
   happy: { eyes: 'glad', brows: 'up', mouth: 'smile' },
-  laughing: { eyes: 'squeezed', brows: 'raised', mouth: 'laugh' },
+  laughing: { eyes: 'squeezed', brows: 'up', mouth: 'laugh' },
   surprised: { eyes: 'wide', brows: 'raised', mouth: 'oh' },
   sad: { eyes: 'droopy', brows: 'worried', mouth: 'frown' },
   angry: { eyes: 'narrow', brows: 'cross', mouth: 'scowl' },
