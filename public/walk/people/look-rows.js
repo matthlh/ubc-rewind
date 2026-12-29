@@ -7,14 +7,14 @@ import { choose, LONG, PARTS, worn } from './look-logic.js'
 
 const hex = c => `#${c.toString(16).padStart(6, '0')}`
 
-// ids: which parts. get(): your look now. pick(look): you chose this one. cover(style): { top: 'why you can't see it' }.
+// ids: which parts. get(): your look now. pick(look, id): you chose this one, by that part. cover(style): { top: 'why you can't see it' }.
 // Put nodes on the page, and call show() whenever the look has changed some other way.
 export function lookRows({ ids, get, pick, cover = () => ({}) }) {
   const rows = ids.map(id => {
     const part = PARTS.find(p => p.id === id),
       note = el('small'),
       buttons = part.values.map(([value, name], i) => {
-        const b = el('button', { type: 'button', onclick: () => pick(choose(get(), id, i)) })
+        const b = el('button', { type: 'button', onclick: () => pick(choose(get(), id, i), id) })
         if (part.colour) b.style.setProperty('--is', hex(value))
         else if (id === 'hair') b.append(el('img', { alt: '', width: 40, height: 40, draggable: false }))
         else b.textContent = name
