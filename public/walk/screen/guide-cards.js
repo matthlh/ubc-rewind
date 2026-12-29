@@ -87,7 +87,7 @@ export const CARDS = [
   {
     id: 'last-card',
     last: true,
-    say: () => ['Quests or free play?', 'Quests give you one goal at a time. Check Wardrobe for the UBC hoodie.'],
+    say: () => ['Quests or free play?', 'Quests give you one goal at a time. Check Character for the UBC hoodie.'],
   },
 ]
 export const ERRANDS = 6
