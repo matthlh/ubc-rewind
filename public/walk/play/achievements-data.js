@@ -76,7 +76,7 @@ export const ACHIEVEMENTS = [
   { id: 'gull-took', name: 'Seagull', how: 'Lose your food to a seagull' },
   { id: 'carried-e', name: 'The E, moved', how: 'Help carry the E', online: true },
   { id: 'first-voice', name: 'First words', how: 'Talk to someone by voice', online: true },
-  { id: 'hosted-lobby', name: 'Host', how: 'Host a lobby', online: true },
+  { id: 'hosted-lobby', name: 'Host', how: 'Host a server', online: true },
 
   // Secret
   { id: 'labyrinth', secret: true, name: 'Labyrinth', how: 'Stand in the middle of the Labyrinth' },

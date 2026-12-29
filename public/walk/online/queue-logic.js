@@ -2,7 +2,7 @@
 // waits asks now and then whether there is room, and the first to press Connect gets it. queue.js draws this.
 export const FULL =
   'Campus is full. Walk around while you wait. When someone leaves, Connect lights up. First come, first served.'
-export const ROOM = 'The main lobby has room.'
+export const ROOM = 'The main server has room.'
 export const SORRY = 'sorry no server for queue :P' // on the first message
 
 const EVERY = 15e3, // ms between asking, at least

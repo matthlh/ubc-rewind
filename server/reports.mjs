@@ -1,5 +1,6 @@
 // Safety between strangers: who someone is from one visit to the next, who they have muted or blocked, what they
 // reported, and who has to stay out of public lobbies for a while. Everything here is decided on the server.
+// Suggestions are kept here too, since the same person reads them and the same limits apply.
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
 import { isSame } from './lobbies.mjs'
 import { homeOf } from '../public/walk/online/codes.js'
@@ -22,7 +23,9 @@ export const RULES = {
   out: [15 * MIN, HOUR, DAY], // the first, second and any later time in a week
 }
 const LIMIT = { uid: 5, net: 20 } // reports an hour from one person, and from one connection
+const IDEAS = { uid: 5, net: 20 } // suggestions an hour, the same way
 const KEEP = 90 * DAY // how long a report is kept
+const KEEP_IDEAS = 365 * DAY
 const SHUT = 300 // people one person can mute or block
 
 // How many separate people these are. Sharing a browser, a connection or an invite makes two of them one.
@@ -58,6 +61,9 @@ export class Safety {
     CREATE TABLE IF NOT EXISTS shut (
       id INTEGER PRIMARY KEY, uid TEXT NOT NULL, whom TEXT NOT NULL, kind TEXT NOT NULL, name TEXT NOT NULL,
       at INTEGER NOT NULL, UNIQUE (uid, whom)
+    );
+    CREATE TABLE IF NOT EXISTS suggestions (
+      id INTEGER PRIMARY KEY, at INTEGER NOT NULL, text TEXT NOT NULL, place TEXT NOT NULL, x INTEGER, z INTEGER
     );`)
     db.prepare('INSERT OR IGNORE INTO kept VALUES (?, ?)').run('key', randomBytes(32).toString('hex'))
     this.key = Buffer.from(db.prepare('SELECT v FROM kept WHERE k = ?').get('key').v, 'hex')
@@ -82,6 +88,8 @@ export class Safety {
       open: q('DELETE FROM shut WHERE uid = ? AND whom = ?'),
       openOne: q('DELETE FROM shut WHERE uid = ? AND id = ? RETURNING whom'),
       shuts: q('SELECT id, whom, kind, name FROM shut WHERE uid = ? ORDER BY id'),
+      suggest: q('INSERT INTO suggestions (at, text, place, x, z) VALUES (?,?,?,?,?)'),
+      suggestions: q('SELECT * FROM suggestions ORDER BY id DESC LIMIT 500'),
       trim: q(
         'DELETE FROM shut WHERE uid = ?1 AND id <= (SELECT id FROM shut WHERE uid = ?1 ORDER BY id DESC LIMIT 1 OFFSET ?2)',
       ),
@@ -92,6 +100,7 @@ export class Safety {
   tidy() {
     const now = this.now()
     this.db.prepare('DELETE FROM reports WHERE at < ?').run(now - KEEP)
+    this.db.prepare('DELETE FROM suggestions WHERE at < ?').run(now - KEEP_IDEAS)
     this.db.prepare('DELETE FROM removals WHERE until < ? AND at < ?').run(now, now - 7 * DAY)
     this.db.prepare('DELETE FROM shut WHERE at < ?').run(now - 365 * DAY)
     for (const [k, t] of this.spent) if (t < now) this.spent.delete(k)
@@ -172,6 +181,19 @@ export class Safety {
     for (const v of votes) for (const k of [`u${v.uid}`, `n${v.net}`]) this.spent.set(k, now + rules.spent)
     return { ok: true, until: this.remove(about) }
   }
+
+  /* ---------- Suggestions ---------- */
+  // Who sent one is only used to count, and is not kept. idea comes from readSuggestion. False if they sent too many.
+  suggest({ uid, net }, { text, place, x, z }) {
+    if (this.#busy(`idea u${uid}`, IDEAS.uid) || this.#busy(`idea n${net}`, IDEAS.net)) return false
+    this.sql.suggest.run(this.now(), text, place, x, z)
+    return true
+  }
+  suggestions() {
+    return this.sql.suggestions.all()
+  }
+
+  // Whether k already did this as often as it may in an hour. If not, this time is counted.
   #recent = new Map()
   #busy(k, most) {
     const now = this.now(),

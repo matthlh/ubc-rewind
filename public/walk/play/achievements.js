@@ -138,7 +138,7 @@ export default function make(game) {
     more.textContent = many
       ? 'For what you had already done'
       : gift
-        ? `Unlocked: ${gift.name}. ${game.phone ? 'It’s in your wardrobe' : 'Your wardrobe is in the Esc menu'}`
+        ? `Unlocked: ${gift.name}. ${game.phone ? 'It’s in your wardrobe' : 'It’s in the Esc menu, under Character'}`
         : a.how
     notice.classList.add('on')
     shown = now + 4800

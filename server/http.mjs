@@ -22,8 +22,8 @@ export function locate(asked) {
 }
 
 // The whole of an upload. Past the limit the rest is read and dropped, so the browser stays to hear why.
-export function receive(req, take, most = MAX_UPLOAD) {
-  if (Number(req.headers['content-length'] || 0) > most) throw new Problem(413, TOO_BIG)
+export function receive(req, take, most = MAX_UPLOAD, tooBig = TOO_BIG) {
+  if (Number(req.headers['content-length'] || 0) > most) throw new Problem(413, tooBig)
   return new Promise((done, fail) => {
     let chunks = [],
       size = 0
@@ -34,7 +34,7 @@ export function receive(req, take, most = MAX_UPLOAD) {
     req.on('data', c => {
       if (!chunks) return
       size += c.length
-      if (size > most) return refuse(new Problem(413, TOO_BIG))
+      if (size > most) return refuse(new Problem(413, tooBig))
       if (!take(c.length)) return refuse(new Problem(503, TOO_BUSY))
       chunks.push(c)
     })

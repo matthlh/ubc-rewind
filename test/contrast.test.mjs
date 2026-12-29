@@ -53,13 +53,19 @@ test('the keyboard ring shows on the light cards and fields', () => {
 
 test('it is white where the background is dark', () => {
   const dark = [
-    [menu, '#menu nav > button:focus-visible', ink],
     [phone, '#phone header button:focus-visible, .home .phone-bar:focus-visible', navy],
     [phone, '.phone-apps button:focus-visible', navy],
     [dev, '.dev :focus-visible', ink],
   ]
   for (const [css, selector, behind] of dark)
     assert.ok(ratio(colourIn(css, selector, 'outline-color'), behind) >= 3, selector)
+})
+
+test('the entry of the Esc menu you are on stands out from the dimmed campus, and can be read', () => {
+  const on = '#menu nav > button:focus, #menu nav > button:active',
+    behind = colourIn(menu, on, 'background')
+  assert.ok(ratio(behind, ink) >= 3)
+  assert.ok(ratio(behind, colourIn(menu, on, 'color')) >= 4.5)
 })
 
 test('over campus the ring has two colours, so one of them shows on anything', () => {

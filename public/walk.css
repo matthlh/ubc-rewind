@@ -312,8 +312,28 @@ textarea {
   background: var(--paper);
   white-space: nowrap;
 }
-#feedback-button {
-  background: var(--stamp);
+/* The quiet one. The clear border is part of the button, so a thumb gets more room than there is colour. */
+.actions #feedback-button {
+  align-self: center;
+  border: 0 solid transparent;
+  border-radius: 8px;
+  padding: 4px 9px;
+  background: #182329b3;
+  background-clip: padding-box;
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.actions #feedback-button:hover {
+  background-color: var(--ink);
+}
+@media (pointer: coarse) {
+  .actions #feedback-button {
+    min-width: 44px;
+    min-height: 44px;
+    border-width: 8px 0;
+    border-radius: 14px;
+  }
 }
 .dot {
   left: 50%;

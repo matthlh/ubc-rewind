@@ -29,7 +29,7 @@ const pitch = (...lines) => {
 if (ALONE) {
   $('name').hidden = document.querySelector('label[for=name]').hidden = true
   pitch(`${hook}.`, photos, 'This version is just you. Notes you leave are saved in this browser.')
-} else if (MEET) pitch(`${hook}. Walk by yourself, or host a lobby and send friends the link.`, photos, kept)
+} else if (MEET) pitch(`${hook}. Walk by yourself, or host a server and send friends the link.`, photos, kept)
 else if (SOLO) pitch(`${hook} with everyone here.`, photos, kept)
 else pitch(`${hook} with friends.`, photos)
 // Said at once, so nobody who presses Start early joins a friend without having seen what that means.

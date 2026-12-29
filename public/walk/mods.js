@@ -17,7 +17,7 @@
 //   arrive(spot)           puts you somewhere: a building's id, or '@lng,lat,turn' as wayTo() in map-places.js writes it
 //   setYear(year)          which buildings, photos and notes are up. Only rewind.js calls it, so a lobby keeps one year. state.year
 //                          is the year now, state.latest today's
-//   rewind                 set by rewind.js: control() makes the year slider for the Friends app
+//   rewind                 set by rewind.js: control() makes the year slider for the Private server app
 //   timeShown              set by timebar.js: true while the bar at the top is on screen
 //   indoors(x, z)          set by inside.js: the building you, or a spot, are inside of, or null. lid(x, z) is the ceiling's height
 //   button(text, act)      a touch button, only shown on phones
@@ -35,9 +35,9 @@
 //                          what a key does on a ride. The keys in bindings.js are there already, and are left out if pushed
 //   codeOf(e) keyName(code)   which of the game's keys a press means, and what to call one, since players can change them.
 //                          keyCap(code) in bindings.js draws one that stays right. See bindings.js
-//   openMenu(id)           opens the Esc menu, on a page if you name one: 'people' ('invite' is the same page), 'keys', 'wardrobe'
-//                          or 'settings'. closeMenu() closes it
-//   report()               set by menu.js: opens the form for ideas and bugs, with where you are filled in
+//   openMenu(id)           opens the Esc menu, on a page if you name one: 'people' ('invite' is the same page), 'wardrobe',
+//                          'settings', or 'keys' for the Keybinds tab in Settings. closeMenu() closes it
+//   report()               set by menu.js: opens the suggestions box, or the form if no server takes them
 //   closesOn(code)         right after card(): the key that opened it closes it too
 //   invite()               copies a link to this exact spot and your lobby. Resolves to false if the browser won't copy
 //   wheel                  set by emotes.js: open, and close()
