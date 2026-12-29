@@ -40,7 +40,7 @@ export default function make(game) {
     since = null, // when the key went down, for as long as it is held
     x = 0,
     y = 0
-  const middle = el('b', { className: 'says' }),
+  const middle = el('b', { className: 'says', role: phone ? 'button' : null }),
     ring = el('div', {
       className: 'ring',
       innerHTML: `<svg viewBox="-50 -50 100 100" aria-hidden="true"><g>${RING}</g>${RING}<g class="arc"><g>${ARC}</g>${ARC}</g></svg>`,
