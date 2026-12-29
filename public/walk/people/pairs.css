@@ -1,4 +1,4 @@
-/* Emotes for two: a few words above the prompt, and the three signs to pick from. .bare, in limbs.css, is how they look. */
+/* Emotes for two: a few words above the prompt, and the three signs to pick from. .drawn, in limbs.css, is how they look. */
 .hud .pair-say {
   left: 50%;
   bottom: calc(var(--offer) + 10px);

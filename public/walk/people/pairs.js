@@ -47,14 +47,14 @@ export default function make(game) {
     pull = { text: 'Pull your hand away', d: -1, act: pullAway },
     lower = { text: 'Put your hand down', d: 0, act: () => stop() },
     still = { text: '', d: -1, act() {} },
-    say = el('p', { className: 'pair-say bare', role: 'status', hidden: true }),
+    say = el('p', { className: 'pair-say drawn', role: 'status', hidden: true }),
     signs = SIGNS.map((s, i) => {
       const b = el('button', { type: 'button', tabIndex: -1, onclick: () => pick(i) }, icon(s))
       if (!phone) b.append(keyCap(PICKS[i]))
       b.append(s[0].toUpperCase() + s.slice(1))
       return b
     }),
-    row = el('div', { className: 'pair-pick bare', hidden: true }, ...signs)
+    row = el('div', { className: 'pair-pick drawn', hidden: true }, ...signs)
   $('hud').append(say, row)
 
   let asking = null, // { kind, t, wait, again } while your hand is out

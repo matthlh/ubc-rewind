@@ -55,7 +55,7 @@ export default function make(game) {
       b.style.setProperty('--y', (-Math.cos(a)).toFixed(3))
       return b
     }),
-    wheel = el('div', { className: 'wheel bare', hidden: true }, ring, middle, ...spokes)
+    wheel = el('div', { className: 'wheel drawn', hidden: true }, ring, middle, ...spokes)
   if (phone)
     wheel.onclick = e => {
       if (e.target === wheel || e.target === middle) close()

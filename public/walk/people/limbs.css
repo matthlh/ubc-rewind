@@ -1,6 +1,6 @@
 /* Drawings and words with nothing behind them: the emote wheel here, and rock paper scissors in pairs.css. They are white
    with a dark edge, so they read over sky, grass or a wall. */
-.hud .bare {
+.hud .drawn {
   color: #fff;
   font-weight: 700;
   text-shadow:
@@ -14,13 +14,13 @@
     -1px -1px var(--ink),
     0 0 5px var(--ink);
 }
-.bare button {
+.drawn button {
   padding: 0;
   border: 0;
   background: none;
   text-shadow: inherit;
 }
-.bare svg {
+.drawn svg {
   display: block;
   width: 100%;
   overflow: visible;
@@ -29,7 +29,7 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.bare .icon {
+.drawn .icon {
   display: block;
   width: 36px;
   margin: 0 auto;
@@ -41,11 +41,11 @@
   stroke: var(--ink);
   stroke-width: 4.4;
 }
-.bare .on .icon {
+.drawn .on .icon {
   transform: scale(1.45);
 }
 @media (prefers-reduced-motion: reduce) {
-  .bare .icon {
+  .drawn .icon {
     transition: none;
   }
 }
