@@ -30,34 +30,35 @@ export function onTop(e, x, z, over = 0.14) {
   return [0, 1, 2].every(k => dx * Math.sin(k * 2.0944) + dz * Math.cos(k * 2.0944) < 0.3 + over)
 }
 
-/* ---------- Starting on top of it ---------- */
-// Three on top, then rings on the grass around it.
-export const STARTS = [
-  // One in each corner of the top, which has its first corner facing away from you.
-  ...[0, 1, 2].map(i => ({ x: -Math.sin(i * 2.094) * 0.31, z: -Math.cos(i * 2.094) * 0.31, top: true })),
-  ...[
-    [2.4, 7],
-    [3.6, 11],
-    [4.8, 15],
-    [6, 19],
-    [7.2, 22],
-  ].flatMap(([r, n], k) =>
-    Array.from({ length: n }, (_, i) => {
-      const a = ((i + (k % 2) / 2) * Math.PI * 2) / n
-      return { x: Math.sin(a) * r, z: Math.cos(a) * r, top: false }
-    }),
-  ),
-]
+/* ---------- Room on top of it, and where you start ---------- */
 const SPACE = 0.45
-// The first start nobody is standing in. taken is [{ x, z }], open(x, z) says whether there is room on the grass there.
-export function start(e, taken, open = () => true) {
-  const cos = Math.cos(e.turn ?? 0),
-    sin = Math.sin(e.turn ?? 0)
-  const free = STARTS.map(s => ({ x: e.x + s.x * cos + s.z * sin, z: e.z - s.x * sin + s.z * cos, top: s.top })).filter(
-    s => (s.top || open(s.x, s.z)) && taken.every(t => Math.hypot(t.x - s.x, t.z - s.z) > SPACE),
-  )
-  return free[0] ?? { x: e.x, z: e.z, top: true }
+const free = (list, taken) => list.filter(s => taken.every(t => Math.hypot(t.x - s.x, t.z - s.z) > SPACE))
+// One in each corner of the top, which has its first corner facing away from you.
+const TOPS = [0, 1, 2].map(i => ({ x: -Math.sin(i * 2.094) * 0.31, z: -Math.cos(i * 2.094) * 0.31 }))
+// The first place on top of e that nobody has. taken is [{ x, z }].
+export function onto(e, taken) {
+  const cos = Math.cos(e.turn),
+    sin = Math.sin(e.turn),
+    all = TOPS.map(s => ({ x: e.x + s.x * cos + s.z * sin, z: e.z - s.x * sin + s.z * cos }))
+  return free(all, taken)[0] ?? { x: e.x, z: e.z }
 }
+// You start on the grass south of the E, looking at it, with the first day's guide in between. The first place has the best view,
+// and the rest are around it, on the same side.
+const FRONT = { x: 133.7, z: 378.5 }
+export const STARTS = Array.from({ length: 170 }, (_, i) => ({
+  x: FRONT.x + ((i % 17) - 2) * 0.9,
+  z: FRONT.z + (Math.floor(i / 17) - 8) * 0.9,
+}))
+  .filter(s => Math.hypot(s.x - HOME.x, s.z - HOME.z) > 8 && Math.hypot(s.x - 132.1, s.z - 373.5) > 5.2)
+  .sort((a, b) => Math.hypot(a.x - FRONT.x, a.z - FRONT.z) - Math.hypot(b.x - FRONT.x, b.z - FRONT.z))
+// Just left of the E, so an upright phone has the guide in view too.
+export const facing = s => Math.atan2(s.x - HOME.x + 1, s.z - HOME.z)
+// The first of those that nobody has. open(x, z) says whether there is room on the grass there.
+export const start = (taken, open = () => true) =>
+  free(
+    STARTS.filter(s => open(s.x, s.z)),
+    taken,
+  )[0] ?? FRONT
 
 /* ---------- Paths ---------- */
 // The lines people walk along, from campuses/<id>.paths.json, sorted into squares so looking near a point is quick.

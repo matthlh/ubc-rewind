@@ -83,7 +83,8 @@ export function makeStudent(game) {
       const dx = me.pos.x - pos.x,
         dz = me.pos.z - pos.z,
         d = Math.hypot(dx, dz)
-      show(Boolean(stop) && d < SEE)
+      // Not on the start screen: its camera may stand right behind them.
+      show(Boolean(stop) && d < SEE && state.started)
       if (!body?.visible || body.userData.limp) return
       let speed = 0,
         yaw = d < CLOSE || waving ? Math.atan2(-dx, -dz) : stop.yaw

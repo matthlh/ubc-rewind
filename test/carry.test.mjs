@@ -3,8 +3,10 @@ import assert from 'node:assert/strict'
 import { Walls } from '../public/walk/buildings/campus.js'
 import {
   DRIES,
+  facing,
   HOME,
   need,
+  onto,
   onTop,
   PACE,
   place,
@@ -16,6 +18,7 @@ import {
   WIDE,
   Ways,
 } from '../public/walk/play/carry-logic.js'
+import { STOPS } from '../public/walk/screen/guide-logic.js'
 import { clear } from '../public/walk/play/spots.js'
 import { buildings, land as campus, read } from './helpers/campus.mjs'
 import { Props } from '../server/props.mjs'
@@ -38,19 +41,32 @@ test('fifty people arrive without standing inside each other, a building or a tr
     walls = new Walls(list, land.trees),
     open = (x, z) => clear(x, z, 0.3, { buildings: list, walls }) && ways.gap(x, z) > 0,
     here = []
+  assert.deepEqual(start([], open), STARTS[0], 'the best place is free')
   for (let i = 0; i < 50; i++) {
-    const s = start(HOME, here, open)
+    const s = start(here, open)
     for (const t of here) assert.ok(Math.hypot(t.x - s.x, t.z - s.z) > 0.45, `number ${i}`)
-    assert.equal(s.top, i < 3)
-    if (s.top) assert.ok(onTop(HOME, s.x, s.z), 'on the top, not beside it')
-    assert.ok(Math.hypot(s.x - HOME.x, s.z - HOME.z) < 8)
+    assert.ok(open(s.x, s.z), 'on the grass')
+    const far = Math.hypot(s.x - HOME.x, s.z - HOME.z)
+    assert.ok(far > 8 && far < 20, 'in front of the E, not on it')
+    assert.ok(s.z > HOME.z, 'on the side its picture is taken from')
+    assert.ok(Math.hypot(s.x - STOPS.e.x, s.z - STOPS.e.z) > 5, 'not beside the guide already')
     here.push(s)
   }
   assert.ok(STARTS.length > 60)
-  // It has been carried off and turned: they still start on it.
+})
+
+test('the first place to start has the E and the guide in view, also on a phone held upright', () => {
+  const s = start([]),
+    off = o => Math.abs(Math.atan2(s.x - o.x, s.z - o.z) - facing(s)) * (180 / Math.PI)
+  // A phone shows about 18 degrees to either side.
+  assert.ok(off(HOME) < 6, `the E is ${off(HOME)} degrees off`)
+  assert.ok(off(STOPS.e) < 14, `the guide is ${off(STOPS.e)} degrees off`)
+})
+
+test('three people fit on top of the E, wherever it is', () => {
   const e = { x: 20, z: 5, turn: 1.3 }
   for (let i = 0, on = []; i < 3; i++) {
-    const s = start(e, on)
+    const s = onto(e, on)
     assert.ok(onTop(e, s.x, s.z, 0.1))
     on.push(s)
   }

@@ -1,7 +1,22 @@
-// The engineers' cairn, which everyone calls the E. You start on top of it, enough people can carry it off together, and
+// The engineers' cairn, which everyone calls the E. You start in front of it, enough people can carry it off together, and
 // anyone can paint it. carry-logic.js has the rules, which the server keeps too. At night something is parked beside it.
 import * as THREE from 'three'
-import { HOME, need, onTop, PACE, passes, place, PLACES, stands, start, STAY, TALL, Ways } from './carry-logic.js'
+import {
+  facing,
+  HOME,
+  need,
+  onTop,
+  PACE,
+  passes,
+  place,
+  PLACES,
+  onto,
+  stands,
+  start,
+  STAY,
+  TALL,
+  Ways,
+} from './carry-logic.js'
 import { clamp, wrap } from '../engine/maths.js'
 import { JUMP } from '../people/pace.js'
 import { makePerson, stroll } from '../people/people.js'
@@ -96,21 +111,27 @@ export default async function make(game) {
   }
 
   /* ---------- Finding room when you arrive ---------- */
-  // You stand in the middle of the top until the others have said where they are, then move to the first free place.
-  let fresh = me.on === TALL && Math.hypot(me.pos.x - HOME.x, me.pos.z - HOME.z) < 0.1,
-    look = 0.35,
+  // You get the first place until the others have said where they are, then move to the first free one.
+  let fresh = false,
+    look = 0,
     looks = 0
   const here = () => [...others.people.values()].filter(p => p.to).map(p => p.to)
   const open = (x, z) => clear(x, z, 0.3, { buildings, walls }) && (ways?.gap(x, z) ?? 1) > 0
   function stand(s) {
     me.pos.x = stood.x = s.x
     me.pos.z = stood.z = s.z
-    me.up = me.on = s.top ? base() + TALL - land.at(s.x, s.z) : 0
-    me.vx = me.vz = me.vy = 0
-    me.pos.y = land.at(s.x, s.z) + me.up
-    if (!s.top) me.yaw = Math.atan2(s.x - cairn.x, s.z - cairn.z)
+    me.up = me.on = me.vx = me.vz = me.vy = 0
+    me.pos.y = land.at(s.x, s.z)
+    me.yaw = facing(s)
   }
-  let spotted = null
+  // Down from the E, where the start screen shows you. Someone who follows a link to a place is not up there, and stays put.
+  game.begin = () => {
+    if (me.on < 1 || Math.hypot(me.pos.x - cairn.x, me.pos.z - cairn.z) > 0.1) return
+    stand(start([], open))
+    fresh = true
+    look = 0.35
+    looks = 0
+  }
   const stood = { x: HOME.x, z: HOME.z } // where you were last put, or carried to
   function arrive(dt) {
     if (!state.started || !fresh) return
@@ -118,8 +139,7 @@ export default async function make(game) {
     if (Math.hypot(me.pos.x - stood.x, me.pos.z - stood.z) > 0.12) return (fresh = false)
     if ((look -= dt) > 0) return
     const taken = here()
-    if (!spotted || taken.some(t => Math.hypot(t.x - me.pos.x, t.z - me.pos.z) < 0.4))
-      stand((spotted = start(cairn, taken, open)))
+    if (taken.some(t => Math.hypot(t.x - me.pos.x, t.z - me.pos.z) < 0.4)) stand(start(taken, open))
     // Two people arriving together pick the same place, so look again, at a moment of your own.
     look = 0.25 + Math.random() * 0.5
     if (++looks > 9) fresh = false
@@ -140,7 +160,7 @@ export default async function make(game) {
     !cairn.up
   function climb() {
     if (!canClimb()) return false
-    const s = start(cairn, here(), () => false)
+    const s = onto(cairn, here())
     climbing = { t: 0, x: me.pos.x, y: me.pos.y, z: me.pos.z, to: s }
     me.vx = me.vz = me.vy = 0
     whoosh(0.25, 500, 0.04)
@@ -402,22 +422,18 @@ export default async function make(game) {
       }),
     )
   }
-  // Everyone starts up here, so clothes only come up once you have been off it and climbed back.
-  let left = false
   toy.label = () =>
     lifting()
       ? 'Put the E down'
       : onIt()
-        ? !left
-          ? 'Paint the E'
-          : `Open your wardrobe${phone ? '' : `. Hold ${game.keyName('KeyE')} to paint the E`}`
+        ? `Open your wardrobe${phone ? '' : `. Hold ${game.keyName('KeyE')} to paint the E`}`
         : phone
           ? hands.size
             ? 'Help lift the E'
             : 'Lift the E'
           : `${hands.size ? 'Help lift' : 'Lift'} the E. Hold ${game.keyName('KeyE')} to paint it, ${game.keyName('Space')} to climb it`
   const change = () => (phone ? game.openApp : game.openMenu)('wardrobe')
-  toy.act = () => (lifting() ? letGo() : onIt() ? (left ? change() : paints()) : lift())
+  toy.act = () => (lifting() ? letGo() : onIt() ? change() : lift())
   let pressed = 0
   addEventListener('keyup', k => {
     if (game.codeOf(k) !== 'KeyE' || !pressed) return
@@ -547,8 +563,7 @@ export default async function make(game) {
         if (me.on > 0 && me.up - me.on < 0.02 && !climbing) me.vy = JUMP * (game.cheat.jump ?? 1)
         return false
       }
-      if (code !== 'KeyE' || !state.offer || state.offer.text !== toy.label() || lifting() || (onIt() && !left))
-        return false
+      if (code !== 'KeyE' || !state.offer || state.offer.text !== toy.label() || lifting()) return false
       pressed = clock || 0.001
       return true
     },
@@ -600,7 +615,6 @@ export default async function make(game) {
         paints()
       }
       arrive(dt)
-      if (!left && state.started && !fresh && me.up < 1) left = true
       if (cairn.until && clock > cairn.until) goHome()
       const up = hands.size && (leads() ? enough() : cairn.up)
       if (leads() && up) {

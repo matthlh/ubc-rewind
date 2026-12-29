@@ -12,11 +12,10 @@ import { clamp } from '../engine/maths.js'
 import { CARDS, SKIPPED } from './guide-cards.js'
 import { THERE } from './waypoint-logic.js'
 
-// Where the guide stands. By the E it is in sight of everyone who starts, and out of the rings they start in when it is
-// crowded. By the Nest it is beside the main door, which is where Show the way leads. yaw is the way they face while nobody is
+// Where the guide stands. By the E it is between that and everyone who starts, a few steps from the nearest of them. By the Nest it is beside the main door, which is where Show the way leads. yaw is the way they face while nobody is
 // near, and name what the light there is called.
 export const STOPS = {
-  e: { x: 130.5, z: 374.5, yaw: -0.29, name: 'The E' },
+  e: { x: 132.1, z: 373.5, yaw: -2.83, name: 'The E' },
   nest: { x: 213.2, z: -78.3, yaw: 3.14, name: 'AMS Student Nest' },
 }
 export const BESIDE = 3.2, // metres from the guide that count as being with them
