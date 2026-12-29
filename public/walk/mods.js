@@ -17,7 +17,8 @@
 //   arrive(spot)           puts you somewhere: a building's id, or '@lng,lat,turn' as wayTo() in map-places.js writes it
 //   setYear(year)          which buildings, photos and notes are up. Only rewind.js calls it, so a lobby keeps one year. state.year
 //                          is the year now, state.latest today's
-//   rewind                 set by rewind.js: control() makes the year slider for the Friends app
+//   rewind                 set by rewind.js: control() makes the year slider for the Friends app. In a public lobby it is a button to
+//                          a private one instead
 //   timeShown              set by timebar.js: true while the bar at the top is on screen
 //   indoors(x, z)          set by inside.js: the building you, or a spot, are inside of, or null. lid(x, z) is the ceiling's height
 //   button(text, act)      a touch button, only shown on phones
@@ -62,7 +63,8 @@
 //                          in ms) and live, false when it is not known or switched off: then it is a clear day
 //   others.ears            functions that hear every message from the server: others.ears.push(m => ...)
 //   lobby                  set by lobby.js when there is a server: id (yours), room, open, host, locked, year, hushed, mutes, blocks,
-//                          name(id), go(room), start() for a new private one, and changed, a Set of functions to call
+//                          name(id), go(room), start() for a new private one (false if there is no room), and changed, a Set of
+//                          functions to call
 //   queue                  set by queue.js when there is a server: text, what to say while it is full, or '' when you are not waiting
 //   region(at)             set by edge.js: the name of where you, or at, are when no building is near, or ''
 //   waypoint               set by waypoint.js: set({ x, z, name }) shows you the way there, clear() stops, at is where to, or null

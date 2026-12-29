@@ -1,0 +1,19 @@
+/* While you hold R in a public lobby: what is about to happen, and how long until it does. */
+.leaving {
+  overflow: hidden;
+}
+.leaving p {
+  margin: 0;
+}
+.leaving i {
+  position: absolute;
+  inset: auto 0 0;
+  height: 4px;
+  background: var(--stamp);
+  transform-origin: left;
+}
+/* The same on the Friends page. */
+.people-leave {
+  display: grid;
+  gap: 8px;
+}
