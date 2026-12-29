@@ -230,16 +230,21 @@ const NAMED = [
       glass: [0.72, 0.95, 1.1],
       frame: 0.3,
       storey: 3.9,
+      // The old stone library: the hall under the pitched roof and the lower front west of it, facing the clock tower.
+      // Its box is measured from the map and the height scan, in metres from the middle of the hall along the
+      // building's own north. Everything east of the hall is as new as the wings (docs/BUILDING.md).
       core: {
         x: -14,
         z: -222,
-        r: 29,
+        north: [-0.4866, -0.8737],
+        box: [-16.5, 18.5, -35, 1.5],
         look: {
-          ...look(WALL.stone, granite, TALL, 0, 3.5),
+          // Two tall floors of large windows on the front, as in photographs. Their exact size is guessed.
+          ...look(WALL.stone, granite, [0.6, 0.55, 0.22, 0.3], 0, 3.5),
           glass: [0.8, 0.85, 0.9],
           frame: 0.13,
           pitched: [0.3, 0.32, 0.34],
-          storey: 4.4,
+          storey: 7,
         },
       },
     },
@@ -474,10 +479,11 @@ const NAMED = [
   [
     /Chan Centre/,
     {
-      ...look(WALL.panel, [0.5, 0.5, 0.5], GLASS, 1, 3),
+      ...look(WALL.concrete, [1.3, 1.23, 1.16], NONE),
       pitched: [0.5, 0.5, 0.5],
       roof: [0.8, 0.8, 0.8],
-      core: { x: -185, z: -467, r: 24, look: look(WALL.panel, [0.5, 0.49, 0.47], NONE) },
+      // The glass lobby: the low curved piece on the west side of the drum. chan.js draws the drum.
+      core: { x: -212, z: -467, r: 8, look: look(WALL.panel, [0.5, 0.5, 0.5], GLASS, 1, 3) },
     },
   ],
   [
@@ -626,6 +632,15 @@ const hashOf = s => {
   return ((h >>> 0) % 9973) / 9973
 }
 
+// The part of a building with a look of its own: a circle of r metres, or a box of [south, north, west, east] metres
+// along the building's own north.
+function inCore({ r, north, box }, dx, dz) {
+  if (!box) return Math.hypot(dx, dz) < r
+  const n = dx * north[0] + dz * north[1],
+    e = dz * north[0] - dx * north[1]
+  return n > box[0] && n < box[1] && e > box[2] && e < box[3]
+}
+
 // Some buildings are really two: IKB is a 1925 granite library between glass wings.
 export function styleFor(building, x = 0, z = 0, sloped = false) {
   const seed = hashOf(building.id),
@@ -635,7 +650,7 @@ export function styleFor(building, x = 0, z = 0, sloped = false) {
   let chosen
   if (named) {
     chosen = named[1]
-    if (chosen.core && Math.hypot(x - chosen.core.x, z - chosen.core.z) < chosen.core.r)
+    if (chosen.core && inCore(chosen.core, x - chosen.core.x, z - chosen.core.z))
       chosen = { ...chosen, ...chosen.core.look }
     if (sloped && chosen.sloped) chosen = { ...chosen, ...chosen.sloped, accent: null }
   } else if (building.near && building.home)
