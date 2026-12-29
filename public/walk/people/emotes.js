@@ -65,7 +65,11 @@ export default function make(game) {
   // What the middle says: what is chosen, or what to do.
   function label() {
     const [name, text] = WHEEL[chosen] ?? [],
-      todo = phone ? 'Close' : since === null ? 'Point, then click' : `Hold ${game.keyName('KeyT')}, point, let go`
+      todo = phone
+        ? 'Close'
+        : since === null
+          ? 'Point, then click'
+          : `Hold ${game.keyName('KeyT')}, point at one, then let go`
     middle.replaceChildren(text ?? todo)
     if (KINDS.includes(name)) middle.append(el('small', { textContent: 'with someone close by' }))
   }
