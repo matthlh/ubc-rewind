@@ -1,4 +1,6 @@
 // Every sound a ride makes, from noise and a few tones. Nothing plays until you first get on.
+import { windLoud } from './rides-logic.js'
+
 export function makeSound() {
   let ctx = null,
     out,
@@ -107,8 +109,7 @@ export function makeSound() {
     // Once a frame. coast is a freewheel spinning with nobody pedalling.
     ride(kind, v, dist, { coast, slide, drive, air }) {
       if (!ctx) return
-      const k = Math.min(1, v / 12)
-      ease(wind.g.gain, k * k * 0.34)
+      ease(wind.g.gain, windLoud(v))
       ease(wind.f.frequency, 320 + v * 50)
       ease(rumble.g.gain, air ? 0 : kind === 'board' ? Math.min(0.5, v * 0.085) : Math.min(0.09, v * 0.014))
       ease(rumble.f.frequency, kind === 'board' ? 170 + v * 70 : 150 + v * 22)

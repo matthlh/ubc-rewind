@@ -1,4 +1,5 @@
-// The three ways to look at yourself, and where the camera goes to look back at your face. No drawing here.
+// The three ways to look at yourself, where the camera goes to look back at your face, and how it bobs as you walk. No drawing here.
+import { WALK } from './pace.js'
 
 // In the order V goes through them. The words are for the list in Settings on a phone, where it is called See yourself.
 export const VIEWS = [
@@ -38,6 +39,15 @@ export function makeView(me, held) {
 
 // Which way the camera looks, as a yaw. From the front that is back at you.
 export const gazeOf = me => (me.front ? me.gaze : me.yaw)
+
+// How far your eyes rise and fall with your steps, in metres. walked is how far those steps have taken you: add bobStep to it
+// every frame. It is small, and no quicker at a run than at a walk: three times this, at four bobs a second, made a player dizzy.
+// The camera only does it while it is your eyes, so not when you see yourself.
+const BOB = 0.007,
+  STEPS = 2.3 // radians of the bob for each metre walked
+export const bobStep = (speed, dt) => Math.min(speed, WALK) * dt
+export const eyeBob = ({ walked, speed, seen, calm }) =>
+  calm || seen ? 0 : Math.sin(walked * STEPS) * BOB * Math.min(1, speed / WALK)
 
 const FAR = 2.7, // metres from you
   ROOM = 1.6, // with less than this in front of you, it goes round to the side
