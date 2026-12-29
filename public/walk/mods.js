@@ -20,6 +20,7 @@
 //   timeShown              set by timebar.js: true while the bar at the top is on screen
 //   indoors(x, z)          set by inside.js: the building you, or a spot, are inside of, or null. lid(x, z) is the ceiling's height
 //   button(text, act)      a touch button, only shown on phones
+//   talk()                 opens the chat box, as Enter does
 //   card(title, ...nodes)  opens a dialog
 //   crowd                  a Set of everyone who can be bumped or pushed:
 //                          { body, name, get pos(), shove(vx, vz, power) }   (vx, vz in m/s; power 0 to 1)
@@ -104,6 +105,7 @@ import waypoint from './screen/waypoint.js'
 import phone from './screen/phone.js'
 import emotes from './people/emotes.js'
 import crouch from './people/crouch.js'
+import jump from './people/jump.js'
 import items from './play/items.js'
 import hoops from './play/hoops.js'
 import squirrel from './play/squirrel.js'
@@ -125,6 +127,7 @@ import lobby from './online/lobby.js'
 import voice from './online/voice.js'
 import rewind from './online/rewind.js'
 import peopleList from './online/people-list.js'
+import chatButton from './screen/chat-button.js'
 import wardrobe from './people/wardrobe.js'
 import guide from './screen/guide.js'
 import startView from './screen/start-view.js'
@@ -138,6 +141,7 @@ export const MODS = [
   dev,
   achievements,
   crouch,
+  jump,
   limbs,
   emotes,
   bus,
@@ -154,6 +158,7 @@ export const MODS = [
   voice,
   rewind,
   peopleList,
+  chatButton,
   wardrobe,
   items,
   hoops,

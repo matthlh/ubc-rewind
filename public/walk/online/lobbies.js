@@ -107,9 +107,14 @@ export class Lobbies {
     lobby.known.add(person.uid)
     const { away } = lobby
     if (!lobby.host || (away?.uid === person.uid && this.now() - away.at < BACK)) {
-      lobby.host = person.id
+      this.#crown(lobby, person)
       lobby.away = null
     }
+  }
+  // Nobody can mute or unmute themselves, so a host who was still muted could never speak again.
+  #crown(lobby, person) {
+    lobby.host = person?.id ?? 0
+    if (person) lobby.hushed.delete(person.uid)
   }
   // True if someone else is host now.
   leave(lobby, person) {
@@ -119,9 +124,12 @@ export class Lobbies {
       else lobby.emptied = this.now()
     }
     if (lobby.host !== person.id) return false
-    lobby.away = { uid: person.uid, at: this.now() }
-    // Whoever has been here longest. If they are all gone, the next to come in.
-    lobby.host = lobby.people.keys().next().value ?? 0
+    // The host's own newer connection, if they have one here: a second window, or the line that came back before the
+    // server noticed the old one was dead. Otherwise whoever has been here longest, until the host comes back.
+    // If they are all gone, the next to come in.
+    const same = [...lobby.people.values()].find(p => p.uid === person.uid)
+    lobby.away = same ? null : { uid: person.uid, at: this.now() }
+    this.#crown(lobby, same ?? lobby.people.values().next().value)
     return lobby.host > 0
   }
   #forget() {
@@ -170,8 +178,7 @@ export class Lobbies {
   handOver(lobby, me, id) {
     const p = !lobby.fixed && this.#other(lobby, me, id)
     if (!p) return false
-    lobby.host = p.id
-    lobby.hushed.delete(p.uid)
+    this.#crown(lobby, p)
     lobby.away = null
     return true
   }

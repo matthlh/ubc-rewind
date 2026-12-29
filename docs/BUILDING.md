@@ -21,13 +21,13 @@ The game comes in two parts, and they can live in different places:
 
 ### The game, in `public/walk/`
 
-Three files stay at the top. Everything else is in a folder by what it is about.
+Four files stay at the top. Everything else is in a folder by what it is about.
 
 | File | What it does |
 | --- | --- |
 | `main.js` | The walk: loading everything in order, then every frame |
 | `mods.js` | The list of features, and what each one can plug into. Start here to add your own |
-| `start.js` | The start screen, which works from the first moment, long before campus has arrived |
+| `start.js`, `start-logic.js` | The start screen, which works from the first moment, long before campus has arrived. Start stays switched off until `start.js` has run, and if campus can't load it says whether the browser can't show 3D |
 
 A file ending in `-logic.js` has the rules of something and draws nothing, so tests can run it. A `.css` file sits beside the feature it is for.
 
@@ -80,6 +80,7 @@ A file ending in `-logic.js` has the rules of something and draws nothing, so te
 | `you.js` | Moving, and the camera |
 | `pace.js` | How fast you walk and run. Both are much quicker than real life, because campus is its real size. Rides are set to beat running |
 | `crouch.js` | Crouching. It sits beside the poses, so you can throw or wave while low |
+| `jump.js` | The **Jump** button on phones. A tap is the `Space` key going down, and the jump itself is `jumpUp` in `controls.js`, which the volleyball pad's Jump uses too. It steps aside while that pad shows |
 | `people.js`, `person.js`, `limbs*.js` | Other players, bodies, walking and gestures. `person.js` is one body by itself, so the start screen can use it early |
 | `first-look.js`, `look.js` | You on the start screen while campus loads, with **New look**. `look.js` is how it and the campus talk to each other |
 | `costumes*.js`, `wardrobe.js` | Hats and outfits: the list and how you get each one, their shapes, trying them on, and **New look** |
@@ -134,7 +135,8 @@ A file ending in `-logic.js` has the rules of something and draws nothing, so te
 
 | File | What it does |
 | --- | --- |
-| `controls.js`, `panels.js` | Keys, mouse and thumbs, and every card that opens over the walk |
+| `controls.js`, `look-logic.js`, `panels.js` | Keys, mouse and thumbs, and every card that opens over the walk. `look-logic.js` shows "Click to look around" when the browser won't give the game the mouse |
+| `chat-button.js` | The **Chat** button on phones, which have no `Enter` key to open the chat box |
 | `touch.css` | Where everything sits on a phone or tablet: map and thumb pad on the left, buttons on the right. It is loaded last, so it wins over each feature's own file |
 | `phone*.js`, `leave.js`, `memories.js` | The phone and its apps, and what people leave on campus |
 | `record-data.js`, `record-logic.js` | The yearly photo record in the Photos app: which buildings it follows and which views of each, then what each year has and is missing, which photos to compare, and how real a model is |
@@ -305,10 +307,11 @@ The server decides everything. The browser only asks, so a changed copy of the g
 
 - New people go to the busiest public lobby with fewer than 90 in it. The last 10 of the 100 places are for friends coming in by link.
 - The lobby is at the end of an invite link, after `~`. Codes are signed, so nobody can guess one or make one up.
-- If the host leaves, whoever has been there longest takes over. A host who is back within 5 minutes gets it back.
+- If the host leaves, whoever has been there longest takes over. A host who is back within 5 minutes gets it back. If the host is still in the lobby on another line (a second window, or a connection that came back before the server dropped the old one), that line stays host. Whoever becomes host is no longer muted, because nobody can unmute themselves.
 - Someone the server has never seen gets a signed pass, kept in their browser. That is how a mute, a kick or a removal lasts.
 - Muting is only for you. Blocking hides you both from each other.
 - `test/lobbies.test.mjs` and `test/reports.test.mjs` show each rule at work.
+- Only someone within 60 metres of the volleyball court can send the score or change the teams. The rule is in `props.js`, so it holds in a lobby a player hosts too. Where you are is what your own browser says, so a changed copy of the game can still pretend to be at the court. `test/together.test.mjs` and `test/direct.test.mjs` show it.
 
 When a player hosts, their browser decides everything instead. So friends trust the host, and the game trusts nobody:
 

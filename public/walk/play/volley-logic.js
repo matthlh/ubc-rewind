@@ -11,6 +11,10 @@ export const GAMES = [
 ]
 export const COURT = { x: 150, z: 395, turn: 0.5, ...GAMES[0] } // the one that is being played
 export const SETTER = { ...COURT.set } // near the net, and with six a little right of the middle
+// Metres from the middle of the court that someone can be and still tell the others what happened in the game, or change the
+// teams. The ball cannot be more than about 42 m out (unpack refuses more), and whoever holds it puts it down before 18 m.
+export const NEAR = 60
+export const atCourt = p => Math.hypot(p.x - COURT.x, p.z - COURT.z) < NEAR
 export function playGame(n) {
   Object.assign(COURT, GAMES[n])
   Object.assign(SETTER, COURT.set)

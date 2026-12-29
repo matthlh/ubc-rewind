@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import { HOME } from '../public/walk/play/carry-logic.js'
 import { ITEMS } from '../public/walk/play/items-logic.js'
 import { pack } from '../public/walk/play/marker-logic.js'
+import * as V from '../public/walk/play/volley-logic.js'
 import { serve, until, wait } from './helpers/server.mjs'
 
 const BALL = ITEMS.findIndex(i => i[0] === 'basketball'),
@@ -111,4 +112,53 @@ test('people who blocked each other share the ball and the E, but not drawings o
   assert.equal(did(back, 'lines').length, 0, 'nor on the next visit')
   const c = await player()
   await until(() => did(c, 'lines').length, 'anyone else sees it')
+})
+
+// Only someone at the volleyball court can say what happened in the game, or change the teams.
+const rally = seq =>
+  V.pack({
+    ball: new V.Ball(0, 1, 0, 0, 0, 0, 0),
+    phase: 'dead',
+    kind: 'spike',
+    who: 0,
+    by: 2,
+    side: 0,
+    touches: 1,
+    first: 0,
+    counts: true,
+    why: 1,
+    score: [14, 0],
+    seq,
+  })
+test('the volleyball score and the teams come only from someone at the court', async t => {
+  const { player } = await serve(t),
+    a = await player({ make: true })
+  Object.assign(a, await a.heard('room'))
+  const b = await player({ room: a.room })
+  Object.assign(b, await b.heard('room'))
+  assert.equal(b.room, a.room)
+  a.send({ t: 'at', x: V.COURT.x, y: 0, z: V.COURT.z, r: 0 })
+  const from = (k, id) => did(a, k, id).length
+  // From the other end of campus: nobody hears it.
+  b.send({ t: 'at', x: -2000, y: 0, z: -2000, r: 0 })
+  await wait(150)
+  await acts(b, ['volley', ...rally(100)], ['teams', 1, 2, 2, 5])
+  // And just outside the court's reach.
+  b.send({ t: 'at', x: V.COURT.x + V.NEAR + 1, y: 0, z: V.COURT.z, r: 0 })
+  await wait(150)
+  await acts(b, ['volley', ...rally(101)], ['teams', 1, 2, 2, 6])
+  await wait(300)
+  assert.equal(from('volley', b.id), 0)
+  assert.equal(from('teams', b.id), 0)
+  // At the court it goes through as before.
+  b.send({ t: 'at', x: V.COURT.x + 3, y: 0, z: V.COURT.z - 2, r: 0 })
+  await wait(150)
+  await acts(b, ['volley', ...rally(102)], ['teams', 1, 2, 2, 7])
+  await until(() => from('volley', b.id) && from('teams', b.id), 'the volley and the teams')
+  assert.deepEqual(V.unpack(did(a, 'volley', b.id)[0].n)?.seq, 102)
+  // Nonsense is not passed on, even from the court.
+  await acts(b, ['volley', 1, 2, 3], ['teams', 1, 2, 2, 8, 9])
+  await wait(300)
+  assert.equal(from('volley', b.id), 1)
+  assert.equal(from('teams', b.id), 1)
 })

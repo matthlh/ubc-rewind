@@ -11,6 +11,7 @@ import { allowed, netOf } from '../meet/room.mjs'
 import { codeOf, homeOf, isCode, newKey, passOf } from '../public/walk/online/codes.js'
 import { fair, servers } from '../public/walk/online/fair.js'
 import { ITEMS } from '../public/walk/play/items-logic.js'
+import { COURT, pack as packVolley } from '../public/walk/play/volley-logic.js'
 import { keepLobby, SEATS } from '../public/walk/online/keeper.js'
 import { host, join } from '../public/walk/online/direct.js'
 import { address, build } from '../scripts/build-site.mjs'
@@ -48,6 +49,43 @@ function lobby() {
   }
   return { rooms, enter }
 }
+test('a lobby in a browser: only someone at the court can set the volleyball score or the teams', async t => {
+  const { enter } = lobby(),
+    [a, b] = ['a', 'b'].map(l => enter(l)),
+    state = seq =>
+      packVolley({
+        ball: { u: 0, y: 1, w: 0, vu: 0, vy: 0, vw: 0, spin: 0 },
+        phase: 'dead',
+        kind: 'spike',
+        who: 0,
+        by: b.id,
+        side: 0,
+        touches: 1,
+        first: 0,
+        counts: true,
+        why: 1,
+        score: [14, 0],
+        seq,
+      }),
+    heard = k => a.find('do').filter(m => m.k === k && m.id === b.id).length
+  t.after(() => [a, b].forEach(p => p.line.gone()))
+  a.say({ t: 'at', x: COURT.x, y: 0, z: COURT.z, r: 0, a: '' })
+  for (const [x, z, seq] of [
+    [-2000, -2000, 100],
+    [COURT.x + 2, COURT.z, 101],
+  ]) {
+    b.say({ t: 'at', x, y: 0, z, r: 0, a: '' })
+    b.say({ t: 'do', k: 'volley', n: state(seq) })
+    await wait(110)
+    b.say({ t: 'do', k: 'teams', n: [1, 2, 2, seq] })
+    await wait(110)
+  }
+  assert.equal(heard('volley'), 1)
+  assert.equal(heard('teams'), 1)
+  // What did get through is the one sent from the court, and a friend's browser takes it.
+  assert.deepEqual(a.find('do').find(m => m.k === 'teams').n, [1, 2, 2, 101])
+  assert.ok(fair()(JSON.stringify(a.find('do').find(m => m.k === 'volley'))))
+})
 test('a lobby in a browser: a throw is caught by one person, and the thrower hears who', async t => {
   const { enter } = lobby(),
     [a, b, c] = ['a', 'b', 'c'].map(l => enter(l)),
