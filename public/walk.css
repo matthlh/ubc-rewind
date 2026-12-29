@@ -139,6 +139,27 @@ textarea {
   width: 100%;
   margin-top: 12px;
 }
+/* A phone on its side is too short for the whole card. Spacing gets tighter, and Start stays in view at the bottom
+   of the card while the rest scrolls under it. Nothing is hidden: Your look and the credits are still on the card. */
+@media (max-height: 520px) {
+  #start {
+    bottom: 12px;
+    max-height: calc(100vh - 24px);
+    max-height: calc(100dvh - 24px);
+    padding: 16px 20px;
+  }
+  #start h1 {
+    font-size: 2rem;
+  }
+  #start p {
+    margin: 8px 0 12px;
+  }
+  #start .primary {
+    position: sticky;
+    bottom: 8px;
+    box-shadow: 0 0 0 8px var(--paper);
+  }
+}
 .load {
   margin-top: 16px;
 }

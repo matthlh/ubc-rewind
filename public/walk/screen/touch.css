@@ -83,4 +83,10 @@
   #hud:has(#tape:not([hidden])) .stick {
     bottom: calc(var(--bottom) + 64px);
   }
+  /* At the top, where the on-screen keyboard can't cover it. It covers the name of where you are while you type. */
+  #hud #talk {
+    top: calc(var(--top) + 54px);
+    bottom: auto;
+    z-index: 1;
+  }
 }

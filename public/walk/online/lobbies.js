@@ -116,9 +116,12 @@ export class Lobbies {
       else lobby.emptied = this.now()
     }
     if (lobby.host !== person.id) return false
-    lobby.away = { uid: person.uid, at: this.now() }
-    // Whoever has been here longest. If they are all gone, the next to come in.
-    lobby.host = lobby.people.keys().next().value ?? 0
+    // The host's own newer connection, if they have one here: a second window, or the line that came back before the
+    // server noticed the old one was dead. Otherwise whoever has been here longest, until the host comes back.
+    // If they are all gone, the next to come in.
+    const same = [...lobby.people.values()].find(p => p.uid === person.uid)
+    lobby.away = same ? null : { uid: person.uid, at: this.now() }
+    lobby.host = same?.id ?? lobby.people.keys().next().value ?? 0
     return lobby.host > 0
   }
   #forget() {

@@ -8,6 +8,7 @@
 // 'teams', says which game it is and how many play on each side, when somebody changes that.
 import * as THREE from 'three'
 import { keyCap, KEYS } from '../screen/bindings.js'
+import { jumpUp } from '../screen/controls.js'
 import { clamp, lerp, wrap } from '../engine/maths.js'
 import { style } from '../people/limbs-shape.js'
 import { makePerson, stroll } from '../people/people.js'
@@ -839,9 +840,7 @@ export default function make(game) {
       down()
     })
     for (const type of ['pointerup', 'pointercancel']) hit.addEventListener(type, up)
-    jump.addEventListener('pointerdown', () => {
-      if (!me.up) me.vy = 4.3 * (game.cheat.jump ?? 1)
-    })
+    jump.addEventListener('pointerdown', () => jumpUp(game))
     for (const b of [hit, jump]) b.addEventListener('contextmenu', e => e.preventDefault())
   }
   document.addEventListener('pointerdown', e => {

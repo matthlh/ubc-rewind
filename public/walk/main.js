@@ -355,7 +355,7 @@ const game = {
 const you = makeYou(game)
 Object.assign(game, { glide: you.glide, nearestBuilding: you.nearestBuilding, arrive: spot => you.arrive(spot) })
 const panels = makePanels(game)
-Object.assign(game, { card: panels.card, closesOn: panels.closesOn, invite: panels.invite })
+Object.assign(game, { card: panels.card, closesOn: panels.closesOn, invite: panels.invite, talk: panels.openTalk })
 const controls = listen(game, {
   KeyV: () => {
     me.third = !me.third

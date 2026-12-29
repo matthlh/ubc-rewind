@@ -119,6 +119,26 @@ test('when the host leaves, whoever has been there longest takes over, until the
   assert.equal(lobby.host, b.who.id, 'too late')
 })
 
+test('a host whose line came back before the old one was dropped keeps the lobby', () => {
+  const { lobbies, go } = rooms()
+  const a = go({ make: true }),
+    { lobby } = a,
+    b = go({ room: lobby.code }),
+    // The host's browser reconnects, or opens a second window, with the same pass. The old line is still here.
+    again = go({ room: lobby.code }, person({ uid: a.who.uid }))
+  assert.equal(lobby.host, a.who.id)
+  assert.equal(lobbies.leave(lobby, a.who), true)
+  assert.equal(lobby.host, again.who.id, 'not the friend who has been here longer')
+  assert.ok(lobbies.lock(lobby, again.who, true))
+  assert.equal(lobbies.kick(lobby, b.who, again.who.id), null, 'the friend cannot remove the host')
+  assert.equal(lobbies.lock(lobby, b.who, false), false)
+  // When that line goes too, the friend takes over, and the host gets it back on return.
+  assert.equal(lobbies.leave(lobby, again.who), true)
+  assert.equal(lobby.host, b.who.id)
+  const back = go({ room: lobby.code }, person({ uid: a.who.uid }))
+  assert.equal(lobby.host, back.who.id)
+})
+
 /* ---------- The same through the server ---------- */
 const types = (p, ...t) => p.got.filter(m => t.includes(m.t))
 const room = async p => p.heard('room')
@@ -202,6 +222,27 @@ test('a host can kick, mute, lock and hand over, and nobody else can', async t =
   b.ws.close()
   await until(() => rules(a).host === aId, 'hosting to come back')
   assert.equal(types(a, 'say').length, 0)
+})
+
+test('a host who closes one of two windows stays host in the other', async t => {
+  const { player } = await serve(t),
+    a = await player({ name: 'Ada', make: true }),
+    { room: code, pass } = await room(a),
+    b = await player({ name: 'Bo', room: code }),
+    { id: bId } = await room(b),
+    again = await player({ name: 'Ada', room: code, pass }),
+    { id: againId } = await room(again)
+  const rules = p => types(p, 'rules').at(-1)
+  a.ws.close()
+  await b.heard('bye')
+  await until(() => rules(b)?.host === againId, 'the host to stay')
+  again.send({ t: 'lock', on: true })
+  await until(() => rules(b).locked, 'the lock')
+  b.send({ t: 'kick', to: againId })
+  b.send({ t: 'say', text: 'still here' })
+  await again.heard('say')
+  assert.equal(types(again, 'no').length, 0, 'not kicked')
+  assert.notEqual(rules(b).host, bId)
 })
 
 test('voice is only set up between two people who are close, both want it, and have not muted each other', async t => {

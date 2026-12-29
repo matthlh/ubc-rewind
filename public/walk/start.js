@@ -1,6 +1,7 @@
 // The start screen. It is a small file of its own, so it works from the first moment, long before the campus has arrived.
 import { ALONE, MEET, SOLO } from '../api.js'
 import { PHOTO_FORM } from '../lib.js'
+import { failure } from './start-logic.js'
 import { invited } from './online/invites.js'
 import { store } from './engine/store.js'
 
@@ -34,6 +35,8 @@ $('enter').onsubmit = e => {
   waiting = !waiting
   relabel()
 }
+// index.html sends Start switched off, so a press before this file has run does nothing, rather than reload the page.
+$('go').disabled = false
 relabel()
 if (PHOTO_FORM)
   $('enter').after(
@@ -58,7 +61,7 @@ export function loading(done, what) {
 function failed() {
   $('load').hidden = true
   $('go').disabled = true
-  $('go').textContent = 'Campus did not load. Reload to try again.'
+  $('go').textContent = failure(document)
 }
 // The page starts main.js by itself. This only asks how that went, so a bar that stopped is never all you see.
 import('./main.js').catch(() => go || failed())

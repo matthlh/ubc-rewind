@@ -392,7 +392,8 @@ export default function menu(game) {
     held = document.pointerLockElement === canvas
     // It was asked for just before the menu opened.
     if (held && shell.open) return document.exitPointerLock()
-    if (held) return document.body.classList.remove('loose')
+    // look-logic.js takes the line "Click to look around" away.
+    if (held) return
     if (!had) return
     document.body.classList.add('loose')
     if (!$('talk').hidden) $('talk').hidden = true
