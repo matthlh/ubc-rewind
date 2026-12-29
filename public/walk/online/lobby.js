@@ -121,7 +121,7 @@ export default async function make(game) {
       }
       closed({ why: waiting && !host ? 'ended' : why === 'lost' ? 'ended' : why }, make ? { make: true } : { room })
     }
-    if (!lost) toast(host ? 'Opening your lobby…' : 'Connecting to the host…')
+    if (!lost) toast(host ? 'Opening your server…' : 'Connecting to the host…')
     return line
   }
   let ways = null
