@@ -456,6 +456,12 @@ textarea {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+@media (pointer: coarse) {
+  .quiet {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
 .drop {
   position: relative;
   display: grid;
