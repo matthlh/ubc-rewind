@@ -14,6 +14,7 @@ const walk = () => 'Only walking and running count, not rides.',
       : `Stand beside one and press ${key('KeyE')} to read about it.`
 
 export const HINTS = {
+  'first-day': ({ phone }) => `${phone ? 'Tap Menu' : 'Press Esc'}, then Start your first day.`,
   'walk-1': walk,
   'walk-5': walk,
   'walk-20': walk,
@@ -40,8 +41,7 @@ export const HINTS = {
     phone ? 'Tap Emote, then pick one of those.' : `Hold ${key('KeyT')}, point at one of those and let go.`,
   'knocked-down': () => 'Riding fast into a wall does it.',
   'left-something': ({ phone, key }) => `${phone ? 'Tap Phone' : `Press ${key('KeyI')}`}, then Leave something.`,
-  'dressed-up': ({ phone }) =>
-    `${phone ? 'Tap Menu' : 'Press Esc'}, then Wardrobe. You start with the striped toque and UBC hoodie.`,
+  'dressed-up': ({ phone }) => `${phone ? 'Tap Menu' : 'Press Esc'}, then Wardrobe. You start with the striped toque.`,
   finds: () => 'Pick one you don’t have in your wardrobe to see where to find it.',
   'first-throw': ({ phone, key }) =>
     phone ? 'Pick something up, then tap Throw.' : `Pick something up with ${key('KeyE')}, then click.`,

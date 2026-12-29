@@ -22,6 +22,7 @@
 
 ## Backlog
 
+- A student guide who walks beside you on your first day, instead of waiting at each stop
 - Scavenger hunt, for orientation and for clubs
 - Wash the campus together, a bit each day
 - A mystery that takes you back to earlier years to look for clues

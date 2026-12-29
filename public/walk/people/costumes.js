@@ -60,7 +60,6 @@ export const OUTFITS = [
   {
     id: 'ubc-hoodie',
     name: 'UBC hoodie',
-    free: true,
     bag: false,
     top: 'hoodie',
     colors: { top: 0x002145, trim: 0x002145 },

@@ -69,6 +69,10 @@
   #hud .voice-box {
     left: var(--clear);
   }
+  /* Your speed goes between the card and the line for E. */
+  #hud:has(.guide:not([hidden])) .ride-info {
+    bottom: calc(var(--bottom) + var(--guide, 0px) + 10px);
+  }
 }
 /* Upright, the card and the buttons share the right side, so the buttons end above it and the line for E keeps left of them. */
 @media (max-width: 760px) and (min-height: 521px) {

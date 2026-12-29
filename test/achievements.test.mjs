@@ -136,7 +136,7 @@ test('costumes unlock by achievement or by being found', () => {
   const { p } = fresh()
   assert.deepEqual(
     COSTUMES.filter(c => owns(p, c)).map(c => c.id),
-    ['toque', 'ubc-hoodie'],
+    ['toque'],
   )
   p.award('ride-99')
   assert.ok(owns(p, costume('headphones')))

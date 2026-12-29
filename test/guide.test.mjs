@@ -1,38 +1,222 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { findBall, nearing, threw, WALK, walker } from '../public/walk/screen/guide-logic.js'
+import { CARDS, ERRANDS } from '../public/walk/screen/guide-cards.js'
+import { BESIDE, closer, findBall, FirstDay, STOPS, swung } from '../public/walk/screen/guide-logic.js'
+import { ITEMS } from '../public/walk/play/items-logic.js'
 import { onRing } from '../public/walk/screen/minimap.js'
+import { FIVE, hands, momentOf, Pair } from '../public/walk/people/pairs-logic.js'
 
-test('the walking step fills with what you walk, in any direction, and stops at full', () => {
-  const walked = walker()
-  assert.equal(walked({ x: 100, z: 50 }), 0)
-  for (let i = 1; i <= WALK; i++) walked({ x: 100 + (i % 2), z: 50 })
-  assert.equal(walked({ x: 100, z: 50 }), 1)
-  assert.equal(walked({ x: 102, z: 50 }), 1)
+// Someone who has just started, a little way from the guide, with the ball and a bike about.
+const START = {
+  guide: 20,
+  ball: 6,
+  bike: 35,
+  nest: 460,
+  holding: null,
+  ride: null,
+  thrown: 0,
+  fives: 0,
+  app: '',
+  led: false,
+  missing: false,
+  busy: false,
+}
+// What a player does for each card, as what then changes.
+const DO = [
+  ['walk-to-guide', { guide: 2 }],
+  ['pick-up-basketball', { holding: 'basketball', ball: Infinity }],
+  ['throw-basketball', { holding: null, ball: 8, thrown: 1 }],
+  ['high-five', { fives: 1 }],
+  ['open-map', { app: 'map', busy: true }],
+  ['show-way-to-nest', { led: true }],
+  ['take-bike', { ride: 'bike' }],
+  ['ride-to-nest', { nest: 9, led: false }],
+  ['choose-photo-building', { app: 'photos', missing: true, busy: true }],
+]
+function begin(changes = {}) {
+  const day = new FirstDay(),
+    now = { ...START, ...changes }
+  day.start({ ...now })
+  return {
+    day,
+    now,
+    id: () => day.card?.id,
+    // Changes how things stand, and gives what the next step says.
+    then(more = {}, dt = 0.05) {
+      Object.assign(now, more)
+      return day.step({ ...now }, dt)
+    },
+    // Until another card comes.
+    wait() {
+      for (let i = 0; i < 400; i++) if (['next', 'over'].includes(this.then())) return
+      assert.fail(`nothing came after ${this.id()}`)
+    },
+  }
+}
+
+test('six errands in order, each ticked off by doing it, and then the last card', () => {
+  const d = begin()
+  for (const [id, change] of DO) {
+    assert.equal(d.id(), id)
+    for (let i = 0; i < 100; i++) assert.equal(d.then(), '', `${id} waits for you`)
+    assert.ok(!d.day.ticked.has(id))
+    assert.equal(d.then(change), 'done', id)
+    assert.ok(d.day.ticked.has(id))
+    d.now.app = ''
+    d.now.busy = false
+    d.wait()
+  }
+  assert.equal(d.id(), 'last-card')
+  assert.equal(d.day.ticked.size, CARDS.length - 1)
+  d.wait()
+  assert.ok(!d.day.on)
+  assert.deepEqual(
+    [...new Set(CARDS.map(c => c.errand).filter(Boolean))],
+    Array.from({ length: ERRANDS }, (_, i) => i + 1),
+  )
 })
 
-test('being put somewhere else is not walking', () => {
-  const walked = walker()
-  walked({ x: 0, z: 0 })
-  assert.equal(walked({ x: 500, z: 0 }), 0)
-  assert.ok(walked({ x: 501, z: 0 }) > 0)
+test('nothing but the thing itself ticks a card off', () => {
+  const not = {
+    'walk-to-guide': { guide: 6 },
+    'pick-up-basketball': { holding: 'soccer', ball: 0.5 },
+    'throw-basketball': { holding: null, ball: 0.3 },
+    'high-five': { guide: 0.8 },
+    'open-map': { app: 'photos', busy: true },
+    'show-way-to-nest': { app: 'map', busy: true },
+    'take-bike': { ride: 'longboard', bike: 0.5 },
+    'ride-to-nest': { ride: 'bike', nest: 40 },
+    'choose-photo-building': { app: 'photos', busy: true },
+  }
+  const d = begin()
+  for (const [id, change] of DO) {
+    const before = { ...d.now }
+    assert.equal(d.then(not[id]), '', id)
+    assert.ok(d.day.full < 1, id)
+    Object.assign(d.now, before, change)
+    assert.equal(d.then(), 'done', id)
+    d.now.app = ''
+    d.now.busy = false
+    d.wait()
+  }
 })
 
-test('riding, or being carried, is not walking', () => {
-  const walked = walker()
-  for (let i = 0; i <= WALK * 2; i++) walked({ x: i, z: 0 }, false)
-  assert.equal(walked({ x: WALK * 2 + 1, z: 0 }, false), 0)
-  assert.ok(walked({ x: WALK * 2 + 2, z: 0 }, true) > 0)
+test('a tick waits until you can see the card', () => {
+  const d = begin()
+  for (const [, change] of DO.slice(0, 4)) {
+    d.then(change)
+    d.wait()
+  }
+  assert.equal(d.then({ app: 'map', busy: true }), 'done')
+  for (let i = 0; i < 200; i++) assert.equal(d.then(), '')
+  assert.equal(d.then({ app: '', busy: false }), 'ticked')
+  // Whoever picked the Nest in the same go is not asked to open the map again.
+  d.now.led = true
+  d.wait()
+  assert.equal(d.id(), 'take-bike')
+  assert.ok(d.day.ticked.has('show-way-to-nest'))
 })
 
-test('only a throw ticks the throwing step: holding the ball or putting it down does not', () => {
-  assert.equal(threw(0, 0), 0)
-  assert.equal(threw(3, 3), 0, 'thrown before, but not since')
-  assert.equal(threw(3, 4), 1)
+test('with someone else holding the ball, the day goes on without it', () => {
+  const d = begin({ ball: Infinity })
+  d.then({ guide: 1 })
+  d.wait()
+  assert.equal(d.id(), 'high-five')
+  // And if they take it while the card for it is up.
+  const late = begin()
+  late.then({ guide: 1 })
+  late.wait()
+  assert.equal(late.id(), 'pick-up-basketball')
+  late.now.ball = Infinity
+  assert.equal(late.then(), '', 'they may put it down again')
+  late.wait()
+  assert.equal(late.id(), 'high-five')
+  assert.ok(!late.day.ticked.has('pick-up-basketball'))
 })
 
-test('the ball a step means is the nearest free basketball by the E', () => {
-  const home = [0, 0],
+test('throwing it before the card for that comes counts', () => {
+  const d = begin()
+  d.then({ guide: 1 })
+  d.wait()
+  d.then({ holding: 'basketball', ball: Infinity })
+  d.then({ holding: null, ball: 9, thrown: 1 })
+  d.wait()
+  assert.equal(d.id(), 'high-five')
+  assert.ok(d.day.ticked.has('throw-basketball'))
+})
+
+test('with no bike close by the trip starts at once, and arriving on foot counts', () => {
+  for (const bike of [Infinity, 300]) {
+    const d = begin({ bike })
+    for (const [, change] of DO.slice(0, 6)) {
+      d.then(change)
+      Object.assign(d.now, { app: '', busy: false })
+      d.wait()
+    }
+    assert.equal(d.id(), 'ride-to-nest')
+    assert.equal(d.then({ nest: 100 }), '')
+    assert.equal(d.then({ nest: 9 }), 'done')
+  }
+})
+
+test('walking all the way while the card still says to take a bike is not a dead end', () => {
+  const d = begin()
+  for (const [, change] of DO.slice(0, 6)) {
+    d.then(change)
+    Object.assign(d.now, { app: '', busy: false })
+    d.wait()
+  }
+  assert.equal(d.id(), 'take-bike')
+  Object.assign(d.now, { nest: 5, bike: 60 })
+  d.wait()
+  assert.equal(d.id(), 'choose-photo-building')
+  assert.ok(d.day.ticked.has('ride-to-nest') && !d.day.ticked.has('take-bike'))
+})
+
+test('it can be left at any time and started again from the first errand', () => {
+  const d = begin()
+  d.then({ guide: 1 })
+  d.wait()
+  d.day.stop()
+  assert.ok(!d.day.on)
+  assert.equal(d.then({ holding: 'basketball' }), '')
+  d.day.start({ ...START })
+  assert.equal(d.id(), 'walk-to-guide')
+  assert.equal(d.day.ticked.size, 0)
+})
+
+// Plays a high five through, a frame at a time. Gives when each side has swung, or null.
+function five(a, b, dt) {
+  const pair = new Pair(FIVE, { x: 0, z: 0, yaw: 0 })
+  pair.choose('a', a)
+  pair.choose('b', b)
+  for (; !pair.over; pair.step(dt)) if (swung(hands(pair, a, b))) return pair
+  return null
+}
+test('a high five counts once you swing, even at a few frames a second and even if a hand is pulled away', () => {
+  for (const [mine, theirs] of [
+    [0, 0],
+    [0, 1],
+    [1, 0],
+    [1, 1],
+  ])
+    for (const dt of [1 / 60, 1 / 15, 1 / 5]) {
+      const at = five(mine, theirs, dt)
+      assert.ok(at, `${mine} ${theirs} at ${1 / dt} a second`)
+      assert.equal(at.stage, 'act', 'not while a hand is only held up')
+      assert.ok(at.t < momentOf(FIVE) + 0.25)
+    }
+  assert.ok(!swung(null) && !swung(undefined) && !swung({ twist: 0 }))
+})
+
+test('nothing to pick up lies in the way of the guide by the E, so E starts the first day', () => {
+  // items.js offers what is within 1.9 metres, and the guide what is within BESIDE - 0.8.
+  for (const [kind, x, z] of ITEMS)
+    assert.ok(Math.hypot(x - STOPS.e.x, z - STOPS.e.z) > BESIDE - 0.8 + 1.5, `${kind} is ${x}, ${z}`)
+})
+
+test('the ball a card means is the nearest free basketball by the E', () => {
+  const home = { x: 0, z: 0 },
     ball = (x, by = 0, kind = 'basketball') => ({ kind, x, z: 0, by }),
     me = { x: 0, z: 0 },
     near = ball(9),
@@ -45,17 +229,17 @@ test('the ball a step means is the nearest free basketball by the E', () => {
 })
 
 test('getting nearer fills the bar, never empties it, and leaves the last bit for doing it', () => {
-  const near = nearing()
-  assert.equal(near(20), 0)
-  const half = near(10)
-  assert.ok(half > 0.3 && half < 0.6)
-  assert.equal(near(18), half)
-  assert.equal(near(0.5), 0.85)
-})
-
-test('starting right beside it is fine too', () => {
-  const near = nearing()
-  assert.ok(near(0) <= 0.85)
+  assert.equal(closer(20, 20), 0)
+  assert.ok(closer(20, 10) > 0.3 && closer(20, 10) < 0.6)
+  assert.equal(closer(20, 0.5), 0.85)
+  assert.equal(closer(20, 40), 0)
+  assert.ok(closer(0, 0) <= 0.85)
+  const d = begin()
+  d.then({ guide: 8 })
+  const half = d.day.full
+  assert.ok(half > 0.3)
+  d.then({ guide: 19 })
+  assert.equal(d.day.full, half)
 })
 
 test('north is at the top of the corner map facing north, and goes round as you turn', () => {

@@ -4,9 +4,15 @@ This guide covers the controls and activities in [UBC Rewind](https://ubc-rewind
 
 ## Start
 
-1. Open the game and press **Start walking**. While campus loads, the button says **Start when it’s ready**: press it then and the game starts by itself. Keep **Show me around first** ticked for a short tour. It ends with something to try first, and `G` skips it. While campus loads, press **New look** until you see someone you like.
+1. Open the game and press **Start walking**. While campus loads, the button says **Start when it’s ready**: press it then and the game starts by itself. Keep **Show me around first** ticked for [your first day](#your-first-day). While campus loads, press **New look** until you see someone you like.
 2. Move your mouse to look around. If nothing turns, click the game once. `Esc` gives you the mouse back and opens the menu, with the controls and settings.
 3. When you see an **orange marker**, walk up to it and press `E`.
+
+### Your first day
+
+A student in a UBC hoodie waits by the E and gives you six small errands: walk over to them, throw the basketball, high-five them, find the Nest on the map, ride a bike there, and open **Photos**. A card in the corner says what to do next. Finish and the UBC hoodie is in your wardrobe.
+
+It starts by itself the first time you play, unless you came through a friend’s link. `G` skips it. To start it later, walk up to the student and press `E`, or press `Esc` and choose **Start your first day**.
 
 ## Controls
 
@@ -48,7 +54,7 @@ To change a key, press `Esc`, open **Keybinds** and click the key you want to ch
 | `L` | Spots you have found, and the way to the next one |
 | `N` | Skip to the next class change. Again to come back |
 | `R` | Rewind campus. See [Rewind](#rewind) for who can |
-| `G` | Skip the tour |
+| `G` | Skip your first day |
 | `B` | Suggest something, or report a bug. It already says where you are standing. There is a button at the top of the screen too |
 | `Esc` | Menu: invite friends, people, keys, wardrobe and settings. Send a photo, a suggestion or a bug here too |
 

@@ -43,7 +43,7 @@
 //   wheel                  set by emotes.js: open, and close()
 //   settings               game.settings?.push({ name, on(), set(on) }) adds a switch to the Esc menu and the Settings app.
 //                          With choices() too, a list of [value, name], it is a list to pick from instead
-//   guide                  set by guide.js: on, and toggle(), for showing a new player around
+//   guide                  set by guide.js: on, start() for a new player's first day, ready (whether it can start now) and label
 //   memories               photos and notes: list(), leave(fields, file), mine(m), takeDown(m)
 //   clock                  set by crowd.js: t is minutes on a Vancouver clock, ahead how many of them are skipped, skip() what N does.
 //                          minutes is t since midnight, day the day of the week, wave the class change that is on now

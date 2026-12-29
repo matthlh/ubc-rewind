@@ -416,12 +416,6 @@
 .guide small:empty {
   display: none;
 }
-.guide .primary {
-  width: 100%;
-  min-height: 44px;
-  margin-top: 8px;
-  padding: 8px 14px;
-}
 .guide-bar {
   position: absolute;
   inset: auto 0 0;
