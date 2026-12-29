@@ -8,6 +8,7 @@ import { addTo, eachSquare, projector, QUAD } from '../engine/maths.js'
 import { farLight } from '../engine/sunlight.js'
 import { facadeMaterial, styleFor, SINK_V } from './facade.js'
 import { HANDBUILT } from './handbuilt.js'
+import { SIZES, sizeOf } from './doors-logic.js'
 import { fixed, still } from '../engine/herd.js'
 import { Kit } from './kit.js'
 import { dressOutside } from './inside-build.js'
@@ -533,22 +534,29 @@ function placeDoors(buildings, world, land) {
   return buildings.flatMap(b =>
     (b.indoors ? [] : b.doors).map(d => {
       d.y = land.at(d.x + d.nx * 0.8, d.z + d.nz * 0.8)
-      return { ...d, year: b.year, top: b.height, under: Boolean(b.hand) }
+      return { ...d, size: sizeOf(b, d.main), year: b.year, top: b.height, under: Boolean(b.hand) }
     }),
   )
 }
+// The frame, the glass and the handles of a door this size, with the bottom of its middle at 0.
+function doorParts({ wide, high }, leaves) {
+  const part = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, y, z),
+    EDGE = 0.07, // how wide the frame is
+    side = (wide + EDGE) / 2,
+    handles = leaves > 1 ? [-0.12, 0.12] : [wide / 2 - 0.1]
+  return {
+    frame: mergeGeometries([
+      part(wide + EDGE * 2, EDGE, 0.16, 0, high + EDGE / 2, 0.06),
+      part(EDGE, high, 0.16, -side, high / 2, 0.06),
+      part(EDGE, high, 0.16, side, high / 2, 0.06),
+      part(wide, 0.2, 0.1, 0, 0.1, 0.06),
+      ...(leaves > 1 ? [part(0.06, high, 0.12, 0, high / 2, 0.06)] : []),
+      ...handles.map(x => part(0.03, leaves > 1 ? 0.7 : 0.25, 0.07, x, 1.05, 0.15)),
+    ]),
+    glass: new THREE.PlaneGeometry(wide, high).translate(0, high / 2, 0.045),
+  }
+}
 function drawDoors(herds, doors, uniforms) {
-  const part = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, y, z)
-  const frame = mergeGeometries([
-    part(2.3, 0.12, 0.16, 0, 2.5, 0.06),
-    part(0.12, 2.5, 0.16, -1.09, 1.25, 0.06),
-    part(0.12, 2.5, 0.16, 1.09, 1.25, 0.06),
-    part(0.07, 2.5, 0.12, 0, 1.25, 0.06),
-    part(2.2, 0.22, 0.1, 0, 0.11, 0.06),
-    part(0.035, 0.9, 0.07, -0.13, 1.15, 0.15),
-    part(0.035, 0.9, 0.07, 0.13, 1.15, 0.15),
-  ])
-  const canopy = mergeGeometries([part(4.2, 0.16, 1.9, 0, 2.95, 0.95), part(4.2, 0.05, 0.06, 0, 2.84, 1.86)])
   const doorways = (parts, items) => {
     if (!items.length) return
     const m = new THREE.Matrix4(),
@@ -562,17 +570,22 @@ function drawDoors(herds, doors, uniforms) {
   }
   const look = options => sinking(new THREE.MeshStandardMaterial(options), uniforms),
     metal = () => look({ color: 0x24282b, roughness: 0.4, metalness: 0.6 }),
-    glass = look({ color: 0x1a2226, roughness: 0.06, metalness: 0.75 })
-  doorways(
-    [
-      { geometry: frame, material: metal(), cast: false },
-      { geometry: new THREE.PlaneGeometry(2.2, 2.5).translate(0, 1.25, 0.045), material: glass, cast: false },
-    ],
-    doors,
-  )
+    pane = look({ color: 0x1a2226, roughness: 0.06, metalness: 0.75 })
+  for (const size of [SIZES.double, SIZES.single]) {
+    const { frame, glass } = doorParts(size, size === SIZES.double ? 2 : 1)
+    doorways(
+      [
+        { geometry: frame, material: metal(), cast: false },
+        { geometry: glass, material: pane, cast: false },
+      ],
+      doors.filter(d => d.size === size),
+    )
+  }
+  const box = (w, h, d, y, z) => new THREE.BoxGeometry(w, h, d).translate(0, y, z),
+    canopy = mergeGeometries([box(3.4, 0.16, 1.7, 2.62, 0.85), box(3.4, 0.05, 0.06, 2.51, 1.66)])
   doorways(
     [{ geometry: canopy, material: metal(), depth: sinkingDepth(uniforms) }],
-    doors.filter(d => d.main && d.top > 4.5 && !d.under),
+    doors.filter(d => d.size === SIZES.double && d.top > 4.5 && !d.under),
   )
 }
 // One face of the clock tower, showing the time it was when you came in.
@@ -617,7 +630,7 @@ function clockTower(building) {
 
 /* ---------- Materials for things that sink into the ground before they were built ---------- */
 // lit: takes the light that far things get.
-function sinking(material, uniforms, lit = false) {
+export function sinking(material, uniforms, lit = false) {
   material.onBeforeCompile = shader => {
     if (lit) farLight(shader, uniforms, 'vAt', 'normalize(vUpward)')
     shader.uniforms.uYear = uniforms.uYear

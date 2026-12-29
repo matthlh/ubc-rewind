@@ -177,7 +177,7 @@ export function makeYou(game) {
     view.settle()
     if (!me.front) round = null
     me.bob += me.speed * dt
-    const bob = calm ? 0 : Math.sin(me.bob * 2.3) * 0.022 * Math.min(1, me.speed / WALK),
+    const bob = calm ? 0 : Math.sin(me.bob * 2.1) * 0.022 * Math.min(1, me.speed / WALK),
       eye = me.pos.y + 1.66 - 0.56 * (me.low || 0) + bob
     camera.rotation.set(me.pitch, me.yaw, 0, 'YXZ')
     if (me.front) frontCamera(dt, eye)

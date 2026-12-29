@@ -706,7 +706,11 @@ export function styleFor(building, x = 0, z = 0, sloped = false) {
       look(WALL.darkBrick, [1.1, 1.05, 1], [0.6, 0.7, 0.15, 0.22], 3),
     ])
   const floors = Math.max(1, Math.min(building.floors, Math.round(building.height / 2.7)))
-  const floor = Math.min(5.2, Math.max(2.7, (building.height - (building.height > 5 ? 0.8 : 0.3)) / floors))
+  // A roof with a peak makes a house taller than its floors. Homes don't have the high floors of a lab or a gym.
+  const floor = Math.min(
+    building.home ? 4 : 5.2,
+    Math.max(2.7, (building.height - (building.height > 5 ? 0.8 : 0.3)) / floors),
+  )
   const roof =
     building.use === 'Housing'
       ? [0.42, 0.42, 0.42]

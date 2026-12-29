@@ -120,7 +120,7 @@ for (const [id, src] of Object.entries(sources)) {
               name: fix.name ?? p.NAME,
               code: p.BLDG_CODE ?? '',
               year,
-              height: Math.round((p.BLDG_HEIGHT || (p.MAX_FLOORS || 2) * 3.6) * 10) / 10,
+              height: fix.height ?? Math.round((p.BLDG_HEIGHT || (p.MAX_FLOORS || 2) * 3.6) * 10) / 10,
               use: p.BLDG_USAGE ?? 'Other',
               // Private homes stay on the map but never ask strangers for photos.
               home: p.BLDG_USAGE === 'Housing',
