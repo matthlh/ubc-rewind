@@ -2,9 +2,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as V from '../public/walk/play/volley-logic.js'
-import { lucky, player, together } from './helpers/volley.mjs'
+import { lucky, page, player, together } from './helpers/volley.mjs'
 
-const { COURT } = V
+const { COURT, fall } = V
 // Someone behind the back line on side 0 with the ball in their hands.
 function server(more) {
   const p = player({ at: [-COURT.long - 0.7, 0.7], ...more })
@@ -162,4 +162,156 @@ test('whoever has the ball and does not serve loses the turn to the next one on 
   assert.equal(now, (role + 1) % 6)
   go(0.5)
   assert.deepEqual([a.S.who, a.S.by, a.S.turns], [b.S.who, b.S.by, b.S.turns])
+})
+
+// You are the setter on side 0, and a bot has passed the ball up to you. touches: how many your side has had. Then you go up for it
+// and press, or press first with early. Gives what you played, with where the ball comes down and who it was set to.
+function second({
+  touches = 1,
+  jump = true,
+  hold = false,
+  early = false,
+  button = 0,
+  sizes,
+  face = [1, 0],
+  phone,
+  call,
+  known,
+} = {}) {
+  const at = V.spot(0, 1.3, -0.9),
+    p = player({
+      at: [at.u + 0.35 * -face[0], at.w - 0.35 * face[1]],
+      phone,
+      known: { seen: 1, spots: [0, 0], sharp: !!call, ...known },
+    })
+  p.run()
+  if (sizes) for (const [s, n] of sizes.entries()) for (let i = 0; i < 6; i++) p.volley.moreBots(s, i < n ? 1 : -1)
+  p.put(at.u - 0.35 * face[0], at.w - 0.35 * face[1], face)
+  const ball = new V.Ball().put(V.loft({ ...V.spot(0, 5, 1), y: 0.8 }, { ...at, y: 2 }, 4.9)),
+    from = {
+      by: 9,
+      who: 6,
+      kind: 'bump',
+      side: 0,
+      touches,
+      first: 0,
+      counts: true,
+      why: 0,
+      score: [0, 0],
+      turns: [0, -1],
+    }
+  if (touches === 0) Object.assign(from, { side: 1, kind: 'set', who: 7, touches: 2 })
+  // The rally is on already, so everyone is there when the pass goes up.
+  for (const seq of [49, 50]) {
+    p.mod.hear(9, { k: 'volley', n: V.pack({ ...from, ball, phase: 'live', seq }) })
+    p.run()
+  }
+  if (call) p.mod.key(call)
+  const { S } = p,
+    press = type => {
+      if (phone) p.buttons.Hit.fire(type, { pointerId: 1 })
+      else page.fire(type, { button, pointerType: 'mouse' })
+    }
+  page.pointerLockElement = p.canvas
+  let pressed = 0,
+    set = null
+  const lines = new Set(), // what the game told you
+    chip = p.hud.kids[0]
+  const played = p.until(
+    () => S.seq !== 50,
+    3,
+    () => {
+      const up = fall(S.ball, 2.55)
+      if (jump && up && up.t < 0.33) p.jump()
+      if (!pressed && (early ? up?.t < (jump ? 0.45 : 0.25) : jump ? p.me.up > 0.15 : fall(S.ball, 2.05)?.t < 0.25)) {
+        pressed = p.volley.clock
+        press('pointerdown')
+      } else if (pressed && !hold && p.volley.clock - pressed > 0.08) press('pointerup')
+      set = p.volley.plan?.give ?? set
+      lines.add(chip.kids.at(-1).textContent)
+    },
+  )
+  press('pointerup')
+  page.pointerLockElement = null
+  return {
+    p,
+    lines: [...lines].join('\n'),
+    played,
+    set,
+    kind: S.kind,
+    by: S.kind && (S.who || S.by),
+    down: fall(S.ball),
+    up: p.me.up,
+  }
+}
+
+test('in the air on the second touch a click is a jump set, whichever way you look', () => {
+  for (const face of [
+    [1, 0],
+    [-1, 0],
+    [0, 1],
+  ])
+    for (const phone of [false, true]) {
+      const { p, kind, by, down, set } = second({ face, phone })
+      assert.deepEqual([kind, by], ['set', 1], `${face}`)
+      assert.ok(down.u < 0, 'it stays on your side')
+      assert.ok(set.to.bot && p.volley.plan.who === set.to, 'and goes to whoever was picked')
+    }
+  // In Advanced, whoever you call.
+  const { set, p } = second({ call: 'Digit3' })
+  assert.equal(set.zone, 'right')
+  assert.equal(p.volley.plan.who.role, 3)
+})
+
+test('in the air on the second touch the right button, or holding, drops it just over the net', () => {
+  for (const how of [
+    { button: 2 },
+    { button: 2, early: true },
+    { button: 2, hold: true },
+    { hold: true },
+    { hold: true, early: true },
+    { hold: true, phone: true },
+  ]) {
+    const { kind, by, down } = second(how)
+    assert.deepEqual([kind, by], ['tip', 1], JSON.stringify(how))
+    assert.ok(down.u > 1.6 && down.u < 3.6 && down.t > 0.8, `${down.u} m past the net, in ${down.t} s`)
+  }
+  // The side you face.
+  const [left, right] = [-0.6, 0.6].map(w => second({ button: 2, face: [1, w] }).down.w)
+  assert.ok(left < right - 1, `${left}, ${right}`)
+})
+
+test('the first and third touch are hits as before, and so is everything when you are alone', () => {
+  for (const how of [{ touches: 0 }, { touches: 2 }, { sizes: [0, 6] }]) {
+    const says = JSON.stringify(how)
+    assert.equal(second(how).kind, 'spike', says)
+    assert.equal(second({ ...how, hold: true, early: true }).kind, 'tip', says)
+    assert.equal(second({ ...how, button: 2 }).kind, 'body', `the right button does nothing: ${says}`)
+  }
+  // From the ground: a set, and holding it sends it over.
+  assert.ok(second({ jump: false }).down.u < 0)
+  const over = second({ jump: false, hold: true, early: true })
+  assert.deepEqual([over.kind, over.down.u > 4], ['set', true])
+  assert.notEqual(second({ jump: false, button: 2 }).kind, 'tip', 'a dump is only in the air')
+})
+
+test('the right button opens no menu while you play, and does anywhere else', () => {
+  const menu = p => {
+    let open = true
+    p.canvas.fire('contextmenu', { preventDefault: () => (open = false) })
+    return open
+  }
+  const p = player({ at: [-5, 0] })
+  p.run()
+  assert.equal(menu(p), false)
+  p.put(-400, 0)
+  p.run()
+  assert.equal(menu(p), true)
+})
+
+test('the second touch says you can jump for it, three times at most', () => {
+  const says = known => second({ known }).lines
+  assert.match(says({}), /overhead to set/, 'how to set comes first')
+  assert.match(says({ set: 3, air: 2 }), /Or jump: click to set, right-click to drop it over/)
+  assert.doesNotMatch(says({ set: 3, air: 3 }), /jump/)
 })

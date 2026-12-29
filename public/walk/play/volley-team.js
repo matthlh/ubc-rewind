@@ -349,6 +349,11 @@ export function think(match, folk, clock, skill) {
     early: null,
     block: [],
     guard: null,
+    // They were waiting for a set. How long a dump on the second touch takes them to see, from 0 to 1.
+    fooled:
+      rally.kind === 'tip' && rally.touches === 2 && folk.filter(p => p.side === rally.side).length > 1
+        ? chance(mix(match.seq, 59))()
+        : 0,
   }
   // By the time it is hit they have their places.
   if (beach())
@@ -397,7 +402,8 @@ export function stand(bot, match, plan, clock, skill) {
     return waiting
   }
   const base = match.rally.kind === 'serve' && match.rally.side !== side ? taking : waiting,
-    slow = 0.3 - skill(bot) * 0.15
+    good = skill(bot),
+    slow = 0.3 - good * 0.15 + plan.fooled * (1.6 - good) * 0.6
   // Nobody moves the moment a ball is hit at them.
   if (plan.n === 0 && clock < plan.from + slow) return base
   if (plan.who === bot) {

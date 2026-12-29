@@ -77,3 +77,35 @@ export function rally(seed, good, people = [], seen = () => {}) {
   }
   return { hits, nets, end, clock }
 }
+
+// The setter on side 0 drops the second ball over, to somewhere on the other side. Do the bots there get it up?
+export function dump(seed, good) {
+  let i = seed * 7919,
+    clock = 0
+  const any = () => mix(++i, seed) / 2 ** 32,
+    bots = T.makeBots(),
+    folk = T.lineup([], bots, true),
+    ball = new Ball(),
+    S = { ball, phase: 'live', who: 0, rally: { ...V.rally(), touches: 1, last: 'b6', kind: 'bump' }, seq: seed },
+    skill = () => good,
+    pose = () => {},
+    near = V.spot(0, V.SETTER.d + any() - 0.5, V.SETTER.l + any() - 0.5)
+  for (const b of bots) if (b.on) Object.assign(b, V.spot(b.side, ...T.ROLES[b.role].wait))
+  ball.put(V.loft({ u: -6, y: 0.8, w: any() * 4 - 2 }, { ...near, y: 2.5 }, 4.9))
+  let plan = T.think(S, folk, clock, skill)
+  const step = () => {
+    clock += 1 / 60
+    for (let k = 0; k < 2; k++) ball.step()
+    for (const b of bots) if (b.on) T.move(b, T.stand(b, S, plan, clock, skill), S, plan, clock, 1 / 60, pose)
+  }
+  while (ball.vy > 0 || ball.y > 2.6) step()
+  const from = { u: Math.min(-0.16, ball.u), y: ball.y, w: ball.w },
+    wild = [any() * 2 - 1, any() * 2 - 1]
+  ball.put(V.play('tip', from, [1, any() * 1.6 - 0.8], { q: 0.9, n: 1, dump: true, wild }))
+  S.rally = V.touched(S.rally, 0, 'b1', 'tip')
+  S.seq += 5000
+  plan = T.think(S, folk, clock, skill)
+  while (plan?.who && clock < plan.at) step()
+  const done = plan?.who && T.touch(plan.who, ball, plan, S.rally, folk, good, any)
+  return !!done && done.kind !== 'body'
+}

@@ -9,7 +9,7 @@ import { clear } from '../public/walk/play/spots.js'
 import * as V from '../public/walk/play/volley-logic.js'
 import * as T from '../public/walk/play/volley-team.js'
 import { buildings, land as campus, read } from './helpers/campus.mjs'
-import { rally } from './helpers/rally.mjs'
+import { dump, rally } from './helpers/rally.mjs'
 
 const { Ball, COURT, fall, NET, RADIUS } = V
 function fly(b, most = 5) {
@@ -196,6 +196,7 @@ test('what a press means depends on where the ball is', () => {
   assert.equal(V.choose(new Ball(-3, 4.7, 0, 0, 0, 0), 0), 'bump', 'still a long way up')
   assert.equal(V.choose(new Ball(-3, 2.2, 0, -14, -3, 0), 0, true), 'bump', 'a hard one')
   assert.equal(V.choose(new Ball(-1, 3, 0, 0, -3, 0), 0.6), 'spike')
+  assert.equal(V.choose(new Ball(-1, 3, 0, 0, -3, 0), 0.6, false, true), 'set', 'the second touch is a jump set')
   assert.ok(V.quality(0.15) === 1 && V.quality(0) < 1 && V.quality(0.6) < 0.8 && V.quality(0.6) > 0.4)
 })
 
@@ -386,6 +387,32 @@ test('a quick set gives the least time and a high one the most, and from far off
   for (const t of [1, 2, 3]) close(time(t), V.TEMPO[t].takes, 0.12, V.TEMPO[t].name)
   close(time(1, { ...near, u: -5 }), time(2, { ...near, u: -5 }), 0.05)
   assert.ok(fall(V.play('bump', { ...near, y: 0.8 }, [1, 0], { n: 1, tempo: 1 }), 2.85).t > 1.4, 'off the arms')
+})
+
+test('a jump set gives the hitter as much time, and a dump drops just over the net while there is time to get there', () => {
+  for (const y of [2.05, 2.4, 2.8]) {
+    const from = { ...V.spot(0, 1.3, -0.9), y },
+      quick = fall(new Ball().put(V.play('set', from, [1, 0], { n: 1, tempo: 1, zone: 'middle', gap: 0.9 })), 2.85)
+    assert.ok(quick.t > 0.45, `set at ${y}: ${quick.t} s`)
+    for (const d of [0.3, 1.3, 3]) {
+      const down = fall(new Ball().put(V.play('tip', { ...from, u: -d }, [1, 0.3], { n: 1, dump: true })))
+      close(down.u, 2.6, 0.2, 'how far past the net')
+      assert.ok(down.over > NET.top + RADIUS && down.t > 0.8 && down.t < 1.3, `from ${d} m, ${y} up: ${down.t} s`)
+    }
+  }
+})
+test('the other side gets up a fair share of the dumps, and more of them the better they are', () => {
+  for (const game of [0, 1])
+    try {
+      T.playGame(game)
+      const [weak, even, good] = [0.2, 0.45, 0.85].map(
+        skill => Array.from({ length: 300 }, (_, i) => dump(i + 1, skill)).filter(Boolean).length / 300,
+      )
+      assert.ok(even > 0.5 && even < 0.85, `even: ${even}`)
+      assert.ok(weak + 0.05 < even && even + 0.05 < good, `${weak}, ${even}, ${good}`)
+    } finally {
+      T.playGame(0)
+    }
 })
 
 test('six a side: people have the spot they say, two never share one, and bots have the rest', () => {

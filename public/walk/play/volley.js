@@ -302,17 +302,20 @@ export default function make(game) {
   // Is it yours to play? Not if you were the last to touch it.
   const mayPlay = () => match.phase === 'live' && V.mayTouch(match.rally, side(), key(myId())),
     // You tossed it up to serve, and it is yours to hit.
-    lifted = () => match.phase === 'live' && match.rally.kind === 'lift' && !match.who && match.by === myId()
-  function down() {
-    if (press?.down || wind || !able()) return
+    lifted = () => match.phase === 'live' && match.rally.kind === 'lift' && !match.who && match.by === myId(),
+    // The second touch, with somebody to set to. In the air it is a jump set, or a dump that drops just over the net.
+    second = () => match.rally.side === side() && match.rally.touches === 1 && !alone(side())
+  // dump: the right button, which is only for that.
+  function down(dump = false) {
+    if (press?.down || wind || !able() || (dump && !second())) return
     if (holding()) return void (press = { at: clock, down: true, hold: true })
     if (!here() || !mayPlay() || match.ball.down) return
-    if (lifted()) return void (press = { at: clock, down: true, kind: 'spike', far: 0 })
+    if (lifted() || dump) return void (press = { at: clock, down: true, kind: 'spike', far: 0, dump })
     const { rally, ball } = match,
       first = rally.side !== side() || rally.kind === 'serve',
-      kind = V.choose(ball, me.up, first)
+      kind = V.choose(ball, me.up, first, second())
     press = { at: clock, down: true, kind, far: 0 }
-    const f = kind === 'spike' ? null : fall(ball, V.REACH[kind])
+    const f = kind === 'spike' ? null : fall(ball, V.REACH[kind] + (kind === 'set' ? me.up : 0))
     // Much too early, and nothing is near: only the arms move.
     if (kind !== 'spike' && (f ? f.t : 0) > 1.05) return void (press = null)
     if (f) press.spot = f
@@ -372,10 +375,11 @@ export default function make(game) {
     }
     if (sideOf(ball.u) !== mine) return
     if (lifted()) return serveIt(at, d, ball.y - feet)
-    if (press?.kind) {
-      if (me.up > 0.12 && ball.y > 2.1 && ball.y - feet > 1.5 && press.kind !== 'spike') {
-        press.kind = 'spike'
-      }
+    const two = second(),
+      up = me.up > V.LEAP
+    // Pressed before you jumped, or before somebody else touched it.
+    if (press?.kind && !press.dump && V.above(ball, me.up)) press.kind = two ? 'set' : 'spike'
+    if (press?.kind && (!press.dump || (two && up))) {
       const { kind } = press,
         y = ball.y - feet,
         level = V.REACH[kind],
@@ -383,16 +387,21 @@ export default function make(game) {
         reach = kind === 'spike' ? 1.25 : 1.05
       if (d < reach && y >= lowest && y <= level + 0.06 && (ball.vy <= 0 || !closing || d < 0.5)) {
         const lead = clock - press.at,
-          held = press.down && lead > 0.25,
+          // In the air a click and holding it do different things, and at first they look the same: so while there is time it waits.
+          unsure = two && up && press.down && !press.dump && lead < 0.25
+        if (unsure && y > 1.6) return
+        const held = press.down && lead > (unsure ? 0.16 : 0.25),
           last = match.rally.side === mine && match.rally.touches === 2 && match.rally.kind !== 'serve',
-          real = kind === 'spike' && held ? 'tip' : kind,
+          dump = press.dump || (two && up && held),
+          real = dump || (kind === 'spike' && held) ? 'tip' : kind,
           q = V.quality(lead, press.far + Math.max(0, d - 0.5), ball.speed, me.speed, known.sharp),
           off = V.timing(lead, known.sharp)
         if (off && !held) said = { text: off, until: clock + 0.8 }
         press = null
         ownHit = clock + 0.35
-        if (kind !== 'spike') strikePose(kind, 0.42)
-        learnt(kind)
+        if (kind !== 'spike') strikePose(dump ? 'spike' : kind, 0.42)
+        if (two && (known.set >= 3 || up)) learnt('air')
+        if (!dump) learnt(kind)
         const wild = [Math.random() * 2 - 1, Math.random() * 2 - 1],
           from = { u: mine ? Math.max(0.16, ball.u) : Math.min(-0.16, ball.u), y: ball.y, w: ball.w },
           { rally } = match,
@@ -405,7 +414,7 @@ export default function make(game) {
           // A friend who is there gets it where they are.
           mate = give && !give.to.bot ? folk.find(p => p.id === give.to.id) : undefined,
           { zone, tempo, gap } = give ?? {},
-          o = { q, held, last, pitch: me.pitch, wild, n, tempo, zone, gap, mate, sharp: known.sharp },
+          o = { q, held, last, dump, pitch: me.pitch, wild, n, tempo, zone, gap, mate, sharp: known.sharp },
           go = V.play(real, from, [at.fu, at.fw], o)
         return strike(real, go, mine, key(myId()))
       }
@@ -456,7 +465,7 @@ export default function make(game) {
         match.phase !== 'live' || match.ball.down || (!press.down && clock - press.at > 1.1) || clock - press.at > 2.2
       if (gone) press = null
       // The arm starts so that it comes through as the ball gets there.
-      else if (press.kind === 'spike' && !press.swung) {
+      else if (press.kind === 'spike' && !press.swung && (!press.dump || me.up > V.LEAP)) {
         const gap = match.ball.y - (me.pos.y - floor) - V.REACH.spike
         if (gap < 0.14 * Math.max(0.5, me.vy - match.ball.vy)) {
           press.swung = true
@@ -756,9 +765,14 @@ export default function make(game) {
       return hint('guard', plan.guard.me ? 'You block: stay at the net' : 'Your partner blocks: stay back')
     if (match.phase !== 'live' || !plan?.who?.me) return ''
     if (plan.n === 1 && plan.kind === 'set')
-      return hint(
-        'set',
-        `${tap[0].toUpperCase() + tap.slice(1)} while it is overhead to set${known.sharp ? ` ${V.SETS[call].name.toLowerCase()}` : ''}`,
+      return (
+        hint(
+          'set',
+          `${tap[0].toUpperCase() + tap.slice(1)} while it is overhead to set${known.sharp ? ` ${V.SETS[call].name.toLowerCase()}` : ''}`,
+        ) ||
+        (second()
+          ? hint('air', `Or jump: ${tap} to set, ${phone ? 'hold Hit' : 'right-click'} to drop it over the net`)
+          : '')
       )
     if (plan.kind === 'spike') return hint('spike', `Jump, then ${tap} to hit it`)
     if (plan.kind === 'set') return hint('set', `${tap[0].toUpperCase() + tap.slice(1)} while it is overhead to set`)
@@ -864,8 +878,10 @@ export default function make(game) {
     for (const b of [hit, jump]) b.addEventListener('contextmenu', e => e.preventDefault())
   }
   document.addEventListener('pointerdown', e => {
-    if (e.button === 0 && e.pointerType === 'mouse' && document.pointerLockElement === canvas) down()
+    if ([0, 2].includes(e.button) && e.pointerType === 'mouse' && document.pointerLockElement === canvas)
+      down(e.button === 2)
   })
+  canvas.addEventListener('contextmenu', e => here() && V.atCourt(me.pos) && e.preventDefault())
   document.addEventListener('pointerup', e => e.pointerType === 'mouse' && up())
   addEventListener('blur', () => {
     press = null
@@ -969,6 +985,11 @@ export default function make(game) {
           'Advanced',
           `${phone ? 'Tap' : `Press ${CALLS.map(c => game.keyName(c)).join(', ')} for`} left, middle, right or pipe to pick who you set, whichever way you face. The same one again changes it: a high one, or in the middle a 51, 31 or 61. When you hit, it is the set you want. For the quick ones in the middle, the pass has to be near the net and the hitter jumps as it is set`,
         ],
+        ['Jump set', `${leap} for the second touch, then ${tap}. It goes to the same player as a set from the ground`],
+        [
+          'Dump',
+          `${leap} for the second touch, then ${phone ? 'hold Hit' : 'right-click, or hold the button,'} to drop it just over the net on the side you face`,
+        ],
         ['Your position', 'Pick it on the card before this one. The thin ring on the ground is where to stand'],
         ['Hit', `${leap}, then ${tap}. Look down to hit it shorter`],
         [
@@ -994,7 +1015,12 @@ export default function make(game) {
       ),
     )
   }
-  game.hotkeys?.push([KEYS.find(k => k[0] === 'KeyE')[1], 'Click', 'At the volleyball net: pass, set, hit or serve'])
+  game.hotkeys?.push(
+    ...[
+      ['Click', 'At the volleyball net: pass, set, hit or serve'],
+      ['Right click', 'In the air on the second touch in volleyball: drop it just over the net'],
+    ].map(line => [KEYS.find(k => k[0] === 'KeyE')[1], ...line]),
+  )
   // For checking, and for anything that wants to know how the game is going.
   game.volley = {
     ...{ S: match, bots, down, up, chooseGame, moreBots },
