@@ -1,5 +1,6 @@
 // Which lobby you are in, who runs it, and what the server says about it. The server makes every decision: this only
 // asks, and shows the answer. Where there is no server, MEET is set and a player's own browser does the server's part.
+import { pathsOf } from '../engine/paths.js'
 import { ALONE, MEET } from '../../api.js'
 import { newKey } from './codes.js'
 import { invited, kept, roomOf } from './invites.js'
@@ -126,7 +127,7 @@ export default async function make(game) {
   function paths() {
     if (ways === null) {
       ways = false
-      Promise.all([fetch(`/campuses/${id}.paths.json`).then(r => r.json()), import('../play/carry-logic.js')])
+      Promise.all([pathsOf(id), import('../play/carry-logic.js')])
         .then(([p, { Ways }]) => (ways = new Ways(p)))
         .catch(() => {})
     }

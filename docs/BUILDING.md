@@ -42,6 +42,7 @@ A file ending in `-logic.js` has the rules of something and draws nothing, so te
 | `shader.js` | A line several drawing effects share, so they know where on campus each dot is |
 | `store.js` | What this browser remembers between visits |
 | `again.js` | Trying a download again when it drops |
+| `paths.js` | The lines people walk along, fetched once for every feature that needs them |
 | `breathe.js`, `lines.js` | Letting the page breathe while campus is built, and shapes on the map: which one a spot is inside, and whether two lines cross |
 
 **`ground/`** The land and what grows or stands on it.

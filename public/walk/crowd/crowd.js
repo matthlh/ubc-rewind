@@ -9,6 +9,7 @@ import { NAMES, today, Voices } from './crowd-talk.js'
 import { length, wrap } from '../engine/maths.js'
 import { student } from './students.js'
 import { levelOf } from '../engine/graphics-logic.js'
+import { pathsOf } from '../engine/paths.js'
 
 const TUMBLE = 0.45,
   ACTS = { sit: 1, talk: 2, phone: 3 }
@@ -38,9 +39,7 @@ export default async function make(game) {
     skip,
   }
 
-  const file = await fetch(`/campuses/${game.id}.paths.json`)
-    .then(r => (r.ok ? r.json() : null))
-    .catch(() => null)
+  const file = await pathsOf(game.id)
   if (!file) {
     game.clock.skip = null
     return {

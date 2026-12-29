@@ -5,6 +5,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { Ways } from './carry-logic.js'
 import { chance, clamp, lerp, smooth, wrap } from '../engine/maths.js'
 import { LAWN, Squirrel } from './squirrel-logic.js'
+import { pathsOf } from '../engine/paths.js'
 import { note } from '../engine/sounds.js'
 
 const SIZE = 1.18, // a little bigger than life, or you would never see it in the grass
@@ -241,10 +242,7 @@ export default function make(game) {
   let ways = null,
     squirrel = null,
     drawn = null
-  fetch(`/campuses/${game.id}.paths.json`)
-    .then(r => (r.ok ? r.json() : null))
-    .then(p => p && (ways = new Ways(p)))
-    .catch(() => {})
+  pathsOf(game.id).then(p => p && (ways = new Ways(p)))
   const free = r => (x, z) => {
       for (const c of walls.near(x, z, r + 1))
         for (const [a, b, t] of c.trunks) if ((a - x) ** 2 + (b - z) ** 2 < (r + t) ** 2) return false
