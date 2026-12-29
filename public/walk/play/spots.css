@@ -1,19 +1,15 @@
 .spots-count {
-  pointer-events: auto;
   display: block;
   margin-top: 8px;
-  border: 0;
-  background: none;
   padding: 2px 0;
   color: inherit;
   text-shadow: inherit;
   font-size: 0.86rem;
   font-weight: 600;
-  text-align: left;
 }
-.spots-count:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
+
+#phone progress {
+  margin-bottom: 12px;
 }
 
 .spots-list {
@@ -23,7 +19,8 @@
 }
 
 #card progress,
-#menu progress {
+#menu progress,
+#phone progress {
   appearance: none;
   width: 100%;
   height: 10px;
@@ -33,15 +30,18 @@
   background: #d9dfe1;
 }
 #card progress::-webkit-progress-bar,
-#menu progress::-webkit-progress-bar {
+#menu progress::-webkit-progress-bar,
+#phone progress::-webkit-progress-bar {
   background: #d9dfe1;
 }
 #card progress::-webkit-progress-value,
-#menu progress::-webkit-progress-value {
+#menu progress::-webkit-progress-value,
+#phone progress::-webkit-progress-value {
   background: var(--stamp);
 }
 #card progress::-moz-progress-bar,
-#menu progress::-moz-progress-bar {
+#menu progress::-moz-progress-bar,
+#phone progress::-moz-progress-bar {
   background: var(--stamp);
 }
 .spots-list {

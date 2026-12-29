@@ -4,9 +4,7 @@
 // Each is a function of { phone, key, rides }: key(code) is what a key is called, and rides the ones still to ride.
 const walk = () => 'Only walking and running count, not rides.',
   spots = ({ phone, key }) =>
-    phone
-      ? 'Walk up to an orange marker and tap the button.'
-      : `Walk up to an orange marker and press ${key('KeyE')}. ${key('KeyL')} says how far the nearest one is.`,
+    `Walk up to an orange marker and ${phone ? 'tap the button' : `press ${key('KeyE')}`}. Spots on your phone says how far the nearest one is.`,
   faculties = () => 'Walk up to the building.',
   read = ({ phone, key }) =>
     phone

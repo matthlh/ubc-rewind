@@ -3,25 +3,24 @@
 //
 // The sky is a photo of an afternoon, and the far shadows are a picture taken once from where the sun is in it. So the sun
 // stays where the photo has it, and only how bright and what colour everything is follows the real one: the sky photo is
-// tinted, the sun, the light from the sky and the haze are dimmed and coloured, and the lamps glow. That costs a few numbers
-// a frame, the same at every graphics level and on phones. Nothing new is drawn, and nothing is made while you play.
+// tinted, the sun, the light from the sky and the haze are dimmed and coloured, and the lamps and windows light up. That costs
+// a few numbers a frame. What the lamps light is worked out in lamps.js. Nothing is made while you play.
 import { lerp, smooth } from '../engine/maths.js'
 import { vancouver } from '../crowd/crowd-plan.js'
 import { atHour, daylightAt, HORIZON, mixLight, momentOf, TWILIGHT } from './daylight-logic.js'
-import { clouds, leafGlow, skyLook } from './light.js'
+import { setLamps } from './lamps.js'
+import { clouds, lampsOn, leafGlow, skyLook } from './light.js'
 import { peek } from './peek-logic.js'
 import { lampGlass } from './street.js'
 
-const SAVED = 'rewind-daylight'
-// Real daylight is off until someone turns it on in Settings: a first visit after dark was a campus too dark to see.
-const ON_AT_FIRST = false
+const SAVED = 'rewind-bright'
 // The sun is worked out twice a second. It moves a degree in four minutes.
 const EVERY = 0.5
-// With real daylight off it is always this afternoon: the sun well up, in radians.
+// With Always bright on it is always this afternoon: the sun well up, in radians.
 const AFTERNOON = 0.7
-// How much of the sky photo's red, green and blue is left at night. Set without seeing it drawn: see docs/BUILDING.md.
+// How much of the sky photo's red, green and blue is left at night. A guess: see docs/BUILDING.md.
 const NIGHT_SKY = [0.035, 0.05, 0.1],
-  LAMP = 2.4
+  LAMP = 1.05
 
 export default function make(game) {
   const { THREE, scene, store, me, uniforms } = game
@@ -37,17 +36,19 @@ export default function make(game) {
     around: scene.environmentIntensity,
     haze: scene.fog?.color.clone(),
     lamp: lampGlass.emissiveIntensity,
+    glass: lampGlass.emissive.clone(),
   }
   const moon = new THREE.Color(0.55, 0.66, 1),
     red = new THREE.Color(1, 0.5, 0.26),
     blue = new THREE.Color(0.42, 0.52, 0.78),
-    dark = new THREE.Color(0.2, 0.22, 0.27)
+    dark = new THREE.Color(0.2, 0.22, 0.27),
+    warm = new THREE.Color(1, 0.52, 0.18)
   const tint = skyLook.tint.value,
     low = skyLook.low.value
 
   // ?dev&hour=22.5 holds the light at that time of day. See peek-logic.js
   const { hour } = peek()
-  let real = hour !== null || store.get(SAVED, ON_AT_FIRST) !== false,
+  let real = hour !== null || store.get(SAVED, false) !== true,
     wait = 0,
     ahead = 0,
     // What is drawn: how high the sun counts as being, and how far indoors you are. Both glide, so nothing jumps.
@@ -58,13 +59,23 @@ export default function make(game) {
     drawnInside = NaN,
     drawnClouds = NaN
   // What every other feature reads. The same object all along, filled in again as the sun moves.
-  const light = (game.daylight = { elevation: 0, azimuth: 0, phase: 'day', night: false, light: 1, glow: 0, real })
+  const light = (game.daylight = {
+    elevation: 0,
+    azimuth: 0,
+    phase: 'day',
+    night: false,
+    light: 1,
+    glow: 0,
+    real,
+    bright: !real,
+  })
 
   function look() {
     const now = Date.now(),
       clock = game.clock?.t,
       t = hour === null ? clock : atHour(clock ?? vancouver(now), hour)
     light.real = real
+    light.bright = !real
     if (real) return daylightAt(t === undefined ? now : momentOf(t, now), light)
     // Always the afternoon in the photo.
     const s = uniforms.uSun.value
@@ -104,14 +115,19 @@ export default function make(game) {
     }
     scene.environmentIntensity = day.around * around
     // The lamps come on as the light goes, and are fully lit by sunset.
-    lampGlass.emissiveIntensity = lerp(day.lamp, LAMP, 1 - smooth(0.45, 0.7, l))
+    lampsOn.value = 1 - smooth(0.45, 0.7, l)
+    lampGlass.emissiveIntensity = lerp(day.lamp, LAMP, lampsOn.value)
+    lampGlass.emissive.copy(day.glass).lerp(warm, lampsOn.value)
+    setLamps(lampsOn.value, game.graphics?.level)
   }
 
   game.settings?.push({
-    name: 'Real daylight',
-    on: () => real,
+    id: 'bright',
+    name: 'Always bright',
+    on: () => !real,
     set(on) {
-      store.set(SAVED, (real = Boolean(on)))
+      real = !on
+      store.set(SAVED, !real)
       wait = 0
     },
   })
@@ -127,6 +143,7 @@ export default function make(game) {
       if ((wait -= dt) <= 0) {
         wait = EVERY
         look()
+        setLamps(lampsOn.value, game.graphics?.level) // the graphics level can change while you play
         under = game.indoors?.(me.pos.x, me.pos.z) ? 1 : 0
       }
       const want = real ? light.elevation : AFTERNOON,

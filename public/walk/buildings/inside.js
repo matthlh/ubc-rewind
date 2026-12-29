@@ -164,6 +164,7 @@ export default async function make(game) {
   // has no idea there is a roof. The sun itself still comes in through the windows.
   function roomMaterial(map) {
     const m = new THREE.MeshStandardMaterial({ map, vertexColors: true, roughness: 0.62, transparent: true })
+    m.defines.NO_LAMPS = '' // the lamps outside: see lamps.js
     m.onBeforeCompile = s => {
       s.vertexShader = s.vertexShader
         .replace('#include <common>', '#include <common>\nattribute vec4 lit; varying vec4 vLit;')
