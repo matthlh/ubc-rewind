@@ -112,7 +112,7 @@ export default async function make(game) {
       cx = sx + bx * back,
       cz = sz + bz * back,
       eye = me.pos.y + 1.81,
-      top = Math.min(inn.lid(cx, cz), inn.y + 2.8) - 0.2
+      top = inn.headroom(cx, cz)
     camera.position.set(cx, Math.max(me.pos.y + 0.3, Math.min(top, eye - (up * back) / flat)), cz)
   }
 

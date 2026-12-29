@@ -187,7 +187,7 @@ export default async function make(game) {
   }
 
   /* ---------- The crowd itself ---------- */
-  const view = { x: 0, z: -1 }, // the way you face
+  const heading = { x: 0, z: -1 }, // the way you face
     gaze = { x: 0, z: -1 }, // and the way the camera looks
     you = { x: 0, z: 0, speed: 0 }
   // Roughly in front of the camera? wide is the cosine of how far to the side still counts.
@@ -337,7 +337,7 @@ export default async function make(game) {
       const p = s.person
       if (!p || s.body.userData.limp || !talks.includes(p.mode) || Math.abs(p.y - me.pos.y) > 1.3) continue
       const d = away(s),
-        ahead = ((p.x - me.pos.x) * view.x + (p.z - me.pos.z) * view.z) / (d || 1),
+        ahead = ((p.x - me.pos.x) * heading.x + (p.z - me.pos.z) * heading.z) / (d || 1),
         score = d - ahead - (p.id === chat.id ? 1 : 0)
       if (d < EAR && ahead > 0.75 && score < least) {
         least = score
@@ -529,8 +529,8 @@ export default async function make(game) {
     clock += dt
     frames++
     time = vancouver(Date.now()) + ahead
-    view.x = -Math.sin(me.yaw)
-    view.z = -Math.cos(me.yaw)
+    heading.x = -Math.sin(me.yaw)
+    heading.z = -Math.cos(me.yaw)
     gaze.x = -Math.sin(gazeOf(me))
     gaze.z = -Math.cos(gazeOf(me))
     if (!prepare(start)) return

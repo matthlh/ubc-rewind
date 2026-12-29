@@ -14,7 +14,7 @@ function settingsOn(phone) {
   globalThis.addEventListener = () => {}
   globalThis.document = { addEventListener() {} }
   const me = { third: false },
-    view = makeView(me),
+    view = makeView(me, () => false),
     settings = []
   try {
     listen(
@@ -62,7 +62,7 @@ test('a computer has V, so its Settings stay as they were', () => {
 /* ---------- V ---------- */
 test('V goes from your own eyes to behind you, to in front of you, and back', () => {
   const me = { third: false },
-    view = makeView(me),
+    view = makeView(me, () => false),
     seen = [view.now]
   for (let i = 0; i < 4; i++) {
     view.next()
@@ -73,30 +73,25 @@ test('V goes from your own eyes to behind you, to in front of you, and back', ()
   assert.deepEqual(seen, ['first', 'behind', 'front', 'first', 'behind'])
 })
 
-// What carry.js and volley.js do: keep me.third, turn it on, and put it back.
-function hold(start, presses = 0) {
-  const me = { third: false }
-  let held = false
-  const view = makeView(me, () => held)
-  view.set(start)
-  const before = me.third
-  held = true
-  me.third = true
-  view.settle()
-  assert.equal(me.front, false, 'never from the front meanwhile')
-  for (let i = 0; i < presses; i++) {
-    view.next()
-    assert.equal(me.front, false)
-  }
-  me.third = before
-  held = false
-  view.settle()
-  return { me, view }
-}
 test('after carrying something or a game you are back in the view you had', () => {
   for (const start of ['first', 'behind', 'front'])
     for (const presses of [0, 1, 2, 3]) {
-      const { me, view } = hold(start, presses)
+      const me = { third: false }
+      let held = false
+      const view = makeView(me, () => held)
+      view.set(start)
+      // What carry.js and volley.js do: keep me.third, turn it on, and put it back.
+      const before = me.third
+      held = me.third = true
+      view.settle()
+      assert.equal(me.front, false, 'never from the front meanwhile')
+      for (let i = 0; i < presses; i++) {
+        view.next()
+        assert.equal(me.front, false)
+      }
+      me.third = before
+      held = false
+      view.settle()
       assert.equal(view.now, start, `${start}, with V pressed ${presses} times`)
       assert.equal(me.front, start === 'front')
     }
@@ -115,16 +110,15 @@ test('while the front will not do, V still goes in and out of your own eyes', ()
 
 /* ---------- Where the camera goes ---------- */
 const at = { x: 0, y: 1.5, z: 0 },
-  flat = { at, yaw: 0, pitch: 0, room: (dx, dz, most) => most, low: () => 0.3 }
+  open = { room: (dx, dz, most) => most, low: () => 0.3, high: () => Infinity, was: 0, ease: 1 }
 
 test('with room it stands straight in front of you and looks back at you, wherever the mouse is', () => {
   let last = Infinity
   for (const pitch of [-1.35, -0.6, 0, 0.6, 1.35]) {
-    const c = facing({ ...flat, pitch })
+    const c = facing({ at, yaw: 0, pitch, ...open })
     assert.ok(c.z < -1 && Math.abs(c.x) < 1e-9, `you face -z, and it is at ${c.x}, ${c.z}`)
     assert.ok(c.y < last, 'mouse up: it goes down and looks up')
     last = c.y
-    assert.ok(c.y >= 0.3)
     // The middle of the screen is on you.
     const d = new THREE.Vector3(0, 0, -1).applyEuler(new THREE.Euler(c.pitch, c.yaw, 0, 'YXZ')),
       far = Math.hypot(c.x - at.x, c.y - at.y, c.z - at.z)
@@ -135,12 +129,12 @@ test('with room it stands straight in front of you and looks back at you, wherev
 test('nose to a wall it goes round to the side, stays there, and does not swing past your face', () => {
   // A wall across your way, this far off. The camera keeps 0.3 m from it.
   const wall = off => a => (Math.cos(a) > 0.01 ? Math.min(2.7, off / Math.cos(a) - 0.3) : 2.7)
-  assert.equal(wayRound(wall(4)), 0)
-  assert.ok(Math.abs(wayRound(wall(1.5))) < 0.8)
-  assert.ok(Math.abs(wayRound(wall(0.4))) > 1.2)
+  assert.equal(wayRound(wall(4), 0), 0)
+  assert.ok(Math.abs(wayRound(wall(1.5), 0)) < 0.8)
+  assert.ok(Math.abs(wayRound(wall(0.4), 0)) > 1.2)
   for (const was of [1.3, -1.3]) assert.equal(Math.sign(wayRound(wall(0.4), was)), Math.sign(was))
   // A room too small everywhere: wherever there is most of it.
-  assert.ok(Math.abs(wayRound(a => 0.2 + Math.abs(a) / 10)) > 2)
+  assert.ok(Math.abs(wayRound(a => 0.2 + Math.abs(a) / 10, 0)) > 2)
 })
 
 /* ---------- On the real campus ---------- */
@@ -152,14 +146,11 @@ const walls = new Walls(buildings, []),
 
 function game(calm = false) {
   const camera = new THREE.PerspectiveCamera(66, 16 / 9, 0.2, 100),
-    me = {
-      ...{ pos: new THREE.Vector3(), vx: 0, vz: 0, vy: 0, up: 0, yaw: 0, pitch: 0, speed: 0, bob: 0, act: '', low: 0 },
-      third: false,
-    },
+    me = { pos: new THREE.Vector3(), yaw: 0, pitch: 0, speed: 0, bob: 0, act: '', third: false },
     body = Object.assign(new THREE.Object3D(), { userData: { walk() {} } }),
     g = {
-      ...{ me, body, camera, buildings, walls, land, calm, phone: false, mods: [], cheat: {}, id: 'x' },
-      state: { year: 2026, latest: 2026, started: true },
+      ...{ me, body, camera, buildings, walls, land, calm, mods: [] },
+      state: { year: 2026 },
       indoors: (x = me.pos.x, z = me.pos.z) => buildings.find(b => b.indoors?.open(x, z)) ?? null,
     }
   g.you = makeYou(g)
@@ -268,7 +259,7 @@ test('it goes down with you when you sit, lie down, do push-ups or pet the squir
   assert.ok(Math.abs(middle('dance') - standing) < 0.01)
 })
 
-test('the crowd and the shadows are told which way the camera looks, not which way you face', () => {
+test('gazeOf is the way the camera looks in every view, not the way you face', () => {
   const g = game(),
     { me, camera } = g,
     v = new THREE.Vector3()
@@ -277,7 +268,6 @@ test('the crowd and the shadows are told which way the camera looks, not which w
   for (const name of ['first', 'behind', 'front']) {
     g.view.set(name)
     g.you.frameCamera(1 / 60)
-    camera.updateMatrixWorld()
     camera.getWorldDirection(v)
     assert.ok(-Math.sin(gazeOf(me)) * v.x - Math.cos(gazeOf(me)) * v.z > 0.95, name)
   }

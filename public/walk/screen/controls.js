@@ -22,7 +22,7 @@ export function listen(game, doing) {
       name: 'See yourself',
       choices: () => VIEWS,
       on: () => game.view.now,
-      set: name => game.view.set(name),
+      set: game.view.set,
     })
   // Newer browsers also say no through the promise, older ones only with pointerlockerror.
   const refused = lookHint({ doc: document, canvas, phone })

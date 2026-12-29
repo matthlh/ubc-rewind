@@ -132,8 +132,7 @@ export function makeYou(game) {
     me.pos.y = ground + me.up
     me.speed = Math.hypot(me.pos.x - before.x, me.pos.z - before.z) / Math.max(dt, 0.001)
   }
-  // Functions that are true while the view from the front won't do: you are aiming, or something has a camera of its own.
-  // You see yourself from behind for as long as one is, and then from the front again.
+  // True while the view from the front won't do. See fromBehind in mods.js.
   const holds = (game.fromBehind ??= [])
   // volley.js keeps who plays in folk, which is old news once you have left the court.
   holds.push(() => {
@@ -165,7 +164,7 @@ export function makeYou(game) {
         pitch: me.pitch,
         room: room(inn),
         low: (x, z) => land.at(x, z) + 0.3,
-        high: (x, z) => (inn ? Math.min(inn.lid(x, z), inn.y + 2.8) - 0.2 : Infinity),
+        high: (x, z) => inn?.headroom(x, z) ?? Infinity,
         was: round ?? 0,
         ease: ease(9),
       })

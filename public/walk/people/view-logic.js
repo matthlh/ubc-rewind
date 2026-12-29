@@ -10,7 +10,7 @@ export const VIEWS = [
 // me.third is true whenever you see yourself, from either side. carry.js and volley.js turn it on for a while and put it back.
 // me.front is true only while the camera is in front of you.
 // held() is true while something you are doing needs the view from behind, or has a camera of its own. The side you chose waits.
-export function makeView(me, held = () => false) {
+export function makeView(me, held) {
   let front = false
   const view = {
     get now() {
@@ -23,10 +23,9 @@ export function makeView(me, held = () => false) {
     },
     // What V does. While the view is held there is only one side to see yourself from.
     next() {
+      if (held()) return void (me.third = !me.third)
       const i = VIEWS.findIndex(([name]) => name === view.now)
-      if (held()) me.third = !me.third
-      else view.set(VIEWS[(i + 1) % VIEWS.length][0])
-      view.settle()
+      view.set(VIEWS[(i + 1) % VIEWS.length][0])
     },
     // Every frame, before the camera is placed.
     settle() {
@@ -55,20 +54,23 @@ export const SINK = { sit: 0.45, pet: 0.7, pushups: 0.9, lie: 1 }
 
 // How far round from straight ahead there is room, in radians. free(a) is the metres free that way, and was where it is now.
 // It stays on the side it is on, unless the other one is much closer.
-export function wayRound(free, was = 0) {
-  if (free(0) >= ROOM) return 0
+export function wayRound(free, was) {
   let best = 0,
     most = free(0),
     least = Infinity
+  if (most >= ROOM) return 0
   for (const side of [1, -1])
     for (let a = STEP; a <= MOST; a += STEP) {
       const far = free(a * side),
         cost = a - (side * was > 0 ? 1 : 0)
-      if (least === Infinity && far > most) {
-        most = far
-        best = a * side
+      if (far < ROOM) {
+        // Nowhere has enough room yet, so remember where there is most.
+        if (least === Infinity && far > most) {
+          most = far
+          best = a * side
+        }
+        continue
       }
-      if (far < ROOM) continue
       if (cost < least) {
         least = cost
         best = a * side
@@ -81,7 +83,7 @@ export function wayRound(free, was = 0) {
 // Where the camera goes to look back at you.
 // at: the spot on you it looks at. room(dx, dz, most): metres free that way, up to most. low and high (x, z): how far down and up
 // it may go there. was: how far round it is now. ease: how much of the way it moves this time, from 0 to 1.
-export function facing({ at, yaw, pitch, room, low, high = () => Infinity, was = 0, ease = 1 }) {
+export function facing({ at, yaw, pitch, room, low, high, was, ease }) {
   const tilt = pitch > 0 ? pitch * UP : pitch * DOWN,
     want = FAR * Math.cos(tilt),
     out = a => [-Math.sin(yaw + a), -Math.cos(yaw + a)],

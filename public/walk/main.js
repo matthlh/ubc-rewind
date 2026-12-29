@@ -347,7 +347,7 @@ Object.assign(game, {
 const panels = makePanels(game)
 Object.assign(game, { card: panels.card, closesOn: panels.closesOn, invite: panels.invite, talk: panels.openTalk })
 const controls = listen(game, {
-  KeyV: () => game.view.next(),
+  KeyV: you.view.next,
   KeyE: panels.openNear,
   Enter: panels.openTalk,
   KeyI: () => $('phone-button').click(),
