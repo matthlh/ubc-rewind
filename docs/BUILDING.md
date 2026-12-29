@@ -132,8 +132,7 @@ A file ending in `-logic.js` has the rules of something and draws nothing, so te
 | File | What it does |
 | --- | --- |
 | `lobby.js`, `people-list.js`, `voice.js`, `voice-logic.js` | Which lobby you are in, the Friends page (inviting, and who is here), the list while you hold `Tab`, and talking on `Y` |
-| `rewind.js`, `rewind-logic.js` | Turning campus back to an earlier year: `R`, the slider in the Friends app and telling the lobby. The logic file has who may, and which years there are |
-
+| `rewind.js`, `rewind-logic.js`, `rewind.css` | Turning campus back to an earlier year: `R`, the slider in the Friends app, leaving a public lobby to do it, and telling the lobby. The logic file has who may, and which years there are |
 | `queue.js`, `queue-logic.js`, `queue.css` | Walking alone while the server is full, and the Connect button when there is room |
 | `share.js` | Telling other players what you did, no faster than the server takes it |
 | `rooms.js`, `lobbies.js`, `props.js`, `words.js` | The rules of playing together: passing messages on, who is in which lobby and who runs it, what a group shares (what was picked up, drawings, where the E is), and the word filter. The server runs these, and so does a player's browser when they host. `lobbies.mjs` and `props.mjs` add what only a server has |

@@ -62,7 +62,8 @@
 //                          in ms) and live, false when it is not known or switched off: then it is a clear day
 //   others.ears            functions that hear every message from the server: others.ears.push(m => ...)
 //   lobby                  set by lobby.js when there is a server: id (yours), room, open, host, locked, year, hushed, mutes, blocks,
-//                          name(id), go(room), start() for a new private one, and changed, a Set of functions to call
+//                          name(id), go(room), start() for a new private one (false if there is no room), and changed, a Set of
+//                          functions to call
 //   queue                  set by queue.js when there is a server: text, what to say while it is full, or '' when you are not waiting
 //   region(at)             set by edge.js: the name of where you, or at, are when no building is near, or ''
 //   waypoint               set by waypoint.js: set({ x, z, name }) shows you the way there, clear() stops, at is where to, or null

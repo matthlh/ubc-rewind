@@ -21,7 +21,7 @@
   #hud .earned {
     top: var(--top);
   }
-  body > #toast {
+  body > .toast {
     top: calc(max(12px, env(safe-area-inset-top)) + 96px);
     bottom: auto;
   }
