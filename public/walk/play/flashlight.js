@@ -33,7 +33,7 @@ export default function make(game) {
       // Brightest at the hand, and soft at the sides, where you look through less of it.
       fragmentShader: `varying vec3 vN; varying vec3 vV; varying float vFar; uniform float uGlow;
         void main(){ float through = abs(dot(normalize(vN), normalize(vV))), fade = 1. - vFar;
-          gl_FragColor = vec4(vec3(1., .93, .78) * uGlow * pow(through, 1.6) * fade * fade * (.09 + .5 * exp(-vFar * 14.)), 1.); }`,
+          gl_FragColor = vec4(vec3(1., .93, .78) * uGlow * pow(through, 1.6) * fade * fade * (.22 + 1.2 * exp(-vFar * 16.)), 1.); }`,
     }),
     MOST,
   )

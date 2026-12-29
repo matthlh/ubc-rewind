@@ -67,8 +67,11 @@ if (uLampBox.w > 0. || uLampHow.w > 0.) {
     // A bright middle with a soft edge around it.
     float cone = .75 * smoothstep(.93, .985, along) + .25 * smoothstep(.8, .95, along);
     if (cone * edge <= 0.) continue;
-    lampLight.color = vec3(1., .93, .8) * (uBeamAt[i].w * 1000. * cone * edge * edge / (far2 + 200.));
-    lampLight.direction = mat3(viewMatrix) * way;
+    // Held this low it only skims the ground, which would hardly light it. So it counts as coming from a little higher.
+    vec3 ray = mat3(viewMatrix) * way;
+    float facing = smoothstep(-.05, .1, dot(ray, geometryNormal));
+    lampLight.color = vec3(1., .93, .8) * (uBeamAt[i].w * 1700. * facing * cone * edge * edge / (far2 + 200.));
+    lampLight.direction = normalize(ray + geometryNormal * .6);
     RE_Direct(lampLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight);
   }
 }

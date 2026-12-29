@@ -352,7 +352,7 @@ export default async function make(game) {
   ;(game.apps ??= []).push({
     id: 'spots',
     name: 'Spots',
-    icon: 'M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11zM12 12.2a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4z',
+    icon: 'M3.5 4.5h17v11h-17zM7.5 15.5V20M16.5 15.5V20M7.5 8.3h5M7.5 11.5h9',
     open: list,
   })
 

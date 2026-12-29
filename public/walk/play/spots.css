@@ -8,6 +8,10 @@
   font-weight: 600;
 }
 
+#phone progress {
+  margin-bottom: 12px;
+}
+
 .spots-list {
   list-style: none;
   margin: 0;
