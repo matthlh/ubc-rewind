@@ -1,10 +1,24 @@
 // A map you can drag, zoom and tap. The Map and Photos apps each put one on the phone.
 import { tilesOf, toScreen, toWorld, trace, flat, INK } from './map-tiles.js'
 import { placeAt, placesOf } from './map-places.js'
-import { busAt, drawBus, drawDot, drawPerson, drawYou, measure, spacer, writeName } from './map-marks.js'
+import {
+  busAt,
+  drawBus,
+  drawDot,
+  drawPerson,
+  drawPin,
+  drawYou,
+  keepIn,
+  measure,
+  spacer,
+  writeName,
+  writePlate,
+} from './map-marks.js'
 
 const NEAR = 5,
-  TAP = 7
+  TAP = 7,
+  ART = 1.1, // how far in you are, in pixels a metre, when art gets its name
+  FRIENDS = 1.4 // and when other players get theirs
 
 // above is what sits on top of the map, so no name is written under it.
 // pick(place, at, near) runs on a tap; place is null on open ground, at is [x, z] and near is a fingertip in metres. over(g, view, map) paints between the map and its names.
@@ -12,7 +26,7 @@ export function campusMap(game, { pick, over, people = true, marks = true, above
   const { el, me, buildings, others, calm } = game,
     tiles = tilesOf(game),
     places = placesOf(game).filter(p => marks || !p.mark),
-    named = places.filter(p => !p.home).sort((a, b) => b.size - a.size),
+    named = places.filter(p => !p.home && !p.tucked).sort((a, b) => b.size - a.size),
     canvas = el('canvas', { tabIndex: 0 }),
     ctx = canvas.getContext('2d', { alpha: false }),
     ratio = Math.min(devicePixelRatio || 1, 2)
@@ -78,6 +92,11 @@ export function campusMap(game, { pick, over, people = true, marks = true, above
       ctx.translate(-v.x, -v.z)
       ctx.beginPath()
       for (const poly of selected.b.polys) trace(ctx, flat(poly))
+      // Not over what somebody else painted on it.
+      if (!over) {
+        ctx.fillStyle = '#ff7a1a59'
+        ctx.fill('evenodd')
+      }
       ctx.lineWidth = 3.5 / at.scale
       ctx.strokeStyle = INK.ink
       ctx.stroke()
@@ -86,42 +105,82 @@ export function campusMap(game, { pick, over, people = true, marks = true, above
     ctx.save()
     ctx.scale(ratio, ratio)
     const flatView = view(),
-      room = spacer(),
-      onScreen = (x, y) => x > -40 && y > -20 && x < w + 40 && y < h + 20,
+      room = spacer(7, 5),
       put = (x, z) => toScreen(flatView, x, z)
     for (const box of covered) room(...box)
     const mine = put(me.pos.x, me.pos.z)
     room(...mine, 24, 24)
-    if (selected) {
-      const [x, y] = put(selected.x, selected.z),
-        m = measure(ctx, selected.name, 14)
-      room(x, y, m.w, m.h)
-    }
+    // Room for these is taken first, and they are drawn last.
+    const led = people ? game.waypoint?.at : null,
+      pins = [selected && flag(selected, 14), led && led.name !== selected?.name && flag(led, 12.5)].filter(Boolean)
     for (const p of named) {
-      if (p === selected || (p.mark && at.scale < 1.1)) continue
-      const [x, y] = put(p.x, p.z)
-      if (!onScreen(x, y)) continue
-      const px = p.mark ? 11 : 12.5,
-        m = measure(ctx, p.name, px),
-        low = p.mark ? y + 9 + m.h / 2 : y
-      // Names of small buildings wait until you zoom in, or the middle of campus is all names.
-      if (!p.mark && m.w > Math.max(46, (p.b.box[1] - p.b.box[0]) * at.scale * 2.6)) continue
-      if (!room(x, low, m.w, m.h)) continue
-      if (p.mark) drawDot(ctx, x, y)
-      writeName(ctx, m, x, low, px, p.mark ? '#53636b' : INK.ink)
+      if (p === selected) continue
+      if (p.mark) nameArt(p)
+      else nameBuilding(p)
     }
-    if (selected) {
-      const [x, y] = put(selected.x, selected.z)
-      if (selected.mark || selected.pin) drawDot(ctx, x, y, 5)
-      writeName(ctx, measure(ctx, selected.name, 14), x, y, 14)
+    for (const { x, y, m, nameAt, px, pin } of pins) {
+      if (pin) drawPin(ctx, x, y)
+      writePlate(ctx, m, ...nameAt, px)
     }
     if (people) {
-      for (const o of others.people.values()) if (o.to) drawPerson(ctx, ...put(o.to.x, o.to.z))
+      for (const o of others.people.values()) if (o.to) drawFriend(o)
       const bus = busAt(game)
       if (bus) drawBus(ctx, ...put(bus.x, bus.z))
     }
     drawYou(ctx, ...mine, me.yaw)
     ctx.restore()
+
+    // The pin and name of a place that must stay clear at every zoom. A building big enough to see needs no pin.
+    function flag(p, px) {
+      const [x, y] = put(p.x, p.z),
+        wide = p.b ? (p.b.box[1] - p.b.box[0]) * at.scale : 0,
+        pin = wide < 60,
+        out = pin ? 0 : wide / 2
+      if (x < -out || y < -out || x > w + out || y > h + out) return null
+      const m = measure(ctx, p.name, px),
+        under = y + 10 + m.h / 2,
+        low = under + m.h / 2 > h - 10 ? y - 38 - m.h / 2 : under,
+        nameAt = keepIn(x, pin ? low : y, m.w + 14, m.h + 8, w, h)
+      if (pin) room(x, y - 14, 24, 32)
+      room(...nameAt, m.w + 14, m.h + 8)
+      return { x, y, m, nameAt, px, pin }
+    }
+    function nameArt(p) {
+      if (at.scale < ART) return
+      const [x, y] = put(p.x, p.z)
+      if (x < 0 || y < 0 || x > w || y > h) return
+      const m = measure(ctx, p.name, 11),
+        low = y + 9 + m.h / 2
+      // The dot and its name take one spot together. With no room for the name, the dot stays if it is clear of others.
+      if (keepIn(x, low, m.w, m.h, w, h, 0) && room(x, y + (5 + m.h) / 2, Math.max(m.w, 10), m.h + 13)) {
+        drawDot(ctx, x, y)
+        writeName(ctx, m, x, low, 11, '#53636b')
+      } else if (room(x, y, 6, 6)) drawDot(ctx, x, y)
+    }
+    function nameBuilding(p) {
+      const [x, y] = put(p.x, p.z),
+        wide = (p.b.box[1] - p.b.box[0]) * at.scale,
+        deep = (p.b.box[3] - p.b.box[2]) * at.scale
+      if (x < -wide / 2 || y < -deep / 2 || x > w + wide / 2 || y > h + deep / 2) return
+      const m = measure(ctx, p.name, 12.5)
+      // Names of small buildings, and names of many lines, wait until you zoom in, or the middle of campus is all names.
+      if (m.w > Math.max(46, wide * 2.3) || m.h > Math.max(28, deep * 1.8)) return
+      const spot = keepIn(x, y, m.w, m.h, w, h, wide / 2, deep / 2)
+      if (spot && room(...spot, m.w, m.h)) writeName(ctx, m, ...spot, 12.5)
+    }
+    // Names of players come after the names of places, so they only use room that is left.
+    function drawFriend({ to, name }) {
+      const [x, y] = put(to.x, to.z)
+      if (x < 0 || y < 0 || x > w || y > h) return
+      drawPerson(ctx, x, y)
+      if (!name || at.scale < FRIENDS) return
+      const m = measure(ctx, name, 11.5)
+      for (const side of [1, -1]) {
+        const beside = y + side * (9 + m.h / 2)
+        if (!keepIn(x, beside, m.w, m.h, w, h, 0) || !room(x, beside, m.w, m.h)) continue
+        return writeName(ctx, m, x, beside, 11.5, '#0f3d6e')
+      }
+    }
   }
   let last = 0
   function frame(now) {
@@ -150,9 +209,10 @@ export function campusMap(game, { pick, over, people = true, marks = true, above
   let covered = []
   function measureAbove() {
     const r = canvas.getBoundingClientRect()
-    covered = [tools, credit, ...above].map(n => {
+    covered = [tools, credit, ...above].flatMap(n => {
       const b = n.getBoundingClientRect()
-      return [b.left - r.left + b.width / 2, b.top - r.top + b.height / 2, b.width, b.height]
+      if (!b.width) return []
+      return [[b.left - r.left + b.width / 2, b.top - r.top + b.height / 2, b.width, b.height]]
     })
   }
   const watch = new ResizeObserver(() => {
@@ -208,7 +268,7 @@ export function campusMap(game, { pick, over, people = true, marks = true, above
     if (!down.delete(e.pointerId) || moved >= TAP || down.size) return
     const [x, z] = toWorld(view(), ...here(e))
     pick?.(
-      placeAt(at.scale < 1.1 ? named.filter(p => p.b).concat(homes) : places, x, z, 16 / at.scale),
+      placeAt(at.scale < ART ? named.filter(p => p.b).concat(homes) : places, x, z, 16 / at.scale),
       [x, z],
       16 / at.scale,
     )
@@ -269,8 +329,10 @@ export function campusMap(game, { pick, over, people = true, marks = true, above
       measureAbove()
       stale = true
     },
+    // Call it after changing what lies on top of the map.
     select(p, move = true) {
       selected = p
+      measureAbove()
       stale = true
       if (p && move) look(p.x, p.z, Math.max(at.scale, p.mark ? 2.4 : 1.5))
     },

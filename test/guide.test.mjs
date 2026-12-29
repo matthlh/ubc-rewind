@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { nearing, WALK, walker } from '../public/walk/screen/guide-logic.js'
+import { findBall, nearing, threw, WALK, walker } from '../public/walk/screen/guide-logic.js'
 import { onRing } from '../public/walk/screen/minimap.js'
 
 test('the walking step fills with what you walk, in any direction, and stops at full', () => {
@@ -16,6 +16,32 @@ test('being put somewhere else is not walking', () => {
   walked({ x: 0, z: 0 })
   assert.equal(walked({ x: 500, z: 0 }), 0)
   assert.ok(walked({ x: 501, z: 0 }) > 0)
+})
+
+test('riding, or being carried, is not walking', () => {
+  const walked = walker()
+  for (let i = 0; i <= WALK * 2; i++) walked({ x: i, z: 0 }, false)
+  assert.equal(walked({ x: WALK * 2 + 1, z: 0 }, false), 0)
+  assert.ok(walked({ x: WALK * 2 + 2, z: 0 }, true) > 0)
+})
+
+test('only a throw ticks the throwing step: holding the ball or putting it down does not', () => {
+  assert.equal(threw(0, 0), 0)
+  assert.equal(threw(3, 3), 0, 'thrown before, but not since')
+  assert.equal(threw(3, 4), 1)
+})
+
+test('the ball a step means is the nearest free basketball by the E', () => {
+  const home = [0, 0],
+    ball = (x, by = 0, kind = 'basketball') => ({ kind, x, z: 0, by }),
+    me = { x: 0, z: 0 },
+    near = ball(9),
+    find = (...list) => findBall(list, home, 60, me)
+  assert.equal(find(ball(20), near, ball(2, 0, 'soccer')), near)
+  assert.equal(find(ball(4, 'me'), ball(5, 7), near), near, 'not one somebody holds')
+  assert.equal(find(ball(500)), null, 'not one on a court across campus')
+  near.x = 30
+  assert.equal(find(near), near, 'still that one after a kick')
 })
 
 test('getting nearer fills the bar, never empties it, and leaves the last bit for doing it', () => {

@@ -46,9 +46,6 @@ body.rolling #prompt {
     text-align: left;
     bottom: max(24px, env(safe-area-inset-bottom));
   }
-  .hud:has(#tape:not([hidden])) .ride-info {
-    bottom: 84px;
-  }
 }
 /* Hands are on the bars: only the two buttons you need. */
 .riding .acts button:not(.ride-act) {

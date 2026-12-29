@@ -49,6 +49,13 @@
 .time-bar:hover .time-hint {
   visibility: visible;
 }
+.time-year {
+  color: var(--stamp);
+  font-weight: 700;
+}
+.time-year:not(:empty) {
+  margin-left: 4px;
+}
 .time-bar.ahead strong {
   color: var(--stamp);
 }
@@ -99,6 +106,10 @@
   }
   .time-bar strong {
     font-size: 0.86rem;
+  }
+  /* No room for both. */
+  .time-day:has(+ .time-year:not(:empty)) {
+    display: none;
   }
   .time-line {
     overflow: hidden;
