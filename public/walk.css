@@ -332,6 +332,19 @@ textarea {
   .look-row .words button {
     min-height: 40px;
   }
+  /* A narrower name leaves room for six colours beside it on most phones. */
+  .look-row {
+    grid-template-columns: 64px 1fr;
+    line-height: 1.25;
+  }
+  .look-row .colours button {
+    width: 36px;
+    height: 36px;
+  }
+  .look-row .heads {
+    grid-template-columns: repeat(auto-fill, 36px);
+    gap: 6px;
+  }
 }
 /* On an upright phone the card and you are one above the other, so the card leaves you the top of the screen. Start stays
    in view here too, while the rest scrolls under it. */
