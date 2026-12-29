@@ -9,6 +9,8 @@ The game comes in two parts, and they can live in different places:
 - **The site** is plain files, built by `scripts/build-site.mjs`. Every push to `main` puts it on Vercel, at https://ubc-rewind.vercel.app, once the tests pass. The bottom of **Settings** says which version you are playing: when it was built, and the start of its commit. The build fills it in. It also takes the comments out of three.js, which makes it 1.4 MB in place of 2.2 MB, or 0.2 MB in place of 0.3 MB once compressed (measured), and it needs Prettier for that.
 - **The game server** in `server/` keeps the public lobbies. It is online, on a small Amazon computer. When it doesn't answer, players host private lobbies themselves.
 
+What the code and this page call a **lobby**, players read as a **server**: the public server and private servers.
+
 [HOSTING.md](HOSTING.md) has how each one is set up.
 
 | | Live site | `npm start` |
@@ -52,9 +54,10 @@ A file ending in `-logic.js` has the rules of something and draws nothing, so te
 | --- | --- |
 | `land.js`, `trees.js`, `grass.js`, `sky.js` | Ground, sea, mountains, trees, grass and sky |
 | `weather.js`, `weather-logic.js` | Live weather: asking for it, and the rain, snow, grey sky and fog. `weather-logic.js` reads the answer, decides when to ask again, and how many drops each graphics level gets. Sets `game.weather` |
-| `daylight.js`, `daylight-logic.js` | Day, sunset and night. `daylight-logic.js` works out where the real sun is over campus, when it rises and sets and how light that makes it. `daylight.js` tints the sky and dims the lights to match, and sets `game.daylight` for other features. See [The sun](#the-sun) |
+| `daylight.js`, `daylight-logic.js` | Day, sunset and night. `daylight-logic.js` works out where the real sun is over campus, when it rises and sets and how light that makes it. `daylight.js` tints the sky and dims the lights to match, has the **Always bright** switch, and sets `game.daylight` for other features. See [The sun](#the-sun) |
+| `lamps.js`, `lamps-logic.js` | The light of the lamps and of flashlights on the ground, walls, trees and people. `lamps-logic.js` packs which lamps are near each square of campus into one picture, and `lamps.js` reads it in a few lines added to three.js's own lighting. See [Lamps and flashlights](#lamps-and-flashlights) |
 | `seasons.js`, `seasons-logic.js` | **Season** in Settings, the petals and leaves that drift down, and `game.season`. `seasons-logic.js` has which season a month is and the colour of each kind of tree in each. `trees.js` paints with it |
-| `light.js` | The numbers about the light that several of these files share: how much sun and sky the weather lets through, the tint of the sky and the mountains, the glow of the leaves and how wet the ground is |
+| `light.js` | The numbers about the light that several of these files share: how much sun and sky the weather lets through, the tint of the sky and the mountains, the glow of the leaves, how far the lamps and windows are lit, and how wet the ground is |
 | `peek-logic.js` | `?dev&hour=22.5&weather=rain&season=fall` in the address, for looking at any of them. See [Looking at any hour and any weather](#looking-at-any-hour-and-any-weather) |
 | `street.js`, `fields.js` | Lamps and benches, and sports fields |
 | `edge.js`, `edge-logic.js` | Where the map ends, and how it turns you back |
@@ -68,8 +71,9 @@ A file ending in `-logic.js` has the rules of something and draws nothing, so te
 | --- | --- |
 | `campus.js`, `facade.js`, `roof.js` | Buildings, walls and windows, roofs, and what you bump into. `level()` in `campus.js` lays small torn pieces of scanned roof flat |
 | `handbuilt.js`, `kit.js` | Buildings modelled by hand: which ones, by UBC’s building id, and the walls, windows, glass, roofs and columns they are made from |
-| `inside*.js` | Buildings you can walk into. `inside-data.js` has the rooms, doors, furniture and labels of each one, `inside-logic.js` the walls, floors and seats, `inside-build.js` the shapes and the light, and `inside.js` the seats and the camera behind you indoors |
-| `doors*.js` | The line you get at a door you can’t go through. `doors-logic.js` finds the door you stand at and face, and says which buildings are homes |
+| `inside*.js` | Buildings you can walk into. `inside-data.js` has the rooms, doors, furniture and labels of each one, `inside-logic.js` the walls, floors, stairs and seats, `inside-build.js` the shapes and the light, and `inside.js` the seats and the camera behind you indoors |
+| `doors*.js` | The line you get at a door you can’t go through. `doors-logic.js` finds the door you stand at and face, says which buildings are homes, and has the two sizes of door (`SIZES`) |
+| `tape.js`, `tape-logic.js` | The yellow and black tape across every door you can’t go through, drawn within 40 m of you |
 | `nest.js`, `totem-house.js`, `aquatic.js`, `koerner.js`, `moa.js`, `alumni.js` | The buildings modelled by hand: the AMS Student Nest, the Totem Park house c̓əsnaʔəm leləm̓, the Aquatic Centre, Koerner Library, the Museum of Anthropology’s Great Hall and the Alumni Centre |
 
 **`art/`** Outdoor art and landmarks.
@@ -84,14 +88,15 @@ A file ending in `-logic.js` has the rules of something and draws nothing, so te
 
 | File | What it does |
 | --- | --- |
-| `you.js`, `view-logic.js` | Moving, and the camera: through your eyes, from behind you, or from in front of you |
-| `pace.js` | How fast you walk, run and leave the ground. Walking and running are much quicker than real life, because campus is its real size. Rides are set to beat running |
+| `you.js`, `view-logic.js` | Moving, and the camera: through your eyes, from behind you, or from in front of you. `ANGLE` in `view-logic.js` is how wide you see: 60 on a wide screen and 72 on a tall one. Both are on trial, and were 66 and 78 |
+| `pace.js` | How fast you walk, run and leave the ground. Walking and running are much quicker than real life, because campus is its real size. Rides are set to beat running. How long a step is at each speed is in `limbs-motion.js`: 3.0 m for two steps at the walking speed of 3.9 m/s, so about 2.6 steps a second |
 | `crouch.js` | Crouching. It sits beside the poses, so you can throw or wave while low |
 | `jump.js` | The **Jump** button on phones. A tap is the `Space` key going down, and the jump itself is `jumpUp` in `controls.js`, which the volleyball pad's Jump uses too. It steps aside while that pad shows |
 | `people.js`, `person.js`, `limbs*.js` | Other players, bodies, walking and gestures. `person.js` is one body by itself, so the start screen can use it early |
 | `faces*.js` | Drawn faces: a few dark lines straight on the skin of the head, not shapes and not extra things to draw. `faces-shape.js` has the drawings, on one small picture everybody shares, and each person keeps three numbers for which eyes, eyebrows and mouth to show, next to their clothing colours. `faces-logic.js` says which face goes with what someone is doing, when they blink and how a mouth moves. `faces.js` tells it who you can hear and who won rock paper scissors. Students far away have no face |
-| `first-look.js`, `look.js` | You on the start screen while campus loads, with **New look**. `look.js` is how it and the campus talk to each other |
-| `costumes*.js`, `wardrobe.js` | Hats and outfits: the list and how you get each one, their shapes, trying them on, and **New look** |
+| `first-look.js`, `look.js` | You on the start screen while campus loads, and choosing your character. `look.js` is how it and the campus talk to each other |
+| `look-logic.js`, `look-rows.js` | Who you are: a number that makes a whole person, and the parts you chose yourself. `look-logic.js` has every choice, and the server and `fair.js` read it too. Only add to the end of its lists, because a choice is sent as a place in one. `look-rows.js` draws the rows to choose from, on the start screen and in the wardrobe |
+| `costumes*.js`, `wardrobe.js` | Hats and outfits: the list and how you get each one, their shapes, and trying them on. The wardrobe is **Character** in the menu and **Wardrobe** on the phone |
 | `mirror.js` | The small picture of you that you can drag round, on the start screen and in the wardrobe |
 | `shove.js` | Pushing and falling over |
 | `emotes*.js` | The emote wheel. `emotes-logic.js` decides which one you point at and what letting go of the key does. `emotes-icons.js` has the drawings, also used for rock, paper and scissors |
@@ -104,7 +109,8 @@ A file ending in `-logic.js` has the rules of something and draws nothing, so te
 | --- | --- |
 | `crowd*.js` | Students, the timetable and what they say. `crowd-lines.js` has every line and when it fits, and `crowd-talk.js` picks one and remembers what was said near you |
 | `students.js`, `term-dates.js` | What students wear, and the university year |
-| `timebar*.js` | The bar at the top: the time, and what is on |
+| `clock-logic.js` | `game.clock`: the time campus runs on, which is the real time in Vancouver or one somebody set |
+| `timebar*.js` | The bar at the top: the time, and what is on. Pressing it opens the slider that sets the time, from `online/clock.js` |
 
 **`travel/`** Anything that moves you, and cars.
 
@@ -127,15 +133,17 @@ A file ending in `-logic.js` has the rules of something and draws nothing, so te
 | `squirrel.js`, `squirrel-logic.js` | The squirrel by the E: what it looks like and petting it, and what it does and when it runs |
 | `night-animals.js`, `night-animals-logic.js` | The raccoon and the coyote that turn up near you after dark: what they look like, and when one comes, where it walks, how it keeps away from people and when it leaves. `isNight()` in the logic file is the one place that says what night is |
 | `gulls.js`, `gulls-logic.js` | The gull that takes food out of your hands anywhere outdoors: the bird, its cries and sending the food back to its place, and when it comes, how long it warns you, what saves your food and how long it then stays away. It uses the bird from `toys.js` |
-| `spots.js`, `toys.js` | Boards for r/UBC posts, and things you can play with. The list is `public/campuses/ubcv.spots.json` |
+| `flashlight.js`, `flashlight-logic.js` | Your flashlight on `L`, and the beams of other people’s. What a beam lights is worked out in `ground/lamps.js` |
+| `quests.js`, `quests-logic.js` | Quests: six goals, one at a time, on the card of the first day. `quests-logic.js` has the list, the words and what ticks each one off. Saved in the browser as `rewind-quests` |
+| `spots.js`, `toys.js` | Boards for r/UBC posts and the Spots app, and things you can play with. The list is `public/campuses/ubcv.spots.json` |
 
 **`online/`** Playing together. The server runs some of these files too, so they never touch the page.
 
 | File | What it does |
 | --- | --- |
-| `lobby.js`, `people-list.js`, `voice.js`, `voice-logic.js` | Which lobby you are in, the Friends page (inviting, and who is here), the list while you hold `Tab`, and talking on `Y` |
-| `rewind.js`, `rewind-logic.js` | Turning campus back to an earlier year: `R`, the slider in the Friends app and telling the lobby. The logic file has who may, and which years there are |
-
+| `lobby.js`, `people-list.js`, `voice.js`, `voice-logic.js` | Which lobby you are in, the **Private server** page (inviting, and who is here), the list while you hold `Tab`, and talking on `Y` |
+| `rewind.js`, `rewind-logic.js` | Turning campus back to an earlier year: `R`, the slider in the Private server app and telling the lobby. The logic file has who may, and which years there are |
+| `clock.js` | One time for everyone in a lobby: hearing the server’s time, the hour slider, and telling the others when the host sets another time |
 | `queue.js`, `queue-logic.js`, `queue.css` | Walking alone while the server is full, and the Connect button when there is room |
 | `share.js` | Telling other players what you did, no faster than the server takes it |
 | `rooms.js`, `lobbies.js`, `props.js`, `words.js` | The rules of playing together: passing messages on, who is in which lobby and who runs it, what a group shares (what was picked up, drawings, where the E is), and the word filter. The server runs these, and so does a player's browser when they host. `lobbies.mjs` and `props.mjs` add what only a server has |
@@ -153,17 +161,22 @@ A file ending in `-logic.js` has the rules of something and draws nothing, so te
 | `touch.css` | Where everything sits on a phone or tablet: map and thumb pad on the left, buttons on the right. It is loaded last, so it wins over each feature's own file |
 | `phone*.js`, `leave.js`, `memories.js` | The phone and its apps, and what people leave on campus |
 | `record-data.js`, `record-logic.js` | The yearly photo record in the Photos app: which buildings it follows and which views of each, then what each year has and is missing, which photos to compare, and how real a model is |
-| `map-*.js`, `minimap.js` | The flat map, drawn from the campus files: its squares, places, marks and touch, and the round one in the corner |
+| `map-*.js`, `minimap.js` | The flat map, drawn from the campus files: its squares, places, marks and touch, and the round one in the corner. How far the round one shows while you stand still (`STILL` in `minimap.js`) is 140, on trial. It was 90 |
 | `map-names.js` | Other names that search knows for places, the places that are not buildings, and the ones suggested before you type. Each nickname was checked on 2026-12-28 and found in real use. Sauder and Thunderbird Arena only help search, because each is one part of its building and not another name for it |
 | `waypoint.js`, `waypoint-logic.js` | Showing the way to one place: the light over it, the distance, and when you are there |
-| `guide.js`, `guide-cards.js`, `guide-logic.js`, `guide-student.js` | A new player's first day: the card with its bar, the words of each errand, what ticks each one off and where the student stands, and the student. Only you see yours, and nothing about them is sent to other players. They are in the crowd's list (`game.crowd`), so the emotes for two work on them as on anyone. They don't walk between the E and the Nest: they change place while you look elsewhere. Before 2015 there is no Nest, so there is no first day either |
+| `guide.js`, `guide-cards.js`, `guide-logic.js`, `guide-student.js`, `guide.css` | A new player's first day: the words of each errand, what ticks each one off and where the student stands, and the student. Only you see yours, and nothing about them is sent to other players. They are in the crowd's list (`game.crowd`), so the emotes for two work on them as on anyone. They don't walk between the E and the Nest: they change place while you look elsewhere. Before 2015 there is no Nest, so there is no first day either |
+| `guide-card.js` | The one card in the corner, with its bar, and the light that leads to where it means. The first day and quests take turns with it: one owner at a time |
+| `guide-welcome.js` | The card before a new player walks: time of day and graphics |
 | `first-visit-logic.js` | Who has played before, from what their browser has saved: whether the first day starts by itself, and who keeps the UBC hoodie from when it was everyone's (`rewind-kept`) |
 | `phone-timetable.js`, `timetable-logic.js` | The Timetable app: your own classes, the walk from each to the next, and walking it. `timetable-logic.js` checks what was typed, puts a day in order, finds the way and says which changes are tight. Kept only in this browser, through `engine/store.js`. See [Your timetable](#your-timetable) |
 | `phone.js`, `phone.css` | The phone: its case, home screen and dock (`DOCK`), and opening apps |
 | `start-view*.js` | The picture behind the start screen: you, standing on the E. Then the short move into your own eyes, left out for anyone who asks for less motion |
 | `mouse-hint.js` | The line that says a click takes the mouse and `Esc` gives it back, shown once on a computer |
 | `dev.js` | Developer tools. They only open with `?dev` in the address, because a newcomer who hit the `` ` `` key got a wall of developer buttons, and other players could see the cheats. Start with some on: `?dev&fly&speed=5&clones=20` |
-| `bindings.js`, `menu.js` | Which key does what, and the Esc menu |
+| `bindings.js` | Which key does what |
+| `menu.js`, `menu-logic.js`, `menu.css` | The Esc menu and its pages. `menu-logic.js` says which tab of Settings a setting is on |
+| `main-menu.js` | **Main menu**: leaving your server and going back to the start screen, without loading campus again. A host is asked first |
+| `suggest.js`, `suggest-logic.js` | The box for suggestions. `suggest-logic.js` checks what was written, and the server reads it too. See [Suggestions and the feedback form](#suggestions-and-the-feedback-form) |
 | `posters.js` | Photos and notes, hung on walls or standing where they were left |
 
 ### Around it
@@ -171,9 +184,9 @@ A file ending in `-logic.js` has the rules of something and draws nothing, so te
 | Path | What it does |
 | --- | --- |
 | `public/preview.jpg` | The picture a shared link shows, 1200 by 630. The tags for it are at the top of `public/index.html` |
-| `public/reports.*` | The page for reading reports. Only on a server |
+| `public/reports.*` | The page for reading reports and suggestions. Only on a server |
 | `public/lib.js`, `upload.js`, `api.js` | Shared sums, photo clean-up, and saving with or without a server |
-| `server/` | The game server. `index.mjs` starts it, and `app.mjs` says what it answers at each address. `memories.mjs` keeps photos, notes and paths, `files.mjs` sends files, `live.mjs` connects players, `reports.mjs` has mutes, reports and removals, and `relay.mjs` what voice needs to connect. `switches.mjs` reads the settings that open voice and posts. `lobbies.mjs` and `props.mjs` add to the files in `online/` what only a server has. `site.mjs` is what the server and the live-site builder must agree on |
+| `server/` | The game server. `index.mjs` starts it, and `app.mjs` says what it answers at each address. `memories.mjs` keeps photos, notes and paths, `files.mjs` sends files, `live.mjs` connects players, `reports.mjs` has mutes, reports, removals and suggestions, and `relay.mjs` what voice needs to connect. `switches.mjs` reads the settings that open voice and posts. `lobbies.mjs` and `props.mjs` add to the files in `online/` what only a server has. `site.mjs` is what the server and the live-site builder must agree on |
 | `meet/` | Introduces friends to whoever is hosting. `room.mjs` is the rules, `worker.mjs` runs them on Cloudflare, `node.mjs` anywhere else |
 | `Dockerfile`, `compose.yaml`, `.env.example`, `scripts/*-server.sh` | For running the server online. See [HOSTING.md](HOSTING.md) |
 | `test/` | `files.test.mjs` finds imports that go nowhere, or that nothing uses. `helpers/` reads the campus files, starts a server for tests, and plays volleyball without a browser: `rally.mjs` with only bots, `volley.mjs` as a player |
@@ -248,13 +261,23 @@ The paths, doors and routes are always today's. In a [rewound](#rewind) year, a 
 
 ## The sun
 
-The light follows the real sun over the middle of campus (49.2655° north, 123.2525° west) at the time on `game.clock`, so skipping ahead on the time bar moves it. `game.daylight` has how high the sun is, which way it lies, the part of the day (`night`, `dawn`, `day`, `sunset` or `dusk`) and how light it is. **Real daylight** in Settings turns it on. It starts off (`ON_AT_FIRST` in `daylight.js`), and then it is always day.
+The light follows the real sun over the middle of campus (49.2655° north, 123.2525° west) at the time on `game.clock`, so setting another time moves it. `game.daylight` has how high the sun is, which way it lies, the part of the day (`night`, `dawn`, `day`, `sunset` or `dusk`) and how light it is. It is on for everyone from the start. **Always bright** in Settings keeps it an afternoon, only for that player: then `game.daylight.bright` is true, `real` is false and it is never night. It is saved as `rewind-bright`. The older `rewind-daylight` is ignored.
 
 - **Worked out, and checked against a published table:** where the sun is, and so when it rises and sets. `sunAt` in `daylight-logic.js` is the sum the cars already used for their lights, moved there so there is one copy. It is a short form of the usual formulas for the sun's position. Sunrise and sunset are when the middle of the sun is 0.833° below the horizon, which is the usual way to count them, and twilight ends at 6° below. `test/daylight.test.mjs` compares first light, sunrise, midday, sunset and last light on five days of 2027 with the times the [US Naval Observatory](https://aa.usno.navy.mil/data/RS_OneDay) gives for the same spot, read on 2026-12-28. All agree within a minute. (The National Research Council of Canada's calculator refused the request.)
-- **The clock** is the browser's own Vancouver time (`vancouver()` in `crowd-plan.js`), so times on the bar follow whatever the browser knows about summer time there. The sun itself is worked out from the moment, not from the clock, so it is right either way.
-- **Guessed, and never seen running:** every colour and strength of the sunset and the night (`NIGHT` in `daylight-logic.js`, `NIGHT_SKY`, `LAMP` and the colours in `daylight.js`), and that `day` starts with the sun 6° up. They were set from the numbers alone. Look at a sunset and a night in a browser and change them.
-- **Simplified:** the sky is one photo of an afternoon, and the far shadows are a picture taken once from where the sun is in it. So the sun in the sky and every shadow stay put all day, and only the brightness and colour follow the real sun. At night the dimmed sun is still in the sky: it is not the moon, and there are no stars. Lamps glow but throw no light on the ground. Windows do not light up.
+- **The clock** is the time in Vancouver. In a lobby the server says it (`now` in the `room` message), so computers whose clocks are wrong still agree. It is sent as Vancouver's local time and not as a timestamp, because BC stopped changing its clocks in 2026 and browsers with an older list of time zones are an hour off. By yourself it is the browser's own Vancouver time (`vancouver()` in `crowd-plan.js`). An hour that somebody sets is not real, and the sun and the students follow it.
+- **Guessed:** every colour and strength of the sunset and the night (`NIGHT` in `daylight-logic.js`, `NIGHT_SKY`, `LAMP` and the colours in `daylight.js`), and that `day` starts with the sun 6° up. The night was set by looking at it, and is well above real darkness, because only 238 lamps are mapped and they stand in clusters. **Not checked on a screen:** dusk, dawn, and rain or fog at night.
+- **Simplified:** the sky is one photo of an afternoon, and the far shadows are a picture taken once from where the sun is in it. So the sun in the sky and every shadow stay put all day, and only the brightness and colour follow the real sun. At night the dimmed sun is still in the sky: it is not the moon, and there are no stars.
 - **With the weather:** `mixLight` in `daylight-logic.js` is the one place where the hour, the weather and being indoors are multiplied together. `weather.js` only says how much light gets through (`clouds` in `light.js`), and only `daylight.js` writes to the sun, the sky and the haze.
+
+### Lamps and flashlights
+
+After sunset the lamps light what is around them, and some windows glow. A light of three.js's own for each lamp would be far too slow, so `lamps.js` adds a few lines to the lighting every material shares. Campus is cut into squares of 6 m, and each square knows the lamps nearest to it. A pixel counts 4 of them, or 2 on Low.
+
+- **Real:** where the 238 lamps stand, from OpenStreetMap.
+- **Guessed:** how bright they are, their colour, how far they reach (19 m, `REACH` in `lamps-logic.js`), how high the bulb is, which windows are lit, and how bright the night is.
+- **Simplified:** lamps and flashlights cast no shadows, so their light passes through trees and walls.
+- **Flashlights:** yours and the nearest 3 of other people's light things up, or the nearest 1 on Low. The rest are only drawn as beams, about 12 in all, within 90 m. Which way someone points theirs is not sent, so other people's beams always point slightly down.
+- `lamps.js` changes three.js's shared lighting code once, as it loads. Check it whenever three.js is upgraded.
 
 ### Looking at any hour and any weather
 
@@ -273,7 +296,7 @@ For example `?dev&hour=22&weather=rain&season=fall`.
 
 **Real, from open data:** ground heights, building footprints and most roof shapes, paths, roads, doors, the 99’s route and stops, field positions, most tree positions, where landmarks stand.
 
-**Guessed:** the bus’s look, its speed and how long it waits, most walls and windows, going by age and use. About 80 looks in `NAMED` in `facade.js` were matched by eye to photos. The last 17 are simple on purpose: one wall, its colour and one kind of window. The Saltwater residences are all white, though some of the real ones are dark grey or rust. One look covers a whole building, so where a real one has a different front, like the wood columns on the Doug Mitchell arena or the blue braces on Neville Scarfe, ours does not. Also guessed: the colours and windows of the houses east of campus, 260 trees that hide the end of the scanned ground in the north, lamp and bench designs, shrubs, building signs, class start times, and how many students are about.
+**Guessed:** the bus’s look, its speed and how long it waits, most walls and windows, going by age and use. About 80 looks in `NAMED` in `facade.js` were matched by eye to photos. The last 17 are simple on purpose: one wall, its colour and one kind of window. The Saltwater residences are all white, though some of the real ones are dark grey or rust. One look covers a whole building, so where a real one has a different front, like the wood columns on the Doug Mitchell arena or the blue braces on Neville Scarfe, ours does not. Also guessed: the colours and windows of the houses east of campus, 260 trees that hide the end of the scanned ground in the north, lamp and bench designs, the size of doors, shrubs, building signs, class start times, and how many students are about.
 
 **The photo record:** the Photos app follows the eight buildings in `FEATURED` in `record-data.js`. A building counts as photographed for a year once it has one outside photo from that year. Which of the four views it has is counted apart from that. A building that opened after that year, going by UBC’s map, is not counted as missing. The year is the one the person gave, or the one saved in the photo, and nobody checks it. On the live site the record only counts photos in your own browser.
 
@@ -304,7 +327,35 @@ They have no more detail than that on purpose, to keep the game fast. Together t
 
 **Roofs:** small ragged pieces of the scan are laid level at the height of their middle, so a few real small slopes may be flatter than they should be, for example on Life Sciences.
 
-**Inside the Abdul Ladha Science Student Centre:** rooms 103, 104 and 105 are real first-floor meeting rooms, and [the Science Undergraduate Society lists](https://sus.ubc.ca/alssc/meeting-rooms/) the chairs, screens and whiteboards in them. The desks, printer and lift are real too ([SUS](https://sus.ubc.ca/alssc/about/)), and the look inside and out follows [the architect’s photos](https://jdarch.ca/project/abdul-ladha-science-student-centre/). Guessed: which corner each room is in, every size, where the furniture, printer, lift and stairs stand, the closed rooms at the back, the north and west sides, and the belt across the stairs. To correct any of it, change `inside-data.js`.
+**Building heights:** the drawn height comes from the 2021 laser scan, or the 2016 one for some. We compared 936 buildings (2026-12-29). In five places the scan had read trees as roof:
+
+| Building | Was | Now | Where the new height is from |
+| --- | --- | --- | --- |
+| Green College Kitchen/Laundry | 35.6 m | 10.8 m | A guess: 3 floors at 3.6 m. UBC's record says 20.9 m, which looks like trees too |
+| Environmental Services PCB Equipment Storage | 6.9 m | 2.7 m | UBC's record |
+| TRIUMF Accelerator Trailer | 4.7 m | 2.3 m | UBC's record |
+| Eton Townhouses, one corner | 9.9 m | 6.7 m | UBC's record |
+| Apartments OSMw682008464, one side | 10.6 m | 6.8 m | The 2016 scan |
+
+- **Right, though UBC's record says otherwise:** Orchard Commons is 59.7 m. The record says 30.5 m, but it also lists 20 floors, and the 2016 scan reads 60.0 m. The record is wrong too for Acadia Highrise, Ivy Highrise, Laureates Highrise, Public Safety Building, IRSHDC, Coast Townhouses, Thunderbird Stadium and Nitobe.
+- **Doubted, and left as they are:** Old Auditorium, Keats Hall, Shrum Building, OSMw539296150, OSMw671959012 and OSMw1434713583.
+- **Guessed:** the roof colour of the four corrected UBC buildings, which lost the one from the satellite photo. A floor of a home is drawn at most 4 m high (it was 5.2 m).
+- To correct another one, give it `"roof": "record"`, and a `height` if the record is wrong too, in `campuses/sources.json`. `test/heights.test.mjs` checks them.
+
+**Doors:** where they are is real. Their size is typical, not measured: 1.85 by 2.15 m for main entrances, and 0.95 by 2.1 m for side doors and for every door of a home or residence. They were all 2.3 by 2.5 m before. The tape across them is made up, and 11 cm wide so that it shows. Real tape is 7.5 cm.
+
+**Inside the Abdul Ladha Science Student Centre:** the lounge, the counter and the mezzanine follow two photos, which are not in the repo. To correct any of it, change `inside-data.js`.
+
+- **Real, from the photos:**
+  - The lounge: two storeys high, tall glass on East Mall and round the corner, timber posts with two screens and two speakers, blue sofas and armchairs, low white tables, round white tables with plum and navy chairs, a low screen, a striped bench, bins, and a long black case near the ceiling.
+  - The counter: stools, brown wood, three screens above it, blue tiles, hanging lights and two microwaves.
+  - The mezzanine and stairs: a glass railing, black open stairs along the north wall, and the corridor beside them.
+  - The ceiling and walls: timber beams, dome lamps, a round duct, a banded concrete wall, small high windows, a fire bell and a pinboard.
+- **Real, from other sources:** rooms 103, 104 and 105 are first-floor meeting rooms, and [the Science Undergraduate Society lists](https://sus.ubc.ca/alssc/meeting-rooms/) the chairs, screens and whiteboards in them. There is a lift ([SUS](https://sus.ubc.ca/alssc/about/)). The outside follows [the architect’s photos](https://jdarch.ca/project/abdul-ladha-science-student-centre/).
+- **Guessed:** every size, the exact place and number of the furniture and lamps, where rooms 103, 104 and 105 are, where the lift is, the mezzanine away from its front edge, the exact pattern of the concrete, the pinboard (coloured shapes only, none of its words), and the outside panes above the timber ceiling.
+- **Closed:** the door at the end of the corridor, and the lift.
+- **Left out:** the desks and the printer. SUS says they exist, but neither photo shows them. Also the large pale duct on the mezzanine.
+- **Limits:** something left upstairs can rest on the ground floor after a reload. The marker doesn’t draw upstairs. The railing stops people, but a ball can go over it. Two trees against the building stand about 1 m back from their recorded spots. The inside may have at most 26,000 triangles, which a test checks, and it is close to that.
 
 **Live weather:** each player's browser asks [Open-Meteo](https://open-meteo.com/) what the weather is at one fixed spot on campus (`PLACE` in `weather-logic.js`, the same spot the cars' sun uses), never where the player is. Open-Meteo sees the player's network address, as any site a browser opens does. The switch **Live weather** in Settings stops it.
 
@@ -313,7 +364,7 @@ They have no more detail than that on purpose, to keep the game fast. Together t
 - **Polite:** one request at most every 15 minutes for each browser, counting earlier visits and tries that failed, none while the tab is hidden, the browser is offline or the switch is off, and it gives up after 8 seconds. The last answer is kept in the browser for an hour. After that, or when anything goes wrong, campus has a clear day and the game says nothing.
 - **Checked on 2026-12-28:** the real service was asked once, with the exact address the game uses. The fields, their units and the shape of the answer are what `read()` expects, and it answers pages on other sites (CORS). That answer, overcast and 6.9 °C, is in `test/weather.test.mjs`. The address has to be allowed in the page’s security rules too (`WEATHER` in `server/site.mjs`), and a test compares the two. **Not checked:** a real answer while it rains, snows or is foggy. What those codes mean is written from memory of Open-Meteo’s [documentation](https://open-meteo.com/en/docs).
 - **Guessed:** how hard each weather code rains or snows, how many drops there are, how fast they fall, how thick the fog gets, how grey the sky and the picture turn, how much the sun dims under each, how dark and shiny wet ground gets and how long it takes to dry, and which way rain leans in wind: the wind's speed is real, its direction is not asked for. None of it has been seen on a screen.
-- **Left out:** walls, roofs, stairs and grass blades don’t get wet, only the ground. Rain falls through roofs and trees when you stand outside under them. Thunderstorms are rain with no lightning. Snow does not settle. Skipping the clock ahead keeps today’s weather. It starts on (`ON_AT_FIRST` in `weather.js`).
+- **Left out:** walls, roofs, stairs and grass blades don’t get wet, only the ground. Rain falls through roofs and trees when you stand outside under them. Thunderstorms are rain with no lightning. Snow does not settle. Setting another time keeps today’s weather. It starts on (`ON_AT_FIRST` in `weather.js`).
 - Other features can read `game.weather`: `{ kind, cloud, rain, snow, fog, windKmh, tempC, at, live }`. `kind` is `clear`, `cloud`, `fog`, `rain` or `snow`, the four after it go from 0 to 1, `tempC` is `null` when unknown, and `live` is false when the weather is not known or is switched off.
 
 **Seasons:** **Season** in Settings picks spring, summer, fall or winter. Each player has their own, and nothing is sent to friends.
@@ -337,7 +388,7 @@ To make the cherries real, give _Prunus_ a kind of its own in `treeKind()`, rebu
 
 **How many students are drawn:** at most 120 around you on Low, 200 on Medium and 300 on High, and 80 on every phone (`crowd` in `LEVELS`, `graphics-logic.js`). These numbers are guessed: nobody has measured what a student costs to draw. If the level drops while you play, the ones furthest off fade out over about a minute.
 
-**Raccoons and coyotes at night:** after dark, outdoors, a raccoon or a coyote sometimes turns up 26 to 44 m from you. There are never more than two, never two coyotes, and one at a time on a phone. Each player sees their own. They never come at anyone: `test/night-animals.test.mjs` checks that no step brings one nearer to a player who is close. They stay out of every quiet place in `quiet.js`, and 6 m clear of its edge. The game shows no words about them. Night is `isNight()` in `night-animals-logic.js`: it follows day and night (`game.daylight`) when that is in the game, and otherwise the same sun as the car lights, on the game's clock. With **Real daylight** off, which is how the game starts, it is never night, so they never come.
+**Raccoons and coyotes at night:** after dark, outdoors, a raccoon or a coyote sometimes turns up 26 to 44 m from you. There are never more than two, never two coyotes, and one at a time on a phone. Each player sees their own. They never come at anyone: `test/night-animals.test.mjs` checks that no step brings one nearer to a player who is close. They stay out of every quiet place in `quiet.js`, and 6 m clear of its edge. The game shows no words about them. Night is `isNight()` in `night-animals-logic.js`: it follows day and night (`game.daylight`) when that is in the game, and otherwise the same sun as the car lights, on the game's clock. So they come at night from the start. With **Always bright** on it is never night, so they never come.
 
 - **Real, each from a page read on 2026-12-28:** Metro Vancouver says its regional parks are habitat and travel corridors for wildlife including coyotes, that coyotes are active all year, and that people should never feed coyotes or try to get close to wildlife ([Wildlife Safety](https://metrovancouver.org/services/regional-parks/wildlife-safety)). The forest at the edge of our map is one of those parks, Pacific Spirit. The Stanley Park Ecology Society says coyotes are well adapted to living in cities and naturally scared of people, and can become bold and aggressive if people feed them ([Co-Existing with Coyotes](https://stanleyparkecology.ca/ecology/co-existing-with-coyotes/)). The Province says raccoons are not normally aggressive and rarely injure people, but can be dangerous when threatened or cornered, and that nobody should put food out for them ([Managing raccoon pests](https://www2.gov.bc.ca/gov/content/environment/pesticides-pest-management/managing-pests/animals/raccoons)). So in the game a coyote keeps well away and leaves if you come at it, and nobody can feed, pet or catch either animal.
 - **Not checked:** that coyotes and raccoons are seen on campus itself, and that they are about mostly at night. UBC's own pages on campus wildlife ([Coexisting with wildlife on campus](https://facilities.ubc.ca/?p=10717), [Coexisting with coyotes](https://srs.ubc.ca/?p=20678)) would not open for the tool we read pages with, so nothing here is taken from them. Read them, and correct this, before saying anything about campus wildlife to players.
@@ -345,11 +396,11 @@ To make the cherries real, give _Prunus_ a kind of its own in `treeKind()`, rebu
 - **Left out on purpose:** a cornered animal only stands still and then goes from sight. Nothing in the game bites, chases or frightens.
 - **Missing or wrong:** cars do not see them, and they may cross a road. They keep away from students and guards as they do from players, but students take no notice of them. They do not climb, and there are no pups, dens or sounds.
 
-**The gulls:** the gull that takes your food is made up, and so is how it behaves. How long food has to be out, how long it circles first, and how long it stays away afterwards are tuned by guess, not taken from real gulls. We name no species. The five wraps and their places are made up too. A wrap or a coffee cup counts as food: that is `food` in `KINDS` in `items-logic.js`. Each player sees their own gull, and what it takes goes back to its place for everyone, the way a marker does when a guard takes it. It never comes indoors, on a ride or the 99, during a game, or within 12 m of the quiet areas round Indigenous works. The bird itself keeps out of those areas too, all the way from flying in to flying off (`clearWay` in `gulls-logic.js`). It does fly through buildings and trees. It stays away at night (`game.daylight`). Without day and night in the game, it comes at any hour: `asleep` in `gulls-logic.js` is the one place to change that.
+**The gulls:** the gull that takes your food is made up, and so is how it behaves. How long food has to be out, how long it circles first, and how long it stays away afterwards are tuned by guess, not taken from real gulls. We name no species. The five wraps and their places are made up too. A wrap or a coffee cup counts as food: that is `food` in `KINDS` in `items-logic.js`. Each player sees their own gull, and what it takes goes back to its place for everyone, the way a marker does when a guard takes it. It never comes indoors, on a ride or the 99, during a game, or within 12 m of the quiet areas round Indigenous works. The bird itself keeps out of those areas too, all the way from flying in to flying off (`clearWay` in `gulls-logic.js`). It does fly through buildings and trees. It stays away at night (`game.daylight`), which never comes with **Always bright** on. Without day and night in the game, it comes at any hour: `asleep` in `gulls-logic.js` is the one place to change that.
 
 **Which graphics level Auto starts on:** it goes by the name of the graphics chip (`suits` in `graphics-logic.js`). Which names get which level is guessed, not measured on real computers. An AMD card has a number after RX and starts on High. AMD graphics built into a processor, such as RX Vega 10, start on Medium.
 
-**The student guide:** made up, and so are the six errands. Nobody waits like this at the real E or the real Nest. Where they stand, how far off they wave and how near a bike has to be are guessed.
+**The student guide:** made up, and so are the six errands. Nobody waits like this at the real E or the real Nest. Where they stand, how far off they wave and how near a bike has to be are guessed. The six quests are made up too, and so are their order and the 10 metres you carry the E.
 
 **What students say:** made-up small talk. The building names, floors, distances, bus stops and dates in it come from the game’s data. Floor counts may include basements. Building years are left out because some are renovation dates. Students never name the buildings in `leaveAlone`.
 
@@ -357,7 +408,7 @@ To make the cherries real, give _Prunus_ a kind of its own in `treeKind()`, rebu
 
 **Missing or wrong:**
 
-- You can go inside one building, the Abdul Ladha Science Student Centre, and only its ground floor. The one way through a building is the bus road under Exchange Residence. Its place is real, its width and height are estimates.
+- You can go inside one building, the Abdul Ladha Science Student Centre, and only its ground floor and mezzanine. The one way through a building is the bus road under Exchange Residence. Its place is real, its width and height are estimates.
 - 33 buildings, mostly newer than the scans, are flat-topped blocks.
 - Honouring Ancestors and Cycle of Life show only a name, because we found no picture of them. Eleven of the twelve Native Hosts signs are missing, because we could not tell which Nation is on which.
 - We couldn’t find a photo of the True North Tower. Its appearance is our best estimate.
@@ -366,13 +417,19 @@ To make the cherries real, give _Prunus_ a kind of its own in `treeKind()`, rebu
 - Each player sees different students, and a bike you move only moves for you.
 - HEIC photos open in Safari but not in most other browsers.
 
-## The feedback form
+## Suggestions and the feedback form
 
-**Suggestions** is at the top of the screen, on `B` and in the `Esc` menu once `FEEDBACK_FORM` in `public/lib.js` has a form's link. Without a link all three stay hidden. If the browser blocks the new tab, the game shows a link to press instead. The form takes any feedback, not only bugs. All but the last question are answered with a tap, because few people will type. The game fills in where you are standing, as the nearest building and its map position, and players can change it.
+**Suggestions** is at the top of the screen, on `B` and in the `Esc` menu. It opens a box to write in, and the game sends what you write to the game server at `/api/suggestions`.
+
+- **What is kept:** the text, the nearest building, the map position and the time, for a year. Not who sent it. Whoever runs the server reads them at `/reports.html`, beside the reports.
+- **Limits:** 1000 characters, 5 an hour for each person and 20 an hour for each connection.
+- **Without a server that takes them,** the form opens instead. `/api/health` says `suggestions: true` when the server does. An older server doesn’t say it.
+
+The form is `FEEDBACK_FORM` in `public/lib.js`. After you send a suggestion, a link offers it for rating the game. If the browser blocks the new tab, the game shows a link to press instead. All but the last question are answered with a tap, because few people will type. The game fills in where you are standing, as the nearest building and its map position, and players can change it.
 
 ## The photo form
 
-Add the form’s link to `PHOTO_FORM` in `public/lib.js` to show the photo button on the start screen and in the `Esc` menu. With no link, the button stays hidden. See [PHOTO-FORM.md](PHOTO-FORM.md) for the questions on the form.
+Add the form’s link to `PHOTO_FORM` in `public/lib.js` to show the photo button on the start screen, and on the live site a link in the form for leaving a photo. With no link, both stay hidden. See [PHOTO-FORM.md](PHOTO-FORM.md) for the questions on the form.
 
 ## Rewind
 
@@ -398,10 +455,13 @@ The server decides everything. The browser only asks, so a changed copy of the g
 
 - New people go to the busiest public lobby with fewer than 90 in it. The last 10 of the 100 places are for friends coming in by link.
 - The lobby is at the end of an invite link, after `~`. Codes are signed, so nobody can guess one or make one up.
-- If the host leaves, whoever has been there longest takes over. A host who is back within 5 minutes gets it back. If the host is still in the lobby on another line (a second window, or a connection that came back before the server dropped the old one), that line stays host. Whoever becomes host is no longer muted, because nobody can unmute themselves.
+- If the host leaves, whoever has been there longest takes over. A host who is back within 5 minutes gets it back. If the host is still in the lobby on another line (a second window, or a connection that came back before the server dropped the old one), that line stays host. Whoever becomes host is no longer muted, because nobody can unmute themselves. **Main menu** is different: the host’s game sends `close`, and the lobby ends for everyone in it.
 - When the server has `MAX_PLAYERS` connections it takes no more, and `/api/health` says `full`. Whoever is waiting asks that every 15 to 20 seconds, and not in a hidden tab. The order is not fair, on purpose: the server doesn't remember who is waiting, so the first to press Connect gets in. `test/queue.test.mjs` shows it.
 - Someone the server has never seen gets a signed pass, kept in their browser. That is how a mute, a kick or a removal lasts.
 - Muting is only for you. Blocking hides you both from each other.
+- Only the host can set the time (`time`), up to 366 days either way. The lobby keeps how far ahead it is (`ahead`) and tells everyone, also friends who join later. The public lobby is always on the real time.
+- The parts of your look that you chose yourself travel apart from its number, as `chosen`. A game or server from before choices still shows who the number is.
+- A game server older than the site still works. The site then falls back: suggestions open the form, each browser keeps its own clock, others see the look of the number alone, and a host who leaves passes the lobby on.
 - `test/lobbies.test.mjs` and `test/reports.test.mjs` show each rule at work.
 - Only someone within 60 metres of the volleyball court can send the score, whose turn it is to serve, or change the teams. The rule is in `props.js`, so it holds in a lobby a player hosts too. Where you are is what your own browser says, so a changed copy of the game can still pretend to be at the court. `test/together.test.mjs` and `test/direct.test.mjs` show it.
 
