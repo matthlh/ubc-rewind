@@ -30,6 +30,13 @@
   z-index: 1;
   background: var(--paper);
 }
+/* On the phone it stops below the page's padding, so this covers what scrolls past there. */
+.phone-page .wardrobe .you::before {
+  content: '';
+  position: absolute;
+  inset: -18px 0 100%;
+  background: inherit;
+}
 .wardrobe .try strong {
   display: block;
 }

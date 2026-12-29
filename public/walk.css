@@ -169,7 +169,7 @@ textarea {
     bottom: 8px;
     box-shadow:
       0 0 0 8px var(--paper),
-      0 16px 0 8px var(--paper);
+      0 28px 0 8px var(--paper);
   }
 }
 /* A laptop: everything on the card shows without scrolling. The card is wider, its spacing is tighter, and the two quiet
@@ -422,7 +422,7 @@ textarea {
     bottom: 0;
     box-shadow:
       0 0 0 8px var(--paper),
-      0 16px 0 8px var(--paper);
+      0 28px 0 8px var(--paper);
   }
 }
 
