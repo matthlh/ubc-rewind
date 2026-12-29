@@ -28,7 +28,8 @@ import { farSun, NearSun, takeFarSun } from './engine/sunlight.js'
 import { plantTrees, treeLibrary } from './ground/trees.js'
 import { makeYou } from './people/you.js'
 import { firstLook } from './people/look.js'
-import { api, SERVER } from '../api.js'
+import { api } from '../api.js'
+import { lobbyLine } from './online/tab-list.js'
 import { CAMPUSES, REWIND } from '../lib.js'
 import { el } from './engine/page.js'
 import { address } from './online/invites.js'
@@ -518,12 +519,11 @@ function tell() {
   const mark = landmarks?.near(me.pos.x, me.pos.z),
     b = mark ? null : you.nearestBuilding()
   write('place', mark?.name ?? b?.name ?? (game.region?.() || campus.name))
-  write('about', [mark?.by, b?.year && `Since ${b.year}`, state.started && here()].filter(Boolean).join('. '))
+  write('about', [mark?.by, b?.year && `Since ${b.year}`].filter(Boolean).join('. '))
+  write('company', state.started ? here() : '')
 }
 function here() {
-  if (company === null) return 'Reconnecting'
-  if (company) return `${company} other${company > 1 ? 's' : ''} here now`
-  return others.ws || SERVER ? 'Just you right now' : ''
+  return company === null ? 'Reconnecting' : lobbyLine(game.lobby, company + 1)
 }
 others.loadGhosts(id).catch(() => {})
 // Get the graphics card ready before the first picture is drawn, or that picture holds the page up.

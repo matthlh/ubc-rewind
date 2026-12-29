@@ -259,6 +259,7 @@ textarea {
   letter-spacing: -0.02em;
 }
 .where span {
+  display: block;
   font-size: 0.92rem;
 }
 /* Suggestions and bugs, top right on every screen. Phone and Menu are for screens without a keyboard: everyone else has a key for each. */
