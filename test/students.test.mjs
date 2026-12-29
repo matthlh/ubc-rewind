@@ -74,7 +74,7 @@ test('players keep their looks: nothing is printed on them unless they put it on
 test('prints fit in the spare room of the bone texture', () => {
   const { boneTexture } = skins(makePerson(student(0)))[0].skeleton,
     prints = FACE - PRINT_SLOTS // the bones and the colours come first, and the face right after
-  assert.ok(prints > BONES.length * 4 && boneTexture.image.width * boneTexture.image.height > FACE)
+  assert.ok(prints > BONES.length * 4 && boneTexture.image.width * boneTexture.image.height >= FACE + 3)
   const into = new Float32Array(PRINT_SLOTS * 4 + 8).fill(9)
   writePrints(into, 4, { back: { design: 'arc', ink: 0xffffff, edge: 0 }, bag: { design: 'plain', ink: 0xffffff } })
   assert.deepEqual([...into.slice(0, 5), ...into.slice(-4)], [9, 9, 9, 9, 0, 9, 9, 9, 9])

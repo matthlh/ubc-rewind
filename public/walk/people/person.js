@@ -19,7 +19,7 @@ import { makeMotion } from './limbs-motion.js'
 //   userData.startle()        looks surprised for a second
 //   userData.talking = true   their mouth moves until you set it back to false. faces.js does this from voice chat
 //   userData.won              1 or -1 while they show who won rock paper scissors. faces.js sets it
-//   userData.face             the eyes, eyebrows and mouth they show now. faces-logic.js picks them, so don't set it
+//   userData.face             how their eyes, brows and mouth are now. faces-logic.js picks them, so don't set it
 export function makePerson(look = 0, ghost = false, wear = '') {
   const root = new THREE.Group(),
     made = shapePerson(root, look, ghost, wear)

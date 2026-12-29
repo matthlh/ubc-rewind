@@ -1,7 +1,7 @@
 // How a person moves: walking, running, jumping, standing about, and every pose in mods.js.
 // Feet follow paths over the ground and the legs are solved to reach them, so a planted foot stays planted.
 import * as THREE from 'three'
-import { picture } from './faces-logic.js'
+import { faceNow } from './faces-logic.js'
 import { BONES, phoneProp, twoFingers } from './limbs-shape.js'
 import { clamp, lerp, smooth, TAU } from '../engine/maths.js'
 
@@ -192,7 +192,7 @@ export function makeMotion(root, { joints, express, style: { seed, tall, bag, co
     startled: 0, // seconds they still look surprised for
     talking: false, // you can hear their voice. faces.js says
     won: 0, // 1 if they just won rock paper scissors, -1 if they lost. faces.js says
-    face: null, // the eyes, eyebrows and mouth drawn on them now
+    face: null, // how their eyes, brows and mouth are now
   })
   userData.bones = joints
   userData.pose = name => {
@@ -208,7 +208,7 @@ export function makeMotion(root, { joints, express, style: { seed, tall, bag, co
     two?.material.color.set(colors.skin)
   }
 
-  const showFace = () => express((userData.face = picture(userData, time, seed)))
+  const showFace = dt => express((userData.face = faceNow(userData, time, seed)), dt)
   showFace()
 
   // Start easing from wherever the body is right now.
@@ -1089,7 +1089,7 @@ export function makeMotion(root, { joints, express, style: { seed, tall, bag, co
     since += dt
     // Someone out of view is not walked, and then only by a moment, but they get over it all the same.
     userData.startled = Math.max(0, userData.startled - Math.max(dt, userData.owed))
-    showFace()
+    showFace(dt)
     if (limp) {
       if (prop) prop.visible = false
       if (two) two.visible = false

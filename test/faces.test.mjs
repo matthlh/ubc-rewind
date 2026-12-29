@@ -1,9 +1,9 @@
-// The drawn faces: which one shows, when they blink, and mouths that move with a voice.
+// The faces: which one shows, when they blink, mouths that move with a voice, and the shapes of all that.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { blinking, FACES, faceFor, picture, saying, WHEN } from '../public/walk/people/faces-logic.js'
-import { CELL, PICTURES } from '../public/walk/people/faces-shape.js'
-import { FACE, style } from '../public/walk/people/limbs-shape.js'
+import { blinking, FACES, faceFor, faceNow, saying, WHEN } from '../public/walk/people/faces-logic.js'
+import { AT_REST, POSES as SHAPES, writeFace } from '../public/walk/people/faces-shape.js'
+import { FACE, faces, style } from '../public/walk/people/limbs-shape.js'
 import { makePerson, stroll } from '../public/walk/people/people.js'
 import { POSES } from '../public/walk/mods.js'
 import make from '../public/walk/people/faces.js'
@@ -46,13 +46,15 @@ test('rock paper scissors: the winner laughs, the loser is sad and a draw is hap
   assert.equal(faceFor({ act: 'pair', won: 0 }), 'happy')
 })
 
-test('every face is made of pictures that exist, and there is a square for every picture', () => {
-  for (const [name, f] of Object.entries(FACES))
-    for (const part of ['eyes', 'brows', 'mouth']) assert.ok(f[part] in PICTURES[part], `${name} ${part}`)
-  for (const part of Object.values(PICTURES)) assert.ok(Object.keys(part).length <= CELL.cols * CELL.rows)
-  // Neutral is all zeros, which is what a body has before anyone writes a face on it.
-  for (const part of ['eyes', 'brows', 'mouth'])
-    assert.equal(Object.keys(PICTURES[part]).indexOf(FACES.neutral[part]), 0, part)
+test('every face is made of shapes that exist, and no shape is left over', () => {
+  const used = { eyes: new Set(['shut']), brows: new Set(), mouth: new Set(['say', 'oh']) }
+  for (const [name, face] of Object.entries(FACES))
+    for (const part in used) {
+      assert.ok(face[part] in SHAPES[part], `${name} ${part}`)
+      used[part].add(face[part])
+    }
+  for (const part in used) assert.deepEqual([...used[part]].sort(), Object.keys(SHAPES[part]).sort())
+  assert.deepEqual(FACES.neutral, AT_REST)
 })
 
 test('people blink every few seconds, for a moment, and not all together', () => {
@@ -81,21 +83,21 @@ test('a shop dummy, which is put there once and never moves again, has its eyes 
 
 test('only open eyes blink', () => {
   const at = [...Array(1200)].map((_, i) => i * STEP).find(t => blinking(t, 3))
-  const eyes = act => picture({ act }, at, 3).eyes
+  const eyes = act => faceNow({ act }, at, 3).eyes
   assert.equal(eyes(''), 'shut')
   assert.equal(eyes('clap'), 'shut')
-  assert.equal(picture({ startled: 1 }, at, 3).eyes, 'shut')
-  assert.equal(eyes('cheer'), 'arcs')
+  assert.equal(faceNow({ startled: 1 }, at, 3).eyes, 'shut')
+  assert.equal(eyes('cheer'), 'squeezed')
   assert.equal(eyes('flex'), 'wink')
-  assert.equal(picture({ limp: true }, at, 3).eyes, 'crosses')
+  assert.equal(faceNow({ limp: true }, at, 3).eyes, 'dizzy')
 })
 
 test('a talking mouth opens and closes a few times a second, over any face, and goes back', () => {
   for (const act of ['', 'cheer', 'clap', 'lie', 'flex']) {
-    const quiet = picture({ act }, 1, 0),
+    const quiet = faceNow({ act }, 1, 0),
       mouths = []
     for (let t = 0; t < 2; t += STEP) {
-      const now = picture({ act, talking: true }, t, 0)
+      const now = faceNow({ act, talking: true }, t, 0)
       assert.equal(now.brows, quiet.brows)
       mouths.push(now.mouth)
     }
@@ -103,7 +105,7 @@ test('a talking mouth opens and closes a few times a second, over any face, and 
       opened = wide.filter((w, i) => w && !wide[i - 1]).length
     assert.ok(opened >= 4 && opened <= 12, `${act}: opened ${opened} times in two seconds`)
     assert.ok(wide.includes(false), `${act}: it closes too`)
-    assert.equal(picture({ act }, 3, 0).mouth, quiet.mouth)
+    assert.equal(faceNow({ act }, 3, 0).mouth, quiet.mouth)
   }
   // A mouth that is open already has to close to look like it is talking.
   assert.equal(FACES.laughing.mouth, 'laugh')
@@ -169,12 +171,60 @@ test('a new expression changes no shapes and nothing else about them', () => {
     shapes,
   )
   const changed = [...skeleton.boneMatrices.keys()].filter(i => skeleton.boneMatrices[i] !== before[i])
-  assert.ok(changed.length && changed.every(i => i >= FACE * 4 && i < FACE * 4 + 3), changed.join())
+  assert.ok(changed.length && changed.every(i => i >= FACE * 4 && i < FACE * 4 + 12), changed.join())
   // Putting a costume on, or a new look, leaves the face as it is.
   p.userData.dress('+goose')
   p.userData.become(9)
   assert.deepEqual(p.userData.face, FACES.dizzy)
-  assert.equal(skeleton.boneMatrices[FACE * 4], Object.keys(PICTURES.eyes).indexOf('crosses'))
+  assert.equal(skeleton.boneMatrices[FACE * 4 + 1], Object.keys(SHAPES.eyes).indexOf('dizzy'))
+})
+
+test('the face at rest in the picture is the one the head is built with', () => {
+  const { picture } = faces(),
+    { data, width } = picture.image
+  for (const [name, rough] of Object.entries({ 'close by': false, 'further off': true })) {
+    const p = makePerson(3)
+    p.userData.plain(rough)
+    const shown = p.children.filter(m => m.isSkinnedMesh && m.visible).map(m => m.geometry.attributes),
+      { moves, position, normal } = shown.find(a => a.moves.array.some(v => v))
+    let moving = 0
+    for (let i = 0; i < moves.count; i++) {
+      if (!moves.getX(i)) continue
+      moving++
+      const at = moves.getY(i) * 4
+      for (const k of [0, 1, 2]) assert.ok(Math.abs(data[at + k] - position.array[i * 3 + k]) < 1e-6, `${name} ${i}`)
+      for (const k of [0, 1, 2])
+        assert.ok(Math.abs(data[at + width * 4 + k] - normal.array[i * 3 + k]) < 1e-4, `${name} ${i} faces elsewhere`)
+    }
+    assert.ok(moving > 300, `${name}: ${moving} corners`)
+  }
+})
+
+test('every shape is a real one, and stays on the front of the head', () => {
+  const { data, width, height } = faces().picture.image
+  assert.equal(height, 2 * Math.max(...Object.values(SHAPES).map(part => Object.keys(part).length)))
+  assert.ok(width <= 4096, `${width} wide, and phones may stop at 4096`)
+  for (let row = 0; row < height; row += 2)
+    for (let i = row * width * 4; i < (row + 1) * width * 4; i += 4) {
+      const [x, y, z] = data.subarray(i, i + 3)
+      assert.ok(Math.abs(x) < 0.1 && y > 1.5 && y < 1.82 && z > -0.13 && z < 0.12, `${x} ${y} ${z}`)
+    }
+})
+
+test('a face slides from one shape to the next, and lands on it', () => {
+  const into = new Float32Array(14).fill(9),
+    { eyes } = SHAPES,
+    wide = Object.keys(eyes).indexOf('wide')
+  writeFace(into, 1, FACES.neutral)
+  assert.deepEqual([into[0], into[13], into[2], into[3]], [9, 9, 0, 1])
+  writeFace(into, 1, FACES.surprised, STEP)
+  assert.deepEqual([into[1], into[2]], [0, wide])
+  assert.ok(into[3] > 0 && into[3] < 0.5, `${into[3]} of the way after one picture`)
+  for (let t = 0; t < 0.1; t += STEP) writeFace(into, 1, FACES.surprised, STEP)
+  assert.deepEqual([into[1], into[2], into[3]], [0, wide, 1])
+  // With no time given it is there at once.
+  writeFace(into, 1, FACES.asleep)
+  assert.deepEqual([into[2], into[3]], [Object.keys(eyes).indexOf('shut'), 1])
 })
 
 test('whoever you can hear talking has a moving mouth, and it stops with them', () => {
