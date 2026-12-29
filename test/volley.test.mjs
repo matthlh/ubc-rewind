@@ -743,3 +743,27 @@ test('when whoever looks after the ball goes quiet, somebody else takes over soo
   // Someone who left is replaced at once, and someone who only watches never takes over.
   assert.ok(says({}, 0.1, 2, [2, 3]) && !says({}, 10, 9))
 })
+
+test('whoever only watches is not on a team, and whoever steps onto the court is until they walk away', () => {
+  for (const seat of T.BENCHES) assert.ok(!T.plays(seat, false), 'on a bench')
+  assert.ok(!T.plays({ u: -12.5, w: 0 }, false) && !T.plays({ u: 0, w: 5.5 }, false))
+  assert.ok(T.plays({ u: -4, w: 2 }, false))
+  // Back to serve, or off the side after a ball, and still playing.
+  assert.ok(T.plays({ u: -12.5, w: 0 }, true) && T.plays({ u: 3, w: 5.5 }, true))
+  assert.ok(!T.plays({ u: -13.5, w: 0 }, true) && !T.plays({ u: 0, w: 7 }, true))
+})
+
+test('people take turns to serve, and a serve nobody hits goes to the next one', () => {
+  const people = [8, 3, 5].map(n => ({ id: `p${n}`, n, side: n === 5 ? 1 : 0 })),
+    folk = T.lineup(people, T.makeBots(), true),
+    alone = T.lineup(people, T.makeBots(), true, [2, 1])
+  assert.deepEqual([0, 1, 2, 3].map(points => T.server(folk, 0, points).n), [3, 8, 3, 8]) // prettier-ignore
+  assert.ok(T.server(T.lineup([], T.makeBots(), true), 0, 7).bot)
+  // The next person, then a bot, so that two who are away do not hand it back and forth.
+  assert.equal(T.server(folk, 0, 0, 3).n, 8)
+  const bot = T.server(folk, 0, 0, 8)
+  assert.ok(bot.bot && bot.side === 0 && bot.on)
+  // With no bots it goes round, and with nobody else there is no one.
+  assert.equal(T.server(alone, 0, 0, 8).n, 3)
+  assert.equal(T.server(alone, 1, 0, 5), undefined)
+})

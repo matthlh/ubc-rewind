@@ -21,6 +21,7 @@ const { Ball, COURT, fall, NET, RADIUS, sideOf, sign } = V
 const SEE = 170, // metres. The court is drawn from this far
   AWAKE = 60, // and the players without a person from this far
   SEAT = 0.48, // metres, how high the benches are
+  TURN = 20, // seconds somebody has to serve before the ball goes to the next one
   STRETCH = { easy: 2.1, sharp: 1.1 }, // metres from the ball a press still carries you to it
   CALLS = ['Digit1', 'Digit2', 'Digit3', 'Digit4'], // the keys for who you set, in Advanced: left, middle, right and the pipe
   TEAMS = 'KeyP', // the key for your position, the game and the teams
@@ -83,12 +84,13 @@ export default function make(game) {
   reset()
 
   /* ---------- Everyone at the court ---------- */
-  const inReach = p => Math.abs(p.u) < 13 && Math.abs(p.w) < 6.2
   const spotOf = p => ({ ...V.toCourt(p.x, p.z), up: 0 })
   let folk = [], // people and bots who are playing: { id, side, u, w, up, bot }
     humans = []
   const bots = T.makeBots(LOOKS),
-    places = new Map() // what the others say about themselves
+    places = new Map(), // what the others say about themselves
+    joined = new Set() // which of the others play. Whoever is only watching is not in it
+  let playing = false // whether you do
   let role = null, // your spot on the team, as an index into ROLES
     call = 0, // the set you call, an index into SETS. 0 in Beginner
     teams = { game: 0, sizes: [6, 6], n: 0, by: 0 }, // n: 0 until somebody changes it, and by: who did
@@ -97,7 +99,8 @@ export default function make(game) {
   function gather() {
     humans = []
     const mine = V.toCourt(me.pos.x, me.pos.z)
-    if (state.started && inReach(mine)) {
+    playing = state.started && T.plays(mine, playing)
+    if (playing) {
       if (role === null) {
         role = known.spots?.[mode] ?? (mode ? 0 : 1)
         callFor()
@@ -109,8 +112,11 @@ export default function make(game) {
       if (!p.to) continue
       const at = V.toCourt(p.body.position.x, p.body.position.z),
         n = id % 10000
-      if (inReach(at))
+      if (!T.plays(at, joined.has(n))) joined.delete(n)
+      else {
+        joined.add(n)
         humans.push({ id: key(n), n, side: sideOf(at.u), ...at, up: p.body.userData.up ?? 0, ...places.get(n) })
+      }
     }
     const busy = humans.length > 0 && match.phase !== 'idle'
     folk = T.lineup(humans, bots, busy, teams.sizes)
@@ -125,7 +131,7 @@ export default function make(game) {
   const tellPlace = to => role !== null && game.tell('court', V.packPlace(role, call), to)
   // Your position, which you pick on the card and keep. Whoever the game moves takes one that is left.
   function pick(n) {
-    role = n
+    if (playing) role = n
     known.spots = Object.assign([1, 0], known.spots, { [mode]: n })
     save()
     callFor()
@@ -181,7 +187,13 @@ export default function make(game) {
   }
   const here = () => humans.some(h => h.me)
   // Who says what the bots do and when a point is over.
-  const boss = () => V.looksAfter(match, humans.map(h => h.n), myId(), clock) // prettier-ignore
+  const boss = () =>
+    V.looksAfter(
+      match,
+      humans.map(h => h.n),
+      myId(),
+      clock,
+    )
 
   /* ---------- Telling the others ---------- */
   const share = to =>
@@ -249,15 +261,16 @@ export default function make(game) {
     if (V.won(match.score)) match.score = [0, 0]
     // A side with nobody on it does not serve.
     if (!folk.some(p => p.side === match.first)) match.first = 1 - match.first
-    const side = match.first,
-      people = humans.filter(h => h.side === side).sort((a, b) => a.n - b.n)
+    const side = match.first
     match.rally = { ...V.rally(), side }
-    if (people.length)
-      change({ phase: 'held', by: people[(match.score[0] + match.score[1]) % people.length].n, kind: '' })
-    else {
-      const own = bots.filter(b => b.on && b.side === side)
-      change({ phase: 'held', who: own[(match.score[0] + match.score[1]) % own.length]?.slot ?? 0, kind: '' })
-    }
+    give(T.server(folk, side, match.score[0] + match.score[1]))
+  }
+  const give = p => change({ phase: 'held', kind: '', ...(p?.bot ? { who: p.slot } : p && { by: p.n }) })
+  // Whoever has the ball does not serve. Everyone at the court works out the same next one.
+  function passOn() {
+    const next = T.server(folk, match.rally.side, match.score[0] + match.score[1], match.by)
+    for (const p of others.people.values()) p.body.userData.holding = 0
+    next ? give(next) : lay()
   }
   function lay(u = START.u, w = START.w) {
     match.ball.put({ u, y: ground(u, w) + RADIUS, w, vu: 0, vy: 0, vw: 0, spin: 0 })
@@ -1019,6 +1032,9 @@ export default function make(game) {
           text: 'Pick up the volleyball',
           d,
           act() {
+            // Whoever picks it up plays, even from behind the line. A friend hears that before they hear who has the ball.
+            playing = true
+            gather()
             match.score = clock - match.since > 90 ? [0, 0] : match.score
             match.rally = { ...V.rally(), side: side() }
             change({ phase: 'held', kind: '', first: side() })
@@ -1038,7 +1054,9 @@ export default function make(game) {
     hear(id, m) {
       if (m.k === 'court') {
         const at = V.unpackPlace(m.n)
-        if (at) places.set(id % 10000, at)
+        if (!at) return
+        places.set(id % 10000, at)
+        joined.add(id % 10000)
         return
       }
       if (m.k === 'teams') {
@@ -1121,9 +1139,9 @@ export default function make(game) {
       }
       if (match.phase === 'held') carried()
       else flyOn(dt)
-      // Whoever has to serve has wandered off, or their tab is asleep. Anyone else at the court can put the ball down.
-      const stuck = match.phase === 'held' && !match.who && match.by !== myId() && clock - match.since > 40
-      if (here() && stuck) lay()
+      // Whoever has to serve is not there, or their tab is asleep. Anyone else who plays can pass the ball on.
+      const stuck = match.phase === 'held' && !match.who && match.by !== myId() && clock - match.since > TURN
+      if (here() && stuck) passOn()
       else if (here() && match.phase !== 'idle' && boss()) {
         // Tossed up and not hit: they get it back.
         if (match.phase === 'live' && match.down && match.rally.kind === 'lift')
@@ -1142,10 +1160,10 @@ export default function make(game) {
         match.score = [0, 0]
         match.ball.put({ u: START.u, y: ground(START.u, START.w) + RADIUS, w: START.w, vu: 0, vy: 0, vw: 0, spin: 0 })
       }
-      const playing = here() && match.phase !== 'idle'
-      view(playing)
+      const busy = here() && match.phase !== 'idle'
+      view(busy)
       // Nobody walks through the game, not even where somebody walked before.
-      if (playing) for (const g of others.ghosts ?? []) if (inReach(spotOf(g.body.position))) g.body.visible = false
+      if (busy) for (const g of others.ghosts ?? []) if (T.inReach(spotOf(g.body.position))) g.body.visible = false
       for (const b of bots) moveBot(b, dt, far < AWAKE, far < AWAKE + 20)
       pepper(dt)
       court.net.update(dt)
@@ -1158,6 +1176,8 @@ export default function make(game) {
       view(false)
       press = wind = plan = null
       places.clear()
+      joined.clear()
+      playing = false
       setTeams({ game: 0, sizes: [6, 6], n: 0, by: 0 })
       body.userData.holding = game.hands?.item ? body.userData.holding : 0
       reset()

@@ -159,6 +159,23 @@ export function pepper(t) {
   }
 }
 
+/* ---------- Who plays ---------- */
+// The court with room behind and beside it. A player may go that far for a ball or to serve.
+export const inReach = p => Math.abs(p.u) < 13 && Math.abs(p.w) < 6.2
+// You join by stepping onto the court, and are in until you walk away from it. Next to it, as on a bench, you only watch.
+// joined: they play already.
+export const plays = (p, joined) => inReach(p) && (joined || V.inside(p.u, p.w))
+// Who serves for a side: people before bots, taking turns by the points played. after: the n of a person who had the ball and did
+// not serve. Then it is the next person, then a bot, then the people before them. Gives nobody if there is no one else.
+export function server(folk, side, points, after = null) {
+  const team = folk.filter(p => p.side === side),
+    people = team.filter(p => !p.bot).sort((a, b) => a.n - b.n),
+    bots = team.filter(p => p.bot),
+    turn = list => list[points % list.length]
+  if (after === null) return turn(people) ?? turn(bots)
+  return people.find(p => p.n > after) ?? turn(bots) ?? people.find(p => p.n < after)
+}
+
 /* ---------- Who has which job ---------- */
 // people: [{ id, n, side, role }], where role is the job they say they have. Two who want the same one: the lower n keeps it and
 // the other gets the next free one. Bots have the rest. Gives everyone who is playing.
