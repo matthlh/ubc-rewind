@@ -14,7 +14,7 @@ export const FACES = {
   wink: { eyes: 'wink', brows: 'none', mouth: 'smirk' },
   asleep: { eyes: 'shut', brows: 'none', mouth: 'flat' },
 }
-// The face that goes with a pose from POSES in mods.js. Any other pose is neutral.
+// The face that goes with a pose from POSES in mods.js. Any other pose is neutral, except down: faceFor checks that one first.
 export const WHEN = {
   cheer: 'laughing',
   jacks: 'laughing',
@@ -25,7 +25,6 @@ export const WHEN = {
   flex: 'wink',
   push: 'angry',
   lie: 'asleep',
-  down: 'dizzy',
 }
 
 // Strongest first. limp: knocked over. startled: seconds of surprise left, after a push that did not knock them over.

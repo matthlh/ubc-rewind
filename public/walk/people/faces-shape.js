@@ -31,7 +31,7 @@ export const PICTURES = {
     scowl: { line: 'M-6 14Q0 10 6 14' },
     wavy: { line: 'M-8 13q2-3 4 0t4 0 4 0 4 0' },
     smirk: { line: 'M-6 11Q2 17 8 9' },
-    say: { fill: oval(0, 13, 6, 4.4) }, // half of talking. The other half is their own mouth
+    say: { fill: oval(0, 13, 6, 4.4) }, // wide open, for talking
   },
 }
 const PARTS = Object.keys(PICTURES),

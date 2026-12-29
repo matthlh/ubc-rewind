@@ -203,9 +203,8 @@ export function makeMotion(root, { joints, express, style: { seed, tall, bag, co
     two?.material.color.set(colors.skin)
   }
 
-  // What their face shows, from faces-logic.js.
-  const look = () => express((userData.face = picture(userData, time, seed)))
-  look()
+  const showFace = () => express((userData.face = picture(userData, time, seed)))
+  showFace()
 
   // Start easing from wherever the body is right now.
   function ease(seconds) {
@@ -229,7 +228,7 @@ export function makeMotion(root, { joints, express, style: { seed, tall, bag, co
         for (const b of [joints.hips, joints.chest, joints.head, joints.handL, joints.handR, joints.toeL, joints.toeR])
           b.rotation.set(0, 0, 0)
       } else ease(0.55)
-      look()
+      showFace()
     },
   })
 
@@ -1084,7 +1083,7 @@ export function makeMotion(root, { joints, express, style: { seed, tall, bag, co
     time += dt
     since += dt
     userData.startled = Math.max(0, userData.startled - dt)
-    look()
+    showFace()
     if (limp) {
       if (prop) prop.visible = false
       if (two) two.visible = false

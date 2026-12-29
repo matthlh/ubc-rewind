@@ -40,7 +40,7 @@ test('being knocked over beats being pushed, which beats an emote', () => {
   assert.equal(faceFor({ startled: 0, act: 'cheer' }), 'laughing')
 })
 
-test('every face is made of pictures that exist, and every picture fits its own part of the face', () => {
+test('every face is made of pictures that exist, and there is a square for every picture', () => {
   for (const [name, f] of Object.entries(FACES))
     for (const part of ['eyes', 'brows', 'mouth']) assert.ok(f[part] in PICTURES[part], `${name} ${part}`)
   for (const part of Object.values(PICTURES)) assert.ok(Object.keys(part).length <= CELL.cols * CELL.rows)

@@ -869,7 +869,7 @@ function face(dx, dy, dz) {
   let x = dx * SKULL[0] * (1 - 0.2 * low ** 2 + 0.16 * bump(low, 0, 0, 0.78, 0, 0, 0.22)),
     y = dy * SKULL[1],
     z = dz * SKULL[2] * (dz < 0 ? 1 - 0.08 * front : 1.04 - 0.34 * low)
-  z -= low * front * 0.012 + 0.008 * bump(Math.abs(dx), dy, 0, 0, -0.88, 0, 0.24) * front
+  z -= low * front * 0.012 + 0.008 * bump(dx, dy, 0, 0, -0.88, 0, 0.24) * front
   return [CENTRE[0] + x, CENTRE[1] + y, CENTRE[2] + z]
 }
 function buildHead({ hair, hat, slight, gear, over, hood, outfit }, detail) {
