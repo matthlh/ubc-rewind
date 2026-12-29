@@ -17,9 +17,11 @@ export default async function make(game) {
   for (const b of open) shown.push(await furnished(b))
 
   const here = (x = me.pos.x, z = me.pos.z) => open.find(b => b.year <= state.year && b.indoors.open(x, z)) ?? null
-  // The height of the ceiling over a spot. Infinity outdoors.
-  game.lid = (x, z) => Math.min(Infinity, ...open.map(b => b.indoors.lid(x, z)))
+  // The height of the ceiling over a spot, for something at height y. Infinity outdoors.
+  game.lid = (x, z, y) => Math.min(Infinity, ...open.map(b => b.indoors.lid(x, z, y)))
   game.indoors = here
+  // The stairs and the floors upstairs are things to stand on. See perches in mods.js.
+  for (const b of open) (game.perches ??= []).push((x, z) => (b.year <= state.year ? b.indoors.perch(x, z) : -Infinity))
 
   /* ---------- Seats ---------- */
   let sat = null, // { x, z, from }
@@ -28,20 +30,27 @@ export default async function make(game) {
   const offered = { text: '', d: 0, act: null }
   const taken = (x, z) => {
     for (const p of others.people.values())
-      if (p.act === 'sit' && Math.hypot(p.body.position.x - x, p.body.position.z - z) < 0.35) return true
+      if (
+        p.act === 'sit' &&
+        Math.abs(p.body.position.y - me.pos.y) < 1 &&
+        Math.hypot(p.body.position.x - x, p.body.position.z - z) < 0.35
+      )
+        return true
     return false
   }
+  const free = () => here()?.indoors.seat(me.pos.x, me.pos.z, 1.1, taken, me.pos.y)
   function sit() {
-    const s = here()?.indoors.seat(me.pos.x, me.pos.z, 1.1, taken)
+    const s = free()
     if (!s || me.act) return
     sat = { x: s.x, z: s.z, from: [me.pos.x, me.pos.z] }
     userData.seat = s.high
     me.act = 'sit'
     me.pos.x = s.x
     me.pos.z = s.z
-    me.pos.y = game.land.at(s.x, s.z)
+    me.pos.y = game.land.at(s.x, s.z) + s.base
     me.yaw = s.turn
-    me.vx = me.vz = me.vy = me.up = me.on = me.speed = 0
+    me.vx = me.vz = me.vy = me.speed = 0
+    me.up = me.on = s.base
   }
   function stand() {
     if (!sat) return
@@ -56,8 +65,8 @@ export default async function make(game) {
   return {
     offer() {
       if (sat) return Object.assign(offered, { text: 'Stand up', d: 0, act: stand })
-      if (me.act || me.up || game.ride?.kind || userData.limp) return null
-      const s = here()?.indoors.seat(me.pos.x, me.pos.z, 1.1, taken)
+      if (me.act || me.up > (me.on || 0) + 0.02 || game.ride?.kind || userData.limp) return null
+      const s = free()
       return s && Object.assign(offered, { text: 'Sit down', d: s.d, act: sit })
     },
     move(dt, { f, s, jump }) {
@@ -79,9 +88,9 @@ export default async function make(game) {
     update() {
       for (const p of others.people.values())
         if (p.act === 'sit') {
-          const { x, z } = p.body.position,
+          const { x, y, z } = p.body.position,
             b = here(x, z)
-          p.body.userData.seat = b ? b.indoors.seatAt(x, z) : 0
+          p.body.userData.seat = b ? b.indoors.seatAt(x, z, y) : 0
         }
       if (told || !state.started || me.up > 0.5) return
       for (const b of open)
@@ -97,23 +106,25 @@ export default async function make(game) {
     const b = here()
     if (!b) return
     const inn = b.indoors,
-      { x, z } = me.pos,
+      { x, y, z } = me.pos,
       up = Math.sin(me.pitch),
       flat = Math.max(0.2, Math.cos(me.pitch)),
       [rx, rz] = [Math.cos(me.yaw), -Math.sin(me.yaw)],
       [bx, bz] = [Math.sin(me.yaw), Math.cos(me.yaw)],
       // First to the side, over your shoulder, then back from there.
-      side = Math.max(0, Math.min(0.45, inn.sight(x, z, rx, rz, 0.75) - 0.3)),
+      side = Math.max(0, Math.min(0.45, inn.sight(x, z, rx, rz, 0.75, y) - 0.3)),
       sx = x + rx * side,
       sz = z + rz * side,
       // A camera has some width, so look back along three lines.
-      clear = Math.min(...[-0.2, 0, 0.2].map(k => inn.sight(sx + rx * k, sz + rz * k, bx, bz, 3.4 * flat + 0.3))),
+      clear = Math.min(...[-0.2, 0, 0.2].map(k => inn.sight(sx + rx * k, sz + rz * k, bx, bz, 3.4 * flat + 0.3, y))),
       back = Math.max(0.05, clear - 0.3),
       cx = sx + bx * back,
       cz = sz + bz * back,
-      eye = me.pos.y + 1.81,
-      top = inn.headroom(cx, cz)
-    camera.position.set(cx, Math.max(me.pos.y + 0.3, Math.min(top, eye - (up * back) / flat)), cz)
+      eye = y + 1.81,
+      top = Math.min(inn.headroom(cx, cz, y), inn.headroom(x, z, y)),
+      // Stairs behind you can be higher than your feet.
+      low = Math.max(y, game.land.at(cx, cz, y + 1.9)) + 0.3
+    camera.position.set(cx, Math.max(low, Math.min(top, eye - (up * back) / flat)), cz)
   }
 
   /* ---------- What you see ---------- */
@@ -245,7 +256,7 @@ function sheet(inn, words, scale) {
   // Soft shadows under the furniture.
   for (const f of inn.furniture) {
     const p = PIECES[f.kind]
-    if (!p) continue
+    if (!p || f.base) continue
     const w = (f.size ? f.size / 2 : p.wide) * 1.25,
       d = p.deep * 1.35
     ctx.save()
@@ -261,11 +272,12 @@ function sheet(inn, words, scale) {
     ctx.restore()
   }
   ctx.restore()
+  patterns(ctx, some)
   for (const w of words) {
     const exit = w.text === 'EXIT'
-    ctx.fillStyle = exit ? '#1b1c1e' : /^\d+$/.test(w.text) ? '#22304a' : '#141516'
+    ctx.fillStyle = exit ? '#f4f1ea' : /^\d+$/.test(w.text) ? '#22304a' : '#141516'
     ctx.fillRect(w.x, w.y - 3, w.wide, w.high + 6)
-    ctx.fillStyle = exit ? '#ff4a36' : '#fff'
+    ctx.fillStyle = exit ? '#cf2a20' : '#fff'
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
     let size = w.high * 0.78
@@ -274,4 +286,62 @@ function sheet(inn, words, scale) {
     ctx.fillText(w.text, w.x + w.wide / 2, w.y + w.high * 0.54)
   }
   return c
+}
+// The patches under the floor: the timber ceiling, the raised pattern in the concrete, blue tiles and brown wood.
+function patterns(ctx, some) {
+  const patch = ([x, y, w, h], colour, draw) => {
+    ctx.save()
+    ctx.beginPath()
+    ctx.rect(x, y, w, h)
+    ctx.clip()
+    ctx.fillStyle = colour
+    ctx.fillRect(x, y, w, h)
+    ctx.translate(x, y)
+    draw(w, h)
+    ctx.restore()
+  }
+  patch(SHEET.planks, '#c08a4a', (w, h) => {
+    for (let i = 0; i < 9; i++) {
+      ctx.fillStyle = `rgba(${some() > 0.5 ? '255,214,150' : '90,45,10'},${0.05 + some() * 0.12})`
+      ctx.fillRect(0, (i * h) / 9, w, h / 9)
+      ctx.fillStyle = 'rgba(60,30,8,.5)'
+      ctx.fillRect(0, (i * h) / 9, w, 1.3)
+    }
+  })
+  // No one could draw the real pattern from a photo this small, so this is only the feel of it: rough lumps in a grey sheet.
+  patch(SHEET.relief, '#73777a', (w, h) => {
+    for (let i = 0; i < 900; i++) {
+      // Gathered in places, with plain sheet between them.
+      const x = some() * w,
+        y = some() * h,
+        r = 1 + some() * 7
+      if (Math.sin(x * 0.045 + 1) + Math.sin(y * 0.07 + x * 0.02) + some() * 0.8 < -0.6) continue
+      ctx.fillStyle =
+        some() > 0.35 ? `rgba(176,176,168,${0.1 + some() * 0.22})` : `rgba(52,54,58,${0.1 + some() * 0.22})`
+      ctx.beginPath()
+      ctx.ellipse(x, y, r, r * (0.4 + some() * 0.7), some() * 3, 0, 7)
+      ctx.fill()
+    }
+  })
+  patch(SHEET.blue, '#1d4d8a', (w, h) => {
+    const [n, m] = [24, 9]
+    for (let i = 0; i < n; i++)
+      for (let j = 0; j < m; j++) {
+        ctx.fillStyle = `rgba(${some() > 0.5 ? '120,190,240' : '0,20,70'},${some() * 0.07})`
+        ctx.fillRect((i * w) / n, (j * h) / m, w / n, h / m)
+      }
+    ctx.fillStyle = 'rgba(10,34,74,.45)'
+    for (let i = 1; i < n; i++) ctx.fillRect((i * w) / n, 0, 1.2, h)
+    for (let j = 1; j < m; j++) ctx.fillRect(0, (j * h) / m, w, 1.2)
+  })
+  for (const [where, colour] of [
+    [SHEET.panel, '#80522f'],
+    [SHEET.timber, '#bb8041'],
+  ])
+    patch(where, colour, (w, h) => {
+      for (let i = 0; i < 90; i++) {
+        ctx.fillStyle = `rgba(${some() > 0.5 ? '225,170,105' : '70,34,10'},${0.05 + some() * 0.14})`
+        ctx.fillRect(some() * w, 0, 1 + some() * 3, h)
+      }
+    })
 }

@@ -116,7 +116,8 @@ export function makeYou(game) {
       me.vy = me.on ? 0 : -0.01
     } else {
       me.on = top
-      if (air || me.up > top + 0.01) {
+      // Going down stairs your feet stay on them.
+      if (air || me.up > top + 0.2) {
         // At the middle speed of the frame, so that a jump is as high at any frame rate.
         me.up = Math.max(me.on, me.up + (me.vy - 6 * dt) * dt)
         me.vy -= 12 * dt
@@ -150,7 +151,7 @@ export function makeYou(game) {
         const x = me.pos.x + dz * k,
           z = me.pos.z - dx * k
         return inn
-          ? inn.sight(x, z, dx, dz, most + 0.3)
+          ? inn.sight(x, z, dx, dz, most + 0.3, me.pos.y)
           : (walls.look(x, z, dx, dz, most + 0.3, state.year)?.t ?? most + 0.3)
       }),
     ) - 0.3
@@ -163,8 +164,8 @@ export function makeYou(game) {
         yaw: me.yaw,
         pitch: me.pitch,
         room: room(inn),
-        low: (x, z) => land.at(x, z) + 0.3,
-        high: (x, z) => inn?.headroom(x, z) ?? Infinity,
+        low: (x, z) => land.at(x, z, me.pos.y + 1.6) + 0.3, // stairs behind you are higher than your feet
+        high: (x, z) => inn?.headroom(x, z, me.pos.y) ?? Infinity,
         was: round ?? 0,
         ease: ease(9),
       })

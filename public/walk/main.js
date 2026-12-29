@@ -140,6 +140,7 @@ if (extras) {
 await breathe()
 const buildings = readBuildings(campus, world, scan, tones)
 layFloors(land, buildings)
+for (const b of buildings) b.indoors?.clear(land.trees ?? world.trees)
 await breathe()
 const walls = new Walls(buildings, land.trees ?? world.trees)
 await breathe()
