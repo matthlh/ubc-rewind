@@ -53,7 +53,7 @@ MEET_URL=ws://localhost:4174 node scripts/build-site.mjs
 
 ## The site on Vercel
 
-The Vercel project `ubc-rewind` is linked to this repository. Every push to `main` publishes, and every pull request gets its own preview, which only the owner can open. `vercel.json` says how to build it: if a test fails, nothing is published.
+The Vercel project `ubc-rewind` is linked to this repository. Every push to `main` publishes, and every pull request gets its own preview, which only the owner can open. `vercel.json` says how to build it: if a test fails, nothing is published. It also stops other sites from showing the game inside their own pages. The rest of the security rules are in the page itself, from `server/site.mjs`.
 
 | Variable | What it does |
 | --- | --- |
