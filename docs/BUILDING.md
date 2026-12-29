@@ -348,6 +348,8 @@ To make the cherries real, give _Prunus_ a kind of its own in `treeKind()`, rebu
 
 **Which graphics level Auto starts on:** it goes by the name of the graphics chip (`suits` in `graphics-logic.js`). Which names get which level is guessed, not measured on real computers. An AMD card has a number after RX and starts on High. AMD graphics built into a processor, such as RX Vega 10, start on Medium.
 
+**The student guide:** made up, and so are the six errands. Nobody waits like this at the real E or the real Nest. Where they stand, how far off they wave and how near a bike has to be are guessed.
+
 **What students say:** made-up small talk. The building names, floors, distances, bus stops and dates in it come from the game’s data. Floor counts may include basements. Building years are left out because some are renovation dates. Students never name the buildings in `leaveAlone`.
 
 **The phone:** it uses UBC’s blues, but its layout, signal, battery and hills are made up. It is not UBC’s app.

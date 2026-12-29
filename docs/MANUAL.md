@@ -12,7 +12,7 @@ This guide covers the controls and activities in [UBC Rewind](https://ubc-rewind
 
 A student in a UBC hoodie waits by the E and gives you six small errands: walk over to them, throw the basketball, high-five them, find the Nest on the map, ride a bike there, and open **Photos**. A card in the corner says what to do next. Finish and the UBC hoodie is in your wardrobe.
 
-It starts by itself the first time you play, unless you came through a friend’s link. `G` skips it. To start it later, walk up to the student and press `E`, or press `Esc` and choose **Start your first day**.
+It starts by itself the first time you play, unless you came through a friend’s link. `G` skips it. To start it later, walk up to the student and press `E`, or press `Esc` and choose **Start your first day**. There is none in the years before the Nest was built.
 
 ## Controls
 
