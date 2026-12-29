@@ -139,6 +139,7 @@ A file ending in `-logic.js` has the rules of something and draws nothing, so te
 | `phone*.js`, `leave.js`, `memories.js` | The phone and its apps, and what people leave on campus |
 | `map-*.js`, `minimap.js` | The flat map, drawn from the campus files: its squares, places, marks and touch, and the round one in the corner |
 | `guide.js`, `guide-logic.js` | Showing a new player around, and how full the bar is for each step |
+| `phone-timetable.js`, `timetable-logic.js` | The Timetable app: your own classes, the walk from each to the next, and walking it. `timetable-logic.js` checks what was typed, puts a day in order, finds the way and says which changes are tight. Kept only in this browser, through `engine/store.js`. See [Your timetable](#your-timetable) |
 | `phone.js`, `phone.css` | The phone: its case, home screen and dock (`DOCK`), and opening apps |
 | `start-view*.js` | The picture behind the start screen: you, standing on the E |
 | `dev.js` | Developer tools |
@@ -206,6 +207,22 @@ Lanes, speed limits, crossings, stop signs and car parks come from OpenStreetMap
 - **Guessed:** how many cars there are, what they look like, and which parking stalls are full. The cars don’t represent real makes.
 - **Simplified:** no traffic lights. Cars take turns at every junction. Nobody drives faster than 54 km/h.
 - Each player sees their own cars and students. The game only creates the ones nearby.
+
+## Your timetable
+
+A player types in their own classes: days, start and end, a building from the game's own list, and a name if they like. A timetable says where a person will be and when, so:
+
+- **It is saved only on the player's device**, under `rewind-timetable`, through `engine/store.js`. It is never sent to the server, to other players, into invite links or into reports. No message between players was added for it, so there is nothing in `online/fair.js`. `test/timetable.test.mjs` runs the app with a game where touching `tell`, `others`, `memories`, `invite`, `report`, `lobby` or `voice` throws, and checks that the only thing it asks the web for is the campus's own file of paths, with nothing sent along.
+- **Nothing is read from UBC's systems.** No sign-in and no import. Classes are typed in by hand.
+- **Clear my timetable** asks once, then leaves nothing in the browser.
+
+The walk between two classes uses the same paths and route finder as the students (`Network` in `crowd-plan.js`, from `ubcv.paths.json`). It tries every pair of doors of the two buildings and keeps the shortest. Like the students, it leans towards the malls, so it is a sensible way and not always the very shortest. 61 of the 432 buildings in `ubcv.json` have no door on the paths. A change to or from one of those says "No path found", and a walk leaves that class out.
+
+While a walk is on, the feature's `goal()` gives the maps the next class: an orange dot, kept on the rim of the round map until it is near, and an orange line along the way from the class before. For the first class the line starts where the player stands, if a path is within 60 m (`wayFrom`). `goalAt()` and `drawWay()` in `map-marks.js` draw them, and any feature can use them.
+
+- **Real:** building names and codes, doors and paths, all from the campus files. The time between two classes is worked out from the times the player typed.
+- **Guessed:** the real walking pace, 1.4 m/s (about 5 km/h), `REAL_WALK` in `timetable-logic.js`. It is a round number for an ordinary adult walk, not measured on campus and not from a UBC source, so every time shown with it says "about". A change is called tight with 2 minutes or less to spare (`SPARE`), and you have reached a class within 16 m of any of its doors (`REACH`). Both are guesses.
+- Not checked against a source, so not stated anywhere in the game: how long UBC leaves between classes.
 
 ## What is real and what is guessed
 

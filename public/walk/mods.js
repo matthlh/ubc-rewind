@@ -5,6 +5,7 @@
 //   update(dt, now)  runs every frame.
 //   offer()          { text, d, act } for the E key and the on-screen prompt, or null. d is metres away.
 //   where()          { x, z, yaw } to be drawn as the 99 on the maps, or null. Only bus.js has it.
+//   goal()           { x, z, name, line } where you are taking the player, drawn on the maps, or null. line is the way, as [x, z, ...]
 //   hear(id, m)      another player sent game.others.send({ t: 'do', k: 'name', n: [up to 6 numbers], to: playerId }). m has k, n and to.
 //
 //   fresh()          you are in a lobby, maybe a new one. Forget what other players did. What is different here comes next.
@@ -96,6 +97,7 @@ import share from './online/share.js'
 import limbs from './people/limbs.js'
 import minimap from './screen/minimap.js'
 import phone from './screen/phone.js'
+import timetable from './screen/phone-timetable.js'
 import emotes from './people/emotes.js'
 import crouch from './people/crouch.js'
 import items from './play/items.js'
@@ -159,6 +161,7 @@ export const MODS = [
   carry,
   board,
   phone,
+  timetable,
   minimap,
   guide,
   inside,

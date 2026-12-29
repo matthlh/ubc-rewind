@@ -61,10 +61,13 @@ Press `I`, or the **Phone** button on a touch screen.
 | Map | Shows where you are and which way you face. Search or tap a place, then press **Go there** |
 | Photos | What people left, and which buildings are still blank. Orange ones have something |
 | Leave something | Leaves a photo, clip or note right where you stand |
+| Timetable | Type in your own classes: the days, the times and the building. It shows the walk from each class to the next and tells you when a change is tight. Saved only on this device, and never sent anywhere |
 | Games | Everything you can play |
 | Settings | Graphics, look speed, whether people can push you, and which version you are playing |
 
 The round map at the top left turns as you look around and shows where the 99 is. N marks north. Click the map to open it fully.
+
+**Your timetable:** open **Timetable**, press **Add a class**, pick a building by its name or code, tick the days and set the times. Pick a day to see its classes in order, with how far each walk is, about how long it takes at a real walk, and how long you have. **Walk this route** marks your next class with an orange dot on both maps, and an orange line shows the way there. When you get there, it moves on to the next. **Start at my first class** puts you at the first one. To stop, open **Timetable** and press **Stop the walk**. Your timetable stays on this device: the game never sends it to the server or to other players, and **Clear my timetable** removes it.
 
 ## Things to pick up
 
