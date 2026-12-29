@@ -2,7 +2,10 @@
 import * as THREE from 'three'
 import { footing, turnBack } from '../ground/edge-logic.js'
 import { HOME, TALL } from '../play/carry-logic.js'
+import { toCourt } from '../play/volley-logic.js'
+import { inReach } from '../play/volley-team.js'
 import { JOG, RUN, WALK } from './pace.js'
+import { facing, makeView, SINK } from './view-logic.js'
 
 const GRAB = 1.1 // metres above your feet you can pull yourself up in a jump
 export function makeYou(game) {
@@ -129,12 +132,57 @@ export function makeYou(game) {
     me.pos.y = ground + me.up
     me.speed = Math.hypot(me.pos.x - before.x, me.pos.z - before.z) / Math.max(dt, 0.001)
   }
+  // Functions that are true while the view from the front won't do: you are aiming, or something has a camera of its own.
+  // You see yourself from behind for as long as one is, and then from the front again.
+  const holds = (game.fromBehind ??= [])
+  // volley.js keeps who plays in folk, which is old news once you have left the court.
+  holds.push(() => {
+    const v = game.volley
+    return Boolean(v) && v.S.phase !== 'idle' && v.folk.some(p => p.me) && inReach(toCourt(me.pos.x, me.pos.z))
+  })
+  const view = makeView(me, () => holds.some(held => held()))
+  let round = null // how far to the side the camera in front of you has gone, to keep out of a wall, or null with no such camera
+  let sunk = 0 // how far down it has gone with you
+
+  // The camera has some width, so it looks along three lines. Indoors the walls are the room's own.
+  const room = inn => (dx, dz, most) =>
+    Math.min(
+      ...[-0.25, 0, 0.25].map(k => {
+        const x = me.pos.x + dz * k,
+          z = me.pos.z - dx * k
+        return inn
+          ? inn.sight(x, z, dx, dz, most + 0.3)
+          : (walls.look(x, z, dx, dz, most + 0.3, state.year)?.t ?? most + 0.3)
+      }),
+    ) - 0.3
+  function frontCamera(dt, eye) {
+    const ease = rate => (calm || round === null ? 1 : 1 - Math.exp(-dt * rate))
+    sunk += ((SINK[me.act] ?? 0) - sunk) * ease(4)
+    const inn = game.indoors?.()?.indoors,
+      seen = facing({
+        at: { x: me.pos.x, y: eye - 0.2 - sunk, z: me.pos.z },
+        yaw: me.yaw,
+        pitch: me.pitch,
+        room: room(inn),
+        low: (x, z) => land.at(x, z) + 0.3,
+        high: (x, z) => (inn ? Math.min(inn.lid(x, z), inn.y + 2.8) - 0.2 : Infinity),
+        was: round ?? 0,
+        ease: ease(9),
+      })
+    round = seen.round
+    me.gaze = seen.yaw
+    camera.position.set(seen.x, seen.y, seen.z)
+    camera.rotation.set(seen.pitch, seen.yaw, 0, 'YXZ')
+  }
   function frameCamera(dt) {
+    view.settle()
+    if (!me.front) round = null
     me.bob += me.speed * dt
     const bob = calm ? 0 : Math.sin(me.bob * 2.3) * 0.022 * Math.min(1, me.speed / WALK),
       eye = me.pos.y + 1.66 - 0.56 * (me.low || 0) + bob
     camera.rotation.set(me.pitch, me.yaw, 0, 'YXZ')
-    if (me.third) {
+    if (me.front) frontCamera(dt, eye)
+    else if (me.third) {
       const d = new THREE.Vector3(0, 0, 1).applyEuler(camera.rotation),
         hit = walls.look(me.pos.x, me.pos.z, d.x, d.z, 4, state.year),
         back = Math.min(3.4, hit ? hit.t - 0.3 : 9)
@@ -174,5 +222,5 @@ export function makeYou(game) {
     }
     return best
   }
-  return { arrive, move, glide, frameCamera, nearestBuilding }
+  return { arrive, move, glide, frameCamera, nearestBuilding, view }
 }

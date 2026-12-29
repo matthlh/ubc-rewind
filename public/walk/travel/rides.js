@@ -614,7 +614,9 @@ export default function make(game) {
       body.position.copy(root.position)
       body.rotation.copy(root.rotation)
       body.rotation.z = mount.kind === 'board' ? tilt(mount.roll) : mount.roll
-      if (me.third) {
+      // The camera in front of you is already where it should be.
+      if (me.front) want += pace * 8
+      else if (me.third) {
         gaze.set(0, 0, 1).applyEuler(camera.rotation)
         const flat = Math.hypot(gaze.x, gaze.z) || 1,
           hit = walls.look(me.pos.x, me.pos.z, gaze.x / flat, gaze.z / flat, 7, state.year),

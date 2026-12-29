@@ -73,7 +73,8 @@ export default async function make(game) {
     },
     camera() {
       for (const s of shown) s.look()
-      if (me.third && !userData.limp) keepIn()
+      // The camera in front of you keeps out of the walls by itself: see you.js.
+      if (me.third && !me.front && !userData.limp) keepIn()
     },
     update() {
       for (const p of others.people.values())

@@ -1,6 +1,7 @@
 // Pushing people over, and falling over. Nobody gets hurt.
 import * as THREE from 'three'
 import { clamp, smooth, wrap } from '../engine/maths.js'
+import { gazeOf } from './view-logic.js'
 
 const STEP = 1 / 120,
   LOOPS = 8,
@@ -1401,7 +1402,7 @@ export default function make(game) {
       const s = stumbles.get(mine)
       if (s && !calm) camera.rotation.z += Math.sin(s.t * 13) * 0.035 * (1 - s.t / 0.55)
       if (!fallen) return
-      // Watch yourself from behind, then slide back to the view you had.
+      // Watch yourself from the side you were seen from, or from behind, then slide back to the view you had.
       const p = fallen.rag.show,
         rising = fallen.stage === 'rise',
         hx = rising ? me.pos.x : (p[9] + p[12]) / 2,
@@ -1421,7 +1422,7 @@ export default function make(game) {
           ? 0
           : 1
         : Math.min(ease(fallen.seen / 0.4), rising ? 1 - ease((fallen.t - RISE * 0.55) / (RISE * 0.45)) : 1)
-      turn.set(clamp(me.pitch - 0.32, -1.25, 0.05), me.yaw, 0)
+      turn.set(clamp(me.pitch - 0.32, -1.25, 0.05), gazeOf(me), 0)
       tilt.setFromEuler(turn)
       const d = from.set(0, 0, 1).applyQuaternion(tilt),
         flat = Math.hypot(d.x, d.z) || 1,
