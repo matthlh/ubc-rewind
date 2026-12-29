@@ -147,6 +147,10 @@ body:has(#menu[open]) #hud {
 #menu .people-list {
   max-height: none;
 }
+/* Sticks to the edge of the page, not to its padding, or what scrolls under it shows above it. */
+#menu .wardrobe .you {
+  top: -6px;
+}
 
 /* The tabs of Settings. */
 .menu-tabs {
@@ -347,8 +351,7 @@ dialog .suggest {
   .menu-tabs {
     margin-inline: 20px;
   }
-  .keys-say,
-  #menu .wardrobe .you {
+  .keys-say {
     position: static;
   }
   .keys-all {
