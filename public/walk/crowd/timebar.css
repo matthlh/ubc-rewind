@@ -43,6 +43,12 @@
 .time-bar.ahead strong {
   color: var(--stamp);
 }
+/* Room for the date too, on another day than today. */
+@media (min-width: 761px) and (pointer: fine) {
+  .hud .time-bar.ahead {
+    --wide: 500px;
+  }
+}
 .time-track {
   grid-column: 1 / -1;
   position: relative;
