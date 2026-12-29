@@ -167,6 +167,12 @@ test('everything still to do has a hint, and nothing secret or gone gives itself
     }
 })
 
+test('nobody is sent to a key that does something else now', () => {
+  // L is the flashlight, and N does nothing. The list of spots is an app on the phone.
+  for (const a of ACHIEVEMENTS) assert.doesNotMatch(a.how ?? '', /\b[LN]\b/, a.id)
+  assert.match(ACHIEVEMENTS.find(a => a.id === 'spots-10').how, /phone/)
+})
+
 test('the way to the beach and to the 99 ends in the right place', () => {
   assert.ok(onSand(land(), BEACH.x, BEACH.z), 'on the sand')
   const near = read('ubcv.bus').out.stops.map(([x, z]) => Math.hypot(x - BUS_STOP.x, z - BUS_STOP.z))
