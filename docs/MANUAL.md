@@ -167,19 +167,6 @@ Notes and photos are saved in your own browser, so only you see them. To help fi
 
 To run your own server, see [Hosting](HOSTING.md).
 
-## Cheats
-
-Press `` ` `` (above Tab) for the cheat menu.
-
-| Key | What it does |
-| --- | --- |
-| `B` | Fly. `Space` goes up, `C` goes down |
-| `K` | Clone yourself |
-
-The menu also has super speed, super jump, slow motion, no falling over, instant crowds and teleporting.
-
-To start with cheats on, add them to the address: `?dev&fly&speed=5&clones=20`
-
 ## Stuck?
 
 - **Slow, or is your computer getting hot?** Press `Esc`, then **Settings**, and set **Graphics** to **Low**. Closing other tabs helps too. On **Auto**, the game picks for you and turns itself down if it can’t keep up. A day later it tries a level higher again.

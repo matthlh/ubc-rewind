@@ -45,7 +45,7 @@
 //   memories               photos and notes: list(), leave(fields, file), mine(m), takeDown(m)
 //   clock                  set by crowd.js: t is minutes on a Vancouver clock, ahead how many of them are skipped, skip() what N does.
 //                          minutes is t since midnight, day the day of the week, wave the class change that is on now
-//   cheat                  set by dev.js: speed, jump and time multiply yours, god means nothing knocks you over
+//   cheat                  set by dev.js, and empty without ?dev: speed, jump and time multiply yours, god means nothing knocks you over
 //   ragdoll                null until shove.js sets it: ragdoll(body, { vx, vy, vz }, onUp). Makes a makePerson body fall over,
 //                          then stand up where it landed; onUp(x, z) runs when it is standing again. Always call as game.ragdoll?.()
 //   traffic                set by cars.js: cars is a list of { x, z, yaw, v, body: 3 points along it }
@@ -91,7 +91,7 @@ export const POSES = [
 
 // Which keys are taken, and by what, is KEYS in bindings.js. A new one goes there, and then it can be changed like the rest.
 // Click is throw or draw, and Esc the menu.
-// The ` key opens the developer tools, which use B to fly and K to spawn a clone while they are on.
+// With ?dev in the address, the ` key opens the developer tools, which use B to fly and K to spawn a clone.
 import achievements from './play/achievements.js'
 import artCard from './art/art-card.js'
 import board from './play/board.js'

@@ -36,7 +36,7 @@ export const KEYS = [
   ['KeyP', 'Volleyball', 'Your position, Beginner or Advanced, and the teams'],
 ]
 const OURS = new Set(KEYS.map(k => k[0]))
-// Esc opens the menu, where keys are changed, so it can't be given away. The arrows always walk, and ` is the cheat menu.
+// Esc opens the menu, where keys are changed, so it can't be given away. The arrows always walk, and ` is the developer tools with ?dev.
 // Nor can keys the browser or the system keeps, such as F5.
 const FIXED = new Set([
   ...['Escape', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Backquote', 'ContextMenu', ''],
