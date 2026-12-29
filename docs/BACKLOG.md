@@ -2,7 +2,8 @@
 
 ## First
 
-- **Photo quests.** The main way to make progress. A quest could send you to a room nobody has photographed yet.
+- **One wall from one photo.** Take one photo of one wall of a well-known building, straighten it, and put it on that wall in the game. Nobody has done this yet. It tells us how long a wall takes and how it looks, before we promise players anything.
+- **Photo quests.** The main way to make progress. The first version is in the Photos app: eight well-known buildings, and the views each one is missing for a year. Later a quest could send you to a room nobody has photographed yet.
 
 ## Yes
 
@@ -43,6 +44,24 @@
 - Late for class: get across campus in 10 minutes
 - Ride a longboard downhill to Wreck Beach
 - Capture the E: two teams, one cairn
+
+## Not decided yet
+
+These came from a review of the game on 2026-12-28 and were left out of what was built from it. Nobody has decided on them.
+
+- A short video of the game that plays while campus loads
+- Loading that says more about what it is doing
+- Save your favourite places on the map
+- Walking routes around campus, and routes made by players
+- An invite that explains hosting and joining, and something a new group can start together
+- Group photos and selfies with the phone, to post in the lobby's chat
+- A gallery of everyone's campus photos
+- A weekly campus challenge
+- Trivia walks, using facts with a source
+- A before and after for a building, once a photo has changed one
+- A small sign of how hard a throw will be
+- A message while joining a lobby takes time
+- Better buttons on the phone
 
 ## Needs a server first
 

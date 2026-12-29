@@ -2,6 +2,7 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { unlink, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { viewOf } from '../public/walk/screen/record-data.js'
 import { Problem, receive } from './http.mjs'
 
 const MAX_ARRIVING = 240 * 1024 * 1024 // for all uploads at once, since each is held in memory until it is checked
@@ -34,16 +35,19 @@ export function makeMemories({ db, places, mediaDir, open, onAdd }) {
   CREATE INDEX IF NOT EXISTS by_place ON memories (campus, place_id);
   CREATE TABLE IF NOT EXISTS trails (id INTEGER PRIMARY KEY, campus TEXT NOT NULL, points TEXT NOT NULL, created_at TEXT NOT NULL);
   CREATE INDEX IF NOT EXISTS trails_by_campus ON trails (campus, id);`)
-  if (
-    !db
-      .prepare('PRAGMA table_info(memories)')
-      .all()
-      .some(c => c.name === 'facing')
-  )
-    db.exec('ALTER TABLE memories ADD COLUMN facing REAL')
+  // Columns that came later. What was left before them has nothing there.
+  const columns = db
+    .prepare('PRAGMA table_info(memories)')
+    .all()
+    .map(c => c.name)
+  for (const [name, type] of [
+    ['facing', 'REAL'],
+    ['view', 'TEXT'],
+  ])
+    if (!columns.includes(name)) db.exec(`ALTER TABLE memories ADD COLUMN ${name} ${type}`)
 
   const COLUMNS =
-    'id, campus, place_id AS placeId, place_name AS placeName, lng, lat, facing, year, kind, body, author, media, media_type AS mediaType, created_at AS createdAt'
+    'id, campus, place_id AS placeId, place_name AS placeName, lng, lat, facing, year, kind, view, body, author, media, media_type AS mediaType, created_at AS createdAt'
 
   const sql = {
     list: db.prepare(`SELECT ${COLUMNS} FROM memories WHERE campus = ? ORDER BY year, created_at`),
@@ -51,8 +55,8 @@ export function makeMemories({ db, places, mediaDir, open, onAdd }) {
     pin: db.prepare('SELECT place_name, lng, lat, facing FROM memories WHERE campus = ? AND place_id = ? LIMIT 1'),
     owner: db.prepare('SELECT campus, media, token_hash FROM memories WHERE id = ?'),
     add: db.prepare(
-      `INSERT INTO memories (id, campus, place_id, place_name, lng, lat, facing, year, kind, body, author, media, media_type, token_hash, created_at)
-      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+      `INSERT INTO memories (id, campus, place_id, place_name, lng, lat, facing, year, kind, view, body, author, media, media_type, token_hash, created_at)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
     ),
     remove: db.prepare('DELETE FROM memories WHERE id = ?'),
     trails: db.prepare('SELECT points, created_at AS createdAt FROM trails WHERE campus = ? ORDER BY id DESC LIMIT 12'),
@@ -185,6 +189,7 @@ export function makeMemories({ db, places, mediaDir, open, onAdd }) {
         facing,
         year,
         kind,
+        viewOf(kind, text('view', 10)),
         body,
         text('author', 60),
         media,

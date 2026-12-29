@@ -70,6 +70,12 @@ test('without a server, the same rules apply to what you leave', () => {
     return readForm(d, places)
   }
   assert.equal(form({ placeId: 'A' }).memory.placeName, 'Library')
+  assert.equal(form({ placeId: 'A' }).memory.view, null)
+  const file = new File(['x'], 'x.jpg', { type: 'image/jpeg' }),
+    photo = o => form({ placeId: 'A', kind: 'outside', file, ...o }).memory.view
+  assert.equal(photo({ view: 'side' }), 'side')
+  for (const view of ['constructor', 'nope', '']) assert.equal(photo({ view }), null)
+  assert.equal(photo({ kind: 'inside', view: 'side' }), null)
   assert.ok(form({ placeId: 'H' }).error)
   assert.ok(form({ placeId: 'nope' }).error)
   assert.ok(form({ placeId: 'A', year: 1200 }).error)

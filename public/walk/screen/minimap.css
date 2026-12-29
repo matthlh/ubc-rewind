@@ -30,6 +30,12 @@
   justify-content: center;
   gap: 3px;
 }
+/* How far it is to where you are being led. Only there while you are. */
+.where .way {
+  margin-top: 4px;
+  font-size: 0.92rem;
+  font-weight: 700;
+}
 /* Beside the time bar, which is in the middle at the top. A long name takes more lines before it gets there. */
 .hud:has(.time-bar:not([hidden])) .where {
   max-width: min(340px, calc(50vw - 466px));

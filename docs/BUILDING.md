@@ -36,7 +36,7 @@ A file ending in `-logic.js` has the rules of something and draws nothing, so te
 | File | What it does |
 | --- | --- |
 | `sunlight.js`, `sharpness.js`, `herd.js` | What keeps it fast: shadows, how many pixels to draw, and many copies of one shape |
-| `graphics.js`, `graphics-logic.js` | Low, Medium and High, which one Auto picks, and the limit of 60 frames a second, or 30 on Low, on the start screen and in the menu. The numbers for each level are in `LEVELS` |
+| `graphics.js`, `graphics-logic.js` | Low, Medium and High, which one Auto picks, and the limit of 60 frames a second, or 30 on Low, on the start screen and in the menu. The numbers for each level are in `LEVELS`, and `meaning` puts them in words for Settings |
 | `maths.js`, `mask.js` | Small sums that many files need, such as going part of the way from one point to another, and asking whether a spot is on a lawn |
 | `shapes.js`, `sounds.js`, `page.js` | Simple coloured shapes, paint that lies on the ground, short sounds and page elements to build a feature from |
 | `shader.js` | A line several drawing effects share, so they know where on campus each dot is |
@@ -62,6 +62,7 @@ A file ending in `-logic.js` has the rules of something and draws nothing, so te
 | `campus.js`, `facade.js`, `roof.js` | Buildings, walls and windows, roofs, and what you bump into. `level()` in `campus.js` lays small torn pieces of scanned roof flat |
 | `handbuilt.js`, `kit.js` | Buildings modelled by hand: which ones, by UBC’s building id, and the walls, windows, glass, roofs and columns they are made from |
 | `inside*.js` | Buildings you can walk into. `inside-data.js` has the rooms, doors, furniture and labels of each one, `inside-logic.js` the walls, floors and seats, `inside-build.js` the shapes and the light, and `inside.js` the seats and the indoor camera |
+| `doors*.js` | The line you get at a door you can’t go through. `doors-logic.js` finds the door you stand at and face, and says which buildings are homes |
 | `nest.js`, `totem-house.js`, `aquatic.js`, `koerner.js`, `moa.js`, `alumni.js` | The buildings modelled by hand: the AMS Student Nest, the Totem Park house c̓əsnaʔəm leləm̓, the Aquatic Centre, Koerner Library, the Museum of Anthropology’s Great Hall and the Alumni Centre |
 
 **`art/`** Outdoor art and landmarks.
@@ -110,8 +111,8 @@ A file ending in `-logic.js` has the rules of something and draws nothing, so te
 | File | What it does |
 | --- | --- |
 | `board.js` | The Games boards and the Games app. Both stay away while no game is listed in `game.modes`, as now |
-| `achievements*.js` | Achievements. `achievements-data.js` is the list. Any feature can call `game.award(id)` or `game.count(id, n)` |
-| `items*.js`, `marker*.js` | Things to pick up and throw, and drawing on walls and the ground |
+| `achievements*.js` | Achievements. `achievements-data.js` is the list. `achievements-hints.js` says how to go about each one, and has to match what really gives it. Any feature can call `game.award(id)` or `game.count(id, n)` |
+| `items*.js`, `marker*.js` | Things to pick up, throw and catch, the ring around what `E` picks up, why a catch missed, and drawing on walls and the ground |
 | `carry*.js`, `security.js` | The E: starting on it, carrying it, painting it. Guards on their rounds |
 | `hoops.js`, `hoop-logic.js` | Basketball: the hoops, nets, sparkles and shot meter, and how a ball meets the board, ring and pole |
 | `volley*.js`, `volley.css` | Volleyball: `volley-logic.js` has the flight, net, blocks, the sets you can call, timing, rules, score and messages, `volley-team.js` has the spots a side, six indoors and two on the beach, and how the players without a person choose and move, `volley-court.js` draws the court, and `volley.js` is playing it |
@@ -125,6 +126,8 @@ A file ending in `-logic.js` has the rules of something and draws nothing, so te
 | File | What it does |
 | --- | --- |
 | `lobby.js`, `people-list.js`, `voice.js` | Which lobby you are in, the Friends page (inviting, and who is here), the list while you hold `Tab`, and talking on `Y` |
+| `rewind.js`, `rewind-logic.js` | Turning campus back to an earlier year: `R`, the slider in the Friends app and telling the lobby. The logic file has who may, and which years there are |
+
 | `queue.js`, `queue-logic.js`, `queue.css` | Walking alone while the server is full, and the Connect button when there is room |
 | `share.js` | Telling other players what you did, no faster than the server takes it |
 | `rooms.js`, `lobbies.js`, `props.js`, `words.js` | The rules of playing together: passing messages on, who is in which lobby and who runs it, what a group shares (what was picked up, drawings, where the E is), and the word filter. The server runs these, and so does a player's browser when they host. `lobbies.mjs` and `props.mjs` add what only a server has |
@@ -140,11 +143,15 @@ A file ending in `-logic.js` has the rules of something and draws nothing, so te
 | `chat-button.js` | The **Chat** button on phones, which have no `Enter` key to open the chat box |
 | `touch.css` | Where everything sits on a phone or tablet: map and thumb pad on the left, buttons on the right. It is loaded last, so it wins over each feature's own file |
 | `phone*.js`, `leave.js`, `memories.js` | The phone and its apps, and what people leave on campus |
+| `record-data.js`, `record-logic.js` | The yearly photo record in the Photos app: which buildings it follows and which views of each, then what each year has and is missing, which photos to compare, and how real a model is |
 | `map-*.js`, `minimap.js` | The flat map, drawn from the campus files: its squares, places, marks and touch, and the round one in the corner |
-| `guide.js`, `guide-logic.js` | Showing a new player around, and how full the bar is for each step |
+| `map-names.js` | Other names that search knows for places, the places that are not buildings, and the ones suggested before you type. Each nickname was checked on 2026-12-28 and found in real use. Sauder and Thunderbird Arena only help search, because each is one part of its building and not another name for it |
+| `waypoint.js`, `waypoint-logic.js` | Showing the way to one place: the light over it, the distance, and when you are there |
+| `guide.js`, `guide-logic.js` | Showing a new player around, what ticks off each step, and how full its bar is |
 | `phone-timetable.js`, `timetable-logic.js` | The Timetable app: your own classes, the walk from each to the next, and walking it. `timetable-logic.js` checks what was typed, puts a day in order, finds the way and says which changes are tight. Kept only in this browser, through `engine/store.js`. See [Your timetable](#your-timetable) |
 | `phone.js`, `phone.css` | The phone: its case, home screen and dock (`DOCK`), and opening apps |
-| `start-view*.js` | The picture behind the start screen: you, standing on the E |
+| `start-view*.js` | The picture behind the start screen: you, standing on the E. Then the short move into your own eyes, left out for anyone who asks for less motion |
+| `mouse-hint.js` | The line that says a click takes the mouse and `Esc` gives it back, shown once on a computer |
 | `dev.js` | Developer tools. They only open with `?dev` in the address, because a newcomer who hit the `` ` `` key got a wall of developer buttons, and other players could see the cheats. Start with some on: `?dev&fly&speed=5&clones=20` |
 | `bindings.js`, `menu.js` | Which key does what, and the Esc menu |
 | `posters.js` | Photos and notes, hung on walls or standing where they were left |
@@ -221,10 +228,12 @@ A player types in their own classes: days, start and end, a building from the ga
 
 The walk between two classes uses the same paths and route finder as the students (`Network` in `crowd-plan.js`, from `ubcv.paths.json`). It tries every pair of doors of the two buildings and keeps the shortest. Like the students, it leans towards the malls, so it is a sensible way and not always the very shortest. 61 of the 432 buildings in `ubcv.json` have no door on the paths. A change to or from one of those says "No path found", and a walk leaves that class out.
 
-While a walk is on, the feature's `goal()` gives the maps the next class: an orange dot, kept on the rim of the round map until it is near, and an orange line along the way from the class before. For the first class the line starts where the player stands, if a path is within 60 m (`wayFrom`). `goalAt()` and `drawWay()` in `map-marks.js` draw them, and any feature can use them.
+While a walk is on, the app gives `waypoint.js` one class at a time: the light, the dot or arrow and the distance are all its. It leads to 1 m outside the door the walk ends at. The app moves on when you are within 18 m of any door of the building, just before the waypoint would end by itself at 15 m from its spot, so there is one message and not two. If you stop the way in the Map app, or are shown the way somewhere else, the walk ends too. The orange line on the maps is the app's `way()`, drawn by `drawWay()` in `map-marks.js`: the paths from the class before. For the first class it starts where the player stands, if a path is within 60 m (`wayFrom`).
+
+The paths, doors and routes are always today's. In a [rewound](#rewind) year, a walk still leads to where the building stands now, even if it is not up yet.
 
 - **Real:** building names and codes, doors and paths, all from the campus files. The time between two classes is worked out from the times the player typed.
-- **Guessed:** the real walking pace, 1.4 m/s (about 5 km/h), `REAL_WALK` in `timetable-logic.js`. It is a round number for an ordinary adult walk, not measured on campus and not from a UBC source, so every time shown with it says "about". A change is called tight with 2 minutes or less to spare (`SPARE`), and you have reached a class within 16 m of any of its doors (`REACH`). Both are guesses.
+- **Guessed:** the real walking pace, 1.4 m/s (about 5 km/h), `REAL_WALK` in `timetable-logic.js`. It is a round number for an ordinary adult walk, not measured on campus and not from a UBC source, so every time shown with it says "about". A change is called tight with 2 minutes or less to spare (`SPARE`), and you have reached a class within 18 m of any of its doors (`REACH`). Both are guesses.
 - Not checked against a source, so not stated anywhere in the game: how long UBC leaves between classes.
 
 ## What is real and what is guessed
@@ -232,6 +241,12 @@ While a walk is on, the feature's `goal()` gives the maps the next class: an ora
 **Real, from open data:** ground heights, building footprints and most roof shapes, paths, roads, doors, the 99’s route and stops, field positions, most tree positions, where landmarks stand.
 
 **Guessed:** the bus’s look, its speed and how long it waits, most walls and windows, going by age and use. About 80 looks in `NAMED` in `facade.js` were matched by eye to photos. The last 17 are simple on purpose: one wall, its colour and one kind of window. The Saltwater residences are all white, though some of the real ones are dark grey or rust. One look covers a whole building, so where a real one has a different front, like the wood columns on the Doug Mitchell arena or the blue braces on Neville Scarfe, ours does not. Also guessed: the colours and windows of the houses east of campus, 260 trees that hide the end of the scanned ground in the north, lamp and bench designs, shrubs, building signs, class start times, and how many students are about.
+
+**The photo record:** the Photos app follows the eight buildings in `FEATURED` in `record-data.js`. A building counts as photographed for a year once it has one outside photo from that year. Which of the four views it has is counted apart from that. A building that opened after that year, going by UBC’s map, is not counted as missing. The year is the one the person gave, or the one saved in the photo, and nobody checks it. On the live site the record only counts photos in your own browser.
+
+The line about the 3D model comes from how the building is drawn: by hand, with a look in `NAMED`, or guessed. No wall has been made from a photo yet. `HELP` in `record-data.js` says what photos are for: rebuilding the building from them. Change it when the first wall has been made that way.
+
+The Museum of Anthropology, the First Nations Longhouse, c̓əsnaʔəm leləm̓ and every Indigenous work are left out of the featured buildings on purpose, because we have not checked what is appropriate to photograph there. Homes and residences are left out too.
 
 **Simplified:** outdoor art. Shapes and sizes follow the makers, museums and galleries linked on each card, but they are models, not copies. Works by Indigenous artists show who and what each figure is, in plain carved shapes, and leave out painted and engraved designs we could not follow closely. Nobody from these Nations has reviewed the models yet. Remove any model that is wrong or should not be here.
 
@@ -301,9 +316,15 @@ They have no more detail than that on purpose, to keep the game fast. Together t
 
 Add the form’s link to `PHOTO_FORM` in `public/lib.js` to show the photo button on the start screen and in the `Esc` menu. With no link, the button stays hidden. See [PHOTO-FORM.md](PHOTO-FORM.md) for the questions on the form.
 
-## Paused
+## Rewind
 
-Rewind: turn back the year and campus un-builds itself, back to 1911. It is built but hidden. Set `REWIND` to `true` in `public/lib.js` to see it.
+Turn back the year, and every building that opened later sinks into the ground. The earliest year is 1911, when the oldest building in the data opened.
+
+- **It is a rough draft, not how campus looked.** Past years draw today's models of the buildings that stood then. Buildings that have since been torn down are missing. Trees, roads, art, students and the 99 stay as they are now.
+- The years come from UBC's building data, and some are renovation dates, so a building can turn up later than it really did. Buildings with no year in the data are always there: 3 of UBC's 432, and the houses and apartments around campus. So 1911 still has a modern neighbourhood beside it.
+- A private lobby has one year, kept by whatever runs the lobby. It takes a year only from the host, and keeps it whole and between 1911 and now. Public lobbies have none.
+- The year changes on New Year's Eve in Vancouver, for everyone.
+- The Year box in the Photos app is separate, and only sorts photos.
 
 ## Add a campus
 

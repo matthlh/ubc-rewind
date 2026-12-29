@@ -626,6 +626,9 @@ const hashOf = s => {
   return ((h >>> 0) % 9973) / 9973
 }
 
+// Is this one's look set from photos of it, and not guessed from its age and use?
+export const matchedByEye = building => NAMED.some(([re]) => re.test(building.name))
+
 // Some buildings are really two: IKB is a 1925 granite library between glass wings.
 export function styleFor(building, x = 0, z = 0, sloped = false) {
   const seed = hashOf(building.id),

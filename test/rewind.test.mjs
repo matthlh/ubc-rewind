@@ -5,7 +5,7 @@ import { readdir } from 'node:fs/promises'
 import { connect } from 'node:net'
 import { join } from 'node:path'
 import { sniff } from '../server/memories.mjs'
-import { contains, nearest, thenAndNow } from '../public/lib.js'
+import { contains, nearest } from '../public/lib.js'
 import { form, serve, until } from './helpers/server.mjs'
 
 const JPG = new Blob([new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4])])
@@ -154,12 +154,6 @@ test('helpers', () => {
   assert.ok(contains(square, [0.0005, 0.0005]))
   assert.equal(nearest([f], [0.0013, 0.001]), f)
   assert.equal(nearest([f], [0.01, 0.01]), null)
-  const shot = year => ({ kind: 'outside', mediaType: 'image', year })
-  assert.deepEqual(
-    thenAndNow([shot(2020), shot(1970)]).map(m => m.year),
-    [1970, 2020],
-  )
-  assert.equal(thenAndNow([shot(1970)]), null)
   assert.equal(sniff(Buffer.from('<html>')), null)
   assert.equal(sniff(Buffer.from('....ftypisom....')).ext, '.mp4')
   assert.equal(sniff(Buffer.from('....ftypheic....')), null, 'a photo a browser cannot show')

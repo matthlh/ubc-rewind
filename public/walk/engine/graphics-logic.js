@@ -38,6 +38,17 @@ const PHONE = {
   high: { sharp: 1.75, shadow: { size: 2048, reach: 60, slack: 7 }, trees: { room: 14, reach: 24, full: 34 } },
 }
 export const levelOf = (id, phone) => ({ ...LEVELS[id], ...(phone && { ...PHONE[id], small: true, crowd: 80 }) })
+// What a level means, in one line for Settings. On a phone Medium and High draw the same trees and reach as far.
+export function meaning(id, phone) {
+  if (id === 'auto')
+    return `Picks a level for your ${phone ? 'phone' : 'computer'}, and goes lower if it can’t keep up.`
+  const { fps } = levelOf(id, phone)
+  return {
+    low: `Up to ${fps} frames a second. The least sharp, with fewer detailed trees and shadows.`,
+    medium: `Up to ${fps} frames a second. Sharper than Low, with more detailed trees and shadows.`,
+    high: `Up to ${fps} frames a second. The sharpest, ${phone ? 'with the sharpest shadows' : 'with detailed trees and shadows furthest out'}.`,
+  }[id]
+}
 export const isLevel = id => ORDER.includes(id)
 // The next one down, or nothing below Low.
 export const below = id => ORDER[ORDER.indexOf(id) - 1]
