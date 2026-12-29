@@ -130,7 +130,8 @@ export function meeting(a, b, kind) {
     far = Math.max(
       ...['a', 'b'].map((s, i) => Math.hypot(...((q, p) => [q.x - p.x, q.z - p.z])(stand(spot, s, size), [a, b][i]))),
     )
-  return { spot, near: clamp(far / 1.9 + 0.25, 0.5, 4) }
+  // A high five and a dap are quick. Rock paper scissors takes its time.
+  return { spot, near: kind === RPS ? clamp(far / 1.5 + 0.35, 0.7, 4) : clamp(far / 1.9 + 0.25, 0.5, 4) }
 }
 
 /* ---------- Where the hands go ---------- */

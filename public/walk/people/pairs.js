@@ -47,14 +47,16 @@ export default function make(game) {
     pull = { text: 'Pull your hand away', d: -1, act: pullAway },
     lower = { text: 'Put your hand down', d: 0, act: () => stop() },
     still = { text: '', d: -1, act() {} },
-    say = el('p', { className: 'pair-say bare', role: 'status', hidden: true }),
+    line = el('span'),
+    seconds = el('span', { ariaHidden: 'true' }), // or a screen reader would read every one of them out
+    say = el('p', { className: 'pair-say drawn', role: 'status', hidden: true }, line, seconds),
     signs = SIGNS.map((s, i) => {
       const b = el('button', { type: 'button', tabIndex: -1, onclick: () => pick(i) }, icon(s))
       if (!phone) b.append(keyCap(PICKS[i]))
       b.append(s[0].toUpperCase() + s.slice(1))
       return b
     }),
-    row = el('div', { className: 'pair-pick bare', hidden: true }, ...signs)
+    row = el('div', { className: 'pair-pick drawn', hidden: true }, ...signs)
   $('hud').append(say, row)
 
   let asking = null, // { kind, t, wait, again } while your hand is out
@@ -368,12 +370,10 @@ export default function make(game) {
   /* ---------- Every frame ---------- */
   function words() {
     const { pair, them, yours, theirs } = mine,
-      name = them.name,
-      left = Math.ceil(CHOOSE - pair.t)
+      name = them.name
     if (pair.kind === RPS) {
       if (pair.stage === 'near') return ''
-      if (pair.stage === 'pick')
-        return mine.picked === undefined ? `Pick one. ${Math.max(1, left)}` : `Waiting for ${name}`
+      if (pair.stage === 'pick') return mine.picked === undefined ? 'Pick one.' : `Waiting for ${name}`
       const beat = Math.floor((pair.t / momentOf(RPS)) * 3)
       if (beat < 3) return `${beat + 1}`
       const won = beats(pair[yours], pair[theirs])
@@ -387,8 +387,9 @@ export default function make(game) {
     }
     return ''
   }
-  function show(text) {
-    if (say.textContent !== text) say.textContent = text
+  function show(text, left = '') {
+    if (line.textContent !== text) line.textContent = text
+    if (seconds.textContent !== left) seconds.textContent = left
     if (say.hidden === Boolean(text)) say.hidden = !text
   }
   function ask(dt, moving) {
@@ -449,8 +450,9 @@ export default function make(game) {
     }
     play(mine, dt)
     sounds(mine, pair.stage === stage ? was : 0, 1)
-    show(words())
-    const choosing = pair.kind === RPS && pair.stage === 'pick'
+    const choosing = pair.kind === RPS && pair.stage === 'pick',
+      left = Math.max(1, Math.ceil(CHOOSE - pair.t))
+    show(words(), choosing && mine.picked === undefined ? ` ${left}` : '')
     if (row.hidden === choosing) {
       row.hidden = !choosing
       for (const b of signs) b.classList.remove('on')

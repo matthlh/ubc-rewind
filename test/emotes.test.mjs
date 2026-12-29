@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { setMaxListeners } from 'node:events'
 import { aimed, letGo } from '../public/walk/people/emotes-logic.js'
 import { ICONS } from '../public/walk/people/emotes-icons.js'
-import { KINDS, SIGNS } from '../public/walk/people/pairs-logic.js'
+import { SIGNS } from '../public/walk/people/pairs-logic.js'
 
 /* ---------- The rules ---------- */
 test('the mouse points at a place on the circle, clockwise from the top', () => {
@@ -35,16 +35,15 @@ const page = new EventTarget()
 setMaxListeners(0, page) // each wheel below adds its own, and there is no taking one away
 let now = 0
 globalThis.addEventListener = page.addEventListener.bind(page)
-globalThis.innerWidth = 1000
-globalThis.innerHeight = 800
 performance.now = () => now
 class Node {
   constructor(tag, about = {}) {
-    Object.assign(this, { tag, style: { setProperty() {} }, kids: [], names: new Set() }, about)
-    for (const name of (about.className ?? '').split(' ')) if (name) this.names.add(name)
+    Object.assign(this, { tag, style: { setProperty() {} }, kids: [] }, about)
+    this.names = new Set(about.className?.split(' '))
     this.classList = {
       add: n => this.names.add(n),
       remove: n => this.names.delete(n),
+      contains: n => this.names.has(n),
       toggle: (n, on) => this.names[on ? 'add' : 'delete'](n),
     }
   }
@@ -55,7 +54,7 @@ class Node {
     this.kids = nodes
   }
   get text() {
-    return this.kids.map(k => (typeof k === 'string' ? k : (k.textContent ?? k.text))).join(' | ')
+    return this.kids.map(k => k.textContent ?? k).join(' | ')
   }
 }
 const el = (tag, about, ...kids) => {
@@ -63,7 +62,7 @@ const el = (tag, about, ...kids) => {
   node.append(...kids)
   return node
 }
-globalThis.document = { pointerLockElement: {}, createElement: tag => new Node(tag) }
+globalThis.document = { pointerLockElement: {}, createElement: tag => new Node(tag), body: new Node('body') }
 
 const { default: make } = await import('../public/walk/people/emotes.js')
 function start(more = {}) {
@@ -78,11 +77,10 @@ function start(more = {}) {
       toast: text => did.push(text),
       emote: name => did.push(name),
       pair: name => did.push(`${name} for two`),
-      button: () => {},
       ...more,
     },
     mod = make(game),
-    say = (type, about) => page.dispatchEvent(Object.assign(new Event(type, { cancelable: true }), about))
+    say = (type, about) => page.dispatchEvent(Object.assign(new Event(type), about))
   return {
     did,
     game,
@@ -110,6 +108,15 @@ test('hold, point and let go plays it, with no click', () => {
   assert.equal(w.game.wheel.open, false)
   w.up()
   assert.deepEqual(w.did, ['wave'], 'only once')
+})
+test('it stays shut while your hands are busy with someone', () => {
+  const w = start()
+  document.body.classList.add('pairing')
+  assert.equal(w.down(), true)
+  assert.equal(w.game.wheel.open, false)
+  document.body.classList.remove('pairing')
+  w.down()
+  assert.ok(w.game.wheel.open)
 })
 test('one for two people says so, and goes to pairs.js', () => {
   const w = start()
@@ -203,12 +210,14 @@ test('on a phone every one has a name under it, and a tap picks', () => {
   spokes[1].onclick()
   assert.deepEqual(w.did, ['clap'])
 })
-
 test('every emote and every sign has a drawing, and says what it is without one', () => {
   const w = start(),
     spokes = w.wheel.kids.filter(k => k.tag === 'button')
   assert.equal(spokes.length, 15)
-  for (const b of spokes) assert.ok(b.ariaLabel.length > 2)
-  for (const name of [...KINDS, ...SIGNS]) assert.ok(ICONS[name], name)
+  for (const b of spokes) {
+    assert.ok(b.ariaLabel.length > 2)
+    assert.doesNotMatch(b.kids[0].innerHTML, /undefined/, b.ariaLabel)
+  }
+  for (const name of SIGNS) assert.ok(ICONS[name], name)
   for (const [name, drawing] of Object.entries(ICONS)) assert.match(drawing, /^(<(path|circle|rect) [^<>]+\/>)+$/, name)
 })

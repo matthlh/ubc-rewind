@@ -1,28 +1,26 @@
 /* Drawings and words with nothing behind them: the emote wheel here, and rock paper scissors in pairs.css. They are white
    with a dark edge, so they read over sky, grass or a wall. */
-.hud .bare {
-  --edge: #182329;
+.hud .drawn {
   color: #fff;
   font-weight: 700;
   text-shadow:
-    1.5px 0 var(--edge),
-    -1.5px 0 var(--edge),
-    0 1.5px var(--edge),
-    0 -1.5px var(--edge),
-    1px 1px var(--edge),
-    -1px 1px var(--edge),
-    1px -1px var(--edge),
-    -1px -1px var(--edge),
-    0 0 5px var(--edge);
+    1.5px 0 var(--ink),
+    -1.5px 0 var(--ink),
+    0 1.5px var(--ink),
+    0 -1.5px var(--ink),
+    1px 1px var(--ink),
+    -1px 1px var(--ink),
+    1px -1px var(--ink),
+    -1px -1px var(--ink),
+    0 0 5px var(--ink);
 }
-.bare button {
+.drawn button {
   padding: 0;
   border: 0;
   background: none;
-  font-weight: inherit;
   text-shadow: inherit;
 }
-.bare svg {
+.drawn svg {
   display: block;
   width: 100%;
   overflow: visible;
@@ -31,7 +29,7 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.bare .icon {
+.drawn .icon {
   display: block;
   width: 36px;
   margin: 0 auto;
@@ -40,14 +38,14 @@
 }
 /* The first of the two drawings is the edge. */
 .icon g {
-  stroke: var(--edge);
+  stroke: var(--ink);
   stroke-width: 4.4;
 }
-.bare .on .icon {
+.drawn .on .icon {
   transform: scale(1.45);
 }
 @media (prefers-reduced-motion: reduce) {
-  .bare .icon {
+  .drawn .icon {
     transition: none;
   }
 }
@@ -73,12 +71,12 @@
   stroke-width: 1.5px;
 }
 .ring g circle {
-  stroke: var(--edge);
+  stroke: var(--ink);
   stroke-width: 4px;
 }
 .ring .arc {
   visibility: hidden;
-  transform: rotate(var(--turn, 0deg));
+  transform: rotate(var(--turn));
 }
 .chosen .arc {
   visibility: visible;
@@ -87,7 +85,7 @@
   stroke-width: 7px;
 }
 .ring .arc g path {
-  stroke: var(--edge);
+  stroke: var(--ink);
   stroke-width: 11px;
 }
 .wheel .says {
@@ -194,9 +192,9 @@
     visibility: hidden;
   }
 }
-/* Held sideways, the name of the place is behind the wheel too. */
-@media (max-height: 520px) {
-  .hud:has(.wheel:not([hidden])) > .where {
+/* On a low screen the wheel reaches up to the time and the name of the place. */
+@media (max-height: 520px), (pointer: coarse) and (max-height: 680px) {
+  .hud:has(.wheel:not([hidden])) > :is(.where, .time-bar) {
     visibility: hidden;
   }
 }

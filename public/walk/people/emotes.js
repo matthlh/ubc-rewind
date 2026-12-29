@@ -40,7 +40,7 @@ export default function make(game) {
     since = null, // when the key went down, for as long as it is held
     x = 0,
     y = 0
-  const middle = el('b', { className: 'says' }),
+  const middle = el('b', { className: 'says', role: phone ? 'button' : null }),
     ring = el('div', {
       className: 'ring',
       innerHTML: `<svg viewBox="-50 -50 100 100" aria-hidden="true"><g>${RING}</g>${RING}<g class="arc"><g>${ARC}</g>${ARC}</g></svg>`,
@@ -55,7 +55,7 @@ export default function make(game) {
       b.style.setProperty('--y', (-Math.cos(a)).toFixed(3))
       return b
     }),
-    wheel = el('div', { className: 'wheel bare', hidden: true }, ring, middle, ...spokes)
+    wheel = el('div', { className: 'wheel drawn', hidden: true }, ring, middle, ...spokes)
   if (phone)
     wheel.onclick = e => {
       if (e.target === wheel || e.target === middle) close()
@@ -63,13 +63,15 @@ export default function make(game) {
   $('hud').append(wheel)
 
   // What the middle says: what is chosen, or what to do.
-  function tell() {
-    const [name, text] = WHEEL[chosen] ?? []
-    if (name) {
-      middle.replaceChildren(text)
-      if (KINDS.includes(name)) middle.append(el('small', { textContent: 'with someone close by' }))
-    } else if (phone) middle.replaceChildren('Close')
-    else middle.replaceChildren(since === null ? 'Point, then click' : `Hold ${game.keyName('KeyT')}, point, let go`)
+  function label() {
+    const [name, text] = WHEEL[chosen] ?? [],
+      todo = phone
+        ? 'Close'
+        : since === null
+          ? 'Point, then click'
+          : `Hold ${game.keyName('KeyT')}, point at one, then let go`
+    middle.replaceChildren(text ?? todo)
+    if (KINDS.includes(name)) middle.append(el('small', { textContent: 'with someone close by' }))
   }
   function choose(i) {
     spokes[chosen]?.classList.remove('on')
@@ -77,7 +79,7 @@ export default function make(game) {
     spokes[i]?.classList.add('on')
     wheel.classList.toggle('chosen', i >= 0)
     if (i >= 0) ring.style.setProperty('--turn', `${(i / WHEEL.length) * 360}deg`)
-    tell()
+    label()
   }
   function show() {
     open = true
@@ -147,7 +149,7 @@ export default function make(game) {
     since = null
     if (then === 'pick') pick()
     else if (then === 'close') close()
-    else tell()
+    else label()
   })
   if (phone) game.button('Emote', show)
   game.wheel = {
@@ -162,7 +164,8 @@ export default function make(game) {
     key(code) {
       if (code === 'KeyT') {
         if (open) pick()
-        else {
+        // It would hide rock, paper and scissors while the time to choose runs out.
+        else if (!document.body.classList.contains('pairing')) {
           if (!phone) since = performance.now()
           show()
         }
