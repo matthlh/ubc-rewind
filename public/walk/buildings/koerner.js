@@ -1,7 +1,8 @@
 // Walter C. Koerner Library: a stone base, a long green glass front with fins standing off it, a glass vault over the middle
-// with a white fan of steel in front of it, and a grey half-round stair tower at each end. The outline and heights come from
-// the campus map and the height scan. The fins, the fan, the towers and the diamond windows on the back are from
-// photographs (docs/BUILDING.md has the links), so how many there are is right or close and their exact places are not.
+// with a white fan of steel in front of it, a rounded grey stair tower on the south end and a flat-fronted bay on the north
+// end. The outline and heights come from the campus map and the height scan, and so do the shape of the two ends and of the
+// canopy over the doors. The fins, the fan, the grey ribbed metal and the diamond windows on the back are from photographs
+// (docs/BUILDING.md has the links), so how many there are is right or close and their exact places are not.
 //
 // along is metres south and across is metres west, from the middle. Heights are the world's own.
 import { glazed, made, sides, TEXTURE } from './kit.js'
@@ -18,6 +19,27 @@ const [N, S, E, W, BAY] = [-31.6, 31.2, -5.2, 9.8, 13.4],
   MID = (M0 + M1) / 2
 // The stone base is a little wider than the glass above it.
 const [B0, B1, FRONT] = [-32, 34.2, -9]
+// The north end steps out to NB as one flat-fronted bay, from the glass front across to NW. Its foot starts further east,
+// at NF. All three are the map's.
+const [NB, NF, NW] = [-34.6, -6.5, 7.2]
+// The stair tower on the south end is a flattened half-round: where its middle is across, and half its width. The scan has
+// the tall part of this end about 10 m wide where it leaves the building.
+const [TC, TR] = [-0.1, 5.1]
+// The canopy over the doors, as the map draws it: two wings that reach furthest at their inner ends, and a gap between
+// them where the doors are. The scan has its top at 91.7.
+const CANOPY = [
+  [-13.2, FRONT + 0.1],
+  [-13.2, -9.9],
+  [-5.5, -12.9],
+  [-4.8, -10.7],
+  [-1, -11.2],
+  [3, -10.7],
+  [3.7, -13],
+  [7.7, -11.7],
+  [11.1, -10.2],
+  [14.2, -9.5],
+  [14.2, FRONT + 0.1],
+]
 export const base = [
   [B0 + 0.6, FRONT],
   [B1, FRONT],
@@ -27,11 +49,12 @@ export const base = [
   [M0, BAY],
   [M0, W],
   [B0, W],
+  [B0, NW],
+  [NB, NW],
+  [NB, NF],
+  [B0 + 0.6, NF],
 ]
-export const posts = [
-  [N - 0.2, 0, 3.4],
-  [S + 0.2, 0, 3.4],
-]
+export const posts = [[S + 0.2, 0, 3.4]]
 
 const stone = made(TEXTURE.stone, [1.05, 1.08, 1.12], { seed: 0.4 }),
   beige = made(TEXTURE.concrete, [1.25, 1.1, 0.82], { seed: 0.7 }),
@@ -86,6 +109,36 @@ const arch = (from, to, spring, crown, n) =>
     return [from + (to - from) * t, spring + (crown - spring) * Math.sin(Math.PI * t) ** 0.8]
   })
 
+// A bar without its two ends, for bars that meet end to end, where the ends are never seen.
+function rod(kit, p, q, wide, tall, color) {
+  const d = q.map((v, i) => v - p[i]),
+    l = Math.hypot(...d),
+    n = d.map(v => v / l),
+    flat = Math.hypot(n[0], n[1]),
+    side = flat < 1e-4 ? [1, 0, 0] : [-n[1] / flat, n[0] / flat, 0],
+    up = [n[1] * side[2] - n[2] * side[1], n[2] * side[0] - n[0] * side[2], n[0] * side[1] - n[1] * side[0]],
+    at = (c, i, j) => c.map((v, k) => v + side[k] * i * wide * 0.5 + up[k] * j * tall * 0.5),
+    ring = [
+      [-1, -1],
+      [1, -1],
+      [1, 1],
+      [-1, 1],
+    ]
+  ring.forEach(([i, j], k) => {
+    const [m, o] = ring[(k + 1) % 4],
+      way = kit.turn(side.map((v, c) => v * (i + m) + up[c] * (j + o))),
+      points = [at(p, i, j), at(p, m, o), at(q, m, o), at(q, i, j)],
+      { flat: f } = kit.start(points)
+    kit.face(f[0] * way[0] + f[1] * way[1] + f[2] * way[2] < 0 ? [...points].reverse() : points, color)
+  })
+}
+// A flat white strip lying just above the glass of the vault, through four corners given like the glass under it.
+const lath = (kit, corners) =>
+  kit.face(
+    corners.map(([s, w, y]) => [s, w, y + 0.1]),
+    WHITE,
+  )
+
 export function build(kit) {
   stoneBase(kit)
   front(kit)
@@ -106,7 +159,7 @@ function stoneBase(kit) {
     // The back is one wall down to the ground.
     if (a[1] === W && b[1] === W) continue
     const front = a[1] < 0 && b[1] < 0,
-      holes = front ? [{ s0: MID - B0 - 5.5, s1: MID - B0 + 5.5, y0: 88.8, y1: 91.6, look: doors }] : []
+      holes = front ? [{ s0: MID - B0 - 5.5, s1: MID - B0 + 5.5, y0: 88.8, y1: 91.4, look: doors }] : []
     kit.facade(a, b, foot(a, b), 91.7, stone, holes)
     kit.wall(a, b, 91.7, 93, slots)
   }
@@ -118,7 +171,7 @@ function stoneBase(kit) {
   ]
   kit.slab(eave, 93, DECK, [0.5, 0.49, 0.47], { top: null })
   kit.lid(eave, DECK, [0.13, 0.19, 0.08], { kind: KIND.planted })
-  kit.box(MID - 5.6, MID + 5.6, -12.2, FRONT + 0.1, 91.6, 92.2, [0.62, 0.62, 0.6])
+  kit.slab(CANOPY, 91.4, 91.7, [0.62, 0.62, 0.6])
 }
 
 // The glass front is on the east, so left to right from outside is south to north.
@@ -130,8 +183,8 @@ function front(kit) {
       from + (to - from) * Math.sin((t * Math.PI) / 2),
       E + 2.2 * (1 - Math.cos((t * Math.PI) / 2)),
     ])
-  ribbed(kit, bend(M1 - 0.6, MID + 4.6), DECK, EAVE + 0.4, [M1 - 0.6, E + 2.2])
-  ribbed(kit, bend(M0 + 0.6, MID - 4.6).reverse(), DECK, EAVE + 0.4, [M0 + 0.6, E + 2.2])
+  ribbed(kit, bend(M1 - 0.6, MID + 4.6), DECK, ROOF, [M1 - 0.6, E + 2.2])
+  ribbed(kit, bend(M0 + 0.6, MID - 4.6).reverse(), DECK, ROOF, [M0 + 0.6, E + 2.2])
   kit.wall([MID + 4.6, E + 2.2], [MID - 4.6, E + 2.2], DECK, SPRING + 0.4, clear)
   for (const s of [10.4, 16.4, 22.4, 28.4])
     for (const u of [MID + s, MID - s]) {
@@ -156,35 +209,57 @@ function ends(kit) {
           y1,
           style,
         )
-    ribbed(
-      kit,
-      run([
-        [s, E],
-        [s, -3],
-      ]),
-      DECK,
-      EAVE,
-      [s - way * 50, (E - 3) / 2],
-    )
-    wall(3, 8.6, DECK, EAVE, green)
+    // What stands in front of each end hides its wall as far across as this.
+    wall(way < 0 ? NW : TC + TR, 8.6, DECK, EAVE, green)
     wall(8.6, W, DECK, EAVE, beige)
-    const tower = Array.from({ length: 11 }, (_, i) => {
-        const t = (i / 10) * Math.PI
-        return [s + way * Math.sin(t) * 3.2, -3.2 * Math.cos(t)]
-      }),
-      foot = Math.min(...tower.map(p => kit.ground(...p))) - 0.6
-    ribbed(kit, run(tower), foot, EAVE + 1.4, [s, 0])
-    kit.lid(tower, EAVE + 1.4, GREY)
-    kit.strip(
-      ...run([
-        [s, 3.2],
-        [s, -3.2],
-      ]),
-      EAVE,
-      EAVE + 1.4,
-      GREY,
-    )
   }
+  southTower(kit)
+  northBay(kit)
+}
+
+// The rounded stair tower on the south end, in grey ribbed metal from the ground to a little above the roof.
+function southTower(kit) {
+  const tower = Array.from({ length: 11 }, (_, i) => {
+      const t = (i / 10) * Math.PI
+      return [S + Math.sin(t) * 3.2, TC + TR * Math.cos(t)]
+    }),
+    foot = Math.min(...tower.map(p => kit.ground(...p))) - 0.6
+  ribbed(kit, tower, foot, EAVE + 1.4, [S, TC])
+  kit.lid(tower, EAVE + 1.4, GREY)
+  kit.strip([S, TC - TR], [S, TC + TR], EAVE, EAVE + 1.4, GREY)
+}
+
+// The north end has no round tower. The map draws the whole end stepping out 3 m with a flat front, and the scan has its
+// top level with the roof beside it. The foot is stone like the rest of the base, and what the tall part is clad in is
+// guessed: the same grey ribbed metal as the south tower.
+function northBay(kit) {
+  const foot = [
+      [B0 + 0.6, NF],
+      [NB, NF],
+      [NB, NW],
+      [B0, NW],
+    ],
+    tall = [
+      [N, E],
+      [NB, E],
+      [NB, NW],
+      [N, NW],
+    ],
+    low = Math.min(...foot.map(p => kit.ground(...p))) - 0.6,
+    // A long way off, so each face is lit as flat.
+    far = [
+      [0, -500],
+      [-500, 0],
+      [0, 500],
+    ]
+  for (let i = 0; i < 3; i++) {
+    kit.wall(foot[i], foot[i + 1], low, 91.7, stone)
+    kit.wall(foot[i], foot[i + 1], 91.7, 93, slots)
+    ribbed(kit, [tall[i], tall[i + 1]], DECK, EAVE, [tall[i][0] - far[i][0], tall[i][1] - far[i][1]])
+  }
+  // Its ledge stops where the ledge round the rest of the base begins.
+  kit.box(NB, B0 - 0.6, NF, NW, 93, DECK, [0.5, 0.49, 0.47], { under: null })
+  kit.lid(tall, EAVE, [0.36, 0.36, 0.35], { kind: KIND.gravel })
 }
 
 function back(kit) {
@@ -230,7 +305,8 @@ function over(kit) {
     [0.36, 0.36, 0.35],
     { kind: KIND.gravel },
   )
-  // The top floor, set back under a grey metal roof that sticks out past it.
+  // The top floor, set back under a thin grey metal roof that reaches out past the glass front like a brim. How far is
+  // guessed.
   for (const [s0, s1] of [
     [-25.4, M0],
     [M1, 24.4],
@@ -243,7 +319,7 @@ function over(kit) {
     ]
     for (const [a, b] of sides(room)) kit.wall(a, b, EAVE, 109.9, green)
     const [a, b] = s0 < 0 ? [s0 - 1.6, s1 + 0.6] : [s1 + 1.6, s0 - 0.6].reverse()
-    kit.box(a, b, -4.6, W + 0.4, 109.9, ROOF, GREY, { kind: KIND.metal })
+    kit.box(a, b, E - 0.8, W + 0.4, 109.9, ROOF, GREY, { kind: KIND.metal })
   }
   // The vault, a band of glass at a time.
   const line = arch(M0, M1, SPRING, CROWN, 10),
@@ -259,11 +335,22 @@ function over(kit) {
       ],
       PANE,
     )
-    if (i) kit.bar([s0, back, y0 + 0.05], [s0, E + 2.2, y0 + 0.05], 0.12, 0.12, WHITE)
+    // The white bars on the glass are flat strips: they are too thin and too high up to need sides.
+    if (i)
+      lath(kit, [
+        [s0 - 0.06, back, y0],
+        [s0 + 0.06, back, y0],
+        [s0 + 0.06, E + 2.2, y0],
+        [s0 - 0.06, E + 2.2, y0],
+      ])
+    for (const w of [E + 2.28, 1, 5, 9, back - 0.08])
+      lath(kit, [
+        [s0, w + 0.08, y0],
+        [s1, w + 0.08, y1],
+        [s1, w - 0.08, y1],
+        [s0, w - 0.08, y0],
+      ])
   }
-  for (const w of [E + 2.2, 1, 5, 9, back])
-    for (let i = 0; i + 1 < line.length; i++)
-      kit.bar([line[i][0], w, line[i][1] + 0.08], [line[i + 1][0], w, line[i + 1][1] + 0.08], 0.16, 0.16, WHITE)
   // Its two rounded ends.
   for (const [w, way] of [
     [E + 2.2, -1],
@@ -290,7 +377,7 @@ function over(kit) {
   const spot = (r, i) => [rows[r][1][i][0], rows[r][0], rows[r][1][i][1]]
   for (let r = 0; r < 3; r++)
     for (let i = 0; i <= 10; i++) {
-      if (i < 10) kit.bar(spot(r, i), spot(r, i + 1), 0.16, 0.2, WHITE)
-      if (r < 2) kit.bar(spot(r, i), spot(r + 1, i), 0.14, 0.18, WHITE)
+      if (i < 10) rod(kit, spot(r, i), spot(r, i + 1), 0.16, 0.2, WHITE)
+      if (r < 2) rod(kit, spot(r, i), spot(r + 1, i), 0.14, 0.18, WHITE)
     }
 }

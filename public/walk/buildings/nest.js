@@ -188,7 +188,35 @@ export function build(kit) {
   kit.wall([25, 47], [25, 26], 102.2, 107.6, blue)
   kit.slab(rect(4, 21, 0.6, 6), 105.5, 106.9, [0.3, 0.33, 0.28], { top: GRAVEL, under: SOFFIT })
   kit.slab(rect(0.4, 11.4, 9, 49.6), 106.2, 106.8, [0.5, 0.52, 0.5], { top: GRAVEL, under: SOFFIT })
-  kit.box(1.8, 12.4, 6, 25.5, 106.8, 109.6, CREAM, { top: GRAVEL })
+  // The scan has this box level at 109.5 as far as v = 23.4, then sloping down towards the plaza at 0.49 to the
+  // roof at 106.7. What the slope is made of is guessed.
+  kit.box(1.8, 12.4, 6, 22.3, 106.8, 109.6, CREAM, { top: GRAVEL })
+  kit.face(
+    [
+      [1.8, 22.3, 109.6],
+      [1.8, 28, 106.8],
+      [12.4, 28, 106.8],
+      [12.4, 22.3, 109.6],
+    ],
+    CREAM,
+    { kind: KIND.metal },
+  )
+  kit.face(
+    [
+      [1.8, 22.3, 106.8],
+      [1.8, 28, 106.8],
+      [1.8, 22.3, 109.6],
+    ],
+    CREAM,
+  )
+  kit.face(
+    [
+      [12.4, 22.3, 106.8],
+      [12.4, 22.3, 109.6],
+      [12.4, 28, 106.8],
+    ],
+    CREAM,
+  )
 
   /* ---- the cream metal shell along the lane ---- */
   // Its outline from the ground up: it leans out, then curls back over the roof.
@@ -436,10 +464,11 @@ export function build(kit) {
   ]
   kit.wall([94.6, 30.2], [118.4, 24], 93.2, 100.9, glazed({ bay: 1.5, storey: 3.9, frame: 0.3 }))
   kit.strip([94.6, 30.2], [118.4, 24], UNDER, 93.2, WHITE)
-  kit.strip([94.6, 30.2], [118.4, 24], 100.9, 101.7, WHITE)
-  kit.wall([118.4, 24], [118.4, 22.6], UNDER, 101.7, green)
+  // Its roof is at 101.1 in the scan.
+  kit.strip([94.6, 30.2], [118.4, 24], 100.9, 101.3, WHITE)
+  kit.wall([118.4, 24], [118.4, 22.6], UNDER, 101.3, green)
   kit.lid(lounge, UNDER, SOFFIT, { down: true })
-  kit.lid(lounge, 101.5, GRAVEL, { kind: KIND.membrane })
+  kit.lid(lounge, 101.05, GRAVEL, { kind: KIND.membrane })
   for (let i = 0; i < 24; i++) {
     const p = between(lounge[0], lounge[1], (i + 0.5) / 24),
       h = (i * 7) % 5
@@ -494,7 +523,9 @@ export function build(kit) {
   kit.box(65.5, 86, 36, 46.5, 102.2, 102.75, [0.3, 0.28, 0.24], { top: [0.05, 0.085, 0.022], kind: KIND.planted })
   cap(garden, TOP)
   // The lift and stair tower, with a tall strip of glass.
-  const tower = rect(85.8, 94.6, 30.3, 33.6)
+  const tower = rect(85.8, 94.6, 30.3, 33.6),
+    // From the scan.
+    towerTop = 108.1
   for (const [a, b] of sides(tower)) {
     const l = Math.hypot(b[0] - a[0], b[1] - a[1]),
       out = a[0] > 94 && b[0] > 94
@@ -502,13 +533,13 @@ export function build(kit) {
       a,
       b,
       UNDER,
-      107.9,
+      towerTop,
       panels,
       out ? [{ s0: 0.5, s1: l - 0.5, y0: 93, y1: 107, look: { ...blue, bay: 1.2 } }] : [],
     )
   }
-  kit.lid(tower, 107.7, GRAVEL)
-  cap(tower, 107.9)
+  kit.lid(tower, towerTop - 0.2, GRAVEL)
+  cap(tower, towerTop)
 
   hallOfGlass(kit)
 }
@@ -519,9 +550,11 @@ function hallOfGlass(kit) {
     fold = 4.55,
     // Where the first fold starts. The columns stand under the bottom of each fold.
     first = 11.2,
+    // The scan has the top of this roof at about 108.1 in each valley and 109.5 on each ridge. Its long sides slope at
+    // 0.48 to 0.54 and its short sides at 0.62 to 0.75. These three numbers, with the thickness, give all four.
     LOW = 107.6,
-    HIGH = 110.05,
-    rise = 1.45,
+    HIGH = 109,
+    rise = 1.9,
     edge = 51.6,
     back = 25.6,
     thick = 0.42
@@ -689,15 +722,17 @@ function hallOfGlass(kit) {
   kit.wall([70, 27.8], [70, 48.6], 85, 97, pale)
   kit.lid(rect(56, 70, 27.8, 48.6), 97, SOFFIT, { down: true })
   kit.box(u0, 62.3, 25.6, 28.4, 106.4, 107.8, SOFFIT)
-  // Wooden trusses across the hall under the folds.
+  // Wooden trusses across the hall under the folds. They stand under the bottom of each fold, so they stop below it.
+  const chord = LOW - 0.3,
+    tie = chord - 1.2
   for (let i = 3; i <= 10; i++) {
     const u = first + i * fold
-    kit.bar([u, 28, 106.9], [u, 47.4, 106.9], 0.3, 0.45, GLULAM)
-    kit.bar([u, 28, 109], [u, 47.4, 109], 0.24, 0.3, GLULAM)
+    kit.bar([u, 28, tie], [u, 47.4, tie], 0.3, 0.45, GLULAM)
+    kit.bar([u, 28, chord], [u, 47.4, chord], 0.24, 0.3, GLULAM)
     for (let j = 0; j < 8; j++) {
       const a = 28 + j * 2.42
-      kit.bar([u, a, 107], [u, a + 1.21, 109], 0.18, 0.18, GLULAM)
-      kit.bar([u, a + 1.21, 109], [u, a + 2.42, 107], 0.18, 0.18, GLULAM)
+      kit.bar([u, a, tie + 0.1], [u, a + 1.21, chord], 0.18, 0.18, GLULAM)
+      kit.bar([u, a + 1.21, chord], [u, a + 2.42, tie + 0.1], 0.18, 0.18, GLULAM)
     }
   }
   // A pale floor that follows the land, which falls away towards the pizza place.
