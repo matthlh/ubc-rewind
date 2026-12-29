@@ -36,7 +36,6 @@ export default function make(game) {
       say = el('p', { className: 'hint', role: 'status' }),
       copy = el('button', {
         type: 'button',
-        className: 'primary',
         textContent: 'Copy invite link',
         onclick: async () => {
           say.textContent = ''
@@ -52,10 +51,10 @@ export default function make(game) {
           link.select()
         },
       }),
-      // On a public server, this is what the page is for. Everywhere else it is further down.
+      // On a public server this is what the page is for, so it comes first. Everywhere else it is further down.
       own = el('button', {
         type: 'button',
-        className: 'people-button',
+        className: 'primary',
         textContent: 'Start a private server',
         onclick: () => lobby.start(),
       }),
@@ -65,7 +64,7 @@ export default function make(game) {
         { className: 'people-invite' },
         el('h3', { textContent: 'Invite friends' }),
         about,
-        el('div', { className: 'people-do' }, copy, own),
+        el('div', { className: 'people-do' }, own, copy),
         say,
         link,
       )
@@ -77,6 +76,7 @@ export default function make(game) {
       say.textContent = ''
       link.hidden = true
       own.hidden = !onPublic()
+      copy.className = own.hidden ? 'primary' : 'people-button'
       about.textContent = !lobby?.room
         ? 'The link opens the game right where you’re standing.'
         : lobby.locked
