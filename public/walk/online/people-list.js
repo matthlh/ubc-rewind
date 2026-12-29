@@ -4,6 +4,7 @@
 import { ALONE, api, MEET } from '../../api.js'
 import { avatar } from '../people/avatar.js'
 import { length } from '../engine/maths.js'
+import { goPublic, offers } from './leaving.js'
 import { tabList } from './tab-list.js'
 import { put } from '../engine/page.js'
 
@@ -35,7 +36,6 @@ export default function make(game) {
       say = el('p', { className: 'hint', role: 'status' }),
       copy = el('button', {
         type: 'button',
-        className: 'primary',
         textContent: 'Copy invite link',
         onclick: async () => {
           say.textContent = ''
@@ -51,10 +51,10 @@ export default function make(game) {
           link.select()
         },
       }),
-      // On a public server, this is what the page is for. Everywhere else it is further down.
+      // On a public server this is what the page is for, so it comes first. Everywhere else it is further down.
       own = el('button', {
         type: 'button',
-        className: 'people-button',
+        className: 'primary',
         textContent: 'Start a private server',
         onclick: () => lobby.start(),
       }),
@@ -64,7 +64,7 @@ export default function make(game) {
         { className: 'people-invite' },
         el('h3', { textContent: 'Invite friends' }),
         about,
-        el('div', { className: 'people-do' }, copy, own),
+        el('div', { className: 'people-do' }, own, copy),
         say,
         link,
       )
@@ -76,6 +76,7 @@ export default function make(game) {
       say.textContent = ''
       link.hidden = true
       own.hidden = !onPublic()
+      copy.className = own.hidden ? 'primary' : 'people-button'
       about.textContent = !lobby?.room
         ? 'The link opens the game right where you’re standing.'
         : lobby.locked
@@ -175,7 +176,7 @@ export default function make(game) {
     }
     // Only what changed is touched, so a button does not vanish from under a finger or lose the keyboard.
     let drawn = '',
-      room // The one the list of other lobbies was made for. None yet
+      listed // What the list of other lobbies was made for. Nothing yet
     function refresh() {
       const { hosting } = lobby,
         joined = Boolean(others.ws && lobby.id),
@@ -195,8 +196,8 @@ export default function make(game) {
         }
         invite.refresh()
         // Starting a lobby leaves this page open, so what it offers has to follow you into the new one.
-        if (!MEET && lobby.room !== room) {
-          room = lobby.room
+        if (!MEET && listed !== `${lobby.room} ${hosting}`) {
+          listed = `${lobby.room} ${hosting}`
           lobbies()
         }
         top.replaceChildren(
@@ -333,7 +334,8 @@ export default function make(game) {
       const all = await api(`/api/lobbies?campus=${id}`)
         .then(r => r.json())
         .catch(() => [])
-      const other = all.filter(l => l.room !== lobby.room)
+      const other = all.filter(l => l.room !== lobby.room),
+        can = offers(lobby, other.length)
       more.hidden = onPublic() && !other.length
       more.replaceChildren(
         el('h3', { textContent: 'Other servers' }),
@@ -350,10 +352,7 @@ export default function make(game) {
                 el('strong', { textContent: `Public, ${l.people} ${l.people === 1 ? 'person' : 'people'}` }),
               ),
               l.people < l.seats
-                ? button(
-                    'Go there',
-                    leave(() => lobby.go(l.room)),
-                  )
+                ? button('Go there', () => goPublic(game, l.room))
                 : el('span', { className: 'hint', textContent: 'Full' }),
             ),
           ),
@@ -361,13 +360,8 @@ export default function make(game) {
         el(
           'div',
           { className: 'people-do' },
-          (!lobby.open || !lobby.room) &&
-            !other.length &&
-            button(
-              'Join a public server',
-              leave(() => lobby.go()),
-            ),
-          !onPublic() && button('Start a private server', lobby.start),
+          can.join && button('Join a public server', () => goPublic(game)),
+          can.start && button('Start a private server', lobby.start),
         ),
       )
     }

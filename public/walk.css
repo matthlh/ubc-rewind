@@ -143,6 +143,12 @@ textarea {
   width: 100%;
   margin-top: 12px;
 }
+/* Where Start sticks, its paper reaches the bottom of the card, so nothing shows through under it. What comes after Start is
+   drawn over that paper. */
+#start .primary ~ *,
+#enter ~ * {
+  position: relative;
+}
 /* A phone on its side is too short for the whole card. Spacing gets tighter, and Start stays in view at the bottom
    of the card while the rest scrolls under it. Nothing is hidden: your looks and the credits are still on the card. */
 @media (max-height: 520px) {
@@ -161,7 +167,56 @@ textarea {
   #start .primary {
     position: sticky;
     bottom: 8px;
-    box-shadow: 0 0 0 8px var(--paper);
+    box-shadow:
+      0 0 0 8px var(--paper),
+      0 28px 0 8px var(--paper);
+  }
+}
+/* A laptop: everything on the card shows without scrolling. The card is wider, its spacing is tighter, and the two quiet
+   buttons share a line. */
+@media (min-height: 521px) and (max-height: 840px) and (min-width: 761px) {
+  #start {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 8px;
+    bottom: 12px;
+    max-height: calc(100dvh - 24px);
+    width: 460px;
+    padding: 14px 22px 12px;
+  }
+  #start > *,
+  #enter > * {
+    grid-column: 1 / -1;
+  }
+  #enter {
+    display: contents;
+  }
+  #start h1 {
+    font-size: 2rem;
+  }
+  #start p {
+    margin: 6px 0 10px;
+    font-size: 1rem;
+    line-height: 1.35;
+  }
+  #start input:not([type='checkbox']) {
+    padding-block: 7px;
+  }
+  #start .looks {
+    margin-top: 10px;
+  }
+  .loading #start .send-photo {
+    margin-top: 8px;
+  }
+  body:not(.loading) #start .people-start {
+    grid-column: 1;
+  }
+  body:not(.loading) #start .people-start ~ .send-photo,
+  body:not(.loading) #enter:has(.people-start) ~ .send-photo {
+    grid-column: 2;
+  }
+  #start small {
+    margin-top: 10px;
   }
 }
 .load {
@@ -304,9 +359,10 @@ textarea {
 .look-row button:hover:enabled {
   border-color: var(--ink);
 }
-.look-row button[aria-pressed='true'] {
-  border-color: var(--stamp);
-  box-shadow: inset 0 0 0 2px var(--stamp);
+.look-row .words button[aria-pressed='true'] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: #fff;
 }
 /* A ring of its own around a colour, so it shows on every one of them. */
 .look-row .colours button[aria-pressed='true'],
@@ -322,6 +378,19 @@ textarea {
   #look-random,
   .look-row .words button {
     min-height: 40px;
+  }
+  /* A narrower name leaves room for six colours beside it on most phones. */
+  .look-row {
+    grid-template-columns: 64px 1fr;
+    line-height: 1.25;
+  }
+  .look-row .colours button {
+    width: 36px;
+    height: 36px;
+  }
+  .look-row .heads {
+    grid-template-columns: repeat(auto-fill, 36px);
+    gap: 6px;
   }
 }
 /* On an upright phone the card and you are one above the other, so the card leaves you the top of the screen. Start stays
@@ -351,7 +420,9 @@ textarea {
   #start .primary {
     position: sticky;
     bottom: 0;
-    box-shadow: 0 0 0 8px var(--paper);
+    box-shadow:
+      0 0 0 8px var(--paper),
+      0 28px 0 8px var(--paper);
   }
 }
 

@@ -23,7 +23,7 @@
 //                          over something at height y, which says which floor it is on
 //   button(text, act)      a touch button, only shown on phones
 //   talk()                 opens the chat box, as Enter does
-//   card(title, ...nodes)  opens a dialog
+//   card(title, ...nodes)  opens a dialog. With { title, corner: false } for the title it has no Close in the corner
 //   crowd                  a Set of everyone who can be bumped or pushed:
 //                          { body, name, get pos(), shove(vx, vz, power) }   (vx, vz in m/s; power 0 to 1)
 //   apps                   (game.apps ??= []).push({ id, name, open(el) }) puts an app on the phone. open fills el, and may return

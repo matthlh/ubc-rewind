@@ -157,6 +157,9 @@ export const OUTFITS = [
   },
 ]
 export const COSTUMES = [...HATS, ...OUTFITS]
+// Whether choosing this part of your own clothes ends trying a costume on: an outfit would only hide what you chose.
+export const endsTry = (costume, part) =>
+  OUTFITS.includes(costume) && ['top', 'topColour', 'bottom', 'legsColour'].includes(part)
 const hats = new Map(HATS.map(c => [c.id, c])),
   outfits = new Map(OUTFITS.map(c => [c.id, c]))
 

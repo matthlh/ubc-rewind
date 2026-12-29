@@ -1,7 +1,7 @@
 // Your wardrobe, in the Esc menu and on your phone: choose your looks and clothes, try on hats and outfits, see how to get the rest, and find the ones that stand around campus.
 // What there is lives in costumes.js. What you have done to get them is kept by achievements.js.
 import { howTo, owns } from '../play/achievements.js'
-import { COSTUMES, dressed, HATS, OUTFITS, readWear, wearOf } from './costumes.js'
+import { COSTUMES, dressed, endsTry, HATS, OUTFITS, readWear, wearOf } from './costumes.js'
 import { anyLook, PARTS, savedLook, saveLook, told } from './look-logic.js'
 import { lookRows } from './look-rows.js'
 import { makeMirror } from './mirror.js'
@@ -38,11 +38,14 @@ export default function make(game) {
   if (others.wear) body.userData.dress(others.wear)
   // Your own looks and clothes, under whatever costume you have on.
   const mineNow = () => savedLook(store) ?? 0
-  function become(look) {
+  function become(look, part) {
     saveLook(store, look)
     others.look = look
     for (const who of [body, mirror.person]) who.userData.become(look)
-    rows.show()
+    if (endsTry(trying, part)) {
+      trying = null
+      showPage()
+    } else rows.show()
     // Trying many tells everyone once, about who you settled on.
     clearTimeout(tellingLook)
     tellingLook = setTimeout(() => others.send({ t: 'look', ...told(others.look) }), 500)
@@ -112,11 +115,13 @@ export default function make(game) {
 
   /* ---------- The page ---------- */
   const pictures = new Map()
-  let trying = null // something you don't have yet, on the mirror only
+  let trying = null, // something you don't have yet, on the mirror only
+    showPage = () => {}
   function page(into) {
     mirror ??= hangMirror()
     mirror.person.userData.become(mineNow()) // the start screen may have changed it
     trying = null
+    showPage = show
     const say = el('p', { className: 'try' })
     say.setAttribute('aria-live', 'polite')
     const buttons = new Map()

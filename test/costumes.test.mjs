@@ -3,7 +3,16 @@ import test from 'node:test'
 import { ACHIEVEMENTS } from '../public/walk/play/achievements-data.js'
 import { Walls } from '../public/walk/buildings/campus.js'
 import { HAT_SHAPES, HOOD_SHAPES, OUTFIT_SHAPES } from '../public/walk/people/costumes-shape.js'
-import { cleanWear, COSTUMES, dressed, HATS, OUTFITS, readWear, wearOf } from '../public/walk/people/costumes.js'
+import {
+  cleanWear,
+  COSTUMES,
+  dressed,
+  endsTry,
+  HATS,
+  OUTFITS,
+  readWear,
+  wearOf,
+} from '../public/walk/people/costumes.js'
 import { LANDMARKS } from '../public/walk/art/landmarks-data.js'
 import { BONES, FACE, style } from '../public/walk/people/limbs-shape.js'
 import { makePerson } from '../public/walk/people/people.js'
@@ -58,6 +67,17 @@ test('only real costumes are accepted as wear', () => {
   for (const v of bad) assert.equal(cleanWear(v), '', JSON.stringify(v))
   for (const h of [null, ...HATS])
     for (const o of [null, ...OUTFITS]) assert.deepEqual(readWear(wearOf(h, o)), { hat: h, outfit: o })
+})
+
+test('choosing a top or bottom ends trying an outfit on, and nothing else does', () => {
+  const [hat] = HATS,
+    [outfit] = OUTFITS
+  for (const part of ['top', 'topColour', 'bottom', 'legsColour']) {
+    assert.equal(endsTry(outfit, part), true, part)
+    assert.equal(endsTry(hat, part), false, `${part} shows under a hat`)
+    assert.equal(endsTry(null, part), false)
+  }
+  for (const part of ['body', 'skin', 'hair', 'hairColour', undefined]) assert.equal(endsTry(outfit, part), false)
 })
 
 test('a costume adds nothing to draw, and comes off again', () => {
