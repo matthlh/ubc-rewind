@@ -170,12 +170,13 @@ A file ending in `-logic.js` has the rules of something and draws nothing, so te
 | `first-visit-logic.js` | Who has played before, from what their browser has saved: whether the first day starts by itself, and who keeps the UBC hoodie from when it was everyone's (`rewind-kept`) |
 | `phone-timetable.js`, `timetable-logic.js` | The Timetable app: your own classes, the walk from each to the next, and walking it. `timetable-logic.js` checks what was typed, puts a day in order, finds the way and says which changes are tight. Kept only in this browser, through `engine/store.js`. See [Your timetable](#your-timetable) |
 | `phone.js`, `phone.css` | The phone: its case, home screen and dock (`DOCK`), and opening apps |
-| `start-view*.js` | The picture behind the start screen: you, standing on the E. Then the short move into your own eyes, left out for anyone who asks for less motion |
+| `start-view*.js` | The picture behind the start screen: you, standing on the E. On Start you are put on the grass in front of it, facing it, with the first day’s guide in between (`STARTS` and `facing` in `carry-logic.js`, a place chosen by eye), and the view makes the short move into your own eyes, left out for anyone who asks for less motion |
 | `mouse-hint.js` | The line that says a click takes the mouse and `Esc` gives it back, shown once on a computer |
 | `dev.js` | Developer tools. They only open with `?dev` in the address, because a newcomer who hit the `` ` `` key got a wall of developer buttons, and other players could see the cheats. Start with some on: `?dev&fly&speed=5&clones=20` |
 | `bindings.js` | Which key does what |
 | `menu.js`, `menu-logic.js`, `menu.css` | The Esc menu and its pages. `menu-logic.js` says which tab of Settings a setting is on |
 | `main-menu.js` | **Main menu**: leaving your server and going back to the start screen, without loading campus again. A host is asked first |
+| `online/leaving.js` | Asks a host before they leave for the main menu or a public server, since that closes their server, and says what the **Private server** page offers them. A game server too old to close a server is not asked about |
 | `suggest.js`, `suggest-logic.js` | The box for suggestions. `suggest-logic.js` checks what was written, and the server reads it too. See [Suggestions and the feedback form](#suggestions-and-the-feedback-form) |
 | `posters.js` | Photos and notes, hung on walls or standing where they were left |
 
