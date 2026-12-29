@@ -502,11 +502,7 @@ export class Crowd {
     if (group.live) return
     // Whoever was left out fades in far away, or turns up where you are not looking.
     const share = d < this.full ? 1 : this.thin
-    if (
-      group.hidden &&
-      (group.rank > share || d < 20 || (d < Math.min(85, this.full - 10) && this.seen(this.aim.x, this.aim.z)))
-    )
-      return
+    if (group.hidden && (group.rank > share || d < 20 || (d < 40 && this.seen(this.aim.x, this.aim.z)))) return
     group.hidden = false
     // The last places are kept for people close by, or two players side by side would see different ones left out.
     const room = d < this.full ? this.most : this.most * FULL
@@ -1166,6 +1162,10 @@ export class Crowd {
       if (!this.people[i].gone) continue
       this.remove(i)
     }
+  }
+  // The time jumped, so the next step works everything out again.
+  startOver() {
+    this.t = NaN
   }
   // Next minute's walkers, a few buildings at a time, so no frame has to do them all.
   nextMinute(t) {

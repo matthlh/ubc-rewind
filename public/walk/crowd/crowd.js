@@ -35,14 +35,12 @@ export default async function make(game) {
 
   // When the time jumps, everyone is somewhere else at once. A blink, so nobody is seen popping in or out.
   time.jumped.add(() => {
-    if (crowd) crowd.t = NaN
+    crowd?.startOver()
+    if (calm) return
+    const view = game.canvas.style
+    Object.assign(view, { transition: 'none', opacity: 0 })
+    requestAnimationFrame(() => requestAnimationFrame(() => Object.assign(view, { transition: '', opacity: '' })))
   })
-  if (!calm)
-    time.jumped.add(() => {
-      const view = game.canvas.style
-      Object.assign(view, { transition: 'none', opacity: 0 })
-      requestAnimationFrame(() => requestAnimationFrame(() => Object.assign(view, { transition: '', opacity: '' })))
-    })
 
   /* ---------- Bodies ---------- */
   const far = new Far({ scene, uniforms, most, shadows: !phone })
@@ -183,7 +181,8 @@ export default async function make(game) {
   }
   // Someone else shoved or talked to a student.
   function hear(from, { k, n }) {
-    if ((k !== 'crowd-shove' && k !== 'crowd-chat') || !crowd) return
+    const numbers = { 'crowd-chat': 4, 'crowd-shove': 6 }[k]
+    if (!numbers || n?.length !== numbers || !crowd) return
     const id = n[0] + (n[1] + n[2] * PART) * PART,
       person = crowd.people.find(p => p.id === id),
       who = game.others.people.get(from)
@@ -400,8 +399,8 @@ export default async function make(game) {
     if (turn === had) return
     if (chat.slot || waiting.length || near.some(s => s.bubble)) return
     const able = s => s.person && !s.body.userData.limp && !s.person.pair && [TALK, WALK].includes(s.person.mode)
-    const first = s => mix(s.person?.group?.seed ?? 0, turn) - (s.person?.slot ?? 0)
-    for (const a of near.slice().sort((a, b) => first(b) - first(a))) {
+    const order = s => mix(s.person?.group?.seed ?? 0, turn) - (s.person?.slot ?? 0)
+    for (const a of near.slice().sort((a, b) => order(b) - order(a))) {
       if (!able(a) || a.person.d2 > 81 || a.person.d2 < 4 || !inFront(a.person.x, a.person.z, 0.6, 9)) continue
       const b = together(a.person).find(
         b => b !== a && able(b) && length(b.person.x - a.person.x, b.person.z - a.person.z) < 3,
@@ -496,7 +495,8 @@ export default async function make(game) {
   function doing(p) {
     if (p.pair) return 'pair'
     if (p.mode === SIT) return 'sit'
-    if (p.mode === TALK) return !p.near || p.near.bubble || (p.id + Math.floor(clock / 3.1)) % 3 === 0 ? 'talk' : ''
+    if (p.mode === TALK)
+      return !p.near || p.near.bubble || (p.id + Math.floor((time.t * 60) / 3.1)) % 3 === 0 ? 'talk' : ''
     if ((p.pose && p.mode !== GOTO && !(p.stagger > 0)) || (p.mode === QUEUE && p.id % 3)) return 'phone'
     return (p.near?.bubble || p.id === chat.id || (p.talking && p.chat > crowd.now)) && p.speed < 0.3 ? 'talk' : ''
   }
