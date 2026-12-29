@@ -19,6 +19,7 @@ import {
 import { darkness } from '../public/walk/travel/cars-logic.js'
 import { localTime, vancouver } from '../public/walk/crowd/crowd-plan.js'
 import daylight from '../public/walk/ground/daylight.js'
+import { isNight } from '../public/walk/play/night-animals-logic.js'
 import { clouds, lampsOn, leafGlow, skyLook } from '../public/walk/ground/light.js'
 import { lampGlass } from '../public/walk/ground/street.js'
 import * as THREE from 'three'
@@ -303,6 +304,9 @@ test('sunset is red, and Always bright brings the afternoon back', t => {
   )
   w.numbers().forEach((v, i) => assert.ok(Math.abs(v - BY_DAY[i]) < (BY_DAY[i] > 255 ? 1 : 1e-3), `${i}: ${v}`))
   assert.equal(w.game.daylight.bright, true)
+  // Raccoons and coyotes keep to the real night all the same, as the car lights do.
+  assert.equal(isNight(w.game), true)
+  assert.equal(isNight(world(t, now, { 'rewind-bright': true }).game), false)
   // It stays on the next time the game is opened.
   const again = world(t, now, { 'rewind-bright': true })
   assert.deepEqual([again.game.daylight.real, again.game.daylight.bright], [false, true])
