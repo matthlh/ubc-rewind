@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { setMaxListeners } from 'node:events'
 import { aimed, letGo } from '../public/walk/people/emotes-logic.js'
 import { ICONS } from '../public/walk/people/emotes-icons.js'
-import { KINDS, SIGNS } from '../public/walk/people/pairs-logic.js'
+import { SIGNS } from '../public/walk/people/pairs-logic.js'
 
 /* ---------- The rules ---------- */
 test('the mouse points at a place on the circle, clockwise from the top', () => {
@@ -204,7 +204,10 @@ test('every emote and every sign has a drawing, and says what it is without one'
   const w = start(),
     spokes = w.wheel.kids.filter(k => k.tag === 'button')
   assert.equal(spokes.length, 15)
-  for (const b of spokes) assert.ok(b.ariaLabel.length > 2)
-  for (const name of [...KINDS, ...SIGNS]) assert.ok(ICONS[name], name)
+  for (const b of spokes) {
+    assert.ok(b.ariaLabel.length > 2)
+    assert.doesNotMatch(b.kids[0].innerHTML, /undefined/, b.ariaLabel)
+  }
+  for (const name of SIGNS) assert.ok(ICONS[name], name)
   for (const [name, drawing] of Object.entries(ICONS)) assert.match(drawing, /^(<(path|circle|rect) [^<>]+\/>)+$/, name)
 })
