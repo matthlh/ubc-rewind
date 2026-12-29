@@ -41,6 +41,23 @@ test('it is night when day and night says so, and otherwise when the sun is well
   assert.equal(isNight({ clock: { t: vancouver(noon) + 11 * 60 } }, noon), true)
   // And day and night wins over the clock.
   assert.equal(isNight({ daylight: { night: false }, clock: { t: vancouver(noon) + 11 * 60 } }, noon), false)
+  assert.equal(
+    isNight({ daylight: { night: false, real: true }, clock: { t: vancouver(noon) + 11 * 60 } }, noon),
+    false,
+  )
+})
+
+test('with Real daylight off the screen is always day, and night is still the real one, as it is for the car lights', () => {
+  // What daylight.js fills in while Real daylight is off.
+  const lit = { phase: 'day', night: false, light: 1, real: false },
+    at = (hour, shift = 8) => Date.UTC(2027, 0, 5, hour + shift)
+  assert.equal(isNight({ daylight: lit }, at(23)), true, '11 pm in January')
+  assert.equal(isNight({ daylight: lit }, at(3)), true, '3 am in January')
+  assert.equal(isNight({ daylight: lit }, at(12)), false, 'noon in January')
+  assert.equal(isNight({ daylight: lit }, Date.UTC(2027, 5, 21, 20 + 7)), false, '8 pm in June is still light')
+  // The time bar moves it, as it moves the car lights.
+  assert.equal(isNight({ daylight: lit, clock: { t: vancouver(at(12)) + 11 * 60 } }, at(12)), true)
+  assert.equal(isNight({ daylight: lit, clock: { t: vancouver(at(23)) + 13 * 60 } }, at(23)), false)
 })
 
 test('nothing turns up by day, or while you are indoors', () => {
