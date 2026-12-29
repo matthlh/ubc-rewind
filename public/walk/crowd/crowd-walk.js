@@ -471,6 +471,7 @@ export class Crowd {
         near: null,
         last: this.now,
         alive: true,
+        gone: false,
         fade: justLeft ? 1 : 0,
         leaving: false,
         phase: r() * 6,

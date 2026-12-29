@@ -49,12 +49,12 @@ function special(day, part) {
 }
 const minutes = n => `${Math.max(1, Math.ceil(n))} min`
 
-// { line: what is happening, then: what comes next or '', near: true when a class change is close }
+// { line: what is happening, then: what comes next or '' }
 export function moment(t) {
   const day = Math.floor(t / 1440),
     now = t - day * 1440,
     part = partOfYear(day),
-    say = (line, then = '', near = false) => ({ line, then, near }),
+    say = (line, then = '') => ({ line, then }),
     list = mainOn(day)
 
   if (!list.length) {
@@ -83,5 +83,5 @@ export function moment(t) {
       wait > 60 ? `Classes start at ${sayTime(FIRST_CLASS)}` : `Classes start in ${minutes(wait)}`,
     )
   }
-  return say(special(day, part) || 'Classes are on', `Change in ${minutes(next.at - t)}`, next.at - t <= 10)
+  return say(special(day, part) || 'Classes are on', `Change in ${minutes(next.at - t)}`)
 }

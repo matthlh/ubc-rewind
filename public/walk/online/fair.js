@@ -3,6 +3,7 @@
 import { cleanWear } from '../people/costumes.js'
 import { fits } from '../people/pairs-logic.js'
 import { MOST } from './ping.js'
+import { isAhead } from '../crowd/clock-logic.js'
 import { unpack, unpackPlace, unpackTeams, unpackTurns } from '../play/volley-logic.js'
 import { isYear } from './rewind-logic.js'
 import { clean, line } from './words.js'
@@ -78,6 +79,8 @@ const rules = m => ({
   host: id(m.host) ? m.host : 0,
   locked: m.locked === true,
   year: isYear(m.year) ? m.year : 0,
+  ahead: isAhead(m.ahead) ? m.ahead : 0,
+  now: id(m.now) ? m.now : 0, // timeNow() where the host is
   hushed: ids(m.hushed),
 })
 // Where to look for a way to another browser: only the kinds of address that are for that.

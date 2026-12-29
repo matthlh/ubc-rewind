@@ -3,6 +3,7 @@
 //
 // A code says what kind it is: p- public, h- private on a server, b- run by someone's browser. 14 letters follow.
 
+import { isAhead } from '../crowd/clock-logic.js'
 import { thisYear, yearIn } from './rewind-logic.js'
 
 const SEATS = 100 // people in one lobby
@@ -24,6 +25,7 @@ class Lobby {
     this.host = 0 // the id of whoever is in charge. Always 0 in a public lobby
     this.locked = false
     this.year = 0 // the year the host turned campus back to, or 0 for today's
+    this.ahead = 0 // minutes the host set the time ahead of now, or 0 for now
     this.hushed = new Set() // uid of everyone the host has muted for all
     this.out = [] // { uid, net, at } of everyone the host has removed
     this.known = new Set() // uid of everyone who has been in, so a lock does not keep them out
@@ -37,7 +39,12 @@ class Lobby {
   // What everyone in it may know.
   rules() {
     const hushed = [...this.people.values()].filter(p => this.hushed.has(p.uid)).map(p => p.id)
-    return { host: this.host, locked: this.locked, hushed, ...(!this.open && { year: this.year || thisYear() }) }
+    return {
+      host: this.host,
+      locked: this.locked,
+      hushed,
+      ...(!this.open && { year: this.year || thisYear(), ahead: this.ahead }),
+    }
   }
 }
 
@@ -166,6 +173,11 @@ export class Lobbies {
     const latest = thisYear(this.now()),
       to = yearIn(year, latest)
     lobby.year = to < latest ? to : 0
+    return true
+  }
+  time(lobby, me, ahead) {
+    if (!this.#runs(lobby, me) || !isAhead(ahead)) return false
+    lobby.ahead = ahead
     return true
   }
   hush(lobby, me, id, on) {
