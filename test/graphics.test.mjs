@@ -1,6 +1,16 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { below, LEVELS, levelOf, meaning, Pace, retry, Struggle, suits } from '../public/walk/engine/graphics-logic.js'
+import {
+  below,
+  LEVELS,
+  levelOf,
+  meaning,
+  Pace,
+  retry,
+  Struggle,
+  suits,
+  waits,
+} from '../public/walk/engine/graphics-logic.js'
 import { Sharpness } from '../public/walk/engine/sharpness.js'
 
 // How many frames are drawn in ten seconds on a screen this fast, give or take what screens are off by.
@@ -50,6 +60,28 @@ test('the first guess fits the computer', () => {
   assert.equal(suits(), 'medium')
   assert.equal(suits({ phone: true, memory: 8, cores: 8 }), 'medium')
   assert.equal(suits({ phone: true, memory: 2 }), 'low')
+})
+
+test('graphics built into an AMD processor do not start on High, and AMD cards do', () => {
+  // Written by hand in the shape browsers use. Not collected from real computers.
+  const on = name => suits({ gpu: `ANGLE (AMD, ${name} Direct3D11 vs_5_0 ps_5_0, D3D11)`, memory: 8, cores: 8 })
+  for (const name of ['AMD Radeon(TM) RX Vega 10 Graphics', 'Radeon RX Vega 11 Graphics', 'AMD Radeon(TM) Graphics'])
+    assert.equal(on(name), 'medium', name)
+  for (const name of [
+    'AMD Radeon RX 6600',
+    'AMD Radeon RX 580 Series',
+    'AMD Radeon(TM) RX 6500M',
+    'AMD Radeon RX 7900 XT',
+  ])
+    assert.equal(on(name), 'high', name)
+})
+
+test('the game knows when a lower level needs a reload to take full effect', () => {
+  const at = (id, phone) => levelOf(id, phone)
+  assert.equal(waits(at('low'), at('medium')), true)
+  assert.equal(waits(at('low', true), at('medium', true)), true)
+  assert.equal(waits(at('medium'), at('high')), false)
+  assert.equal(waits(at('low'), at('low')), false)
 })
 
 test('one slow spell does not leave a computer on Low for good', () => {

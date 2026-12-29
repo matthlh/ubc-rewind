@@ -50,7 +50,7 @@ const toast = text => {
 
 /* ---------- Scene and light ---------- */
 const canvas = $('view')
-const graphics = readGraphics(phone),
+const graphics = readGraphics(phone, toast),
   { smooth, small } = graphics.opened
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: smooth, powerPreference: 'high-performance' })
 const sharpness = new Sharpness(Math.min(devicePixelRatio, graphics.level.sharp))
@@ -328,7 +328,7 @@ const game = {
   ragdoll: null,
   mods,
   hotkeys: [],
-  settings: [graphics.setting(toast)],
+  settings: [graphics.setting()],
   mouse: 1,
   // Which of the game's keys a press means, and what to call one: players can change them. See bindings.js
   codeOf,
