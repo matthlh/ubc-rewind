@@ -27,7 +27,7 @@ import { fetchAgain } from './engine/again.js'
 import { dressStreets, offRoads, offStairs, pavers } from './ground/street.js'
 import { farSun, NearSun, takeFarSun } from './engine/sunlight.js'
 import { plantTrees, treeLibrary } from './ground/trees.js'
-import { gazeOf } from './people/view-logic.js'
+import { angleFor, gazeOf } from './people/view-logic.js'
 import { makeYou } from './people/you.js'
 import { firstLook } from './people/look.js'
 import { api } from '../api.js'
@@ -372,7 +372,7 @@ function resize() {
   renderer.setPixelRatio(sharpness.ratio)
   renderer.setSize(innerWidth, innerHeight, false)
   camera.aspect = innerWidth / innerHeight
-  camera.fov = innerWidth < innerHeight ? 78 : 66
+  camera.fov = angleFor(innerWidth, innerHeight)
   camera.updateProjectionMatrix()
 }
 addEventListener('resize', resize)

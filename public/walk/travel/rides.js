@@ -1,6 +1,7 @@
 // Bikes, shared scooters and longboards: where they stand, how you ride them, and the ones other people are on.
 import { shapeFinder } from '../engine/lines.js'
 import { clamp, smooth, wrap } from '../engine/maths.js'
+import { angleFor } from '../people/view-logic.js'
 import { bump, KINDS, layRides, newRide, PAINTS, pedalling, ride, scrape } from './rides-logic.js'
 import { makeVehicle, material, parked } from './rides-models.js'
 import { makeSound } from './rides-sound.js'
@@ -602,7 +603,7 @@ export default function make(game) {
   }
 
   function seat(dt) {
-    const base = innerWidth < innerHeight ? 78 : 66
+    const base = angleFor(innerWidth, innerHeight)
     let want = base,
       near = 0.2
     if (cur) {

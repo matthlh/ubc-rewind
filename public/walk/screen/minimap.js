@@ -19,7 +19,7 @@ import { toEdge } from './waypoint-logic.js'
 
 const NAMES = 4,
   FAR = 350,
-  STILL = 90, // metres from you to the rim when you stand
+  STILL = 140, // metres from you to the rim when you stand. A trial from 2026-12-29: it was 90
   FAST = 170,
   MARKS = 24, // round the ring, 15 degrees apart
   RING = '#182329'
