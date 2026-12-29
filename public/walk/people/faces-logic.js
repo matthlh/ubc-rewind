@@ -7,7 +7,7 @@ import { seeded } from '../engine/maths.js'
 // Each face is three poses from faces-shape.js: eyes, brows and a mouth.
 export const FACES = {
   neutral: { eyes: 'open', brows: 'level', mouth: 'closed' },
-  happy: { eyes: 'open', brows: 'up', mouth: 'smile' },
+  happy: { eyes: 'glad', brows: 'up', mouth: 'smile' },
   laughing: { eyes: 'squeezed', brows: 'raised', mouth: 'laugh' },
   surprised: { eyes: 'wide', brows: 'raised', mouth: 'oh' },
   sad: { eyes: 'droopy', brows: 'worried', mouth: 'frown' },
@@ -47,18 +47,18 @@ export function blinking(t, seed) {
   return since >= 0 && since < BLINK
 }
 
-// The mouth while they talk, a ninth of a second each. A gap is their own mouth, closed.
-const TALK = ['say', '', 'oh', 'say', '', 'say', 'oh', '']
-export const saying = (mouth, t) =>
-  TALK[Math.floor(t * 9) % TALK.length] || (mouth === 'laugh' || mouth === 'oh' ? 'closed' : mouth)
+// The mouth while they talk, a ninth of a second each. It closes in between whatever face they had, or it would hang open
+// all through a laugh or a smile.
+const TALK = ['say', 'closed', 'oh', 'say', 'closed', 'say', 'oh', 'closed']
+const saying = t => TALK[Math.floor(t * 9) % TALK.length]
 
 // The three poses to show right now. person: what faceFor needs, and talking while you can hear their voice.
 export function faceNow(person, t, seed) {
   const { eyes, brows, mouth } = FACES[faceFor(person)],
-    canBlink = ['open', 'wide', 'narrow', 'droopy'].includes(eyes)
+    canBlink = ['open', 'wide', 'glad', 'narrow', 'droopy'].includes(eyes)
   return {
     eyes: canBlink && blinking(t, seed) ? 'shut' : eyes,
     brows,
-    mouth: person.talking ? saying(mouth, t) : mouth,
+    mouth: person.talking ? saying(t) : mouth,
   }
 }

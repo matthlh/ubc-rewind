@@ -78,8 +78,9 @@ class Shape {
     this.pull = []
     this.moves = []
     this.index = []
-    // While a part of the face that moves is built: which one, and how many corners those have so far. See faces-shape.js.
-    this.part = this.moved = 0
+    // For the parts of a face that move: which one is being built, from 1, or 0 for none, and the next corner's column in the
+    // picture of poses. See faces-shape.js.
+    this.part = this.column = 0
   }
   corners(n, least) {
     return this.detail === 1 ? n : Math.max(Math.min(n, least), Math.round(n * this.detail))
@@ -89,7 +90,7 @@ class Shape {
     const w = typeof on === 'function' ? on(x, y, z) : [on, 1]
     this.at.push(x, y, z)
     this.tint.push(slot, shade)
-    this.moves.push(this.part, this.part && this.moved++)
+    this.moves.push(this.part, this.part && this.column++)
     for (let i = 0; i < 4; i++) {
       this.bone.push(w[i * 2] ?? 0)
       this.pull.push(w[i * 2 + 1] ?? 0)
@@ -97,20 +98,21 @@ class Shape {
     return this.at.length / 3 - 1
   }
   // Joins rows of points into a skin and turns it the right way out. loop: the last row joins the first, like a ring.
-  skin(rows, closed = true, loop = false) {
+  skin(rows, loop = false) {
+    if (loop) rows = [...rows, rows[0]]
     const from = this.index.length,
       n = rows[0].length,
       p = this.at
-    for (let r = 0; r < (loop ? rows.length : rows.length - 1); r++)
-      for (let i = 0; i < (closed ? n : n - 1); i++) {
+    for (let r = 0; r + 1 < rows.length; r++)
+      for (let i = 0; i < n; i++) {
         const j = (i + 1) % n,
           a = rows[r][i],
           b = rows[r][j],
-          c = rows[(r + 1) % rows.length][i],
-          d = rows[(r + 1) % rows.length][j]
+          c = rows[r + 1][i],
+          d = rows[r + 1][j]
         this.index.push(a, c, b, b, c, d)
       }
-    if (closed && !loop)
+    if (!loop)
       for (const [row, flip] of [
         [rows[0], 1],
         [rows.at(-1), 0],
@@ -162,9 +164,8 @@ class Shape {
     }
     this.skin(
       knots.map(([x, y, z, w, h], k) => {
-        const last = knots.length - 1,
-          a = knots[k ? k - 1 : loop ? last : 0],
-          b = knots[k < last ? k + 1 : loop ? 0 : last]
+        const a = knots.at(k || loop ? k - 1 : 0),
+          b = knots[k + 1] ?? knots[loop ? 0 : k]
         t.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize()
         side.crossVectors(t, o.set(...out(x, y, z))).normalize()
         o.crossVectors(side, t)
@@ -184,7 +185,6 @@ class Shape {
           )
         })
       }),
-      true,
       loop,
     )
   }
@@ -204,7 +204,7 @@ class Shape {
       ),
     )
   }
-  // Rows of points from the top down, each from left to right as you look at it. Only seen from the front.
+  // Rows of points from the top down, each from their left to their right, or both the other way round. Only seen from the front.
   sheet(rows, on, { slot = 0, shade = 1 } = {}) {
     if (this.detail < 0.5) rows = [rows[0], rows.at(-1)].map(row => row.filter((_, i) => i % 2 === 0))
     const at = rows.map(row => row.map(p => this.point(...p, slot, shade, on)))
@@ -223,8 +223,8 @@ class Shape {
     for (const i of other.index) this.index.push(i + from)
     return this
   }
-  // Which way every corner faces.
-  normals(index = this.index) {
+  // Which way every corner faces, with these triangles.
+  normals(index) {
     const g = new THREE.BufferGeometry()
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.at, 3))
     g.setIndex(index)
@@ -893,8 +893,8 @@ const SKULL = [0.0755, 0.121, 0.097],
   SIT = 0.034
 const bump = (x, y, z, cx, cy, cz, r) => Math.exp(-((x - cx) ** 2 + (y - cy) ** 2 + (z - cz) ** 2) / (r * r))
 // The face: narrow at the jaw, flat at the front, with sockets, cheeks and a chin. jaw: metres an open mouth takes the chin
-// down. smile: how far it pushes the cheeks up, from 0 to 1.
-function face(dx, dy, dz, jaw = 0, smile = 0) {
+// down. cheeks: how far a smile pushes them out, from 0 to 1.
+function face(dx, dy, dz, jaw = 0, cheeks = 0) {
   const low = Math.max(0, -dy),
     front = Math.max(0, -dz)
   let x = dx * SKULL[0] * (1 - 0.2 * low ** 2 + 0.16 * bump(low, 0, 0, 0.78, 0, 0, 0.22)),
@@ -907,15 +907,15 @@ function face(dx, dy, dz, jaw = 0, smile = 0) {
     0.006 * bump(ax, dy, 0, 0.5, -0.24, 0, 0.24) * front -
     0.008 * bump(ax, dy, 0, 0, -0.88, 0, 0.24) * front -
     0.004 * bump(ax, dy, 0, 0.35, 0.3, 0, 0.22) * front -
-    0.009 * smile * bump(ax, dy, 0, 0.55, -0.2, 0, 0.2) * front
+    0.009 * cheeks * bump(ax, dy, 0, 0.55, -0.2, 0, 0.2) * front
   y -= jaw * dropped(CENTRE[1] + y) * Math.min(1, front * 2.5)
   return [CENTRE[0] + x, CENTRE[1] + y, CENTRE[2] + z]
 }
 // How far forward the skin is at a spot on the front of the face at rest.
-function skin(x, y) {
+function skinAt(x, y) {
   const dy = (y - CENTRE[1]) / SKULL[1],
-    dx = x / (face(1, dy, 0)[0] || 1)
-  return face(dx, dy, -Math.sqrt(Math.max(0, 1 - dx * dx - dy * dy)))[2]
+    dx = x / face(1, dy, 0)[0]
+  return face(dx, dy, -Math.sqrt(1 - dx * dx - dy * dy))[2]
 }
 // Everything above the neck is drawn round 1.692. This sets it down on the shoulders at its real size.
 function sit(shape) {
@@ -936,9 +936,9 @@ function addFace(shape, pose) {
     {
       SLOT,
       on,
-      skin,
-      head: (jaw, smile) =>
-        shape.ball((x, y, z) => face(x, y, z, jaw, smile), on, {
+      skinAt,
+      head: (jaw, cheeks) =>
+        shape.ball((x, y, z) => face(x, y, z, jaw, cheeks), on, {
           slot: SLOT.skin,
           seg: 30,
           rows: 24,
@@ -951,8 +951,8 @@ function addFace(shape, pose) {
   return shape
 }
 // Every pose of a face, for both levels of detail.
-export const faces = () =>
-  once('faces', () => posePicture([FINE, ROUGH], (detail, pose) => sit(addFace(new Shape(detail), pose))))
+export const facePoses = () =>
+  once('face poses', () => posePicture([FINE, ROUGH], (detail, pose) => sit(addFace(new Shape(detail), pose))))
 function buildHead({ hair, hat, slight, gear, over, hood, outfit }, detail) {
   const shape = new Shape(detail),
     on = BONE.head,
@@ -972,7 +972,7 @@ function buildHead({ hair, hat, slight, gear, over, hood, outfit }, detail) {
     neck,
     { slot: SLOT.skin, seg: 14 },
   )
-  shape.moved = faces().starts.get(detail)
+  shape.column = facePoses().starts.get(detail)
   addFace(shape, AT_REST)
   // Nose
   shape.sweep(
@@ -1235,11 +1235,11 @@ const colour = new THREE.Color()
 const KEPT = BONES.length * 4 + SLOTS.length
 // And their face, right after those.
 export const FACE = KEPT + PRINT_SLOTS
-// Reads one of those numbers, counted from the first print.
-const OWN = `vec4 kept(int i) { int wide = textureSize(boneTexture, 0).x, spot = ${KEPT} + i; return texelFetch(boneTexture, ivec2(spot % wide, spot / wide), 0); }`
+// Shader code: kept(i) is the four numbers in slot i, counted from the first print.
+const READ_KEPT = `vec4 kept(int i) { int wide = textureSize(boneTexture, 0).x, spot = ${KEPT} + i; return texelFetch(boneTexture, ivec2(spot % wide, spot / wide), 0); }`
 const paint = s => {
   s.uniforms.uPrints = { value: atlas() }
-  s.uniforms.uPoses = { value: faces().picture }
+  s.uniforms.uPoses = { value: facePoses().picture }
   s.vertexShader = s.vertexShader
     .replace(
       '#include <common>',
@@ -1247,7 +1247,7 @@ const paint = s => {
     )
     .replace(
       '#include <skinning_pars_vertex>',
-      `#include <skinning_pars_vertex>\nuniform highp sampler2D uPoses;\n${OWN}`,
+      `#include <skinning_pars_vertex>\nuniform highp sampler2D uPoses;\n${READ_KEPT}`,
     )
     .replace(
       '#include <beginnormal_vertex>',
@@ -1270,7 +1270,7 @@ const paint = s => {
       `#include <common>
       varying vec4 vTint; varying vec3 vRest; varying float vCloth; varying float vPlace;
       uniform highp sampler2D boneTexture;
-      ${OWN}
+      ${READ_KEPT}
       ${PRINT}`,
     )
     .replace(
