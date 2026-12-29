@@ -60,7 +60,10 @@ export default function make(game) {
     tell()
   }
   const button = phone ? game.button('Flashlight', toggle) : null
-  if (button) button.hidden = true
+  if (button) {
+    button.hidden = true
+    button.setAttribute('aria-pressed', false)
+  }
   // In the line of keys at the bottom, before Esc. Only when it is dark.
   const hint = el('span', { hidden: true }, keyCap('KeyL'), ' flashlight ')
   $('keys')?.insertBefore(hint, $('keys').querySelector('kbd:last-of-type'))
