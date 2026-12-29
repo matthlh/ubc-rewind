@@ -83,10 +83,28 @@
   #hud:has(#tape:not([hidden])) .stick {
     bottom: calc(var(--bottom) + 64px);
   }
+  /* A long press or a quick double tap on a button is only ever a press: no selected text, no callout, no zoom. */
+  #hud .acts button {
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
   /* At the top, where the on-screen keyboard can't cover it. It covers the name of where you are while you type. */
   #hud #talk {
     top: calc(var(--top) + 54px);
     bottom: auto;
     z-index: 1;
+  }
+}
+/* Held sideways, the chat box goes between the round map and the buttons, which can be two columns wide. It would cover Chat,
+   which also closes it. The width is here because an upright phone is this short too, while its keyboard is up. */
+@media (pointer: coarse) and (max-height: 520px) and (min-width: 540px) {
+  #hud #talk {
+    left: var(--beside);
+    right: calc(var(--right) + 200px);
+    width: auto;
+    max-width: 420px;
+    transform: none;
   }
 }
