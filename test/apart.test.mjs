@@ -1,6 +1,7 @@
 // The game's pages on one site and its server on another.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { once } from 'node:events'
 import WebSocket from 'ws'
 import { pick } from '../public/api.js'
@@ -74,4 +75,17 @@ test('Settings can say which version this is, without anyone keeping count', () 
   assert.doesNotMatch(versionOf('"><script>', at), /script/)
   assert.match(page('<meta charset="utf-8" />', '/', { version: said }), /<meta name="rewind-version" content="Jul/)
   assert.doesNotMatch(page('<meta charset="utf-8" />', '/'), /rewind-version/)
+})
+
+test('the live site has the same guards as the server: no other site can put the game inside its own page', async t => {
+  const { base } = await serve(t),
+    server = (await fetch(base)).headers,
+    { headers } = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8')),
+    [all] = headers,
+    site = Object.fromEntries(all.headers.map(h => [h.key.toLowerCase(), h.value]))
+  assert.equal(all.source, '/(.*)')
+  for (const name of ['x-content-type-options', 'referrer-policy']) assert.equal(site[name], server.get(name), name)
+  // The page has the rest of the rules in a tag, where browsers ignore this one.
+  assert.equal(site['content-security-policy'], "frame-ancestors 'self'")
+  assert.ok(server.get('content-security-policy').endsWith(site['content-security-policy']))
 })
