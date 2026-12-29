@@ -26,7 +26,7 @@ const ICON =
 export default function make(game) {
   const tab = tabList(game)
   const { $, el, id, me, others, lobby } = game
-  const app = open => (game.apps ??= []).push({ id: 'people', name: 'Friends', icon: ICON, open })
+  const app = open => (game.apps ??= []).push({ id: 'people', name: 'Private server', icon: ICON, open })
 
   // One link does it all: it opens the game right where you are standing, in your lobby if you are in one.
   function inviting() {
@@ -70,8 +70,8 @@ export default function make(game) {
       about.textContent = !lobby?.room
         ? 'The link opens the game right where you’re standing.'
         : lobby.locked
-          ? 'This lobby is locked, so nobody new can join.'
-          : `The link brings friends into this ${lobby.open ? 'public' : 'private'} lobby, right where you’re standing.`
+          ? 'This server is locked, so nobody new can join.'
+          : `The link brings friends into this ${lobby.open ? 'public' : 'private'} server, right where you’re standing.`
     }
     refresh()
     return { node, refresh }
@@ -107,7 +107,7 @@ export default function make(game) {
         el('p', {
           className: 'hint',
           textContent:
-            'We save your report, both names, and the last few minutes of chat in this lobby. They are not told who reported them.',
+            'We save your report, both names, and the last few minutes of chat on this server. They are not told who reported them.',
         }),
         el('button', { className: 'primary', textContent: 'Send report' }),
       )
@@ -138,7 +138,7 @@ export default function make(game) {
         acts = {
           mute: button('Mute', () => send('mute', { to: id, on: !lobby.mutes.includes(id) })),
           report: button('Report', () => report({ id, name: others.people.get(id)?.name })),
-          kick: button('Kick', () => confirm(`Remove ${lobby.name(id)} from this lobby?`) && send('kick', { to: id })),
+          kick: button('Kick', () => confirm(`Remove ${lobby.name(id)} from this server?`) && send('kick', { to: id })),
           block: button(
             'Block',
             () =>
@@ -197,7 +197,7 @@ export default function make(game) {
             : el('p', {
                 textContent: !joined
                   ? 'You’re walking by yourself.'
-                  : `${lobby.open ? 'Public' : lobby.locked ? 'Locked private' : 'Private'} lobby. ${n === 1 ? 'Just you so far' : `${n} people`}, room for ${lobby.seats}.`,
+                  : `${lobby.open ? 'Public' : lobby.locked ? 'Locked private' : 'Private'} server. ${n === 1 ? 'Just you so far' : `${n} people`}, room for ${lobby.seats}.`,
               }),
         )
         host.replaceChildren(
@@ -297,7 +297,7 @@ export default function make(game) {
       const inside = Boolean(others.ws && lobby.id),
         mine = Boolean(others.ws?.hosting)
       more.replaceChildren(
-        el('h3', { textContent: inside ? 'This lobby' : 'Play with friends' }),
+        el('h3', { textContent: inside ? 'This server' : 'Play with friends' }),
         el('p', {
           className: 'hint',
           textContent: mine
@@ -311,12 +311,12 @@ export default function make(game) {
           { className: 'people-do' },
           inside
             ? button(
-                mine ? 'Close the lobby' : 'Leave the lobby',
+                mine ? 'Close the server' : 'Leave the server',
                 () =>
-                  (!mine || !others.people.size || confirm('Close the lobby? Everyone in it will be disconnected.')) &&
+                  (!mine || !others.people.size || confirm('Close the server? Everyone in it will be disconnected.')) &&
                   leave(lobby.leave)(),
               )
-            : button('Host a lobby', lobby.start, 'primary'),
+            : button('Host a server', lobby.start, 'primary'),
         ),
       )
     }
@@ -326,7 +326,7 @@ export default function make(game) {
         .catch(() => [])
       const other = all.filter(l => l.room !== lobby.room)
       more.replaceChildren(
-        el('h3', { textContent: 'Other lobbies' }),
+        el('h3', { textContent: 'Other servers' }),
         el(
           'ul',
           { className: 'people-list' },
@@ -354,10 +354,10 @@ export default function make(game) {
           (!lobby.open || !lobby.room) &&
             !other.length &&
             button(
-              'Join a public lobby',
+              'Join a public server',
               leave(() => lobby.go()),
             ),
-          button('Start a private lobby', lobby.start),
+          button('Start a private server', lobby.start),
         ),
       )
     }

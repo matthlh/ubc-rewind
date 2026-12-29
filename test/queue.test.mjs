@@ -11,7 +11,7 @@ test('the words are the ones we agreed on', () => {
     FULL,
     'Campus is full. Walk around while you wait. When someone leaves, Connect lights up. First come, first served.',
   )
-  assert.equal(ROOM, 'The main lobby has room.')
+  assert.equal(ROOM, 'The main server has room.')
   assert.equal(SORRY, 'sorry no server for queue :P')
   assert.deepEqual(['', 'full', 'room', 'joining'].map(textOf), ['', FULL, ROOM, ROOM])
 })

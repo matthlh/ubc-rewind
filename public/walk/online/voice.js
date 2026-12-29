@@ -179,7 +179,7 @@ export default function make(game) {
         { className: 'voice-note', role: 'status' },
         el('p', {
           textContent:
-            'Hear people near you? Your browsers would connect directly, so people in this lobby could find your network address (IP). Turning on your microphone connects you too.',
+            'Hear people near you? Your browsers would connect directly, so people on this server could find your network address (IP). Turning on your microphone connects you too.',
         }),
         el('p', {
           className: 'voice-esc',
@@ -201,10 +201,10 @@ export default function make(game) {
   }
   async function speak() {
     if (!others.ws || !lobby.id)
-      return toast(MEET ? 'Host or join a lobby first, then you can talk.' : 'Join a lobby first.')
+      return toast(MEET ? 'Host or join a server first, then you can talk.' : 'Join a server first.')
     if (!lobby.voice)
       return toast(
-        lobby.open ? 'Voice is only for private lobbies. Start one to talk with friends.' : 'There is no voice here.',
+        lobby.open ? 'Voice is only for private servers. Start one to talk with friends.' : 'There is no voice here.',
       )
     if (choice === false) return toast('To talk, turn on “Hear people nearby” in Settings.')
     if (muted()) return toast('The host has muted you.')

@@ -9,22 +9,22 @@ export { roomOf }
 
 const CLOSED = {
   gone: ['That invite does not work', 'Part of the link may be missing. Ask your friend to send it again.'],
-  locked: ['That lobby is locked', 'Ask the host to unlock it, then open the invite again.'],
-  full: ['That lobby is full', 'Try again when someone leaves.'],
-  kicked: ['The host removed you', 'You can’t come back to that lobby.'],
+  locked: ['That server is locked', 'Ask the host to unlock it, then open the invite again.'],
+  full: ['That server is full', 'Try again when someone leaves.'],
+  kicked: ['The host removed you', 'You can’t come back to that server.'],
   // Only when a player hosts.
   away: [
     'The host isn’t here',
-    'The lobby is open while your friend has the game open. Ask them to open it, then try again.',
+    'The server is open while your friend has the game open. Ask them to open it, then try again.',
   ],
   busy: ['A lot of people are joining', 'Try again in a minute.'],
-  ended: ['The lobby has closed', 'The host closed it, or lost their connection.'],
+  ended: ['The server has closed', 'The host closed it, or lost their connection.'],
   blocked: [
     'Couldn’t connect to the host',
     'One of your networks may not allow it. Campus and work Wi-Fi often don’t. Try home Wi-Fi or phone data.',
   ],
-  offline: ['Couldn’t open the lobby', 'Check your internet connection, then try again.'],
-  taken: ['Your lobby is in another window', 'You opened it again, so your friends are in that one now.'],
+  offline: ['Couldn’t open the server', 'Check your internet connection, then try again.'],
+  taken: ['Your server is in another window', 'You opened it again, so your friends are in that one now.'],
 }
 const AGAIN = ['locked', 'full', 'away', 'busy', 'blocked', 'offline'] // worth another try
 const PATIENCE = 120e3 // ms to keep trying after the line to a host drops. They may only be reloading
@@ -33,7 +33,7 @@ const TOLD = {
   slow: 'That’s a lot of reports. Try again in an hour.',
   self: 'That’s you, in another window.',
   gone: 'They left too long ago to report.',
-  nobody: 'This lobby runs in the host’s browser, so there is nobody to send a report to.',
+  nobody: 'This server runs in the host’s browser, so there is nobody to send a report to.',
 }
 
 export default async function make(game) {
@@ -160,8 +160,8 @@ export default async function make(game) {
     if (others.ws?.hosting && why !== 'offline') keep(null)
     clear()
     const [title, text] = CLOSED[why] ?? [
-      'You’re out of public lobbies for now',
-      `You were removed because of reports about you. You can join again at ${new Date(until).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}${until - Date.now() > 864e5 / 2 ? ` on ${new Date(until).toLocaleDateString([], { month: 'long', day: 'numeric' })}` : ''}. Until then you can walk by yourself, or in a private lobby.`,
+      'You’re out of public servers for now',
+      `You were removed because of reports about you. You can join again at ${new Date(until).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}${until - Date.now() > 864e5 / 2 ? ` on ${new Date(until).toLocaleDateString([], { month: 'long', day: 'numeric' })}` : ''}. Until then you can walk by yourself, or on a private server.`,
     ]
     const go = (text, act, className) =>
       el('button', {
@@ -183,13 +183,13 @@ export default async function make(game) {
           ? [
               again && AGAIN.includes(why) && go('Try again', () => retry(again), 'primary'),
               // clear() has taken the invite out of the address, so this comes back to the server.
-              PASSED && go('Join a public lobby', () => location.reload(), 'people-button'),
-              go('Host a lobby', lobby.start, 'people-button'),
+              PASSED && go('Join a public server', () => location.reload(), 'people-button'),
+              go('Host a server', lobby.start, 'people-button'),
               go('Walk by myself', () => {}, 'people-button'),
             ]
           : [
-              why !== 'removed' && go('Join a public lobby', () => lobby.go(), 'primary'),
-              go('Start a private lobby', lobby.start, why === 'removed' ? 'primary' : 'people-button'),
+              why !== 'removed' && go('Join a public server', () => lobby.go(), 'primary'),
+              go('Start a private server', lobby.start, why === 'removed' ? 'primary' : 'people-button'),
             ]
         ).filter(Boolean),
       ),
@@ -218,10 +218,10 @@ export default async function make(game) {
       // Nothing carries over from the last lobby. The server says next what is different in this one.
       for (const mod of game.mods) mod.fresh?.()
       showRoom()
-      if (moved) toast('That lobby is full or gone, so this is another one.')
+      if (moved) toast('That server is full or gone, so this is another one.')
       else if (fresh)
         toast(
-          `${direct ? 'Your lobby is open. Keep this tab open too.' : 'This is your private lobby.'} ${$('menu').open || $('phone').open ? 'Copy the invite link to bring friends in.' : game.phone ? 'Open Friends on your phone to invite people.' : `Press ${game.keyName('Escape')}, then Friends to invite people.`}`,
+          `${direct ? 'Your server is open. Keep this tab open too.' : 'This is your private server.'} ${$('menu').open || $('phone').open ? 'Copy the invite link to bring friends in.' : game.phone ? 'Open Private server on your phone to invite people.' : `Press ${game.keyName('Escape')}, then Private server, to invite people.`}`,
         )
     } else if (message.t === 'rules') {
       const was = lobby.host
@@ -231,7 +231,7 @@ export default async function make(game) {
       // The first rules come right after everyone who is here. Whoever sent the invite may have left long ago.
       if (link === lobby.room && !direct && !others.people.size)
         toast(
-          `Nobody else is here right now. For a public lobby, ${game.phone ? 'open Friends on your phone' : `press ${game.keyName('Escape')}, then Friends`}.`,
+          `Nobody else is here right now. To join a public server, ${game.phone ? 'open Private server on your phone' : `press ${game.keyName('Escape')}, then Private server`}.`,
         )
       link = ''
     } else if (message.t === 'shut') Object.assign(lobby, { mutes: message.mutes, blocks: message.blocks })
@@ -272,7 +272,7 @@ export default async function make(game) {
       el('button', {
         type: 'button',
         className: 'people-start',
-        textContent: direct ? 'Host a lobby' : 'Start a private lobby',
+        textContent: direct ? 'Host a server' : 'Start a private server',
         onclick: () => {
           want = { make: true }
           $('enter').requestSubmit()

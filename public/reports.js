@@ -46,7 +46,7 @@ function draw(r) {
     el('h2', { textContent: `${called(r.about)}: ${WHY[r.why] ?? r.why}` }),
     el('p', { className: 'soft', textContent: `${when(r.at)}, reported by ${called(r.by)}` }),
     r.words && el('p', { textContent: r.words }),
-    r.until && el('p', { className: 'about', textContent: `Out of public lobbies until ${when(r.until)}` }),
+    r.until && el('p', { className: 'about', textContent: `Out of public servers until ${when(r.until)}` }),
     r.lines.length &&
       el(
         'ul',

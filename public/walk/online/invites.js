@@ -24,8 +24,8 @@ export const kept = () => {
 // The line on the start screen, or '' for the usual one.
 export function invited(room = roomOf(location.hash)) {
   if (ALONE || !room) return ''
-  if (MEET && kept().code === room) return 'Your lobby is waiting. Start walking to open it again.'
+  if (MEET && kept().code === room) return 'Your server is waiting. Start walking to open it again.'
   if (room.startsWith('b-'))
-    return 'A friend invited you to their lobby. You connect straight to them, so you could each find the other’s network address (IP).'
-  return room.startsWith('h-') && !MEET ? 'You’re invited to a private lobby on campus.' : ''
+    return 'A friend invited you to their server. You connect straight to them, so you could each find the other’s network address (IP).'
+  return room.startsWith('h-') && !MEET ? 'You’re invited to a private server on campus.' : ''
 }
