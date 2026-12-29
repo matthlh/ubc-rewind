@@ -39,7 +39,7 @@ How two or more people, each with their own Claude, change the game without gett
 
 ## When something goes wrong
 
-- **Two changes clash:** whoever merges second fixes it, and keeps both changes. If it is not clear what the other change was for, ask its author.
+- **Two changes clash:** whoever merges second fixes it, and keeps both changes. If it is not clear what the other change was for, ask its author. In [DECISIONS.md](DECISIONS.md) git keeps both sides' lines by itself when you merge, so check afterwards that no entry is there twice.
 - **The live game breaks:** press **Revert** on the pull request that broke it and merge that. Find out why afterwards.
 - **You don't agree:** talk, then write what you settled and why in [DECISIONS.md](DECISIONS.md).
 
