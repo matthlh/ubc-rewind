@@ -10,9 +10,13 @@ Ideas that are not decisions yet are in [BACKLOG.md](BACKLOG.md).
 - **Where shared photos and their review live.** On the live site, a photo left in the game stays in that player's browser, and the photo form is the only way one reaches us. A record that everyone sees needs somewhere shared to keep photos, and someone to look at each one before it counts.
 - **How photo quests grow.** The first version is a short list of well-known buildings. Which places come next, and whether a quest can send you somewhere, is not decided.
 - **How a past year gets its own look.** Rewind shows today's models of the buildings that stood in that year. Drawing a year from that year's photos needs the two items above first.
+- **Whether the real hour, weather and season start switched on.** They do for now, see below. In a Vancouver winter that means a first visit after dark is a dark campus with brown trees. Look at each one before the game is shared widely, and switch off the ones that put people off.
 
 ## What the game is
 
+- **The light, the weather and the trees follow the real hour, weather and season** (2026-12-28). Campus should look like it does outside today. The sun is where it is over campus right now, the weather is Vancouver's, and the leafy trees follow the season. Each has a switch in Settings, and all three start switched on while we try them. The colours and strengths are guesses.
+- **Days off are as busy as a day in term** (2026-12-28). Campus felt empty over the winter break, and an empty campus gives a visitor nothing to look at. Holidays, breaks and weekends now get the everyday crowd of a day in term. Class-change rushes still happen only in term, and early mornings are still quiet. So the crowd on a day off is no longer real, and [BUILDING.md](BUILDING.md) says so.
+- **Night animals, seagulls and a Timetable are in, the Great Trek run is not** (2026-12-28). One checkpoint of the run's course was inside the quiet area around the First Nations Longhouse, and nobody had checked the course against the real route. It stays an idea in [BACKLOG.md](BACKLOG.md).
 - **A building is drawn from players' photos** (2026-12-28). The building for a year is drawn from the photos of that year. This is the point of the app. No wall has been made from a photo yet, so the game doesn't claim it has: a building says it was modelled by hand, and that photos are what we will rebuild it from.
 - **A photo record of campus for each year** (2026-12-28). For each year, Photos counts which well-known buildings have a photo taken that year, so people can come back later and see how campus changed. A photo counts for the year it was taken, not the year it was added. The 3D campus follows a year too, with Rewind below.
 - **Photo quests ask for the missing views of a few well-known buildings** (2026-12-28). This is the first version: a short list of public buildings, each with a few views we want. A building counts as photographed for a year once it has one photo of its outside from that year. No homes, and nowhere you would need permission to go. Indigenous works and places are left off the list until we know what is right to photograph there.
@@ -47,6 +51,7 @@ Ideas that are not decisions yet are in [BACKLOG.md](BACKLOG.md).
 
 ## Where it runs
 
+- **When the game server is full, you walk alone until there is room** (2026-12-28). The server takes a set number of people. A visitor after that used to see “Reconnecting” for good. Now they walk campus by themselves, are told it is full, and get a **Connect** button once someone leaves. It is first come, first served. There is no line, because the server does not remember who is waiting. Nobody can start a private lobby while it is full, because private lobbies take room on the same server.
 - **Only on Vercel, not on GitHub Pages too** (2026-12-27). One address is easier to share, and progress is saved for each address. The name stays UBC Rewind.
 - **The site on Vercel, the game server on Amazon** (2026-12-27). Vercel stops connections after a few minutes and forgets what is in memory, so lobbies can't live there. If the server doesn't answer, players host lobbies themselves, as before. Steps are in [HOSTING.md](HOSTING.md).
 - **On the public server, voice only in private lobbies** (2026-12-27). Without a relay, people in a voice chat can find each other's network address, which is not fair to ask of strangers.
@@ -54,4 +59,5 @@ Ideas that are not decisions yet are in [BACKLOG.md](BACKLOG.md).
 
 ## How the code is laid out
 
+- **The developer tools open only with `?dev` in the address** (2026-12-28). A newcomer who pressed the wrong key got a wall of developer buttons, with flying and extra speed one press away. Anyone who types `?dev` still gets them, in a public lobby too, and the server does not check how fast anyone moves. That is enough until there are enough players for it to matter.
 - **One folder for each subject in `public/walk/`** (2026-12-27), so a person or a Claude finds what they need without reading everything. A branch from before the move can run `node scripts/move-files.mjs` after merging `main`, to put its new files in place.
