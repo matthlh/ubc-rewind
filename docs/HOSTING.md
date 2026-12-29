@@ -219,5 +219,5 @@ Nobody has an account, so someone who is removed can come back with a new browse
 1. A way to approve photos and notes before they show. Until then, keep `POSTS=off`.
 2. A page that says what is saved and who to write to about a problem.
 3. Someone who reads the reports.
-4. Location data taken out of clips. Photos are already cleaned in the browser.
+4. Location data taken out of clips. Photos are cleaned in the browser, and again on the server.
 5. A test restore from a backup. Everything worth keeping is in the `data` volume.
