@@ -165,12 +165,14 @@ test('whoever has the ball and does not serve loses the turn to the next one on 
 })
 
 // You are the setter on side 0, and a bot has passed the ball up to you. touches: how many your side has had. Then you go up for it
-// and press, or press first with early. Gives what you played, with where the ball comes down and who it was set to.
+// and press: before that with early, and with late once it is at your hands. Gives what you played, with where the ball comes
+// down and who it was set to.
 function second({
   touches = 1,
   jump = true,
   hold = false,
   early = false,
+  late = false,
   button = 0,
   sizes,
   face = [1, 0],
@@ -214,7 +216,8 @@ function second({
     }
   page.pointerLockElement = p.canvas
   let pressed = 0,
-    set = null
+    set = null,
+    y = 0 // how far above your feet the ball was
   const lines = new Set(), // what the game told you
     chip = p.hud.kids[0]
   const played = p.until(
@@ -223,11 +226,21 @@ function second({
     () => {
       const up = fall(S.ball, 2.55)
       if (jump && up && up.t < 0.33) p.jump()
-      if (!pressed && (early ? up?.t < (jump ? 0.45 : 0.25) : jump ? p.me.up > 0.15 : fall(S.ball, 2.05)?.t < 0.25)) {
+      if (
+        !pressed &&
+        (early
+          ? up?.t < (jump ? 0.45 : 0.25)
+          : late
+            ? S.ball.vy < 0 && S.ball.y - p.me.up < 2.4
+            : jump
+              ? p.me.up > 0.15
+              : fall(S.ball, 2.05)?.t < 0.25)
+      ) {
         pressed = p.volley.clock
         press('pointerdown')
       } else if (pressed && !hold && p.volley.clock - pressed > 0.08) press('pointerup')
       set = p.volley.plan?.give ?? set
+      y = S.ball.y - p.me.up
       lines.add(chip.kids.at(-1).textContent)
     },
   )
@@ -235,6 +248,7 @@ function second({
   page.pointerLockElement = null
   return {
     p,
+    y,
     lines: [...lines].join('\n'),
     played,
     set,
@@ -257,6 +271,9 @@ test('in the air on the second touch a click is a jump set, whichever way you lo
       assert.ok(down.u < 0, 'it stays on your side')
       assert.ok(set.to.bot && p.volley.plan.who === set.to, 'and goes to whoever was picked')
     }
+  // A click that comes late might be the start of holding it. Waiting to see does not let the ball drop to your chin.
+  const late = second({ late: true })
+  assert.deepEqual([late.kind, late.y > 1.75], ['set', true], `${late.y}`)
   // In Advanced, whoever you call.
   const { set, p } = second({ call: 'Digit3' })
   assert.equal(set.zone, 'right')

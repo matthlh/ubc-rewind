@@ -389,7 +389,7 @@ export default function make(game) {
         const lead = clock - press.at,
           // In the air a click and holding it do different things, and at first they look the same: so while there is time it waits.
           unsure = two && up && press.down && !press.dump && lead < 0.25
-        if (unsure && y > 1.6) return
+        if (unsure && y > 1.8) return
         const held = press.down && lead > (unsure ? 0.16 : 0.25),
           last = match.rally.side === mine && match.rally.touches === 2 && match.rally.kind !== 'serve',
           dump = press.dump || (two && up && held),
