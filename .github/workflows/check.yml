@@ -1,4 +1,4 @@
-# Runs on every pull request: the tests, and the server the way Amazon runs it.
+# Runs on every pull request: the tests, the formatting check, and the server the way Amazon runs it.
 name: Check
 on: pull_request
 permissions:
@@ -15,6 +15,7 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: node scripts/build-site.mjs
+      - run: npm run format:check
   server:
     runs-on: ubuntu-24.04
     steps:
