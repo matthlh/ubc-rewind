@@ -167,7 +167,7 @@ Look around campus for balls, discs, backpacks, notebooks, coffee cups, wraps, c
 - **Catch.** Press `E` or click as something flies to you. Press a little before it reaches you. If you press too early, you’ll miss it. Jump for the high ones. The first times you miss, a line says why. Then throw it straight back.
 - **Draw.** A marker works on walls and on the ground. It runs dry, then slowly fills up again. Drawings fade after 4 minutes. Nobody can draw within 25 m of Indigenous works.
 - **Security.** Draw where a guard can see you and they take the marker and walk you away. You can outrun them.
-- **Seagulls.** Carry a wrap or a coffee cup around outside for a while and a seagull comes for it. It cries and circles over you first. Crouch, put the food down, throw it or go inside, and it gives up. If it gets there first, your food goes back to its usual place. It leaves you alone at night, indoors, on a ride or the 99, during a game and near Indigenous works. Only you see your seagull.
+- **Seagulls.** Carry a wrap or a coffee cup around outside for a while and a seagull comes for it. It cries and circles over you first. Crouch, put the food down, throw it or go inside, and it gives up. If it gets there first, your food goes back to its usual place. It leaves you alone at night, indoors, on a ride or the 99, during a game and near Indigenous works. People near you see your seagull too.
 
 ## The E
 
@@ -180,7 +180,7 @@ You start on top of the engineers’ cairn. `Space` climbs back up.
 
 ## Rides
 
-Bikes, scooters and longboards wait at bike racks. Press `E` to get on or off.
+Bikes, scooters and longboards wait at bike racks. Press `E` to get on or off. A ride you leave stays where you left it, for everyone in the server. Once more than 30 are left around campus, the oldest goes back to its rack.
 
 | Key | What it does |
 | --- | --- |
@@ -192,13 +192,13 @@ Bikes, scooters and longboards wait at bike racks. Press `E` to get on or off.
 
 Any ride is faster than running. Hit something fast and you fly off. Downhill is quicker.
 
-The **99** runs its real route to the bus loop. When it stops, walk up to the front door and press `E` to get on. Press `E` again to get off.
+The **99** runs its real route to the bus loop. When it stops, walk up to the front door and press `E` to get on. Press `E` again to get off, wherever the bus is. Everyone in a server sees the 99 in the same place, and friends who ride together each get a seat. It keeps to its timetable and does not stop for you: stand in its way and it knocks you over.
 
 ## Things to do
 
 - **Play basketball.** There is a hoop by the E. Pick up a basketball, look at the hoop, hold the left button and let go at about half. It bounces off the board and the ring.
 - **Play volleyball, six a side indoors or two a side on the beach.** The court is on Main Mall, behind the hoop. Press `P` there, or tap **Setup**, to pick your position, to choose Beginner or Advanced, to change the game, and to add or drop bots on each side. Step onto the court to join in, or pick up the ball. If you only want to watch, stay off the court or use a bench. The thin ring on the ground is where to stand. `E` picks up the ball and `Q` puts it down. To serve, stand behind the back line and click: that is an easy one that always goes in. Or hold the button for a moment to toss the ball up, jump when the ring on the ground turns gold, and click as the ball comes down. The better your timing, the harder it is to pass, and a badly timed one can miss. Click to pass a low ball to the setter. Click under a high one to set it. In Beginner the timing is easy and the game picks who hits. In Advanced your timing counts for more, and you pick who you set with `1` left, `2` middle, `3` right or `4` pipe, whichever way you face, so you can set behind you. Press the same one again for a high set, or in the middle for a 51, 31 or 61. When you hit, that is the set you want. Jump and click to hit. On your side's second touch, a click in the air is a jump set, to the same player as from the ground, and a right-click, or holding the button, is a dump: the ball drops just over the net on the side you face. On a phone, hold **Hit** to dump. Jump at the net just before they hit to block: well timed, the ball goes straight down, and early or late it bounces up or flies out off your hands. On the beach one of you blocks and the other stays back, so be at the net if you want to block, and your partner goes up when you are not. Hold the button to send the ball over. Everyone on a team serves in turn, bots too: you keep the serve while your side wins, and the next one has it when you win it back. If somebody does not serve for 20 seconds, the ball goes to the next player on their side. Press `E` at a net pole for the rules.
-- **Pet the squirrel.** A black squirrel lives by the E. Walk up slowly and press `E`. Run at it and it goes up a tree.
+- **Pet the squirrel.** A black squirrel lives by the E. Walk up slowly and press `E`. Run at it and it goes up a tree. Everyone in a server sees the same squirrel, so one person pets it at a time.
 - **Raccoons and coyotes at night.** A raccoon or a coyote sometimes turns up outdoors near you during Vancouver's real night, whether **Always bright** is on or off in Settings. With **Always bright** on, campus stays lit like an afternoon whatever the hour, so they can turn up while the screen looks like day. A coyote watches you from a distance and trots off if you come closer. A raccoon goes about its business and moves off when you get close. Follow or run at either and it leaves. You can't feed, pet or catch them. Real ones are wild animals too: Metro Vancouver asks people [never to feed coyotes or try to get close to wildlife](https://metrovancouver.org/services/regional-parks/wildlife-safety). Each player sees their own.
 - **Survive a class change.** The paths fill up when classes let out, around 2:50 for example. The crowd thins out afterward. **Next class change** takes you to the next one: see [Setting the time](#setting-the-time).
 - **Knock people over.** They’ll get back up, though they won’t be happy about it.
