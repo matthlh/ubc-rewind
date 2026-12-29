@@ -58,7 +58,7 @@ export default function guide(game) {
   }
 
   /* ---------- The card ---------- */
-  const count = el('span', { className: 'guide-count' }),
+  const count = el('span', { className: 'guide-count', role: 'status' }),
     text = el('p'),
     more = el('small'),
     skip = el('button', { type: 'button', className: 'quiet', onclick: () => (stop(), game.resume()) }),
@@ -89,7 +89,9 @@ export default function guide(game) {
     if (share === full) return
     full = share
     fill.style.transform = `scaleX(${share / 100})`
-    bar.setAttribute('aria-valuenow', share)
+    // In quarters, or a screen reader would say every step you take.
+    const quarter = Math.floor(n * 4) * 25
+    if (bar.getAttribute('aria-valuenow') !== String(quarter)) bar.setAttribute('aria-valuenow', quarter)
   }
   let said = null // the card whose words are up
   function say(card) {
@@ -97,20 +99,22 @@ export default function guide(game) {
     ;[text.textContent, more.textContent] = card.say({ phone, key: game.keyName })
   }
   function show(now) {
-    const { card } = day
+    const { card } = day,
+      word = card.last ? LABEL.close : LABEL.skip
+    // Before the words, or a screen reader has nothing to read them from.
+    box.hidden = false
     full = -1
     fillTo(0)
     count.textContent = card.last ? LABEL.day : `${card.errand} of ${ERRANDS}`
     say(day.says(now))
     // A phone has no key for it.
-    skip.replaceChildren(...(card.last ? [LABEL.close] : phone ? [LABEL.skip] : [`${LABEL.skip} · `, keyCap('KeyG')]))
+    skip.replaceChildren(...(phone ? [word] : [`${word} · `, keyCap('KeyG')]))
     bar.hidden = Boolean(card.last)
     box.classList.remove('ticked')
     // Starts the little slide over again.
     box.classList.remove('next')
     void box.offsetWidth
     box.classList.add('next')
-    box.hidden = false
     dark()
     out = false
     light()
