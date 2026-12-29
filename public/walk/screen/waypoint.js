@@ -64,7 +64,7 @@ export default function makeWaypoint(game) {
       if ((wait -= dt) > 0) return
       wait = 0.25
       if (arrived(me.pos, way.at)) {
-        toast(`${way.at.name} is right here.`)
+        toast(`You’re here: ${way.at.name}.`)
         return way.clear()
       }
       const now = `${way.at.name}: ${sayFar(distance(me.pos, way.at))}`

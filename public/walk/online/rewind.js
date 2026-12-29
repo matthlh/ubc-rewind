@@ -54,7 +54,7 @@ export default function rewind(game) {
       label.hidden = !may
       put(year, now)
       if (slider.value !== now) slider.value = now
-      put(note, !may ? `The host set campus to ${now}.` : lobby?.id ? 'Everyone in the lobby sees this year.' : '')
+      put(note, !may ? `The host set the year to ${now}.` : lobby?.id ? 'Everyone in this lobby sees this year.' : '')
     }
     draw()
     controls.add({ node, draw })

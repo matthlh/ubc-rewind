@@ -132,7 +132,7 @@ export function leaveForm(game, { place, kind: first = 'outside', view: wanted =
       el(
         'span',
         {},
-        ' To help, send your photo to us as well with ',
+        ' To help, also send us your photo with ',
         el('a', { href: PHOTO_FORM, target: '_blank', rel: 'noopener', textContent: 'our photo form' }),
         '. It opens in a new tab and needs a Google account.',
       ),

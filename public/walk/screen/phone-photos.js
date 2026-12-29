@@ -21,14 +21,14 @@ import {
 } from './record-logic.js'
 
 const KINDS = [
-  ['Outside', 'outside', 'No photos of the outside', 'Add a photo'],
-  ['Inside', 'inside', 'No photos of the inside', 'Add a photo or clip'],
+  ['Outside', 'outside', 'No outside photos', 'Add a photo'],
+  ['Inside', 'inside', 'No inside photos', 'Add a photo or clip'],
   ['In their words', 'words', '', 'Write it down'],
 ]
 // What a featured building still needs, in a few words.
 function needs({ photographed, missing }) {
   if (!photographed) return 'No photo yet'
-  if (missing.length === Object.keys(VIEWS).length) return 'Has a photo that doesn’t say which view'
+  if (missing.length === Object.keys(VIEWS).length) return 'Has a photo with no view selected'
   if (!missing.length) return 'Every view has a photo'
   return `Still needs ${missing.map(k => VIEWS[k].name.toLowerCase()).join(', ')}`
 }
@@ -169,7 +169,7 @@ export const photosApp = game => ({
         yearPicker(),
         el('p', { className: 'photos-lead', textContent: `${coverageLine(record, year)}.` }),
         el('div', { className: 'photos-meter' }, bar),
-        hint('Choose a building to see its photos or add a missing view. On the map, orange places have something.'),
+        hint('Choose a building to see its photos or add a missing view. Orange places on the map have something.'),
         el(
           'ul',
           { className: 'photos-list photos-featured' },
@@ -311,7 +311,7 @@ export const photosApp = game => ({
           ? [
               title('Compare two years'),
               hint(
-                `This needs photos of the outside from two different years. ${known.length ? `So far there is only ${known[0]}.` : 'There are none yet.'}`,
+                `To compare years, you need outside photos from two different years. ${known.length ? `So far there is only ${known[0]}.` : 'There are none yet.'}`,
               ),
             ]
           : []

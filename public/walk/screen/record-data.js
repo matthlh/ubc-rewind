@@ -18,17 +18,17 @@ export const FEATURED = [
 export const VIEWS = {
   front: {
     name: 'The front',
-    stand: 'Stand on a public path, far enough back to fit the main entrance and the whole front.',
+    stand: 'Stand on a public path far enough back to fit the main entrance and the whole front.',
   },
   side: { name: 'A side', stand: 'Stand on a public path where you can see one whole side.' },
   wall: {
     name: 'A wall up close',
-    stand: 'Stand on a public path near a wall, close enough to see what it is made of.',
+    stand: 'Stand on a public path near a wall, close enough to see what it’s made of.',
   },
-  roof: { name: 'The roofline', stand: 'Stand on a public path, far enough back to see where the roof meets the sky.' },
+  roof: { name: 'The roofline', stand: 'Stand on a public path far enough back to see where the roof meets the sky.' },
 }
 // Only the outside has views. Anything else is saved without one.
 export const viewOf = (kind, view) => (kind === 'outside' && Object.hasOwn(VIEWS, view) ? view : null)
 
 // What photos are for. No wall has been made from a photo yet: docs/DECISIONS.md says where that stands.
-export const HELP = 'Photos like yours are what we will rebuild this building from.'
+export const HELP = 'We will rebuild this building from photos like yours.'

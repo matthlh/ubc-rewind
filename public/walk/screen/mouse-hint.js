@@ -22,7 +22,7 @@ export function mouseHint({ $, el, state, store, canvas, phone, busy }) {
     // The line of keys says it too, until the mouse is taken. menu.js takes this off again.
     if (clicking) document.body.classList.add('loose')
     if (store.get('rewind-mouse', false)) return finish()
-    line.textContent = `${clicking ? 'Click to look around with your mouse.' : 'Move your mouse to look around.'} Esc lets go of it and opens the menu.`
+    line.textContent = `${clicking ? 'Click to look around with your mouse.' : 'Move your mouse to look around.'} Press Esc to free your mouse and open the menu.`
     line.hidden = false
   }
   // Any click will do. Where the browser won't hand over the mouse, you drag to look instead.

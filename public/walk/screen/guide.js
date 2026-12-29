@@ -40,8 +40,8 @@ export default function guide(game) {
         if (holding() && holding().kind !== 'basketball')
           return phone ? 'Tap Drop first. Your hands are full.' : `Press ${key('KeyQ')} first. Your hands are full.`
         return phone
-          ? 'It has a ring around it. Walk up to it, then tap the button that comes up.'
-          : `It has a ring around it. Walk up to it and press ${key('KeyE')}.`
+          ? 'It has a ring around it. Walk up, then tap the button.'
+          : `It has a ring around it. Walk up and press ${key('KeyE')}.`
       },
       skip: () => holding()?.kind === 'basketball' || !ball() || Math.hypot(me.pos.x - E[0], me.pos.z - E[1]) > NEAR,
       begin() {
@@ -64,8 +64,8 @@ export default function guide(game) {
       more() {
         if (!holding() || holding().kind === 'marker') return 'Pick the ball up again first.'
         return phone
-          ? 'Hold for longer to throw harder.'
-          : `Hold for longer to throw harder. ${key('KeyQ')} puts it down.`
+          ? 'Hold longer to throw harder.'
+          : `Hold longer to throw harder. Press ${key('KeyQ')} to put it down.`
       },
       // You may well have thrown it before this card came. That counts.
       skip: () => since === null && holding()?.kind !== 'basketball',
@@ -83,8 +83,8 @@ export default function guide(game) {
       },
     },
     {
-      text: () => 'First thing to try: find a place with no photo yet.',
-      more: () => (phone ? 'Photos on your phone lists some.' : `Press ${key('KeyI')}, then Photos, to see some.`),
+      text: () => 'Try finding a place with no photo yet.',
+      more: () => (phone ? 'Photos on your phone has a list.' : `Press ${key('KeyI')}, then open Photos to see some.`),
       last: true,
     },
   ]
