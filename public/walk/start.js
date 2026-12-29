@@ -4,6 +4,7 @@ import { feedbackFrom, PHOTO_FORM } from '../lib.js'
 import { failure } from './start-logic.js'
 import { invited, roomOf } from './online/invites.js'
 import { keeps, played, startsItself, visit } from './screen/first-visit-logic.js'
+import { updatedOf, versionIn } from './screen/updated-logic.js'
 import { store } from './engine/store.js'
 
 const $ = id => document.getElementById(id)
@@ -31,6 +32,9 @@ if (ALONE) {
   pitch('Carry off the E and ride the 99, or rewind campus to 1911.', photos, 'This version is just you.', kept)
 } else if (MEET) pitch(hook, 'Walk by yourself, or host a server and send friends the link.', photos, kept)
 else pitch(hook, photos, SOLO && kept)
+// When the game was last updated, in the corner. Nothing on a copy that was never built.
+$('updated').textContent = updatedOf(versionIn(document))
+$('updated').hidden = !$('updated').textContent
 // Said at once, so nobody who presses Start early joins a friend without having seen what that means.
 if (invited()) pitch(invited())
 $('enter').onsubmit = e => {

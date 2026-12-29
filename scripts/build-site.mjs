@@ -31,6 +31,7 @@ export function address(name, url = '') {
   return url
 }
 // Which version this is, for the bottom of Settings: when it was made, in UBC's time, and the start of its commit on GitHub.
+// The corner of the start screen and of the Esc menu says the same without the commit: updated-logic.js cuts it off the end.
 // Nobody has to remember to change it.
 export function versionOf(commit, now = new Date()) {
   const when = now.toLocaleString('en-CA', {
