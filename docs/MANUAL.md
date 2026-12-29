@@ -53,7 +53,7 @@ To change a key, press `Esc`, open **Keybinds** and click the key you want to ch
 | `O` | Achievements |
 | `L` | Spots you have found, and the way to the next one |
 | `N` | Skip to the next class change. Again to come back |
-| `R` | Rewind campus. See [Rewind](#rewind) for who can |
+| `R` | Rewind campus. In a public lobby, hold it. See [Rewind](#rewind) for who can |
 | `G` | Skip your first day |
 | `B` | Suggest something, or report a bug. It already says where you are standing. There is a button at the top of the screen too |
 | `Esc` | Menu: invite friends, people, keys, wardrobe and settings. Send a photo, a suggestion or a bug here too |
@@ -90,10 +90,10 @@ Search knows short names such as IKB, the Nest and the E. It also finds Wreck Be
 Turn campus back as far as 1911, and only the UBC buildings that were up by then are left. The houses and apartments around campus stay, because we don't know when they were built. They look the way they do in the game today, so it is a rough picture of what stood where, not of how it looked.
 
 - **With `R`.** The years run back until you press it again. At 1911 they run forward.
-- **On your phone.** Open **Friends** and drag the slider under **Rewind campus**. It is on the **Friends** page in the menu too.
+- **On your phone.** Open **Friends** and drag the slider under **Rewind campus**. In a public lobby there is a **Rewind campus** button instead. Both are on the **Friends** page in the menu too.
 - **By yourself,** only you see it.
 - **In a private lobby,** the host sets the year and everyone sees it, also friends who join later. Nobody else can change it. **Friends** shows them which year it is. A new lobby starts in this year.
-- **In a public lobby,** campus is always in this year.
+- **In a public lobby,** campus is always in this year. Hold `R` for two seconds to leave it and start a private lobby, where the years start running back by themselves. Let go sooner and you stay. The button on the **Friends** page does the same, and asks first.
 
 While campus is in another year, that year shows beside the time at the top. With the **Time bar** off, it is under the name of the place.
 
@@ -185,7 +185,7 @@ If you open a friend's link after they have left, the game says that nobody is t
 | Who can join | Anyone | People with the link |
 | Voice | No | Yes |
 | Host | Nobody | You, if you started it |
-| [Rewind](#rewind) | No | The host sets the year |
+| [Rewind](#rewind) | No, but holding `R` starts a private lobby | The host sets the year |
 
 - **If you're the host,** you can lock the lobby, mute or kick someone, and [rewind campus](#rewind) for everyone in it. If you leave, whoever has been there longest takes over.
 - **Voice:** the game asks once if you want to hear people near you. Voice connects you straight to each other, so people in the lobby could find your network address (IP). Nothing connects until you press **Hear people**, or turn your microphone on with `Y`. Press `Y` again to turn it off. The closer you are, the louder. To change your mind, use **Hear people nearby** in Settings. Only invite people you trust.

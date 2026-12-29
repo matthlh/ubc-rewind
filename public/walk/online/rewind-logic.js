@@ -11,6 +11,9 @@ export const isYear = year => Number.isInteger(year) && year === yearIn(year)
 
 // Whoever walks by themselves, or runs the private lobby they are in.
 export const mayRewind = lobby => !lobby?.id || lobby.hosting
+// In a public lobby you can only rewind by leaving it for a private one. A guest in a private lobby has no way to.
+export const mustLeave = lobby => !mayRewind(lobby) && lobby.open
+export const HOLD = 2 // seconds to hold R before you leave. Long enough to read what is about to happen
 
 // The year to tell the player about, or 0 when it is just today.
 export const pastYear = ({ year, latest }) => (Math.round(year) < latest ? Math.round(year) : 0)

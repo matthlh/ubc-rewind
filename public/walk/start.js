@@ -20,7 +20,7 @@ $('shown').checked = startsItself(store.get, roomOf(location.hash))
 addEventListener('hashchange', () => ($('shown').checked &&= !roomOf(location.hash)))
 if (store.get('rewind-kept', null) === null) store.set('rewind-kept', keeps(store.get))
 $('name').value ||= store.get('rewind-name', '')
-const hook = 'Carry off the E, ride the 99 and walk down to Wreck Beach',
+const hook = 'Carry off the E and ride the 99 with friends, or rewind campus to 1911.',
   photos = PHOTO_FORM ? 'Photos you send us help make campus look right.' : '',
   kept = 'Notes you leave are saved in this browser.'
 const pitch = (...lines) => {
@@ -28,10 +28,9 @@ const pitch = (...lines) => {
 }
 if (ALONE) {
   $('name').hidden = document.querySelector('label[for=name]').hidden = true
-  pitch(`${hook}.`, photos, 'This version is just you. Notes you leave are saved in this browser.')
-} else if (MEET) pitch(`${hook}. Walk by yourself, or host a lobby and send friends the link.`, photos, kept)
-else if (SOLO) pitch(`${hook} with everyone here.`, photos, kept)
-else pitch(`${hook} with friends.`, photos)
+  pitch('Carry off the E and ride the 99, or rewind campus to 1911.', photos, 'This version is just you.', kept)
+} else if (MEET) pitch(hook, 'Walk by yourself, or host a lobby and send friends the link.', photos, kept)
+else pitch(hook, photos, SOLO && kept)
 // Said at once, so nobody who presses Start early joins a friend without having seen what that means.
 if (invited()) pitch(invited())
 $('enter').onsubmit = e => {
