@@ -31,7 +31,7 @@ To change a key, press `Esc`, open **Keybinds** and click the key you want to ch
 | `E` | Use what is in front of you, or talk to a student |
 | `F` | Push someone, even off a bench |
 | `X` | Flop on the ground. Again to get up |
-| `T` | Emotes: wave, dance, sit and more. Point at one and click. The dark ones are for two people |
+| `T` | Emotes: wave, dance, sit and more. Hold it, point at one with the mouse, and let go. The yellow ones are for two people. A quick tap leaves the wheel open: point and click, or press `T` again. On a phone, tap **Emote**, then the one you want |
 | Click | Throw what you hold. Hold the button for a harder throw. With a marker, draw |
 | `Q` | Drop what you hold |
 | `Enter` | Chat with players. Again to send. On a phone, tap **Chat**, then your keyboard's send key, or **Chat** again to close it |
@@ -144,7 +144,7 @@ The **99** runs its real route to the bus loop. When it stops, walk up to the fr
 - **Raccoons and coyotes at night.** With **Real daylight** on in Settings, a raccoon or a coyote sometimes turns up near you outdoors after dark. With it off they never come, because it is never night. A coyote watches you from a distance and trots off if you come closer. A raccoon goes about its business and moves off when you get close. Follow or run at either and it leaves. You can't feed, pet or catch them. Real ones are wild animals too: Metro Vancouver asks people [never to feed coyotes or try to get close to wildlife](https://metrovancouver.org/services/regional-parks/wildlife-safety). Each player sees their own.
 - **Survive a class change.** The paths fill up when classes let out, around 2:50 for example. The crowd thins out afterward.
 - **Knock people over.** They’ll get back up, though they won’t be happy about it.
-- **High five someone.** Press `T` next to a friend or a student and pick **High five**, **Dap** or **Rock paper scissors**. They press `E` to join in. Press `E` at the last moment to pull your hand away.
+- **High five someone.** Hold `T` next to a friend or a student, point at **High five**, **Dap** or **Rock paper scissors**, and let go. They press `E` to join in. Press `E` at the last moment to pull your hand away.
 - **Talk to students.** They say where they are going and what is on today, and point you to spots you have not found. Friends talk to each other too.
 - **Go inside.** The Abdul Ladha Science Student Centre on East Mall is open. Walk in through either open door, find room 104, and press `E` by a chair to sit down. The whiteboards work with the marker. The other buildings can’t be entered. Stop at one of their doors and the game says so.
 - **Ride on a car roof.** Jump on while it waits, then hold on.

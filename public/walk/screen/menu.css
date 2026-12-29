@@ -552,8 +552,3 @@
     animation: none;
   }
 }
-
-/* The emote wheel covers the middle of the screen, where the prompt would show through. */
-.hud:has(.wheel:not([hidden])) .prompt {
-  visibility: hidden;
-}
