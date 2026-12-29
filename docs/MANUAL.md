@@ -18,10 +18,10 @@ To change a key, press `Esc`, open **Keybinds** and click the key you want to ch
 | --- | --- |
 | `W` `A` `S` `D` | Walk |
 | Mouse | Look |
-| `Shift` | Run |
+| `Shift` | Run. On a phone, push the thumb pad all the way to jog |
 | `Space` | Jump. Also gets you onto benches, bins, low walls and cars. On a phone, tap **Jump** |
 | `C` | Hold to crouch. On a phone, tap **Crouch**, and tap again to stand |
-| `V` | See yourself |
+| `V` | See yourself. On a phone, tap **Menu**, then **Settings**, and turn on **See yourself** |
 
 **Doing things**
 
