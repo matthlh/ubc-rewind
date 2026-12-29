@@ -20,14 +20,14 @@ export const STOPS = {
   nest: { x: 213.2, z: -78.3, yaw: 3.14, name: 'AMS Student Nest' },
 }
 export const BESIDE = 3.2, // metres from the guide that count as being with them
-  SHORT = 100, // metres to a bike that is still worth the walk
-  TICKED = 1.15, // seconds a finished card stays
+  SHORT = 100 // metres to a bike that is still worth the walk
+const TICKED = 1.15, // seconds a finished card stays
   LAST = 20, // and the last one
   GONE = 4 // seconds without a ball or a bike before the card for it is left out
 
 // Getting nearer to something. It stops short of full: being there is not doing it.
 export const closer = (from, now, reach = 1.6, most = 0.85) =>
-  Number.isFinite(from) && Number.isFinite(now) ? clamp((from - now) / (Math.max(from, reach + 1) - reach)) * most : 0
+  Number.isFinite(from) ? clamp((from - now) / (Math.max(from, reach + 1) - reach)) * most : 0
 
 const BALL = 'basketball'
 // How far along each card is, from 0 to 1. was is how things stood when it came.
@@ -75,9 +75,10 @@ export class FirstDay {
   // Goes to card i, past any that are done already or can't be done.
   show(i, now) {
     for (; !CARDS[i].last; i++) {
-      this.was = this.picked && CARDS[i].id === 'throw-basketball' ? { ...now, thrown: this.picked.thrown } : now
-      if (DOING[CARDS[i].id](this.was, now) >= 1) this.tick(CARDS[i].id, now)
-      else if (!this.leave(CARDS[i].id, now)) break
+      const { id } = CARDS[i]
+      this.was = this.picked && id === 'throw-basketball' ? { ...now, thrown: this.picked.thrown } : now
+      if (DOING[id](this.was, now) >= 1) this.tick(id, now)
+      else if (!this.leave(id, now)) break
     }
     Object.assign(this, { at: i, full: 0, done: false, told: false, gone: 0, left: CARDS[i].last ? LAST : TICKED })
   }

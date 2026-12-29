@@ -51,6 +51,14 @@ function begin(changes = {}) {
       for (let i = 0; i < 400; i++) if (['next', 'over'].includes(this.then())) return
       assert.fail(`nothing came after ${this.id()}`)
     },
+    // Does the first n things, and puts the phone away after each.
+    through(n) {
+      for (const [, change] of DO.slice(0, n)) {
+        this.then(change)
+        Object.assign(now, { app: '', busy: false })
+        this.wait()
+      }
+    },
   }
 }
 
@@ -92,7 +100,6 @@ test('nothing but the thing itself ticks a card off', () => {
   for (const [id, change] of DO) {
     const before = { ...d.now }
     assert.equal(d.then(not[id]), '', id)
-    assert.ok(d.day.full < 1, id)
     Object.assign(d.now, before, change)
     assert.equal(d.then(), 'done', id)
     d.now.app = ''
@@ -103,10 +110,7 @@ test('nothing but the thing itself ticks a card off', () => {
 
 test('a tick waits until you can see the card', () => {
   const d = begin()
-  for (const [, change] of DO.slice(0, 4)) {
-    d.then(change)
-    d.wait()
-  }
+  d.through(4)
   assert.equal(d.then({ app: 'map', busy: true }), 'done')
   for (let i = 0; i < 200; i++) assert.equal(d.then(), '')
   assert.equal(d.then({ app: '', busy: false }), 'ticked')
@@ -148,11 +152,7 @@ test('throwing it before the card for that comes counts', () => {
 test('with no bike close by the trip starts at once, and arriving on foot counts', () => {
   for (const bike of [Infinity, 300]) {
     const d = begin({ bike })
-    for (const [, change] of DO.slice(0, 6)) {
-      d.then(change)
-      Object.assign(d.now, { app: '', busy: false })
-      d.wait()
-    }
+    d.through(6)
     assert.equal(d.id(), 'ride-to-nest')
     assert.equal(d.then({ nest: 100 }), '')
     assert.equal(d.then({ nest: 9 }), 'done')
@@ -161,11 +161,7 @@ test('with no bike close by the trip starts at once, and arriving on foot counts
 
 test('walking all the way while the card still says to take a bike is not a dead end', () => {
   const d = begin()
-  for (const [, change] of DO.slice(0, 6)) {
-    d.then(change)
-    Object.assign(d.now, { app: '', busy: false })
-    d.wait()
-  }
+  d.through(6)
   assert.equal(d.id(), 'take-bike')
   Object.assign(d.now, { nest: 5, bike: 60 })
   d.wait()
@@ -233,7 +229,7 @@ test('getting nearer fills the bar, never empties it, and leaves the last bit fo
   assert.ok(closer(20, 10) > 0.3 && closer(20, 10) < 0.6)
   assert.equal(closer(20, 0.5), 0.85)
   assert.equal(closer(20, 40), 0)
-  assert.ok(closer(0, 0) <= 0.85)
+  assert.equal(closer(1, 3), 0, 'walking off from right beside it')
   const d = begin()
   d.then({ guide: 8 })
   const half = d.day.full

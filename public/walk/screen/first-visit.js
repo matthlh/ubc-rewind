@@ -1,6 +1,6 @@
 // Who has been here before. The start screen asks this at once, before Start saves anything, so it imports nothing.
 // get is store.get: get(key, fallback).
-const some = v => Boolean(v && typeof v === 'object' && Object.values(v).some(o => o && Object.keys(Object(o)).length))
+const some = v => Boolean(v && typeof v === 'object' && Object.values(v).some(o => o && Object.keys(o).length))
 
 // Start saves a name, even an empty one. The rest is for anyone whose name was cleared. Opening the page and leaving again
 // saves a look and an empty rewind-progress, so neither of those counts.

@@ -120,15 +120,13 @@ export default function guide(game) {
   /* ---------- The light and the ring ---------- */
   let lit = null // where our own light leads, so that one you set yourself is left alone
   function dark() {
-    if (lit && game.waypoint?.at === lit) game.waypoint.clear()
+    if (lit && game.waypoint.at === lit) game.waypoint.clear()
     lit = null
   }
   function light() {
-    const stop = STOPS[day.card?.light]
-    if (!stop) return dark()
-    if (lit && game.waypoint.at === lit && lit.name === stop.name) return
+    const stop = STOPS[day.card.light]
     dark()
-    if (!game.waypoint || game.waypoint.at) return
+    if (!stop || !game.waypoint || game.waypoint.at) return
     const to = stop === STOPS.nest ? door : stop
     if (distance(me.pos, to) < FAR) return
     game.waypoint.set({ x: to.x, z: to.z, name: stop.name })
@@ -214,7 +212,7 @@ export default function guide(game) {
       // From the ride on they wait at the Nest, and by the E otherwise.
       const at = !ready() ? null : day.card?.errand >= 5 || day.card?.last ? STOPS.nest : STOPS.e,
         waving = STOPS[day.card?.light] === at && !day.done && student.d > BESIDE && student.d < WAVED
-      student.update(dt, at, Boolean(at) && day.on && waving)
+      student.update(dt, at, waving)
     },
   }
 }

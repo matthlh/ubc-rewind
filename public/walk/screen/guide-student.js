@@ -3,9 +3,9 @@
 import { GUIDE } from './guide-cards.js'
 import { makePerson, stroll } from '../people/people.js'
 import { wrap } from '../engine/maths.js'
-import { wearOf, OUTFITS } from '../people/costumes.js'
 
 const LOOK = 4, // whose face and hair, see style() in limbs-shape.js
+  WEARS = '+ubc-hoodie', // as 'hat+outfit', see costumes.js
   SEE = 90, // metres
   CLOSE = 14, // they turn to you from here
   WAVES = [2.6, 1.6], // seconds waving, and seconds not
@@ -21,8 +21,7 @@ export function makeStudent(game) {
   let body = null,
     stop = null, // where they are, one of STOPS, or null when they are nowhere
     joined = false,
-    clock = 0,
-    act = ''
+    clock = 0
   // The same as anyone in the crowd, so the emotes for two, shoves and thrown balls all work on them. See crowd in mods.js.
   const entry = {
     get body() {
@@ -57,14 +56,7 @@ export function makeStudent(game) {
   }
   function show(on) {
     if (on && !body) {
-      body = makePerson(
-        LOOK,
-        false,
-        wearOf(
-          null,
-          OUTFITS.find(c => c.id === 'ubc-hoodie'),
-        ),
-      )
+      body = makePerson(LOOK, false, WEARS)
       scene.add(body)
     }
     if (!body) return
@@ -72,14 +64,8 @@ export function makeStudent(game) {
     if (on) game.crowd.add(entry)
     else game.crowd.delete(entry)
   }
-  const pose = name => {
-    if (name === act) return
-    act = name
-    body.userData.pose(name)
-  }
 
   return {
-    pos,
     // Metres from you to them, or Infinity when they are out of sight.
     get d() {
       return body?.visible ? Math.hypot(pos.x - me.pos.x, pos.z - me.pos.z) : Infinity
@@ -92,7 +78,7 @@ export function makeStudent(game) {
       clock += dt
       if (to !== stop && !joined && !body?.userData.limp && !watched()) {
         stop = to
-        if (to) Object.assign(pos, { x: to.x, z: to.z, yaw: to.yaw, wx: 0, wz: 0 })
+        if (to) Object.assign(pos, { x: to.x, z: to.z, yaw: to.yaw })
       }
       const dx = me.pos.x - pos.x,
         dz = me.pos.z - pos.z,
@@ -119,7 +105,7 @@ export function makeStudent(game) {
       pos.yaw += wrap(yaw - pos.yaw) * (1 - Math.exp(-dt * 6))
       pos.y = land.at(pos.x, pos.z)
       const [on, off] = WAVES
-      pose(joined ? 'pair' : waving && !speed && clock % (on + off) < on ? 'wave' : '')
+      body.userData.pose(joined ? 'pair' : waving && !speed && clock % (on + off) < on ? 'wave' : '')
       body.position.set(pos.x, pos.y, pos.z)
       body.rotation.set(0, pos.yaw, 0)
       stroll(body, speed, dt, d * d)
