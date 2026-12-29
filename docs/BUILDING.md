@@ -242,6 +242,10 @@ They have no more detail than that on purpose, to keep the game fast. Together t
 
 **The squirrel:** this one, and its home by the E, are made up. The trees it climbs are surveyed. [Eastern grey squirrels](https://bcinvasives.ca/invasives/eastern-grey-squirrel/) came to Vancouver through Stanley Park, and they can be [grey or black](https://spca.bc.ca/wp-content/uploads/best-practices-squirrels.pdf). Each player sees their own.
 
+**Students on days off:** not real, on purpose. Holidays, breaks and weekends have the same everyday crowd as a day in term, so campus never looks empty (the owner’s choice, 2026-12-28). The real campus is much quieter then. Still real: UBC’s term dates and holidays (`term-dates.js`), what the bar at the top says about them, and that classes only change on days with classes. Guessed: how busy each hour is, class start times, and that weekdays in exams and in summer are a little quieter. Cars still thin out on days off, which is a guess too (`traffic` in `crowd-plan.js`).
+
+**How many students are drawn:** at most 120 around you on Low, 200 on Medium and 300 on High, and 80 on every phone (`crowd` in `LEVELS`, `graphics-logic.js`). These numbers are guessed: nobody has measured what a student costs to draw. If the level drops while you play, the ones furthest off fade out over about a minute.
+
 **What students say:** made-up small talk. The building names, floors, distances, bus stops and dates in it come from the game’s data. Floor counts may include basements. Building years are left out because some are renovation dates. Students never name the buildings in `leaveAlone`.
 
 **The phone:** it uses UBC’s blues, but its layout, signal, battery and hills are made up. It is not UBC’s app.
