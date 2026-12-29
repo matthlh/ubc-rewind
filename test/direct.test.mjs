@@ -424,7 +424,7 @@ test('the plain files only learn about hosting when told where the service is', 
     await build(out, '/', { meet: 'wss://meet.example' })
     const html = await readFile(path(out, 'index.html'), 'utf8')
     assert.match(html, /<meta name="rewind-meet" content="wss:\/\/meet\.example">/)
-    assert.match(html, /connect-src 'self' blob: data: wss:\/\/meet\.example;/)
+    assert.match(html, /connect-src 'self' blob: data: wss:\/\/meet\.example https:\/\/api\.open-meteo\.com;/)
     for (const f of ['direct', 'tick', 'keeper', 'rooms']) assert.ok(existsSync(path(out, 'walk/online', `${f}.js`)))
     assert.doesNotMatch(html, /modulepreload" href="\/walk\/online\/direct\.js"/, 'fetched only when it is needed')
   } finally {
