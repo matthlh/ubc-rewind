@@ -42,6 +42,7 @@ A file ending in `-logic.js` has the rules of something and draws nothing, so te
 | `shader.js` | A line several drawing effects share, so they know where on campus each dot is |
 | `store.js` | What this browser remembers between visits |
 | `again.js` | Trying a download again when it drops |
+| `lost.js` | The card that offers to reload when a device takes the graphics away from the page. See [Memory on phones](#memory-on-phones) |
 | `breathe.js`, `lines.js` | Letting the page breathe while campus is built, and shapes on the map: which one a spot is inside, and whether two lines cross |
 
 **`ground/`** The land and what grows or stands on it.
@@ -185,7 +186,7 @@ Run `npm test` before you push. To format your changes, run `npx prettier --writ
 
 A phone may close and reload a page if it uses too much memory. It doesn’t say why. In a desktop Safari engine configured to behave like a phone, memory use fell from about 2.5 GB to 1.2 GB. It peaked near 1.6 GB while loading (2026-12-27). Here’s how we keep memory use down.
 
-- `sendOnce` in `land.js` lets go of a shape's points once the graphics chip has them. Use it for large shapes that never change and whose points nothing needs to read later.
+- `sendOnce` in `land.js` lets go of a shape's points once the graphics chip has them. Use it for large shapes that never change and whose points nothing needs to read later. The price is that the ground and buildings can't be drawn again if the device takes the graphics away, so `lost.js` then asks the player to reload. We don't know how often phones do that.
 - On phones and at **Low** graphics settings, the game loads ground and wall photos at half size.
 - The game draws large pictures in small pieces and copies them into place. Smooth edges take four times as much memory while drawing.
 - `mask.js` draws a strip at a time and keeps one bit for each square metre.

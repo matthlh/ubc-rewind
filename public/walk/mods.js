@@ -110,6 +110,7 @@ import achievements from './play/achievements.js'
 import artCard from './art/art-card.js'
 import board from './play/board.js'
 import dev from './screen/dev.js'
+import lost from './engine/lost.js'
 import share from './online/share.js'
 import limbs from './people/limbs.js'
 import minimap from './screen/minimap.js'
@@ -158,6 +159,7 @@ import doors from './buildings/doors.js'
 export const MODS = [
   share,
   dev,
+  lost,
   achievements,
   crouch,
   jump,
