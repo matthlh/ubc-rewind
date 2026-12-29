@@ -4,16 +4,18 @@ import { INK, tilesOf, toScreen } from './map-tiles.js'
 import { placesOf } from './map-places.js'
 import {
   busAt,
+  drawArrow,
   drawBus,
   drawDot,
   drawPerson,
   drawWay,
   drawYou,
-  goalAt,
   measure,
   spacer,
+  wayAt,
   writeName,
 } from './map-marks.js'
+import { toEdge } from './waypoint-logic.js'
 
 const NAMES = 4,
   FAR = 350,
@@ -108,11 +110,15 @@ export default function minimap(game) {
     tiles.draw(ctx, lens(size, ratio))
     ctx.save()
     ctx.scale(ratio, ratio)
-    const room = spacer(),
-      goal = goalAt(game)
+    drawWay(ctx, v, wayAt(game), 3.5)
+    const room = spacer()
     room(r, cy, 20, 22)
-    // Where a feature is taking you, like your next class: the way there, and a dot that waits on the rim until it is near.
-    if (goal) drawWay(ctx, v, goal.line, 3.5)
+    // Where you are being led: a dot, or an arrow at the rim while it is further off.
+    const led = game.waypoint?.at,
+      goal = led && toScreen(v, led.x, led.z),
+      off = goal && Math.hypot(goal[0] - r, goal[1] - r) > inner - 9,
+      sign = off ? toEdge([r, cy], goal, r, r, inner - 11) : goal
+    if (sign) room(...sign, 14, 14)
     let left = NAMES
     for (const p of names) {
       if (!left) break
@@ -131,7 +137,8 @@ export default function minimap(game) {
     const bus = busAt(game)
     if (bus && Math.hypot(bus.x - me.pos.x, bus.z - me.pos.z) < FAR)
       drawBus(ctx, ...toRim(...toScreen(v, bus.x, bus.z), r, r, inner - 11), phone ? 6 : 7)
-    if (goal) drawDot(ctx, ...toRim(...toScreen(v, goal.x, goal.z), r, r, inner - 7), 5, INK.mark)
+    if (off) drawArrow(ctx, ...sign, ...goal, phone ? 6 : 7)
+    else if (sign) drawDot(ctx, ...sign, phone ? 5 : 6, INK.mark)
     drawYou(ctx, r, cy, 0, phone ? 6.5 : 7.5)
     ring(v.turn, r, inner)
     ctx.restore()

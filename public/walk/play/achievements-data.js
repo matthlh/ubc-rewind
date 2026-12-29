@@ -8,6 +8,7 @@
 //   secret  the page keeps its name and what it is to itself until you have it
 //   retired nobody can do it any more. Whoever did keeps it and what it gave, and nobody else sees it
 //   online  can't be done alone, so the version without a server leaves it out
+// How to go about each one is in achievements-hints.js. A new one that isn't secret needs a line there.
 export const ACHIEVEMENTS = [
   // Getting around
   { id: 'walk-1', of: 'walk', goal: 1000, unit: 'km', name: 'First kilometre', how: 'Walk 1 km' },
@@ -110,3 +111,7 @@ export const PLACES = [
   { id: 'labyrinth', landmark: 'Labyrinth', near: 0.9 },
   { id: 'echo', landmark: 'UBC Echo Chamber', near: 0.9 },
 ]
+
+// Where to send someone for these, in metres. The beach is its own spot, so it doesn't lead straight to the hat there.
+export const BEACH = { x: -688, z: 430, name: 'Wreck Beach' }
+export const BUS_STOP = { x: 411.9, z: -211.8, name: 'UBC Exchange' }

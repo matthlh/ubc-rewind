@@ -5,7 +5,7 @@
 //   update(dt, now)  runs every frame.
 //   offer()          { text, d, act } for the E key and the on-screen prompt, or null. d is metres away.
 //   where()          { x, z, yaw } to be drawn as the 99 on the maps, or null. Only bus.js has it.
-//   goal()           { x, z, name, line } where you are taking the player, drawn on the maps, or null. line is the way, as [x, z, ...]
+//   way()            the way you are taking the player along, as [x, z, x, z, ...], drawn on the maps, or null. See also waypoint
 //   hear(id, m)      another player sent game.others.send({ t: 'do', k: 'name', n: [up to 6 numbers], to: playerId }). m has k, n and to.
 //
 //   fresh()          you are in a lobby, maybe a new one. Forget what other players did. What is different here comes next.
@@ -15,7 +15,10 @@
 //   tell(k, [numbers], to) tells everyone in your lobby that you did something, or one of them. They get it in hear(id, m)
 //   resume()               gives the mouse back to looking around, once nothing is open over the walk
 //   arrive(spot)           puts you somewhere: a building's id, or '@lng,lat,turn' as wayTo() in map-places.js writes it
-//   setYear(year)          which photos and notes are up
+//   setYear(year)          which buildings, photos and notes are up. Only rewind.js calls it, so a lobby keeps one year. state.year
+//                          is the year now, state.latest today's
+//   rewind                 set by rewind.js: control() makes the year slider for the Friends app
+//   timeShown              set by timebar.js: true while the bar at the top is on screen
 //   indoors(x, z)          set by inside.js: the building you, or a spot, are inside of, or null. lid(x, z) is the ceiling's height
 //   button(text, act)      a touch button, only shown on phones
 //   talk()                 opens the chat box, as Enter does
@@ -58,10 +61,11 @@
 //                          cloud, rain, snow and fog go from 0 to 1. windKmh, tempC (null if unknown), at (when it was fetched,
 //                          in ms) and live, false when it is not known or switched off: then it is a clear day
 //   others.ears            functions that hear every message from the server: others.ears.push(m => ...)
-//   lobby                  set by lobby.js when there is a server: id (yours), room, open, host, locked, hushed, mutes, blocks,
+//   lobby                  set by lobby.js when there is a server: id (yours), room, open, host, locked, year, hushed, mutes, blocks,
 //                          name(id), go(room), start() for a new private one, and changed, a Set of functions to call
 //   queue                  set by queue.js when there is a server: text, what to say while it is full, or '' when you are not waiting
 //   region(at)             set by edge.js: the name of where you, or at, are when no building is near, or ''
+//   waypoint               set by waypoint.js: set({ x, z, name }) shows you the way there, clear() stops, at is where to, or null
 //   voice                  set by voice.js: talking(id), live (your microphone is on), listening, speak() to turn it on or off
 //   award(id)              set by achievements.js. Something was achieved: an id from achievements-data.js. Safe to call every time it
 //                          happens, and with ids that don't exist. Always call as game.award?.()
@@ -109,6 +113,7 @@ import dev from './screen/dev.js'
 import share from './online/share.js'
 import limbs from './people/limbs.js'
 import minimap from './screen/minimap.js'
+import waypoint from './screen/waypoint.js'
 import phone from './screen/phone.js'
 import timetable from './screen/phone-timetable.js'
 import emotes from './people/emotes.js'
@@ -139,6 +144,7 @@ import daylight from './ground/daylight.js'
 import lobby from './online/lobby.js'
 import queue from './online/queue.js'
 import voice from './online/voice.js'
+import rewind from './online/rewind.js'
 import peopleList from './online/people-list.js'
 import chatButton from './screen/chat-button.js'
 import wardrobe from './people/wardrobe.js'
@@ -146,7 +152,8 @@ import guide from './screen/guide.js'
 import startView from './screen/start-view.js'
 import menu from './screen/menu.js'
 import inside from './buildings/inside.js'
-// achievements goes first, so the others can call award. lobby, voice and peopleList each use the one before.
+import doors from './buildings/doors.js'
+// achievements goes first, so the others can call award. lobby, voice, rewind and peopleList use the ones before.
 // shove goes last: it bends the joints of people who are falling, after everyone else has moved theirs.
 export const MODS = [
   share,
@@ -172,6 +179,7 @@ export const MODS = [
   lobby,
   queue,
   voice,
+  rewind,
   peopleList,
   chatButton,
   wardrobe,
@@ -188,8 +196,10 @@ export const MODS = [
   phone,
   timetable,
   minimap,
+  waypoint,
   guide,
   inside,
+  doors,
   startView,
   menu,
   shove,

@@ -5,7 +5,6 @@ import { address } from '../online/invites.js'
 
 export function makePanels(game) {
   const { $, el, id, me, state, keys, others, unproject, toast } = game,
-    THIS_YEAR = state.latest,
     memories = (game.memories = makeMemories(game))
   // Shows a card with your own content in it. Closing it puts you back in the walk.
   let closer = '' // the key that opened this card, which also closes it
@@ -71,10 +70,7 @@ export function makePanels(game) {
   addEventListener('hashchange', () => {
     const [c, spot] = address().split('/')
     if (c !== id) location.reload()
-    else if (spot) {
-      game.setYear(THIS_YEAR)
-      game.arrive(spot)
-    }
+    else if (spot) game.arrive(spot)
   })
   // Copies a link to this exact spot, and your lobby if you are in one. False if it is only in the address bar.
   async function invite() {

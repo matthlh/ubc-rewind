@@ -1,6 +1,7 @@
 // Your own timetable: checking what was typed, putting a day in order, and the walk from each class to the next.
 // No drawing here, so it can be tested without a browser. A timetable says where a person will be and when, so it is kept
 // only in this browser, through engine/store.js. Nothing in this file, or in phone-timetable.js, sends it anywhere.
+import { closest } from '../buildings/campus.js'
 import { sayTime } from '../crowd/crowd-plan.js'
 import { WALK } from '../people/pace.js'
 
@@ -12,7 +13,7 @@ export const KEY = 'rewind-timetable',
   // Guessed: an ordinary walk for an adult, in m/s, about 5 km/h. Not measured on campus. See docs/BUILDING.md.
   REAL_WALK = 1.4,
   SPARE = 2, // minutes to spare, or fewer, is tight
-  REACH = 16 // metres from a door that counts as being there
+  REACH = 18 // metres from a door that counts as being there. More than THERE in waypoint-logic.js, so the walk moves on first
 
 /* ---------- What was typed ---------- */
 // '9', '9:30', '0930', '9.30', '2:30 pm' and '14:30' are all times. Gives minutes since midnight, or null.
@@ -203,6 +204,12 @@ export function sayLeg(leg) {
 }
 
 /* ---------- Walking it ---------- */
+// A metre outside a door. The doors on the paths are in the wall itself, and showing the way to a spot inside a building
+// leads to its main door instead, which can be round the other side.
+export function outside(b, door) {
+  const w = b.walls.reduce((p, q) => (closest(q, door.x, door.z).d < closest(p, door.x, door.z).d ? q : p))
+  return { x: door.x + w.nx, z: door.z + w.nz }
+}
 // The stops of a day's walk, in order: the door to reach for each class, where the mark goes. The first class has no walk
 // to it, so it gets its building's main door. Any door of the building counts as getting there. A class whose building has
 // no door on the paths is left out.

@@ -3,6 +3,8 @@
 //
 // A code says what kind it is: p- public, h- private on a server, b- run by someone's browser. 14 letters follow.
 
+import { thisYear, yearIn } from './rewind-logic.js'
+
 const SEATS = 100 // people in one lobby
 const KEEP = 10 * 60e3 // ms an empty private lobby remembers who was removed or muted
 const IDLE = 500 // empty private lobbies remembered at once
@@ -21,6 +23,7 @@ class Lobby {
     this.people = new Map() // id: person, in the order they came
     this.host = 0 // the id of whoever is in charge. Always 0 in a public lobby
     this.locked = false
+    this.year = 0 // the year the host turned campus back to, or 0 for today's
     this.hushed = new Set() // uid of everyone the host has muted for all
     this.out = [] // { uid, net, at } of everyone the host has removed
     this.known = new Set() // uid of everyone who has been in, so a lock does not keep them out
@@ -34,7 +37,7 @@ class Lobby {
   // What everyone in it may know.
   rules() {
     const hushed = [...this.people.values()].filter(p => this.hushed.has(p.uid)).map(p => p.id)
-    return { host: this.host, locked: this.locked, hushed }
+    return { host: this.host, locked: this.locked, hushed, ...(!this.open && { year: this.year || thisYear() }) }
   }
 }
 
@@ -155,6 +158,14 @@ export class Lobbies {
   lock(lobby, me, on) {
     if (!this.#runs(lobby, me)) return false
     lobby.locked = Boolean(on)
+    return true
+  }
+  // Kept as 0 when it is this year's, so a lobby that lasts past New Year's Eve is not left behind.
+  rewind(lobby, me, year) {
+    if (!this.#runs(lobby, me) || !Number.isFinite(year)) return false
+    const latest = thisYear(this.now()),
+      to = yearIn(year, latest)
+    lobby.year = to < latest ? to : 0
     return true
   }
   hush(lobby, me, id, on) {

@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Lobbies, SAME_LINE } from '../server/lobbies.mjs'
+import { FIRST_YEAR, thisYear } from '../public/walk/online/rewind-logic.js'
 import { serve, until, wait } from './helpers/server.mjs'
 
 let made = 0
@@ -168,6 +169,32 @@ test('a muted person who comes back to an empty lobby and becomes its host is no
   const back = go({ room: lobby.code }, person({ uid: b.who.uid }))
   assert.equal(lobby.host, back.who.id)
   assert.deepEqual(lobby.rules().hushed, [])
+})
+
+test('only the host sets the year, it stays whole and in range, and a public lobby has none', () => {
+  const { lobbies, clock, go } = rooms()
+  clock.at = Date.now()
+  const a = go({ make: true }),
+    { lobby } = a,
+    b = go({ room: lobby.code }),
+    now = thisYear(),
+    set = (who, year) => [lobbies.rewind(lobby, who, year), lobby.rules().year]
+  assert.equal(lobby.rules().year, now, 'it starts today')
+  assert.deepEqual(set(b.who, 1950), [false, now])
+  assert.deepEqual(set(a.who, 1950.4), [true, 1950])
+  assert.deepEqual(set(a.who, 3), [true, FIRST_YEAR])
+  assert.deepEqual(set(a.who, 9999), [true, now])
+  for (const bad of ['1950', null, undefined, NaN, Infinity, [1950]])
+    assert.deepEqual(set(a.who, bad), [false, now], String(bad))
+
+  set(a.who, 1960)
+  assert.ok(lobbies.handOver(lobby, a.who, b.who.id))
+  assert.deepEqual(set(a.who, 1970), [false, 1960], 'not the host any more')
+  assert.deepEqual(set(b.who, 1970), [true, 1970])
+
+  const open = go()
+  assert.equal(lobbies.rewind(open.lobby, open.who, 1950), false)
+  assert.ok(!('year' in open.lobby.rules()))
 })
 
 /* ---------- The same through the server ---------- */
@@ -348,4 +375,22 @@ test('someone the host muted cannot say they are talking', async t => {
   await wait(120)
   b.send({ t: 'talk', on: true })
   assert.equal((await b.heard('unsaid')).why, 'hushed')
+})
+
+test('everyone in a private lobby hears the year, also whoever comes later, and only its host sets it', async t => {
+  const { player } = await serve(t),
+    a = await player({ make: true }),
+    { room: code, year } = await room(a),
+    b = await player({ room: code }),
+    out = await player()
+  assert.equal(year, thisYear())
+  await room(b)
+  assert.ok(!('year' in (await room(out))), 'a public lobby has no year')
+  out.send({ t: 'year', year: 1930 })
+  b.send({ t: 'year', year: 1930 })
+  a.send({ t: 'year', year: 1950 })
+  await until(() => types(b, 'rules').at(-1)?.year === 1950, 'the year')
+  const late = await player({ room: code })
+  assert.equal((await room(late)).year, 1950)
+  assert.ok(![a, b, out].some(p => types(p, 'rules').some(m => m.year === 1930)))
 })

@@ -262,6 +262,49 @@ export class Hands {
   }
 }
 
+// Why you missed, for the first few times: 'early', 'late' or 'jump'. Nothing is said about one you never tried for, since it
+// may not have been for you.
+const LATE = 0.4 // seconds after it went by that a press was still meant for it
+export class Misses {
+  constructor(most = 2) {
+    this.left = most
+    this.forget()
+  }
+  forget() {
+    this.flight = this.tried = null
+    this.passed = -Infinity
+  }
+  // Every frame. coming: { flight, in, jump }, what you could catch next, or null. open: your hands are still up.
+  follow(coming, open, now) {
+    if (coming) {
+      if (coming.flight !== this.flight) this.tried = null
+      this.flight = coming.flight
+      return null
+    }
+    if (!this.flight || open) return null
+    const { tried } = this
+    this.flight = this.tried = null
+    if (tried) return this.say(tried.in > EARLY ? 'early' : tried.jump && 'jump')
+    this.passed = now
+    return null
+  }
+  // Hands up, for this one.
+  press(coming) {
+    this.tried ??= { in: coming.in, jump: coming.jump }
+  }
+  // A press with nothing to catch.
+  late(now) {
+    if (now - this.passed > LATE) return null
+    this.passed = -Infinity
+    return this.say('late')
+  }
+  say(why) {
+    if (!why || !this.left) return null
+    this.left--
+    return why
+  }
+}
+
 // For whoever decides. They only know how a throw began, { x, y, z, v, at, over }, and not what it bounced off, so this asks
 // if it could have been at [x, y, z] by now at all. from: which throw is meant, by where it began. over: when it came to
 // rest, or 0. Someone on a slow line sees all of it a little later, and may still be watching it fly.

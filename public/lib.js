@@ -2,9 +2,6 @@
 import { inRing } from './walk/engine/lines.js'
 import { addTo } from './walk/engine/maths.js'
 
-// Paused until the idea is worked out. Set to true to bring back the year slider, the rewind button and the R key.
-export const REWIND = false
-
 // The form where players say what they think. Empty means there is no form yet, and nothing in the game mentions it.
 export const FEEDBACK_FORM =
   'https://docs.google.com/forms/d/e/1FAIpQLSep61mI_vHKaJe4fZKGL7GlbI3CZwcGZHTdSngJXw2hF7vYww/viewform'
@@ -55,12 +52,4 @@ export function groupByPlace(memories) {
   const map = new Map()
   for (const memory of memories) addTo(map, memory.placeId, memory)
   return map
-}
-
-// The oldest and newest outside photos, when they are from different years.
-export function thenAndNow(memories) {
-  const shots = memories.filter(m => m.kind === 'outside' && m.mediaType === 'image').sort((a, b) => a.year - b.year)
-  const first = shots[0],
-    last = shots.at(-1)
-  return first && first.year !== last.year ? [first, last] : null
 }

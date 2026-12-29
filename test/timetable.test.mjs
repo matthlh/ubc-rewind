@@ -5,8 +5,9 @@ import { readFileSync } from 'node:fs'
 import { Network } from '../public/walk/crowd/crowd-plan.js'
 import { WALK } from '../public/walk/people/pace.js'
 import { placesOf, search } from '../public/walk/screen/map-places.js'
-import { drawWay, goalAt } from '../public/walk/screen/map-marks.js'
+import { drawWay, wayAt } from '../public/walk/screen/map-marks.js'
 import { toScreen } from '../public/walk/screen/map-tiles.js'
+import { distance, reachable, THERE } from '../public/walk/screen/waypoint-logic.js'
 import makeTimetable from '../public/walk/screen/phone-timetable.js'
 import {
   boxTime,
@@ -20,6 +21,7 @@ import {
   MOST,
   nextClass,
   onDay,
+  outside,
   put,
   REACH,
   readTime,
@@ -286,6 +288,15 @@ test('a walk goes from stop to stop as you reach each door', () => {
   assert.deepEqual(stopsOf(net, sample(), TUE, places), [])
 })
 
+test('the way leads to the very door, and never ends by itself before the walk has moved on', () => {
+  for (const d of net.doors) {
+    const b = all.find(b => b.id === d.building),
+      spot = outside(b, d)
+    assert.deepEqual(reachable(spot, all), spot, `${b.name}: the spot outside a door is inside a building`)
+    assert.ok(distance(spot, d) + THERE < REACH, b.name)
+  }
+})
+
 /* ---------- The app itself, on a page made of plain objects ---------- */
 // Just enough of a page for the app to build its buttons and boxes on. Nothing is drawn. Like a browser, append and
 // replaceChildren turn anything that is not a node into words, so null shows up as "null".
@@ -318,6 +329,16 @@ function fakeEl(tag, props = {}, ...kids) {
   return node
 }
 // A game where everything that could tell anyone anything throws if it is so much as looked at.
+// Like waypoint.js: it moves a spot inside a building to its doorstep.
+const fakeWaypoint = () => ({
+  at: null,
+  set({ x, z, name }) {
+    this.at = { ...reachable({ x, z }, all), name }
+  },
+  clear() {
+    this.at = null
+  },
+})
 const TELLS = ['tell', 'others', 'memories', 'invite', 'report', 'lobby', 'voice', 'hear', 'share']
 function fakeGame() {
   const said = [],
@@ -330,6 +351,7 @@ function fakeGame() {
       buildings: all,
       landmarks: false,
       mods: [],
+      waypoint: fakeWaypoint(),
       state: { latest: 2026 },
       clock: { day: MON, minutes: 500 },
       toast: text => said.push(text),
@@ -368,9 +390,11 @@ test('the app adds, shows, walks and clears a made-up timetable, and tells nobod
     press = text => page.everything.find(n => n.tag === 'button' && n.textContent === text).click(),
     boxes = () => page.everything.filter(n => n.tag === 'input')
   base.mods.push(mod)
+  const led = () => base.waypoint.at,
+    bay = (id, door) => outside(places.find(p => p.id === id).b, door)
   assert.equal(app.name, 'Timetable')
   assert.equal(asked.length, 0, 'nothing is asked for before the app is opened')
-  assert.equal(goalAt(game), null)
+  assert.deepEqual([wayAt(game), base.waypoint.at], [null, null])
   app.open(page)
   await settle()
   assert.match(page.text, /Saved only on this device/)
@@ -418,20 +442,21 @@ test('the app adds, shows, walks and clears a made-up timetable, and tells nobod
   // You stand at 0, 0, by the paths in the middle of campus, so there is a way to the first class too.
   const first = wayFrom(net, 0, 0, HEBB.id)
   assert.ok(first, 'this test needs a path within reach of 0, 0')
-  assert.deepEqual(goalAt(game), { x: first.door.x, z: first.door.z, name: 'Hebb Building', line: first.line })
+  assert.deepEqual(led(), { ...bay(HEBB.id, first.door), name: 'Hebb Building' })
+  assert.deepEqual(wayAt(game), first.line)
   assert.deepEqual(first.line.slice(0, 2), [0, 0])
   assert.match(said.at(-1), /^Next: Sample class A, 10:00 am at Hebb Building/)
   assert.deepEqual(went, [], 'walking it does not move you')
   mod.update(0.016, 1000)
-  assert.equal(goalAt(game).name, 'Hebb Building')
+  assert.equal(led().name, 'Hebb Building')
   Object.assign(base.me.pos, { x: first.door.x, z: first.door.z })
   mod.update(0.016, 2000)
-  assert.equal(goalAt(game).name, 'Buchanan Building')
-  assert.deepEqual(goalAt(game).line, stops[1].line)
+  assert.equal(led().name, 'Buchanan Building')
+  assert.deepEqual(wayAt(game), stops[1].line)
   assert.match(said.at(-1), /^You are at Hebb Building\. Next: Sample class B, 11:00 am at Buchanan Building/)
   Object.assign(base.me.pos, { x: stops[1].x, z: stops[1].z })
   mod.update(0.016, 3000)
-  assert.equal(goalAt(game), null)
+  assert.deepEqual([wayAt(game), base.waypoint.at], [null, null])
   assert.match(said.at(-1), /last class of the day/)
 
   assert.doesNotMatch(page.text, STRAY)
@@ -441,7 +466,7 @@ test('the app adds, shows, walks and clears a made-up timetable, and tells nobod
   press('Start at my first class')
   await settle()
   assert.deepEqual(went, [HEBB.id])
-  assert.equal(goalAt(game).name, 'Buchanan Building')
+  assert.equal(led().name, 'Buchanan Building')
 
   // Clearing asks first, then leaves nothing behind and stops the walk.
   app.open(page)
@@ -449,13 +474,62 @@ test('the app adds, shows, walks and clears a made-up timetable, and tells nobod
   assert.ok(base.store.kept.get(KEY).includes('Sample class A'), 'not until you say yes')
   press('Yes, clear it')
   assert.equal(base.store.kept.get(KEY), 'null')
-  assert.equal(goalAt(game), null)
+  assert.deepEqual([wayAt(game), base.waypoint.at], [null, null])
   assert.match(page.text, /No classes on Monday yet/)
   assert.doesNotMatch(page.text, /Sample class/)
 
   // All it ever asked the web for is the campus's file of paths, with nothing sent along. It kept one thing, in the store.
   assert.deepEqual(asked, [['/campuses/ubcv.paths.json']])
   assert.deepEqual([...new Set(base.store.writes)], [KEY])
+})
+
+test('stopping the way, or being shown another, ends the walk, and only its own way is ever cleared', async t => {
+  const real = globalThis.fetch
+  globalThis.fetch = async () => ({ ok: true, json: async () => read('ubcv.paths') })
+  t.after(() => (globalThis.fetch = real))
+  const { game, base, said } = fakeGame(),
+    way = base.waypoint
+  save(base.store, sample())
+  const mod = makeTimetable(game),
+    page = fakeEl('div'),
+    app = base.apps.find(a => a.id === 'timetable'),
+    press = text => page.everything.find(n => n.tag === 'button' && n.textContent === text)?.click()
+  base.mods.push(mod)
+  async function start() {
+    Object.assign(base.me.pos, { x: 0, z: 0 })
+    app.open(page)
+    press('Walk this route')
+    await settle()
+    assert.equal(way.at.name, 'Hebb Building')
+  }
+  // Stop showing the way, in the Map app.
+  await start()
+  way.clear()
+  const before = said.length
+  mod.update(0.016, 1)
+  assert.deepEqual([wayAt(game), way.at, said.length], [null, null, before])
+  app.open(page)
+  assert.doesNotMatch(page.text, /Walking: next/)
+  // Show the way to somewhere else: that one is left alone.
+  await start()
+  way.set({ x: 500, z: 500, name: 'Elsewhere' })
+  mod.update(0.016, 2)
+  assert.deepEqual([wayAt(game), way.at.name], [null, 'Elsewhere'])
+  app.open(page)
+  press('Clear my timetable')
+  press('Yes, clear it')
+  assert.equal(way.at.name, 'Elsewhere')
+  // Its own ends with the walk.
+  save(base.store, sample())
+  makeTimetable(game)
+  const second = base.apps.at(-1)
+  second.open(page)
+  press('Walk this route')
+  await settle()
+  assert.equal(way.at.name, 'Hebb Building')
+  second.open(page)
+  press('Stop the walk')
+  assert.equal(way.at, null)
 })
 
 test('when the campus paths do not load it says so, and marks nothing', async t => {
@@ -476,7 +550,7 @@ test('when the campus paths do not load it says so, and marks nothing', async t 
   page.everything.find(n => n.textContent === 'Walk this route').click()
   await settle()
   assert.match(said.at(-1), /paths did not load/)
-  assert.equal(goalAt(game), null)
+  assert.deepEqual([wayAt(game), base.waypoint.at], [null, null])
   assert.deepEqual(went, [])
   mod.update(0.016, 1000)
 })

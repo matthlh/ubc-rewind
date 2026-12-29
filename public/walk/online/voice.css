@@ -111,7 +111,7 @@
   .voice-note {
     left: auto;
     right: 12px;
-    bottom: calc(26% + 14px);
+    bottom: calc(var(--offer) + 14px);
     width: min(330px, calc(100vw - 144px));
   }
 }

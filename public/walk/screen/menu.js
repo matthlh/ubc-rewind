@@ -52,8 +52,9 @@ export default function menu(game) {
     box.setAttribute('role', 'switch')
     return el('label', { className: 'switch' }, el('span', { textContent: name }), box, el('i'))
   }
-  // A setting with more than two answers.
-  function choice({ name, choices, on, set }) {
+  // A setting with more than two answers. about() may say in a line what the chosen one means.
+  function choice({ name, choices, on, set, about }) {
+    const note = about && el('p', { id: `about-${name.toLowerCase()}`, className: 'hint' })
     const box = el(
       'select',
       { onchange: () => (set(box.value), fill()) },
@@ -63,9 +64,11 @@ export default function menu(game) {
     function fill() {
       choices().forEach(([, text], i) => (box.options[i].textContent = text))
       box.value = on()
+      if (note) note.textContent = about()
     }
     fill()
-    return el('label', { className: 'switch' }, el('span', { textContent: name }), box)
+    if (note) box.setAttribute('aria-describedby', note.id)
+    return [el('label', { className: 'switch' }, el('span', { textContent: name }), box), note].filter(Boolean)
   }
   function speed() {
     const range = el('input', { type: 'range', min: 0.3, max: 2.5, step: 0.1, value: game.mouse })
@@ -91,7 +94,7 @@ export default function menu(game) {
         el(
           'div',
           { className: 'menu-set' },
-          ...(game.settings ?? []).map(s => (s.choices ? choice(s) : toggle(s))),
+          ...(game.settings ?? []).flatMap(s => (s.choices ? choice(s) : toggle(s))),
           speed(),
         ),
         version ? el('p', { className: 'version', textContent: `Version: ${version}` }) : '',

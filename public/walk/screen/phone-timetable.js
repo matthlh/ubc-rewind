@@ -16,6 +16,7 @@ import {
   nameOf,
   nextClass,
   onDay,
+  outside,
   put,
   save,
   sayClass,
@@ -35,8 +36,7 @@ export default function make(game) {
     asked = null,
     failed = false, // the paths were asked for and did not come. They are asked for again next time the app opens
     walk = null, // a tour() while you walk a day's route
-    mark = null, // what the maps draw: the next class
-    looked = 0
+    led = null // game.waypoint.at for the next class. If that is something else now, you were sent elsewhere or stopped it
   const buildings = () => (places ??= placesOf(game).filter(p => p.b))
   const classes = () => (list ??= load(store, buildings()))
   // The paths the students walk. Only asked for when the app is opened, and again if they did not come the last time.
@@ -56,14 +56,20 @@ export default function make(game) {
   const said = c => c.label || nameOf(buildings(), c.place)
 
   /* ---------- Walking a day's route ---------- */
+  // waypoint.js shows the way to one place, and this gives it the next class each time.
   function head() {
-    const s = walk?.next
-    mark = s ? { x: s.x, z: s.z, name: s.name, line: s.line } : null
-    if (!s) walk = null
+    const s = walk.next
+    if (!s) {
+      stop()
+      return null
+    }
+    game.waypoint.set({ ...outside(buildings().find(p => p.id === s.place).b, s), name: s.name })
+    led = game.waypoint.at
     return s
   }
   function stop() {
-    walk = mark = null
+    if (led && game.waypoint.at === led) game.waypoint.clear()
+    walk = led = null
   }
   // fromFirst puts you at the first class and heads for the next. Otherwise you walk to the first from where you are.
   async function begin(day, fromFirst) {
@@ -81,14 +87,14 @@ export default function make(game) {
         buildings().find(p => p.id === first.place),
       )
     walk = tour(stops, skip)
-    // From where you stand to the first class there is a way too, if you are near a path. The mark goes on the door it ends at.
+    // From where you stand to the first class there is a way too, if you are near a path. It leads to the door that one ends at.
     const there = !skip && stops[0] && wayFrom(net, me.pos.x, me.pos.z, stops[0].place)
     if (there) Object.assign(stops[0], { line: there.line, x: there.door.x, z: there.door.z })
     const s = head(),
       here = nameOf(buildings(), first.place)
     game.toast(
       s
-        ? `Next: ${s.label || s.name}, ${sayTime(s.start)} at ${s.name}. It is marked on the map.`
+        ? `Next: ${s.label || s.name}, ${sayTime(s.start)} at ${s.name}. Follow the light.`
         : fromFirst
           ? `You are at ${here}. There is nowhere else to walk to on ${DAYS[day]}.`
           : `No path on the map leads to your classes on ${DAYS[day]}.`,
@@ -160,8 +166,7 @@ export default function make(game) {
           ? el('ul', { className: 'timetable-day' }, ...rows)
           : el('p', { className: 'phone-note timetable-day', textContent: `No classes on ${DAYS[day]} yet.` }),
         walk &&
-          mark &&
-          el('p', { className: 'timetable-next', textContent: `Walking: next is ${mark.name}.` }, ' ', button('Stop the walk', () => (stop(), main()), 'quiet')), // prettier-ignore
+          el('p', { className: 'timetable-next', textContent: `Walking: next is ${led.name}.` }, ' ', button('Stop the walk', () => (stop(), main()), 'quiet')), // prettier-ignore
         mine.length > 0 && button('Walk this route', () => begin(day, false), 'primary'),
         mine.length > 0 && button('Start at my first class', () => begin(day, true)),
         button('Add a class', () => form(-1), mine.length ? '' : 'primary'),
@@ -277,11 +282,11 @@ export default function make(game) {
     open,
   })
   return {
-    // The next class, for the maps: see goalAt() in map-marks.js.
-    goal: () => mark,
-    update(dt, now) {
-      if (!walk || now - looked < 250) return
-      looked = now
+    way: () => walk?.next.line ?? null,
+    update() {
+      if (!walk) return
+      // You stopped the way in the Map app, or asked for another.
+      if (game.waypoint.at !== led) return stop()
       const got = walk.step(me.pos.x, me.pos.z)
       if (!got) return
       const s = head()
