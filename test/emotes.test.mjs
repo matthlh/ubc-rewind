@@ -43,6 +43,7 @@ class Node {
     this.classList = {
       add: n => this.names.add(n),
       remove: n => this.names.delete(n),
+      contains: n => this.names.has(n),
       toggle: (n, on) => this.names[on ? 'add' : 'delete'](n),
     }
   }
@@ -61,7 +62,7 @@ const el = (tag, about, ...kids) => {
   node.append(...kids)
   return node
 }
-globalThis.document = { pointerLockElement: {}, createElement: tag => new Node(tag) }
+globalThis.document = { pointerLockElement: {}, createElement: tag => new Node(tag), body: new Node('body') }
 
 const { default: make } = await import('../public/walk/people/emotes.js')
 function start(more = {}) {
@@ -107,6 +108,15 @@ test('hold, point and let go plays it, with no click', () => {
   assert.equal(w.game.wheel.open, false)
   w.up()
   assert.deepEqual(w.did, ['wave'], 'only once')
+})
+test('it stays shut while your hands are busy with someone', () => {
+  const w = start()
+  document.body.classList.add('pairing')
+  assert.equal(w.down(), true)
+  assert.equal(w.game.wheel.open, false)
+  document.body.classList.remove('pairing')
+  w.down()
+  assert.ok(w.game.wheel.open)
 })
 test('one for two people says so, and goes to pairs.js', () => {
   const w = start()

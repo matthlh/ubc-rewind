@@ -164,7 +164,8 @@ export default function make(game) {
     key(code) {
       if (code === 'KeyT') {
         if (open) pick()
-        else {
+        // It would hide rock, paper and scissors while the time to choose runs out.
+        else if (!document.body.classList.contains('pairing')) {
           if (!phone) since = performance.now()
           show()
         }
