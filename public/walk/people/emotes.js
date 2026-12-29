@@ -68,7 +68,7 @@ export default function make(game) {
       todo = phone
         ? 'Close'
         : since === null
-          ? 'Point, then click'
+          ? 'Click or press again'
           : `Hold ${game.keyName('KeyT')}, point at one, then let go`
     middle.replaceChildren(text ?? todo)
     if (KINDS.includes(name)) middle.append(el('small', { textContent: 'with someone close by' }))

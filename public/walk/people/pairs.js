@@ -373,11 +373,11 @@ export default function make(game) {
       name = them.name
     if (pair.kind === RPS) {
       if (pair.stage === 'near') return ''
-      if (pair.stage === 'pick') return mine.picked === undefined ? 'Pick one.' : `Waiting for ${name}`
+      if (pair.stage === 'pick') return mine.picked === undefined ? 'Pick one:' : `Waiting for ${name}`
       const beat = Math.floor((pair.t / momentOf(RPS)) * 3)
       if (beat < 3) return `${beat + 1}`
       const won = beats(pair[yours], pair[theirs])
-      return `${verdict(pair[yours], pair[theirs])}. ${won ? (won > 0 ? 'You win.' : `${name} won.`) : 'A tie.'}`
+      return `${verdict(pair[yours], pair[theirs])}. ${won ? (won > 0 ? 'You won.' : `${name} won.`) : 'A tie.'}`
     }
     if (pair.kind === FIVE) {
       if (pair.stage === 'ready') return pair[yours] ? 'You will pull away' : ''
@@ -452,7 +452,7 @@ export default function make(game) {
     sounds(mine, pair.stage === stage ? was : 0, 1)
     const choosing = pair.kind === RPS && pair.stage === 'pick',
       left = Math.max(1, Math.ceil(CHOOSE - pair.t))
-    show(words(), choosing && mine.picked === undefined ? ` ${left}` : '')
+    show(words(), choosing && mine.picked === undefined ? ` ${left}s` : '')
     if (row.hidden === choosing) {
       row.hidden = !choosing
       for (const b of signs) b.classList.remove('on')
