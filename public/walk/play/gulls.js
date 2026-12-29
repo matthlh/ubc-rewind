@@ -194,6 +194,11 @@ export default function make(game) {
     hear(id, { k, n }) {
       if (k === 'gull') hear(id, n)
     },
+    // For looking at things: every gull there is, as [what it is doing, x, y, z].
+    gulls: () =>
+      [gull, ...[...theirs.values()].map(one => one.gull)]
+        .filter(g => g.seen)
+        .map(g => [g.mode, ...[g.x, g.y, g.z].map(v => Math.round(v * 10) / 10)]),
     // A new lobby: whatever it was doing, it is gone, and it may come again as if you had just arrived.
     fresh() {
       hide(mine)

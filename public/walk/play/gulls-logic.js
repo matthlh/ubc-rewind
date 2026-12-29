@@ -5,6 +5,7 @@
 // Every number below is tuned by guess. None of it is measured from real gulls.
 import { room } from '../art/quiet.js'
 import { KINDS } from './items-logic.js'
+import { isNight } from './night-animals-logic.js'
 import { clamp, lerp, TAU } from '../engine/maths.js'
 
 export const FIRST = 20, // seconds food has to be out in the open before a gull can notice it
@@ -24,9 +25,9 @@ export const FIRST = 20, // seconds food has to be out in the open before a gull
 // What a gull wants: anything in KINDS marked food. Today that is the wrap and the coffee cup.
 export const isFood = kind => Boolean(KINDS[kind]?.food)
 
-// Day and night sets game.daylight. Without that feature gulls are about at any hour. This is the one place to change if
-// night should be read from somewhere else.
-export const asleep = game => Boolean(game?.daylight?.night)
+// Gulls sleep at night: the real one over campus, on the clock everyone in a server shares. How bright somebody keeps their
+// own screen (game.daylight) has no say, or one friend's gull would sleep while another's stole food.
+export const asleep = (game, ms) => isNight({ clock: game?.clock }, ms)
 
 // What you can be doing and still lose your food: standing, walking, sitting on a bench, or a small gesture.
 const IDLE = new Set(['', 'sit', 'phone', 'talk', 'wave', 'point', 'shrug', 'clap', 'cheer'])

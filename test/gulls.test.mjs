@@ -20,6 +20,7 @@ import {
 } from '../public/walk/play/gulls-logic.js'
 import gulls from '../public/walk/play/gulls.js'
 import { ITEMS, KINDS } from '../public/walk/play/items-logic.js'
+import { localTime } from '../public/walk/crowd/crowd-plan.js'
 import { COURT } from '../public/walk/play/volley-logic.js'
 import * as THREE from 'three'
 
@@ -81,11 +82,23 @@ test('a gull leaves you alone unless you hold food outside, and are doing nothin
   for (const act of ['', 'sit', 'wave', 'phone']) assert.equal(spared({ ...open, act }), '', act)
 })
 
-test('with nothing to say it is night, gulls are about. Once the game says so, they are not', () => {
-  assert.equal(asleep({}), false)
-  assert.equal(asleep(undefined), false)
-  assert.equal(asleep({ daylight: { night: false } }), false)
-  assert.equal(asleep({ daylight: { night: true } }), true)
+const NOON = localTime(2026, 6, 10, 12),
+  NIGHT = localTime(2026, 6, 10, 1)
+test('it sleeps at the real night on the shared clock, whatever anyone set for their own screen', () => {
+  const skies = [
+    undefined,
+    { night: false, real: false },
+    { night: false, real: true, bright: true },
+    { night: false, real: false, bright: true },
+    { night: true, real: true },
+  ]
+  for (const daylight of skies) {
+    assert.equal(asleep({ clock: { t: NIGHT }, daylight }), true)
+    assert.equal(asleep({ clock: { t: NOON }, daylight }), false)
+  }
+  // With no clock it goes by the time it is.
+  assert.equal(asleep({}, Date.UTC(2026, 5, 10, 8)), true)
+  assert.equal(asleep(undefined, Date.UTC(2026, 5, 10, 20)), false)
 })
 
 test('it never comes for any of the reasons that spare you, however long you wait', () => {
@@ -393,6 +406,7 @@ function world(t, kind = 'wrap') {
     me: { pos: { x: 0, y: 30, z: 0 }, vx: 0, vz: 0, act: '', low: 0 },
     body: { userData: {} },
     state: { started: true },
+    clock: { t: NOON },
     land: { at: () => 30 },
     store: { get: (k, or) => saved[k] ?? or, set: (k, v) => (saved[k] = v) },
     mods: [{ where: () => ({ x: 2, z: 2, yaw: 0 }) }],
@@ -473,7 +487,11 @@ test('in the game: not indoors, in a quiet area, at night, on a ride or the 99, 
     indoors: g => (g.indoors = () => ({ id: 'VBL' })),
     'in a quiet area': g => Object.assign(g.me.pos, { x: 262.2, z: 604.6 }),
     'just outside a quiet area': g => Object.assign(g.me.pos, { x: 262.2 + 25 + MARGIN - 1, z: 604.6 }),
-    'at night': g => (g.daylight = { night: true }),
+    'at night': g => (g.clock.t = NIGHT),
+    'at night, with the screen kept bright': g => {
+      g.clock.t = NIGHT
+      g.daylight = { night: false, real: false, bright: true }
+    },
     'on a bike': g => (g.ride = { kind: 'bike' }),
     'on the 99': g => (g.me.act = 'sit'),
     'in a volleyball game': g => {
