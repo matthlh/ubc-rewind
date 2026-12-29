@@ -21,7 +21,10 @@ from shapely.geometry.polygon import orient
 
 ROOT = Path(__file__).resolve().parent.parent
 SCANS = Path(os.environ.get('SCANS', Path.home() / 'Library/Caches/ubc-rewind'))
-LNG0, LAT0 = json.loads((ROOT / 'campuses/sources.json').read_text())['ubcv']['view']['center']
+SOURCE = json.loads((ROOT / 'campuses/sources.json').read_text())['ubcv']
+LNG0, LAT0 = SOURCE['view']['center']
+# Where the scan is of trees and not of the roof: a flat roof at the height in the record instead.
+BY_RECORD = {id for id, fix in SOURCE['corrections'].items() if fix.get('roof') == 'record'}
 MX, MZ = 111320 * np.cos(np.radians(LAT0)), 110574
 GX0, GZ0 = -1500, -1300            # corner of the 1 m ground and surface grids
 UTM = Transformer.from_crs(26910, 4326, always_xy=True)
@@ -151,7 +154,8 @@ def work(job):
     want = p['height']
     parts, how = [], 'record'
     try:
-        if pts is not None: parts, how = roof_of(p['name'], g, pts), 'scan 2021'
+        if p['id'] in BY_RECORD: pass
+        elif pts is not None: parts, how = roof_of(p['name'], g, pts), 'scan 2021'
         elif (p['year'] or 1990) < 2016: parts, how = roof_of(p['name'], g, None), 'scan 2016'
     except Exception as e: parts, how = [], f'record ({type(e).__name__}: {e})'
     if parts:

@@ -85,6 +85,9 @@ colour = np.clip(X[8] + X[B0 + owner] + X[P0:L0], .02, .85)
 blue, green, red, nir = colour.T; plants = np.clip((nir - red) / (nir + red), 0, 1)
 out = {}
 for (b, i, _), *v in zip(pieces, red, green, blue, plants): out.setdefault(b, []).append([int(round(q * 1000)) for q in v])
+# From above these are the trees over them, as in scan-buildings.py. The game guesses the colour.
+for b, fix in json.loads((ROOT / 'campuses/sources.json').read_text())['ubcv']['corrections'].items():
+    if fix.get('roof') == 'record': out.pop(b, None)
 (ROOT / 'public/campuses/ubcv.roofs.json').write_text(json.dumps(out, separators=(',', ':')))
 print('ground', dict(zip('wild lawn bed path road trees water roof'.split(), (X[1:9, [2, 1, 0]] * 1000).round().astype(int).tolist())))
 names = {f['properties']['id']: f['properties']['name'] for f in json.loads((ROOT / 'public/campuses/ubcv.json').read_text())['buildings']['features']}
