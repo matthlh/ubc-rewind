@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js'
 import { FAR_WALL, ORDER } from './land.js'
+import { skyLook } from './light.js'
 import { again, fetchAgain } from '../engine/again.js'
 
 // Web hosts compress by the kind of file, and may not know .hdr. So it is kept compressed, and unpacked here.
@@ -72,12 +73,12 @@ export async function makeSky({ renderer, scene, camera, uniforms, photos }) {
       side: THREE.BackSide,
       depthWrite: false,
       fog: false,
-      uniforms: { map: { value: dome }, turn: { value: turn }, haze: { value: new THREE.Color(0xc3d0da) } },
+      uniforms: { map: { value: dome }, turn: { value: turn }, haze: { value: new THREE.Color(0xc3d0da) }, ...skyLook },
       vertexShader:
         'varying vec3 d; void main(){ d = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); ' +
         FAR_WALL +
         ' }',
-      fragmentShader: `uniform sampler2D map; uniform float turn; uniform vec3 haze; varying vec3 d;
+      fragmentShader: `uniform sampler2D map; uniform float turn; uniform vec3 haze; uniform vec3 tint; uniform vec3 low; varying vec3 d;
       void main(){ vec3 n = normalize(d); float c = cos(turn), s = sin(turn); vec3 r = vec3(c * n.x + s * n.z, n.y, -s * n.x + c * n.z);
         vec2 uv = vec2(atan(r.z, r.x) / 6.2831853 + .5, asin(clamp(r.y, -1., 1.)) / 3.1415927 + .5);
         float v = (uv.y - (1. - 1600. / 3072.)) / (1600. / 3072.);
@@ -85,6 +86,7 @@ export async function makeSky({ renderer, scene, camera, uniforms, photos }) {
         c3 = mix(vec3(dot(c3, vec3(.3, .6, .1))), c3, .74) * vec3(1.16, 1.3, 1.25) + .015;
         c3.g += max(0., c3.b - c3.r) * .15; c3.r *= 1. - .12 * smoothstep(0., .25, c3.b - c3.r);
         c3 = mix(haze, c3, smoothstep(-.02, .3, n.y));
+        c3 = c3 * tint + low * pow(1. - clamp(n.y, 0., 1.), 5.);
         gl_FragColor = vec4(c3, 1.);
         #include <colorspace_fragment>
       }`,

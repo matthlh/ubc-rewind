@@ -50,6 +50,11 @@ A file ending in `-logic.js` has the rules of something and draws nothing, so te
 | File | What it does |
 | --- | --- |
 | `land.js`, `trees.js`, `grass.js`, `sky.js` | Ground, sea, mountains, trees, grass and sky |
+| `weather.js`, `weather-logic.js` | Live weather: asking for it, and the rain, snow, grey sky and fog. `weather-logic.js` reads the answer, decides when to ask again, and how many drops each graphics level gets. Sets `game.weather` |
+| `daylight.js`, `daylight-logic.js` | Day, sunset and night. `daylight-logic.js` works out where the real sun is over campus, when it rises and sets and how light that makes it. `daylight.js` tints the sky and dims the lights to match, and sets `game.daylight` for other features. See [The sun](#the-sun) |
+| `seasons.js`, `seasons-logic.js` | **Season** in Settings, the petals and leaves that drift down, and `game.season`. `seasons-logic.js` has which season a month is and the colour of each kind of tree in each. `trees.js` paints with it |
+| `light.js` | The numbers about the light that several of these files share: how much sun and sky the weather lets through, the tint of the sky and the mountains, the glow of the leaves and how wet the ground is |
+| `peek-logic.js` | `?dev&hour=22.5&weather=rain&season=fall` in the address, for looking at any of them. See [Looking at any hour and any weather](#looking-at-any-hour-and-any-weather) |
 | `street.js`, `fields.js` | Lamps and benches, and sports fields |
 | `edge.js`, `edge-logic.js` | Where the map ends, and how it turns you back |
 | `beach.js` | Wreck Beach: sand, trails, stairs, logs and the old searchlight towers |
@@ -118,6 +123,8 @@ A file ending in `-logic.js` has the rules of something and draws nothing, so te
 | `hoops.js`, `hoop-logic.js` | Basketball: the hoops, nets, sparkles and shot meter, and how a ball meets the board, ring and pole |
 | `volley*.js`, `volley.css` | Volleyball: `volley-logic.js` has the flight, net, blocks, the sets you can call, timing, rules, score and messages, `volley-team.js` has the spots a side, six indoors and two on the beach, and how the players without a person choose and move, `volley-court.js` draws the court, and `volley.js` is playing it |
 | `squirrel.js`, `squirrel-logic.js` | The squirrel by the E: what it looks like and petting it, and what it does and when it runs |
+| `night-animals.js`, `night-animals-logic.js` | The raccoon and the coyote that turn up near you after dark: what they look like, and when one comes, where it walks, how it keeps away from people and when it leaves. `isNight()` in the logic file is the one place that says what night is |
+| `gulls.js`, `gulls-logic.js` | The gull that takes food out of your hands anywhere outdoors: the bird, its cries and sending the food back to its place, and when it comes, how long it warns you, what saves your food and how long it then stays away. It uses the bird from `toys.js` |
 | `spots.js`, `toys.js` | Boards for r/UBC posts, and things you can play with. The list is `public/campuses/ubcv.spots.json` |
 
 **`online/`** Playing together. The server runs some of these files too, so they never touch the page.
@@ -147,6 +154,7 @@ A file ending in `-logic.js` has the rules of something and draws nothing, so te
 | `map-names.js` | Other names that search knows for places, the places that are not buildings, and the ones suggested before you type. Each nickname was checked on 2026-12-28 and found in real use. Sauder and Thunderbird Arena only help search, because each is one part of its building and not another name for it |
 | `waypoint.js`, `waypoint-logic.js` | Showing the way to one place: the light over it, the distance, and when you are there |
 | `guide.js`, `guide-logic.js` | Showing a new player around, what ticks off each step, and how full its bar is |
+| `phone-timetable.js`, `timetable-logic.js` | The Timetable app: your own classes, the walk from each to the next, and walking it. `timetable-logic.js` checks what was typed, puts a day in order, finds the way and says which changes are tight. Kept only in this browser, through `engine/store.js`. See [Your timetable](#your-timetable) |
 | `phone.js`, `phone.css` | The phone: its case, home screen and dock (`DOCK`), and opening apps |
 | `start-view*.js` | The picture behind the start screen: you, standing on the E. Then the short move into your own eyes, left out for anyone who asks for less motion |
 | `mouse-hint.js` | The line that says a click takes the mouse and `Esc` gives it back, shown once on a computer |
@@ -210,11 +218,52 @@ Wreck Beach is on Musqueam territory. UBC says its Vancouver campus is on the [t
 
 ## Cars
 
-Lanes, speed limits, crossings, stop signs and car parks come from OpenStreetMap, moved to sit on the road drawn from UBC's plan. Cars keep right and stop for people, crossings, the 99 and each other. There are more around class changes and few at night, and their lights follow the real sun in Vancouver.
+Lanes, speed limits, crossings, stop signs and car parks come from OpenStreetMap, moved to sit on the road drawn from UBC's plan. Cars keep right and stop for people, crossings, the 99 and each other. There are more around class changes and few at night, and their lights follow the real sun in Vancouver, by the same sums as the sky: see [The sun](#the-sun).
 
 - **Guessed:** how many cars there are, what they look like, and which parking stalls are full. The cars don’t represent real makes.
 - **Simplified:** no traffic lights. Cars take turns at every junction. Nobody drives faster than 54 km/h.
 - Each player sees their own cars and students. The game only creates the ones nearby.
+
+## Your timetable
+
+A player types in their own classes: days, start and end, a building from the game's own list, and a name if they like. A timetable says where a person will be and when, so:
+
+- **It is saved only on the player's device**, under `rewind-timetable`, through `engine/store.js`. It is never sent to the server, to other players, into invite links or into reports. No message between players was added for it, so there is nothing in `online/fair.js`. `test/timetable.test.mjs` runs the app with a game where touching `tell`, `others`, `memories`, `invite`, `report`, `lobby` or `voice` throws, and checks that the only thing it asks the web for is the campus's own file of paths, with nothing sent along.
+- **Nothing is read from UBC's systems.** No sign-in and no import. Classes are typed in by hand.
+- **Clear my timetable** asks once, then leaves nothing in the browser.
+
+The walk between two classes uses the same paths and route finder as the students (`Network` in `crowd-plan.js`, from `ubcv.paths.json`). It tries every pair of doors of the two buildings and keeps the shortest. Like the students, it leans towards the malls, so it is a sensible way and not always the very shortest. 61 of the 432 buildings in `ubcv.json` have no door on the paths. A change to or from one of those says "No path found", and a walk leaves that class out.
+
+While a walk is on, the app gives `waypoint.js` one class at a time: the light, the dot or arrow and the distance are all its. It leads to 1 m outside the door the walk ends at. The app moves on when you are within 18 m of any door of the building, just before the waypoint would end by itself at 15 m from its spot, so there is one message and not two. If you stop the way in the Map app, or are shown the way somewhere else, the walk ends too. The orange line on the maps is the app's `way()`, drawn by `drawWay()` in `map-marks.js`: the paths from the class before. For the first class it starts where the player stands, if a path is within 60 m (`wayFrom`).
+
+The paths, doors and routes are always today's. In a [rewound](#rewind) year, a walk still leads to where the building stands now, even if it is not up yet.
+
+- **Real:** building names and codes, doors and paths, all from the campus files. The time between two classes is worked out from the times the player typed.
+- **Guessed:** the real walking pace, 1.4 m/s (about 5 km/h), `REAL_WALK` in `timetable-logic.js`. It is a round number for an ordinary adult walk, not measured on campus and not from a UBC source, so every time shown with it says "about". A change is called tight with 2 minutes or less to spare (`SPARE`), and you have reached a class within 18 m of any of its doors (`REACH`). Both are guesses.
+- Not checked against a source, so not stated anywhere in the game: how long UBC leaves between classes.
+
+## The sun
+
+The light follows the real sun over the middle of campus (49.2655° north, 123.2525° west) at the time on `game.clock`, so skipping ahead on the time bar moves it. `game.daylight` has how high the sun is, which way it lies, the part of the day (`night`, `dawn`, `day`, `sunset` or `dusk`) and how light it is. **Real daylight** in Settings turns it off, and then it is always day. It starts on (`ON_AT_FIRST` in `daylight.js`).
+
+- **Worked out, and checked against a published table:** where the sun is, and so when it rises and sets. `sunAt` in `daylight-logic.js` is the sum the cars already used for their lights, moved there so there is one copy. It is a short form of the usual formulas for the sun's position. Sunrise and sunset are when the middle of the sun is 0.833° below the horizon, which is the usual way to count them, and twilight ends at 6° below. `test/daylight.test.mjs` compares first light, sunrise, midday, sunset and last light on five days of 2027 with the times the [US Naval Observatory](https://aa.usno.navy.mil/data/RS_OneDay) gives for the same spot, read on 2026-12-28. All agree within a minute. (The National Research Council of Canada's calculator refused the request.)
+- **The clock** is the browser's own Vancouver time (`vancouver()` in `crowd-plan.js`), so times on the bar follow whatever the browser knows about summer time there. The sun itself is worked out from the moment, not from the clock, so it is right either way.
+- **Guessed, and never seen running:** every colour and strength of the sunset and the night (`NIGHT` in `daylight-logic.js`, `NIGHT_SKY`, `LAMP` and the colours in `daylight.js`), and that `day` starts with the sun 6° up. They were set from the numbers alone. Look at a sunset and a night in a browser and change them.
+- **Simplified:** the sky is one photo of an afternoon, and the far shadows are a picture taken once from where the sun is in it. So the sun in the sky and every shadow stay put all day, and only the brightness and colour follow the real sun. At night the dimmed sun is still in the sky: it is not the moon, and there are no stars. Lamps glow but throw no light on the ground. Windows do not light up.
+- **With the weather:** `mixLight` in `daylight-logic.js` is the one place where the hour, the weather and being indoors are multiplied together. `weather.js` only says how much light gets through (`clouds` in `light.js`), and only `daylight.js` writes to the sun, the sky and the haze.
+
+### Looking at any hour and any weather
+
+With `?dev` in the address, these change what you see for that visit, and nothing is saved. Without `?dev` they do nothing.
+
+| In the address | What it does |
+| --- | --- |
+| `hour=22.5` | Holds the light at that time today, from 0 to 24 on a Vancouver clock. The crowd, the time bar and the cars’ lights keep the real time |
+| `weather=rain` | `clear`, `cloud`, `rain`, `snow` or `fog`, without asking Open-Meteo |
+| `hard=0.4` | How strong that weather is, from 0 to 1. Without it, rain and snow are 0.65 and the others 1 |
+| `season=fall` | `spring`, `summer`, `fall` or `winter` |
+
+For example `?dev&hour=22&weather=rain&season=fall`.
 
 ## What is real and what is guessed
 
@@ -253,6 +302,27 @@ They have no more detail than that on purpose, to keep the game fast. Together t
 
 **Inside the Abdul Ladha Science Student Centre:** rooms 103, 104 and 105 are real first-floor meeting rooms, and [the Science Undergraduate Society lists](https://sus.ubc.ca/alssc/meeting-rooms/) the chairs, screens and whiteboards in them. The desks, printer and lift are real too ([SUS](https://sus.ubc.ca/alssc/about/)), and the look inside and out follows [the architect’s photos](https://jdarch.ca/project/abdul-ladha-science-student-centre/). Guessed: which corner each room is in, every size, where the furniture, printer, lift and stairs stand, the closed rooms at the back, the north and west sides, and the belt across the stairs. To correct any of it, change `inside-data.js`.
 
+**Live weather:** each player's browser asks [Open-Meteo](https://open-meteo.com/) what the weather is at one fixed spot on campus (`PLACE` in `weather-logic.js`, the same spot the cars' sun uses), never where the player is. Open-Meteo sees the player's network address, as any site a browser opens does. The switch **Live weather** in Settings stops it.
+
+- **Source and terms:** Open-Meteo needs no key and no account. Its [terms](https://open-meteo.com/en/terms) allow free use only when it is non-commercial, and give "private or non-profit websites or apps that do not have subscriptions or advertising" as an example. They ask for fewer than 10,000 calls a day, 5,000 an hour and 600 a minute, and say Open-Meteo may collect network addresses for technical reasons and deletes its logs after 90 days (read 2026-12-28). If the game ever gets adverts or a paid part, this needs their paid plan or another source.
+- **Licence and credit:** the data are [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Open-Meteo's [licence page](https://open-meteo.com/en/licence) asks for a link "next to any location Open-Meteo data are displayed", and gives "Weather data by Open-Meteo.com" as the wording. The game shows it with the reading in the **Weather** app on the phone (`CREDIT` in `weather-logic.js`). Keep it if you move the reading.
+- **Polite:** one request at most every 15 minutes for each browser, counting earlier visits and tries that failed, none while the tab is hidden, the browser is offline or the switch is off, and it gives up after 8 seconds. The last answer is kept in the browser for an hour. After that, or when anything goes wrong, campus has a clear day and the game says nothing.
+- **Checked on 2026-12-28:** the real service was asked once, with the exact address the game uses. The fields, their units and the shape of the answer are what `read()` expects, and it answers pages on other sites (CORS). That answer, overcast and 6.9 °C, is in `test/weather.test.mjs`. The address has to be allowed in the page’s security rules too (`WEATHER` in `server/site.mjs`), and a test compares the two. **Not checked:** a real answer while it rains, snows or is foggy. What those codes mean is written from memory of Open-Meteo’s [documentation](https://open-meteo.com/en/docs).
+- **Guessed:** how hard each weather code rains or snows, how many drops there are, how fast they fall, how thick the fog gets, how grey the sky and the picture turn, how much the sun dims under each, how dark and shiny wet ground gets and how long it takes to dry, and which way rain leans in wind: the wind's speed is real, its direction is not asked for. None of it has been seen on a screen.
+- **Left out:** walls, roofs, stairs and grass blades don’t get wet, only the ground. Rain falls through roofs and trees when you stand outside under them. Thunderstorms are rain with no lightning. Snow does not settle. Skipping the clock ahead keeps today’s weather. It starts on (`ON_AT_FIRST` in `weather.js`).
+- Other features can read `game.weather`: `{ kind, cloud, rain, snow, fog, windKmh, tempC, at, live }`. `kind` is `clear`, `cloud`, `fog`, `rain` or `snow`, the four after it go from 0 to 1, `tempC` is `null` when unknown, and `live` is false when the weather is not known or is switched off.
+
+**Seasons:** **Season** in Settings picks spring, summer, fall or winter. Each player has their own, and nothing is sent to friends.
+
+- **Real:** where the trees stand, and which of four kinds each one is. UBC’s survey names the species, and `treeKind()` in `scripts/build-campus.mjs` sorts those names into big leafy, small ornamental, conifer and narrow leafy.
+- **Not known to the game:** which trees are cherries. The campus file keeps the kind and drops the species. The small ornamental kind holds cherries and plums (_Prunus_) together with dogwood, magnolia, crab apple, hawthorn, some maples and more.
+- **Guessed:** that 6 in 10 trees of the small ornamental kind flower in spring, which ones they are, and that 7 in 10 of those are pink and the rest white. That all but about 1 in 8 leafy trees turn in fall, and which of yellow, orange, red or brown each one goes. The dull brown of winter. Every colour. That petals and leaves only fall within about 30 to 60 m of such a tree.
+- **Guessed:** when the seasons change. **Auto** goes by the month on the game’s Vancouver clock: spring from 1 March, summer from 1 June, fall from 1 September, winter from 1 December. Real blossom and real fall colour last a few weeks each, not three months. We have no sourced dates for campus, so there are none in the code.
+- **Simplified:** conifers stay the same green all year. That kind also takes in _Larix_ and _Metasequoia_ from the survey’s names. Whether those should change was not checked. In winter leafy trees keep the shape of their leaves, because a bare crown would need a second model and a second picture of every kind. Far trees are flat pictures, so a tree far away takes its season’s colour on the trunk too.
+- Nothing is said or changed at Nitobe Memorial Garden or near any Indigenous work. Trees there are coloured by the same rule as everywhere else.
+
+To make the cherries real, give _Prunus_ a kind of its own in `treeKind()`, rebuild the campus file, and let only that kind flower in `blossoms()` in `seasons-logic.js`. To pin a season for everyone, change `START` there.
+
 **Rides:** their speeds, like walking and running, are tuned for feel, not measured.
 
 **Ball games:** the campus basketball courts are real, from OpenStreetMap, and the hoops on them are guessed. The hoop by the E and the volleyball court are made up, and so are the players on it. So are its two benches and its two floors, the gym mat and the sand: the real spot is lawn. While nobody plays, two of the players pepper and up to four sit (`relax` in `volley-team.js`). The rest are not drawn until a game starts. How one player on the beach blocks at the net and drops back from a set that is too far off it follows [AVP's guides to blocking](https://avp.com/news/blocking-in-beach-volleyball-101) and [pulling](https://avp.com/news/pulling-in-beach-volleyball-101), and the distances are guesses. The ground is cut away under it (`matCorners` in `volley-logic.js`), or it would come up through the court.
@@ -262,6 +332,16 @@ They have no more detail than that on purpose, to keep the game fast. Together t
 **Students on days off:** not real, on purpose. Holidays, breaks and weekends have the same everyday crowd as a day in term, so campus never looks empty (the owner’s choice, 2026-12-28). The real campus is much quieter then. Still real: UBC’s term dates and holidays (`term-dates.js`), what the bar at the top says about them, and that classes only change on days with classes. Guessed: how busy each hour is, class start times, and that weekdays in exams and in summer are a little quieter. Cars still thin out on days off, which is a guess too (`traffic` in `crowd-plan.js`).
 
 **How many students are drawn:** at most 120 around you on Low, 200 on Medium and 300 on High, and 80 on every phone (`crowd` in `LEVELS`, `graphics-logic.js`). These numbers are guessed: nobody has measured what a student costs to draw. If the level drops while you play, the ones furthest off fade out over about a minute.
+
+**Raccoons and coyotes at night:** after dark, outdoors, a raccoon or a coyote sometimes turns up 26 to 44 m from you. There are never more than two, never two coyotes, and one at a time on a phone. Each player sees their own. They never come at anyone: `test/night-animals.test.mjs` checks that no step brings one nearer to a player who is close. They stay out of every quiet place in `quiet.js`, and 6 m clear of its edge. The game shows no words about them. Night is `isNight()` in `night-animals-logic.js`: it follows day and night (`game.daylight`) when that is in the game, and otherwise the same sun as the car lights, on the game's clock.
+
+- **Real, each from a page read on 2026-12-28:** Metro Vancouver says its regional parks are habitat and travel corridors for wildlife including coyotes, that coyotes are active all year, and that people should never feed coyotes or try to get close to wildlife ([Wildlife Safety](https://metrovancouver.org/services/regional-parks/wildlife-safety)). The forest at the edge of our map is one of those parks, Pacific Spirit. The Stanley Park Ecology Society says coyotes are well adapted to living in cities and naturally scared of people, and can become bold and aggressive if people feed them ([Co-Existing with Coyotes](https://stanleyparkecology.ca/ecology/co-existing-with-coyotes/)). The Province says raccoons are not normally aggressive and rarely injure people, but can be dangerous when threatened or cornered, and that nobody should put food out for them ([Managing raccoon pests](https://www2.gov.bc.ca/gov/content/environment/pesticides-pest-management/managing-pests/animals/raccoons)). So in the game a coyote keeps well away and leaves if you come at it, and nobody can feed, pet or catch either animal.
+- **Not checked:** that coyotes and raccoons are seen on campus itself, and that they are about mostly at night. UBC's own pages on campus wildlife ([Coexisting with wildlife on campus](https://facilities.ubc.ca/?p=10717), [Coexisting with coyotes](https://srs.ubc.ca/?p=20678)) would not open for the tool we read pages with, so nothing here is taken from them. Read them, and correct this, before saying anything about campus wildlife to players.
+- **Guessed:** how both animals look, their sizes and colours, how many there are and how often one comes, where they walk, every speed and distance, and how long one stays. Their speeds are set against the game's walking and running, which are much faster than real ones.
+- **Left out on purpose:** a cornered animal only stands still and then goes from sight. Nothing in the game bites, chases or frightens.
+- **Missing or wrong:** cars do not see them, and they may cross a road. They keep away from students and guards as they do from players, but students take no notice of them. They do not climb, and there are no pups, dens or sounds.
+
+**The gulls:** the gull that takes your food is made up, and so is how it behaves. How long food has to be out, how long it circles first, and how long it stays away afterwards are tuned by guess, not taken from real gulls. We name no species. The five wraps and their places are made up too. A wrap or a coffee cup counts as food: that is `food` in `KINDS` in `items-logic.js`. Each player sees their own gull, and what it takes goes back to its place for everyone, the way a marker does when a guard takes it. It never comes indoors, on a ride or the 99, during a game, or within 12 m of the quiet areas round Indigenous works. The bird itself keeps out of those areas too, all the way from flying in to flying off (`clearWay` in `gulls-logic.js`). It does fly through buildings and trees. It stays away at night (`game.daylight`). Without day and night in the game, it comes at any hour: `asleep` in `gulls-logic.js` is the one place to change that.
 
 **Which graphics level Auto starts on:** it goes by the name of the graphics chip (`suits` in `graphics-logic.js`). Which names get which level is guessed, not measured on real computers. An AMD card has a number after RX and starts on High. AMD graphics built into a processor, such as RX Vega 10, start on Medium.
 

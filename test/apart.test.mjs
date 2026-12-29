@@ -16,7 +16,7 @@ test('the page may talk to the server and the introduction service, and nowhere 
   const html = page('<head><meta charset="utf-8" /></head>', '/', { meet: MEET, server: SERVER })
   assert.match(
     html,
-    /connect-src 'self' blob: data: wss:\/\/meet\.example wss:\/\/play\.example https:\/\/play\.example;/,
+    /connect-src 'self' blob: data: wss:\/\/meet\.example wss:\/\/play\.example https:\/\/play\.example https:\/\/api\.open-meteo\.com;/,
   )
   assert.match(html, /name="rewind-server" content="wss:\/\/play\.example"/)
   assert.doesNotMatch(page('<meta charset="utf-8" />', '/'), /rewind-(server|meet)/)

@@ -11,6 +11,9 @@ export const VENDOR = {
   dseg: 'node_modules/dseg/fonts/DSEG7-Classic',
 }
 
+// Where Live weather asks. The same address as urlFor() in public/walk/ground/weather-logic.js, or the browser blocks it.
+const WEATHER = 'https://api.open-meteo.com'
+
 // Pages carry one inline script at most, the import map. Allow exactly that text and nothing else.
 // others: the addresses of other computers the page may talk to, such as the game server.
 export function rules(html, others = []) {
@@ -23,7 +26,7 @@ export function rules(html, others = []) {
     "media-src 'self' blob:",
     "style-src 'self' 'unsafe-inline'",
     "worker-src 'self' blob:",
-    ['connect-src', "'self'", 'blob:', 'data:', ...others].join(' '),
+    ['connect-src', "'self'", 'blob:', 'data:', ...others, WEATHER].join(' '),
     "object-src 'none'",
     "base-uri 'none'",
     'frame-src https://embed.reddit.com',

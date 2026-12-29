@@ -52,6 +52,13 @@ const tube = (r0, r1, h, x, y, z, colour, sides = 8) =>
 const DARK = 0x1d2023,
   WOOD = 0x7a5a3c,
   STEEL = 0x9aa0a4
+// The glass of every lamp. daylight.js turns its glow up when it gets dark.
+export const lampGlass = new THREE.MeshStandardMaterial({
+  color: 0xf4f1e8,
+  roughness: 0.25,
+  emissive: 0xfff2d8,
+  emissiveIntensity: 0.12,
+})
 // How high the seat of a bench and the lid of a bin are.
 const BENCH = 0.48,
   BIN = 1.01
@@ -195,12 +202,7 @@ export async function dressStreets({ scene, herds, world, street, land, building
       // One is mapped in the middle of the fountain.
       benches = clear(furniture.benches).filter(([x, z]) => !rimAt(x, z))
     put(shape('lamp'), solid, lamps, { far: shape('lampFar') })
-    put(
-      shape('globe'),
-      new THREE.MeshStandardMaterial({ color: 0xf4f1e8, roughness: 0.25, emissive: 0xfff2d8, emissiveIntensity: 0.12 }),
-      lamps,
-      { cast: false, far: shape('globeFar') },
-    )
+    put(shape('globe'), lampGlass, lamps, { cast: false, far: shape('globeFar') })
     put(
       shape('bench'),
       solid,
