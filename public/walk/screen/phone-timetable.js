@@ -33,19 +33,25 @@ export default function make(game) {
     list = null, // your classes
     net = null, // the campus paths, once they are here
     asked = null,
-    failed = false, // the paths were asked for and did not come
+    failed = false, // the paths were asked for and did not come. They are asked for again next time the app opens
     walk = null, // a tour() while you walk a day's route
     mark = null, // what the maps draw: the next class
     looked = 0
   const buildings = () => (places ??= placesOf(game).filter(p => p.b))
   const classes = () => (list ??= load(store, buildings()))
-  // The paths the students walk. Only asked for when the app is first opened.
-  const paths = () =>
-    (asked ??= fetch(`/campuses/${game.id}.paths.json`)
+  // The paths the students walk. Only asked for when the app is opened, and again if they did not come the last time.
+  function paths() {
+    if (asked) return asked
+    failed = false
+    return (asked = fetch(`/campuses/${game.id}.paths.json`)
       .then(r => (r.ok ? r.json() : null))
       .then(file => (net = file ? new Network(file) : null))
       .catch(() => null)
-      .then(() => (failed = !net)))
+      .then(() => {
+        failed = !net
+        if (failed) asked = null
+      }))
+  }
   const today = () => game.clock?.day ?? new Date().getDay()
   const said = c => c.label || nameOf(buildings(), c.place)
 
@@ -95,6 +101,8 @@ export default function make(game) {
       sure = false
     page.classList.add('timetable')
     paths().then(() => page.isConnected && page.querySelector('.timetable-day') && main())
+    // A browser writes null and false out as words, so they are left out.
+    const show = (...nodes) => page.replaceChildren(...nodes.filter(Boolean))
     const button = (text, onclick, className = '') =>
       el('button', { type: 'button', textContent: text, onclick, className })
     function keep(next) {
@@ -131,7 +139,7 @@ export default function make(game) {
           ),
         )
       })
-      page.replaceChildren(
+      show(
         el('p', { className: 'hint', textContent: 'Saved only on this device. It is never sent to the game, to other players or to anyone else.' }), // prettier-ignore
         next &&
           el('p', {
@@ -235,7 +243,7 @@ export default function make(game) {
         day = typed.days.includes(day) ? day : WEEK.find(d => typed.days.includes(d))
         main()
       }
-      page.replaceChildren(
+      show(
         el(
           'form',
           { className: 'timetable-form', onsubmit: send },

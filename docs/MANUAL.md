@@ -61,7 +61,7 @@ Press `I`, or the **Phone** button on a touch screen.
 | Map | Shows where you are and which way you face. Search or tap a place, then press **Go there** |
 | Photos | What people left, and which buildings are still blank. Orange ones have something |
 | Leave something | Leaves a photo, clip or note right where you stand |
-| Timetable | Type in your own classes: the days, the times and the building. It shows the walk from each class to the next and tells you when a change is tight. Saved only on this device, and never sent anywhere |
+| Timetable | Type in your own classes: the days, the times and the building. It shows the walk from each class to the next. See below |
 | Games | Everything you can play |
 | Settings | Graphics, look speed, whether people can push you, and which version you are playing |
 

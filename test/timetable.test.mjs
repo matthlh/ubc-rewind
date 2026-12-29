@@ -287,7 +287,9 @@ test('a walk goes from stop to stop as you reach each door', () => {
 })
 
 /* ---------- The app itself, on a page made of plain objects ---------- */
-// Just enough of a page for the app to build its buttons and boxes on. Nothing is drawn.
+// Just enough of a page for the app to build its buttons and boxes on. Nothing is drawn. Like a browser, append and
+// replaceChildren turn anything that is not a node into words, so null shows up as "null".
+const nodes = kids => kids.map(k => (k?.tag ? k : String(k)))
 function fakeEl(tag, props = {}, ...kids) {
   const node = {
     tag,
@@ -298,8 +300,8 @@ function fakeEl(tag, props = {}, ...kids) {
     setAttribute: (k, v) => (node.attrs[k] = String(v)),
     focus() {},
     click: () => node.onclick?.(),
-    append: (...more) => node.kids.push(...more),
-    replaceChildren: (...more) => (node.kids = more.filter(Boolean)),
+    append: (...more) => node.kids.push(...nodes(more)),
+    replaceChildren: (...more) => (node.kids = nodes(more)),
     get everything() {
       return node.kids.flatMap(k => (typeof k === 'string' ? [] : [k, ...k.everything]))
     },
@@ -348,6 +350,7 @@ function fakeGame() {
     }),
   }
 }
+const STRAY = /null|false|undefined/ // what a browser makes of something that should have been left out
 const settle = () => new Promise(done => setTimeout(done, 20))
 
 test('the app adds, shows, walks and clears a made-up timetable, and tells nobody', async t => {
@@ -372,6 +375,7 @@ test('the app adds, shows, walks and clears a made-up timetable, and tells nobod
   await settle()
   assert.match(page.text, /Saved only on this device/)
   assert.match(page.text, /No classes on Monday yet/)
+  assert.doesNotMatch(page.text, STRAY)
 
   async function add({ label, find, start, end }) {
     press('Add a class')
@@ -389,6 +393,7 @@ test('the app adds, shows, walks and clears a made-up timetable, and tells nobod
   }
   // A class with no building is refused, in words, and nothing is saved.
   press('Add a class')
+  assert.doesNotMatch(page.text, STRAY)
   page.querySelector('form').onsubmit({ preventDefault() {} })
   assert.match(page.querySelector('.timetable-wrong').textContent, /Pick a building/)
   assert.equal(base.store.kept.has(KEY), false)
@@ -401,6 +406,7 @@ test('the app adds, shows, walks and clears a made-up timetable, and tells nobod
     { days: [MON], start: 600, end: 650, place: HEBB.id, label: 'Sample class A' },
   ])
   const shown = page.text
+  assert.doesNotMatch(shown, STRAY)
   assert.ok(shown.indexOf('Sample class A') < shown.indexOf('Sample class B'), 'the day is in order')
   assert.match(shown, /Next class: Sample class A, 10:00 am, Hebb Building/)
   assert.match(shown, /\d+0 m, about \d+ min at a real walk\. 10 min between classes\./)
@@ -427,6 +433,8 @@ test('the app adds, shows, walks and clears a made-up timetable, and tells nobod
   mod.update(0.016, 3000)
   assert.equal(goalAt(game), null)
   assert.match(said.at(-1), /last class of the day/)
+
+  assert.doesNotMatch(page.text, STRAY)
 
   // Starting at the first class puts you at that building, and heads for the second.
   app.open(page)
@@ -471,6 +479,31 @@ test('when the campus paths do not load it says so, and marks nothing', async t 
   assert.equal(goalAt(game), null)
   assert.deepEqual(went, [])
   mod.update(0.016, 1000)
+})
+
+test('paths that did not load are asked for again the next time the app opens, and only then', async t => {
+  const real = globalThis.fetch,
+    answers = [async () => ({ ok: false }), async () => ({ ok: true, json: async () => read('ubcv.paths') })]
+  let asked = 0
+  globalThis.fetch = () => answers[Math.min(asked++, 1)]()
+  t.after(() => (globalThis.fetch = real))
+  const { game, base } = fakeGame()
+  save(base.store, sample())
+  makeTimetable(game)
+  const app = base.apps.find(a => a.id === 'timetable'),
+    page = fakeEl('div')
+  app.open(page)
+  await settle()
+  assert.match(page.text, /did not load/)
+  assert.equal(asked, 1)
+  app.open(page)
+  assert.match(page.text, /Finding the way/, 'it is trying, so it does not say it failed')
+  await settle()
+  assert.match(page.text, /at a real walk/)
+  assert.doesNotMatch(page.text, /did not load/)
+  app.open(page)
+  await settle()
+  assert.equal(asked, 2, 'once they are here they are kept')
 })
 
 // A canvas that only does the sums: where each point of a line ends up on the screen.
