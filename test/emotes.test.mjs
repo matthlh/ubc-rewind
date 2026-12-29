@@ -137,7 +137,7 @@ test('a tap leaves it open, and then the key or a click picks', () => {
     now = 100
     w.up()
     assert.ok(w.game.wheel.open)
-    assert.match(middle(w), /click/)
+    assert.match(middle(w), /Point at one, then click/)
     now = 3000
     w.point(0, -60)
     assert.deepEqual(w.did, [])
