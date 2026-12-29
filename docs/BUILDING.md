@@ -178,7 +178,7 @@ Run `npm test` before you push. To format your changes, run `npx prettier --writ
 A phone may close and reload a page if it uses too much memory. It doesn’t say why. In a desktop Safari engine configured to behave like a phone, memory use fell from about 2.5 GB to 1.2 GB. It peaked near 1.6 GB while loading (2026-12-27). Here’s how we keep memory use down.
 
 - `sendOnce` in `land.js` lets go of a shape's points once the graphics chip has them. Use it for large shapes that never change and whose points nothing needs to read later.
-- On phones and at **Low** graphics settings, the game loads ground and wall photos at half size.
+- On phones and at **Low** graphics settings, the game loads half-size copies of the ground and wall photos, from `public/textures/small/`: 1.8 MB in place of 6.3 MB (measured). After changing a photo, run `node scripts/small-pictures.mjs`, which needs ImageMagick.
 - The game draws large pictures in small pieces and copies them into place. Smooth edges take four times as much memory while drawing.
 - `mask.js` draws a strip at a time and keeps one bit for each square metre.
 

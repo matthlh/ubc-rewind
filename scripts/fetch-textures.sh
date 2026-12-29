@@ -28,3 +28,4 @@ curl -sf -A "$UA" "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/${SKY}_1
 curl -sf -A "$UA" "https://dl.polyhaven.org/file/ph-assets/HDRIs/extra/Tonemapped%20JPG/${SKY}.jpg" -o tmp.jpg
 magick tmp.jpg -resize 6144x3072! -gravity north -crop 6144x1600+0+0 +repage -quality 84 sky.webp
 rm tmp.jpg
+node ../../scripts/small-pictures.mjs

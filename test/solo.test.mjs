@@ -59,6 +59,19 @@ test('the tree library keeps the photos the walk uses and drops the rest', async
   }
 })
 
+test('every ground and wall photo has a half-size copy, for phones and the Low level', async () => {
+  const folder = new URL('../public/textures/', import.meta.url),
+    names = (await readdir(folder)).filter(f => /_(diff|nor|arm)\.webp$/.test(f))
+  assert.ok(names.length)
+  assert.deepEqual((await readdir(new URL('small/', folder))).sort(), names.sort())
+  for (const f of names) {
+    const b = await readFile(new URL(`small/${f}`, folder)),
+      // Where the size is depends on the kind of WebP: plain, or with see-through parts.
+      size = b.toString('latin1', 12, 16) === 'VP8 ' ? [b.readUInt16LE(26), b.readUInt16LE(28)] : [b.readUIntLE(24, 3) + 1, b.readUIntLE(27, 3) + 1] // prettier-ignore
+    assert.deepEqual(size, [512, 512], f)
+  }
+})
+
 test('without a server, the same rules apply to what you leave', () => {
   const places = new Map([
     ['A', { name: 'Library' }],
