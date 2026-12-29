@@ -5,7 +5,8 @@
 // One message, 'volley', carries the whole state each time somebody touches the ball. Whoever touched it last looks after
 // it until the next touch: they say what the players without a person do, and when a point is over. Everyone works out the
 // flight for themselves. A second one, 'court', says which spot on the team you have and the set you call. A third,
-// 'teams', says which game it is and how many play on each side, when somebody changes that.
+// 'teams', says which game it is and how many play on each side, when somebody changes that. A fourth, 'turns', comes after
+// 'volley' and says whose turn it is to serve.
 import * as THREE from 'three'
 import { keyCap, KEYS } from '../screen/bindings.js'
 import { jumpUp } from '../screen/controls.js'
@@ -196,7 +197,8 @@ export default function make(game) {
 
   /* ---------- Telling the others ---------- */
   const share = to =>
-    game.tell('volley', V.pack({ ...match, side: match.rally.side, touches: Math.min(4, match.rally.touches) }), to)
+      game.tell('volley', V.pack({ ...match, side: match.rally.side, touches: Math.min(4, match.rally.touches) }), to),
+    tellTurns = () => game.tell('turns', match.turns)
   function change(what) {
     Object.assign(match, { why: 0, who: 0, by: myId() }, what, {
       owner: myId(),
@@ -204,6 +206,7 @@ export default function make(game) {
       since: clock,
     })
     share()
+    if (what.turns) tellTurns()
     changed()
   }
   let plan = null
@@ -221,12 +224,10 @@ export default function make(game) {
     const { why, ...rally } = V.touched(match.rally, side, id, kind)
     if (alone(side) && kind !== 'lift') rally.last = null
     match.ball.put(go)
-    if (kind === 'serve') {
-      match.counts = true
-      match.turns = turnOf(folk.find(p => p.id === id))
-    } else if (match.phase === 'held') match.counts = false
+    if (kind === 'serve') match.counts = true
+    else if (match.phase === 'held') match.counts = false
     match.rally = rally
-    change({ phase: 'live', kind, who })
+    change({ phase: 'live', kind, who, ...(kind === 'serve' && { turns: turnOf(folk.find(p => p.id === id)) }) })
     felt(kind)
     if (why) point(1 - side, why)
   }
@@ -246,8 +247,8 @@ export default function make(game) {
   function point(to, why) {
     if (match.counts) match.score = match.score.map((n, i) => n + (i === to ? 1 : 0))
     // They win the serve back: it goes on to the next one on their team.
-    if (match.counts && to !== match.first) match.turns = turnOf(T.server(folk, to, match.turns[to], true))
-    change({ phase: 'dead', first: match.counts ? to : match.first, why, kind: '' })
+    const back = match.counts && to !== match.first && { turns: turnOf(T.server(folk, to, match.turns[to], true)) }
+    change({ phase: 'dead', first: match.counts ? to : match.first, why, kind: '', ...back })
     announce()
   }
   function announce() {
@@ -1104,6 +1105,12 @@ export default function make(game) {
         if (next && (!teams.n || V.newer(next.n, id % 10000, teams.n, teams.by))) setTeams({ ...next, by: id % 10000 })
         return
       }
+      if (m.k === 'turns') {
+        // It comes right after what they did with the ball. When somebody else has played it since, theirs is the newest.
+        const turns = V.unpackTurns(m.n)
+        if (turns && id % 10000 === match.owner) match.turns = turns
+        return
+      }
       if (m.k !== 'volley') return
       const n = V.unpack(m.n)
       if (!n || (match.seq && !V.newer(n.seq, id % 10000, match.seq, match.owner))) return
@@ -1176,6 +1183,7 @@ export default function make(game) {
       if (match.asked && clock > match.asked) {
         match.asked = 0
         share()
+        tellTurns()
       }
       if (match.phase === 'held') carried()
       else flyOn(dt)

@@ -201,7 +201,6 @@ function second({
       counts: true,
       why: 0,
       score: [0, 0],
-      turns: [0, -1],
     }
   if (touches === 0) Object.assign(from, { side: 1, kind: 'set', who: 7, touches: 2 })
   // The rally is on already, so everyone is there when the pass goes up.

@@ -65,7 +65,6 @@ test('a lobby in a browser: only someone at the court can set the volleyball sco
         counts: true,
         why: 1,
         score: [14, 0],
-        turns: [-1, 3],
         seq,
       }),
     heard = k => a.find('do').filter(m => m.k === k && m.id === b.id).length
@@ -80,12 +79,15 @@ test('a lobby in a browser: only someone at the court can set the volleyball sco
     await wait(110)
     b.say({ t: 'do', k: 'teams', n: [1, 2, 2, seq] })
     await wait(110)
+    b.say({ t: 'do', k: 'turns', n: [-1, 3] })
+    await wait(110)
   }
   assert.equal(heard('volley'), 1)
   assert.equal(heard('teams'), 1)
+  assert.equal(heard('turns'), 1)
   // What did get through is the one sent from the court, and a friend's browser takes it.
   assert.deepEqual(a.find('do').find(m => m.k === 'teams').n, [1, 2, 2, 101])
-  assert.ok(fair()(JSON.stringify(a.find('do').find(m => m.k === 'volley'))))
+  for (const k of ['volley', 'turns']) assert.ok(fair()(JSON.stringify(a.find('do').find(m => m.k === k))), k)
 })
 test('a lobby in a browser: a throw is caught by one person, and the thrower hears who', async t => {
   const { enter } = lobby(),

@@ -399,7 +399,7 @@ The server decides everything. The browser only asks, so a changed copy of the g
 - Someone the server has never seen gets a signed pass, kept in their browser. That is how a mute, a kick or a removal lasts.
 - Muting is only for you. Blocking hides you both from each other.
 - `test/lobbies.test.mjs` and `test/reports.test.mjs` show each rule at work.
-- Only someone within 60 metres of the volleyball court can send the score or change the teams. The rule is in `props.js`, so it holds in a lobby a player hosts too. Where you are is what your own browser says, so a changed copy of the game can still pretend to be at the court. `test/together.test.mjs` and `test/direct.test.mjs` show it.
+- Only someone within 60 metres of the volleyball court can send the score, whose turn it is to serve, or change the teams. The rule is in `props.js`, so it holds in a lobby a player hosts too. Where you are is what your own browser says, so a changed copy of the game can still pretend to be at the court. `test/together.test.mjs` and `test/direct.test.mjs` show it.
 
 When a player hosts, their browser decides everything instead. So friends trust the host, and the game trusts nobody:
 

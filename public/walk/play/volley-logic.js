@@ -555,9 +555,8 @@ const part = v => {
   const p = Math.floor(v + 5e-5)
   return [p, Math.round((v - p) * 1e4)]
 }
-// m: { ball, phase, kind, who, by, side, touches, first, counts, why, score, seq, turns }. who: 0 for the sender or by, 1 to 12 for
-// a bot. by: which player holds or touched it. first: who served, 0 or 1. turns: for each side the spot on the team, 0 to 5, whose
-// turn it is to serve there, or -1 before their first one.
+// m: { ball, phase, kind, who, by, side, touches, first, counts, why, score, seq }. who: 0 for the sender or by, 1 to 12 for a
+// bot. by: which player holds or touched it. first: who served, 0 or 1.
 export const pack = m => [
   join(m.ball.vu * 100, m.ball.u * 100 + 5000),
   join(m.ball.vy * 100, m.ball.y * 100 + 1000),
@@ -565,15 +564,11 @@ export const pack = m => [
   join(m.ball.spin * 1000, ((KINDS.indexOf(m.kind) * (BOTS + 1) + m.who) * 5 + m.touches) * WHY.length + m.why),
   join(m.score[0] * 100 + m.score[1], m.seq % 10000),
   join(PHASES.indexOf(m.phase) * 1000 + m.side * 100 + m.first * 10 + (m.counts ? 1 : 0), m.by % 10000),
-  (m.turns[0] + 1) * 10 + m.turns[1] + 1,
 ]
-// null when any of it makes no sense: it may come from somebody else's browser. Without turns if there were only six: a game
-// server from before the seventh cuts it off, and it updates itself later than the site does.
+// null when any of it makes no sense: it may come from somebody else's browser.
 export function unpack(n) {
-  if (!Array.isArray(n) || n.length < 6 || n.length > 7) return null
-  if (!n.every(v => Number.isFinite(v) && Math.abs(v) < 5000)) return null
+  if (!Array.isArray(n) || n.length !== 6 || !n.every(v => Number.isFinite(v) && Math.abs(v) < 5000)) return null
   const [[vu, u], [vy, y], [vw, w], [spin, what], [points, seq], [state, by]] = n.map(part),
-    turns = n.length > 6 ? [Math.floor(n[6] / 10) - 1, (n[6] % 10) - 1] : null,
     why = what % WHY.length,
     touches = Math.floor(what / WHY.length) % 5,
     hand = Math.floor(what / WHY.length / 5),
@@ -585,17 +580,20 @@ export function unpack(n) {
     score = [Math.floor(points / 100), points % 100],
     ball = new Ball(u / 100 - 50, y / 100 - 10, w / 100 - 50, vu / 100, vy / 100, vw / 100, spin / 1000)
   if (kind === undefined || !phase || state < 0 || points < 0) return null
-  if (turns && (!Number.isInteger(n[6]) || !turns.every(t => t >= -1 && t < 6))) return null
   if (side > 1 || first > 1 || state % 10 > 1 || Math.max(...score) > 40 || Math.abs(ball.spin) > 1) return null
   if (Math.abs(ball.u) > 30 || Math.abs(ball.w) > 30 || ball.y < -3 || ball.y > 30 || ball.speed > 40) return null
-  const all = { ball, phase, kind, who, by, side, touches, first, counts: state % 10 === 1, why, score, seq }
-  return turns ? { ...all, turns } : all
+  return { ball, phase, kind, who, by, side, touches, first, counts: state % 10 === 1, why, score, seq }
 }
 // Is a message newer than what we have? The numbers go round after 9999. With two at once, the lower id wins on every screen.
 export function newer(seq, from, mine, owner) {
   const ahead = (((seq - mine) % 10000) + 10000) % 10000
   return ahead ? ahead < 5000 : from < owner
 }
+
+// Whose turn it is to serve on each side: the spot on the team, 0 to 5, or -1 before that side's first serve. It has a message of
+// its own because a tab that was open before the serve went around takes six numbers above and no more.
+export const unpackTurns = n =>
+  Array.isArray(n) && n.length === 2 && n.every(t => Number.isInteger(t) && t >= -1 && t < 6) ? n : null
 
 // What each player says about themselves, when it changes: the spot on the team they have taken (0 to 5, in the order of ROLES
 // in volley-team.js), and the set they call, an index into SETS.
