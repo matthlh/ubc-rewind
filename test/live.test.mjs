@@ -148,3 +148,24 @@ test('lines that say nothing are closed, and a full house takes no more', async 
   assert.equal(here.ws.readyState, WebSocket.OPEN)
   await player()
 })
+
+test('a line that went dead goes as soon as its player is back, and a second window stays', async t => {
+  const { player } = await serve(t),
+    a = await player({ name: 'Ada' }),
+    { id, room, pass } = await a.heard('room'),
+    window2 = await player({ name: 'Ada', room, pass }),
+    { id: id2 } = await window2.heard('room'),
+    b = await player({ name: 'Bo', room }),
+    left = () => b.got.filter(m => m.t === 'bye').map(m => m.id)
+  await b.heard('room')
+  // Nothing is read from this one any more, so nothing is answered either, as when Wi-Fi drops.
+  a.ws.pause()
+  const back = await player({ name: 'Ada', room, pass })
+  await back.heard('room')
+  await until(() => left().includes(id), 'the frozen copy to go', 250)
+  await wait(300)
+  assert.ok(!left().includes(id2))
+  assert.equal(window2.ws.readyState, WebSocket.OPEN)
+  assert.equal(back.ws.readyState, WebSocket.OPEN)
+  a.ws.terminate()
+})
