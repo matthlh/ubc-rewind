@@ -4,7 +4,7 @@ import { mkdtemp, rm, readFile, readdir } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, dirname, resolve } from 'node:path'
-import { build } from '../scripts/build-site.mjs'
+import { build, plain } from '../scripts/build-site.mjs'
 import { lightTrees, SMALL_TREES, smallPhoto, TREE_PHOTOS, treePhotos, TREES, VENDOR } from '../server/site.mjs'
 import { readForm } from '../public/api.js'
 
@@ -38,6 +38,27 @@ test('the plain-files build has every file it asks for, one folder down', async 
   } finally {
     await rm(out, { recursive: true })
   }
+})
+
+test('three.js loses its comments in the build and nothing else', async () => {
+  const code = await readFile(new URL('../' + VENDOR.three + '/build/three.core.js', import.meta.url), 'utf8'),
+    less = plain(code),
+    { parsers } = await import('prettier/plugins/babel'),
+    // What the code says, without where in the file it says it.
+    where = /^(start|end|loc|range|parenStart|trailingComma|__contentEnd|\w*[cC]omments)$/,
+    says = text =>
+      JSON.stringify(parsers.babel.parse(text, {}).program, (key, value) => (where.test(key) ? undefined : value))
+  assert.ok(less.length < code.length * 0.6, `${less.length} of ${code.length}`)
+  assert.match(less, /@license/)
+  assert.equal(plain(less).length, less.length)
+  assert.ok(says(code).length > 1e6)
+  assert.ok(says(less) === says(code), 'the same code')
+  assert.equal(
+    plain("const a = '// no' /* yes */\nconst b = `/* no */` // yes"),
+    "const a = '// no'  \nconst b = `/* no */`  ",
+  )
+  const line = 'a /* over\ntwo lines */ b'
+  assert.equal(plain(line), 'a \n b')
 })
 
 test('the tree library keeps the photos the walk uses and drops the rest', async () => {

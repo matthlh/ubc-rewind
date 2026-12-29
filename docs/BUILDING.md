@@ -6,7 +6,7 @@ To play, read the [game manual](MANUAL.md). This page is for anyone who wants to
 
 The game comes in two parts, and they can live in different places:
 
-- **The site** is plain files, built by `scripts/build-site.mjs`. Every push to `main` puts it on Vercel, at https://ubc-rewind.vercel.app, once the tests pass. The bottom of **Settings** says which version you are playing: when it was built, and the start of its commit. The build fills it in.
+- **The site** is plain files, built by `scripts/build-site.mjs`. Every push to `main` puts it on Vercel, at https://ubc-rewind.vercel.app, once the tests pass. The bottom of **Settings** says which version you are playing: when it was built, and the start of its commit. The build fills it in. It also takes the comments out of three.js, which makes it 1.4 MB in place of 2.2 MB, or 0.2 MB in place of 0.3 MB once compressed (measured), and it needs Prettier for that.
 - **The game server** in `server/` keeps the public lobbies. It is online, on a small Amazon computer. When it doesn't answer, players host private lobbies themselves.
 
 [HOSTING.md](HOSTING.md) has how each one is set up.
