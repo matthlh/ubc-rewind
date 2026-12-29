@@ -203,7 +203,7 @@ The **99** runs its real route to the bus loop. When it stops, walk up to the fr
 - **Survive a class change.** The paths fill up when classes let out, around 2:50 for example. The crowd thins out afterward. **Next class change** takes you to the next one: see [Setting the time](#setting-the-time).
 - **Knock people over.** They’ll get back up, though they won’t be happy about it.
 - **High five someone.** Hold `T` next to a friend or a student, point at **High five**, **Dap** or **Rock paper scissors**, and let go. They press `E` to join in. Press `E` at the last moment to pull your hand away.
-- **Talk to students.** They say where they are going and what is on today, and point you to spots you have not found. Friends talk to each other too.
+- **Talk to students.** They say where they are going and what is on today, and point you to spots you have not found. Friends talk to each other too. Everyone in a server sees the same students in the same places, and sees it when you stop one to talk or push one over.
 - **Go inside.** The Abdul Ladha Science Student Centre on East Mall is open. Walk in through either open door and press `E` by a chair or sofa to sit down. The stairs lead up to a mezzanine with more tables. Room 104 is off the corridor by the stairs. The whiteboards work with the marker. The other buildings can’t be entered: yellow and black tape across a door means you can’t go in.
 - **Ride on a car roof.** Jump on while it waits, then hold on.
 - **Find every spot.** There are 79 around campus.

@@ -107,7 +107,7 @@ A file ending in `-logic.js` has the rules of something and draws nothing, so te
 
 | File | What it does |
 | --- | --- |
-| `crowd*.js` | Students, the timetable and what they say. `crowd-lines.js` has every line and when it fits, and `crowd-talk.js` picks one and remembers what was said near you |
+| `crowd*.js` | Students, the timetable and what they say. `crowd-lines.js` has every line and when it fits, and `crowd-talk.js` picks one and remembers what was said near you. `test/helpers/two-crowds.mjs` walks two players through a class change to check they see the same students |
 | `students.js`, `term-dates.js` | What students wear, and the university year |
 | `clock-logic.js` | `game.clock`: the time campus runs on, which is the real time in Vancouver or one somebody set |
 | `timebar*.js` | The bar at the top: the time, and what is on. Pressing it opens the slider that sets the time, from `online/clock.js` |
@@ -240,7 +240,7 @@ Lanes, speed limits, crossings, stop signs and car parks come from OpenStreetMap
 
 - **Guessed:** how many cars there are, what they look like, and which parking stalls are full. The cars don’t represent real makes.
 - **Simplified:** no traffic lights. Cars take turns at every junction. Nobody drives faster than 54 km/h.
-- Each player sees their own cars and students. The game only creates the ones nearby.
+- Each player sees their own cars. The game only creates the ones nearby.
 
 ## Your timetable
 
@@ -389,6 +389,8 @@ To make the cherries real, give _Prunus_ a kind of its own in `treeKind()`, rebu
 
 **How many students are drawn:** at most 120 around you on Low, 200 on Medium and 300 on High, and 80 on every phone (`crowd` in `LEVELS`, `graphics-logic.js`). These numbers are guessed: nobody has measured what a student costs to draw. If the level drops while you play, the ones furthest off fade out over about a minute.
 
+**The same students for everyone:** where a group is comes only from the clock everyone in a server shares and from its trip, so two players see the same students in the same places, to within a step or two. A student’s id comes from the trip and their place in the group. Each one keeps up with that timetable, walking up to 45% faster when held up, and is put back if they are more than 8 m off and out of view. Pushing a student or stopping one to talk is told to the others (`crowd-shove` and `crowd-chat`), and what is left to chance comes from who the student is and the time. Known differences: the few seconds after a push or a chat, how many far-off students each graphics level draws, the words friends say to each other, and students jumping out of the way of a bike bell, which only the rider sees. When it is crowded, far-off students fill at most 90% of the places, so those close by have room, and the ones left out fade in from 40 m away. Guessed: how long people wait for a bus, 1 to 3 minutes.
+
 **Raccoons and coyotes at night:** after dark, outdoors, a raccoon or a coyote sometimes turns up 26 to 44 m from you. There are never more than two, never two coyotes, and one at a time on a phone. Each player sees their own. They never come at anyone: `test/night-animals.test.mjs` checks that no step brings one nearer to a player who is close. They stay out of every quiet place in `quiet.js`, and 6 m clear of its edge. The game shows no words about them. Night is `isNight()` in `night-animals-logic.js`. The game starts on the real hour, and then it follows day and night (`game.daylight`), so they come when the screen goes dark. With **Always bright** on the screen is always an afternoon, and it asks the same sun as the car lights, on the game's clock: they keep to the real night in Vancouver either way. The gull asks the same thing (`asleep()` in `gulls-logic.js`), on the clock everyone shares, so it sleeps at the same hours for everyone.
 
 - **Real, each from a page read on 2026-12-28:** Metro Vancouver says its regional parks are habitat and travel corridors for wildlife including coyotes, that coyotes are active all year, and that people should never feed coyotes or try to get close to wildlife ([Wildlife Safety](https://metrovancouver.org/services/regional-parks/wildlife-safety)). The forest at the edge of our map is one of those parks, Pacific Spirit. The Stanley Park Ecology Society says coyotes are well adapted to living in cities and naturally scared of people, and can become bold and aggressive if people feed them ([Co-Existing with Coyotes](https://stanleyparkecology.ca/ecology/co-existing-with-coyotes/)). The Province says raccoons are not normally aggressive and rarely injure people, but can be dangerous when threatened or cornered, and that nobody should put food out for them ([Managing raccoon pests](https://www2.gov.bc.ca/gov/content/environment/pesticides-pest-management/managing-pests/animals/raccoons)). So in the game a coyote keeps well away and leaves if you come at it, and nobody can feed, pet or catch either animal.
@@ -462,7 +464,7 @@ The server decides everything. The browser only asks, so a changed copy of the g
 - Muting is only for you. Blocking hides you both from each other.
 - Only the host can set the time (`time`), up to 366 days either way. The lobby keeps how far ahead it is (`ahead`) and tells everyone, also friends who join later. The public lobby is always on the real time.
 - The parts of your look that you chose yourself travel apart from its number, as `chosen`. A game or server from before choices still shows who the number is.
-- A game server older than the site still works. The site then falls back: suggestions open the form, each browser keeps its own clock, others see the look of the number alone, and a host who leaves passes the lobby on.
+- A game server older than the site still works. The site then falls back: suggestions open the form, each browser keeps its own clock, others see the look of the number alone, a host who leaves passes the lobby on, and a ride someone leaves reaches only the people nearby.
 - `test/lobbies.test.mjs` and `test/reports.test.mjs` show each rule at work.
 - Only someone within 60 metres of the volleyball court can send the score, whose turn it is to serve, or change the teams. The rule is in `props.js`, so it holds in a lobby a player hosts too. Where you are is what your own browser says, so a changed copy of the game can still pretend to be at the court. `test/together.test.mjs` and `test/direct.test.mjs` show it.
 
