@@ -194,4 +194,5 @@ To run your own server, see [Hosting](HOSTING.md).
 - **Too dark to see?** It is night in Vancouver. Press `Esc`, then **Settings**, and turn off **Real daylight**.
 - **Mouse won’t look around?** Click the game once. `Esc` gives you the mouse back.
 - **“This browser or device can’t show 3D”?** The game needs WebGL. Try an up-to-date Chrome, Firefox, Edge or Safari, or another device. Some work and school computers switch it off.
+- **“This browser is too old”?** Update it, or try another one.
 - **Fell in the sea or got wedged?** Press `M`, tap a building and press **Go there**.
