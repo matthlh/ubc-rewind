@@ -183,7 +183,7 @@ To add a feature, make a file in the folder of `public/walk/` it belongs to, tha
 
 To pin a Reddit post for everyone, add its address to `posts` for that place in `ubcv.spots.json`. The game shows it through Reddit’s own embed, so the author keeps the credit, and a deleted post disappears here too.
 
-Run `npm test` before you push. To format your changes, run `npx prettier --write <files>` with the files you edited.
+Run `npm test` before you push. To format your changes, run `npm run format`. GitHub checks both on every pull request.
 
 ## Memory on phones
 

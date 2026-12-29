@@ -6,3 +6,5 @@ public/textures
 package-lock.json
 README.md
 docs
+.claude/worktrees
+.scratch

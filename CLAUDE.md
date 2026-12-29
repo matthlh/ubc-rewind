@@ -17,12 +17,12 @@ More than one person works on this, each with their own Claude. Claudes don't sh
 
 Needs Node 24 or newer.
 
-| Command                        | What it does                                                                                                 |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------------ |
-| `npm install`                  | Once, after cloning                                                                                          |
-| `npm start`                    | Runs the game with its server at http://localhost:4173                                                       |
-| `npm test`                     | All the tests                                                                                                |
-| `npx prettier --write <files>` | Tidies the files you changed. Don't use `npm run format` with worktrees in `.claude/`: it rewrites those too |
+| Command          | What it does                                           |
+| ---------------- | ------------------------------------------------------ |
+| `npm install`    | Once, after cloning                                    |
+| `npm start`      | Runs the game with its server at http://localhost:4173 |
+| `npm test`       | All the tests                                          |
+| `npm run format` | Tidies the code. GitHub checks it on the pull request  |
 
 ## House rules
 
