@@ -3,6 +3,7 @@
 import * as THREE from 'three'
 import { HOME, need, onTop, PACE, passes, place, PLACES, stands, start, STAY, TALL, Ways } from './carry-logic.js'
 import { clamp, wrap } from '../engine/maths.js'
+import { JUMP } from '../people/pace.js'
 import { makePerson, stroll } from '../people/people.js'
 import { clear } from './spots.js'
 import { ball, box, build, painted } from '../engine/shapes.js'
@@ -543,7 +544,7 @@ export default async function make(game) {
       if (code === 'Space') {
         if (climb()) return true
         // On the ground controls.js jumps for you. Up here the ground is further down than it thinks.
-        if (me.on > 0 && me.up - me.on < 0.02 && !climbing) me.vy = 4.3 * (game.cheat.jump ?? 1)
+        if (me.on > 0 && me.up - me.on < 0.02 && !climbing) me.vy = JUMP * (game.cheat.jump ?? 1)
         return false
       }
       if (code !== 'KeyE' || !state.offer || state.offer.text !== toy.label() || lifting() || (onIt() && !left))

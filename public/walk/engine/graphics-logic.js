@@ -92,6 +92,17 @@ export class Pace {
   }
 }
 
+// How to play a frame that took this many ms: { times, dt }, dt in seconds. A long one is played as two shorter ones and drawn once,
+// so that a slow computer isn't in slow motion and nothing has to cope with a bigger step than it was made for. Longer than
+// a tenth of a second is cut short: most often the tab was in the background, and nobody should jump ahead after that.
+const STEP = 0.05,
+  LONGEST = 0.1
+export function steps(ms) {
+  const all = Math.min(LONGEST, ms / 1000),
+    times = Math.max(1, Math.ceil(all / STEP))
+  return { times, dt: all / times }
+}
+
 // Says when a computer can't keep up, even after sharpness.js has drawn fewer pixels for a while.
 export class Struggle {
   constructor() {

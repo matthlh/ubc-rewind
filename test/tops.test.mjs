@@ -5,6 +5,7 @@ import { KINDS } from '../public/walk/travel/cars-logic.js'
 import { carStep, carTop } from '../public/walk/travel/cars-models.js'
 import { solidTo, Tops } from '../public/walk/ground/tops.js'
 import { makeYou } from '../public/walk/people/you.js'
+import { JUMP } from '../public/walk/people/pace.js'
 
 const DT = 1 / 60
 // Flat ground at a height, one thing on it, and you beside it.
@@ -61,12 +62,12 @@ test('a bench stops you on foot, and holds you up once you jump onto it', () => 
   walk(w, 2, { f: 1 })
   assert.equal(w.me.up, 0)
   assert.ok(w.me.pos.z > -1.6, 'walking does not get you up there')
-  w.me.vy = 4.3
+  w.me.vy = JUMP
   walk(w, 0.3, { f: 1 })
   walk(w, 1)
   assert.ok(Math.abs(w.me.up - 0.48) < 1e-6, `standing at ${w.me.up}`)
   // Jump again from up here, and come back down on it.
-  w.me.vy = 4.3
+  w.me.vy = JUMP
   walk(w, 0.3)
   assert.ok(w.me.up > 1)
   walk(w, 1)
@@ -105,7 +106,7 @@ test('you can get up on every kind of car, from any side, and on to the roof', (
       w.walls.tops.add({ x, z, turn, wide: k.wide / 2, long: k.long / 2, high: (a, b) => carTop(kind, a, b) })
       walk(w, 1.5, { f: 1 })
       assert.equal(w.me.up, 0, `${k.name} ${from}`)
-      w.me.vy = 4.3
+      w.me.vy = JUMP
       walk(w, 0.75, { f: 1 })
       assert.ok(w.me.up > 0.6, `${k.name} from ${from}: ${w.me.up}`)
       walk(w, 0.5)
@@ -125,4 +126,18 @@ test('tops turn with the thing they are on', () => {
   assert.equal(solidTo(undefined, 5), 1)
   assert.equal(solidTo(1, 0), 1)
   assert.equal(solidTo(1, 1), 0)
+})
+
+test('you jump as high on a slow computer as on a fast one', () => {
+  for (const fps of [144, 60, 30, 20]) {
+    const w = world()
+    w.me.vy = JUMP
+    let top = 0
+    for (let i = 0; i < fps; i++) {
+      w.you.move(1 / fps, { f: 0, s: 0 })
+      top = Math.max(top, w.me.up)
+    }
+    assert.ok(Math.abs(top - 0.735) < 0.01, `${top} m at ${fps} frames a second`)
+    assert.equal(w.me.up, 0)
+  }
 })

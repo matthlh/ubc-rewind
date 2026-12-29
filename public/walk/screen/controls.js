@@ -1,13 +1,14 @@
 // Keys, mouse and thumbs. Fills game.keys and turns you, and tells movement what you are asking for.
 import { codeOf } from './bindings.js'
 import { lookHint } from './look-logic.js'
+import { JUMP } from '../people/pace.js'
 
 const typing = () => document.activeElement?.matches?.('input, textarea') && document.activeElement.type !== 'range'
 
 // Up off the ground, as Space does. The Jump buttons on a phone (jump.js, and the volleyball pad) use it too. From a bench
 // you are not on the ground, so this does nothing there: carry.js jumps you off the top of the E itself.
 export function jumpUp(game) {
-  if (!game.me.up) game.me.vy = 4.3 * (game.cheat.jump ?? 1)
+  if (!game.me.up) game.me.vy = JUMP * (game.cheat.jump ?? 1)
 }
 
 // doing: { KeyM: function, ... }, what each key does.
