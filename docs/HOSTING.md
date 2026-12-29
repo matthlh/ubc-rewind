@@ -202,6 +202,8 @@ Voice goes from browser to browser. The server never hears it, so it cannot be r
 
 [Cloudflare's relay](https://developers.cloudflare.com/realtime/turn/faq/) is the easiest. Its FAQ says the first 1,000 GB a month is free, then $0.05 a GB, though its [other page](https://developers.cloudflare.com/realtime/turn/) mentions only the price. Nothing is sent while nobody is talking. One person talking sends about 4.4 KB a second to each listener, so an hour of non-stop talking to six people is under 100 MB, and 1,000 GB is over 10,000 such hours. Make a TURN key in the Cloudflare dashboard, put both values in `.env`, and take out `VOICE=friends`.
 
+**Before you add a relay, know that anyone can borrow it.** Every browser that plays needs a login for it, so a program can ask for one too, and each works for 12 hours. That would use up your free data, so look at the relay's use in the dashboard. Don't only make the logins shorter in `server/relay.mjs`: Cloudflare [cuts a connection](https://developers.cloudflare.com/realtime/turn/faq/) soon after its login ends, and the game asks for a login only once, so long visits would lose their voice or their lobby. It has to learn to ask again first.
+
 ## Reports
 
 Open `/reports.html` on your site and type the admin secret. Each report shows who, why, and the last ten minutes of chat in that lobby, up to 30 lines. You can remove someone, let them back in, or call a report unfair, and then the people behind it stop counting.
