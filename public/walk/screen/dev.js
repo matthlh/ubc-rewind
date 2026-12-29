@@ -373,8 +373,10 @@ export default function make(game) {
             cheat.time = next(TIMES, cheat.time ?? 1)
           },
         ),
-        makeButton('Class change', () =>
-          game.clock?.skip ? game.clock.skip() : game.toast('No students on this campus'),
+        makeButton(
+          'Class change',
+          () =>
+            game.clock?.set(game.clock.next()) || game.toast('Only the host can set the time, and nobody in public'),
         ),
         makeButton('Wireframe', wire, () => wires),
         makeButton(

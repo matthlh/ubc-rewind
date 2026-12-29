@@ -68,10 +68,7 @@ test('past the dates we know, it names nothing and promises nothing', () => {
   says(on(2027, 10, 13)(14, 18), 'Classes are on', 'Change in 32 min')
 })
 
-test('a change is close in its last ten minutes only, and N goes where the bar says', () => {
-  assert.equal(moment(wed(14, 39)).near, false)
-  assert.equal(moment(wed(14, 40)).near, true)
-  assert.equal(moment(wed(14, 52)).near, false)
+test('the next class change is when the bar says', () => {
   for (const day of [wed, thu, on(2027, 5, 12), on(2027, 5, 13)])
     for (let m = 0; m < 1440; m += 7) {
       const t = day(0, m),

@@ -1,7 +1,8 @@
 // Students on their way somewhere. crowd-plan.js decides who and when, crowd-walk.js moves them, and this draws them,
 // gives them something to say, and lets the rest of the game bump into them.
 import { detail, drop, label, makePerson, stroll } from '../people/people.js'
-import { Network, nextChange, Plan, sayTime, vancouver, wave, weekday } from './crowd-plan.js'
+import { Clock } from './clock-logic.js'
+import { Network, Plan } from './crowd-plan.js'
 import { Crowd, GOTO, LIMP, QUEUE, SIT, Solid, TALK, WALK } from './crowd-walk.js'
 import { Far, ROWS } from './crowd-far.js'
 import { modesOf } from '../play/board.js'
@@ -11,6 +12,7 @@ import { student } from './students.js'
 import { levelOf } from '../engine/graphics-logic.js'
 import { gazeOf } from '../people/view-logic.js'
 import { pathsOf } from '../engine/paths.js'
+import { mayRewind } from '../online/rewind-logic.js'
 
 const TUMBLE = 0.45,
   ACTS = { sit: 1, talk: 2, phone: 3 }
@@ -18,37 +20,11 @@ export default async function make(game) {
   const { THREE, scene, camera, land, walls, me, body, state, phone, calm, uniforms, el, $ } = game
 
   /* ---------- Clock ---------- */
-  let ahead = 0,
-    time = vancouver(Date.now())
-  game.clock = {
-    get minutes() {
-      return ((time % 1440) + 1440) % 1440
-    },
-    get day() {
-      return weekday(Math.floor(time / 1440))
-    },
-    get wave() {
-      return wave(time)
-    },
-    get t() {
-      return time
-    },
-    // Minutes ahead of the real time, or 0.
-    get ahead() {
-      return ahead
-    },
-    skip,
-  }
+  // online/clock.js keeps it the same for everyone in a server.
+  const time = (game.clock = new Clock({ may: () => mayRewind(game.lobby) }))
 
   const file = await pathsOf(game.id)
-  if (!file) {
-    game.clock.skip = null
-    return {
-      update() {
-        time = vancouver(Date.now())
-      },
-    }
-  }
+  if (!file) return { update: () => time.tick() }
   // Room for the largest crowd of any level, as the level can change while you play.
   const most = levelOf('high', phone).crowd,
     reach = phone ? 130 : 220
@@ -56,43 +32,14 @@ export default async function make(game) {
     places = game.campus.buildings.features.map(f => f.properties),
     plan = new Plan(net, places, game.street?.stops, game.street?.benches),
     voices = new Voices(plan, places)
-  game.hotkeys?.push(['Get around', 'N', 'Skip to the next class change'])
 
-  // Jump to the moment classes let out, or back to now.
-  let fading = 0
-  function skip() {
-    if (fading) return
-    const back = ahead !== 0,
-      next = back ? null : nextChange(time)
-    if (!back && !next) return
-    // Look away for a moment, so nobody is seen popping in or out.
-    const view = game.canvas.style
-    if (!calm) view.opacity = 0
-    fading = setTimeout(
-      () => {
-        ahead = back ? 0 : next.at + 0.55 - vancouver(Date.now())
-        fading = 0
-        view.opacity = ''
-        const same = next && Math.floor(next.at / 1440) === Math.floor(time / 1440),
-          // A weekday alone would do for this week. After a break it can be a long way off.
-          far = next && next.at - time > 6 * 1440,
-          day =
-            next &&
-            new Date(next.at * 6e4).toLocaleDateString('en-CA', {
-              weekday: 'long',
-              ...(far && { month: 'long', day: 'numeric' }),
-              timeZone: 'UTC',
-            })
-        game.toast(
-          back
-            ? 'Back to the real time in Vancouver.'
-            : `Skipped to ${same ? '' : `${day}, `}${sayTime(next.at)}. Classes are letting out! ${phone ? 'Tap Time' : `Press ${game.keyName('KeyN')}`} again to go back to now.`,
-        )
-      },
-      calm ? 0 : 650,
-    )
-  }
-  game.button('Time', skip)
+  // When the time jumps, everyone is somewhere else at once. A blink, so nobody is seen popping in or out.
+  if (!calm)
+    time.jumped.add(() => {
+      const view = game.canvas.style
+      Object.assign(view, { transition: 'none', opacity: 0 })
+      requestAnimationFrame(() => requestAnimationFrame(() => Object.assign(view, { transition: '', opacity: '' })))
+    })
 
   /* ---------- Bodies ---------- */
   const far = new Far({ scene, uniforms, most, shadows: !phone })
@@ -353,7 +300,7 @@ export default async function make(game) {
   const together = p => near.filter(s => s.person?.group && s.person.group === p.group)
   const factsOf = (p, more) =>
     voices.facts(p, {
-      day: today(time),
+      day: today(time.t),
       doing: doingNow(p),
       size: Math.max(1, together(p).length),
       look: looks[p.row],
@@ -529,7 +476,7 @@ export default async function make(game) {
     const start = performance.now()
     clock += dt
     frames++
-    time = vancouver(Date.now()) + ahead
+    time.tick()
     heading.x = -Math.sin(me.yaw)
     heading.z = -Math.cos(me.yaw)
     gaze.x = -Math.sin(gazeOf(me))
@@ -539,7 +486,7 @@ export default async function make(game) {
     you.z = me.pos.z
     you.speed = me.speed
     crowd.most = game.graphics.level.crowd
-    crowd.step(dt, time, you)
+    crowd.step(dt, time.t, you)
     const { people } = crowd
     for (const p of people) if (p.dressed !== p.id) dress(p)
     if (clock - sorting > 0.12) {
@@ -596,11 +543,6 @@ export default async function make(game) {
       offered.text = facing.person.id === chat.id ? 'Keep talking' : `Talk to ${facing.person.called}`
       offered.d = 20 + away(facing)
       return offered
-    },
-    key: code => {
-      if (code !== 'KeyN') return false
-      skip()
-      return true
     },
   }
 }

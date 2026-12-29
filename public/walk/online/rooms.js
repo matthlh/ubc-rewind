@@ -78,7 +78,7 @@ export function makeRooms({
     ...(p.wear && { wear: p.wear }),
     ...(p.voice && { voice: true }),
   })
-  const rules = lobby => share(lobby, { t: 'rules', ...lobby.rules() })
+  const rules = lobby => share(lobby, { t: 'rules', now: Date.now(), ...lobby.rules() })
   // Who you have muted here, and everyone you have blocked, here or not.
   function shuts(me) {
     const mutes = [...me.lobby.people.values()].filter(p => me.mutes.has(p.uid)).map(p => p.id),
@@ -149,6 +149,7 @@ export function makeRooms({
       seats: lobby.seats,
       voice: voiceIn(lobby) && (voice.hidden ? 'relay' : 'direct'),
       ...(got.moved && { moved: true }),
+      now: Date.now(), // so everyone here has the same time, however wrong their own clock is
       ...lobby.rules(),
     })
     for (const p of lobby.people.values())
@@ -303,6 +304,7 @@ export function makeRooms({
     /* ---------- For the host of a private lobby ---------- */
     lock: (me, message) => lobbies.lock(me.lobby, me, message.on) && rules(me.lobby),
     year: (me, message) => lobbies.rewind(me.lobby, me, message.year) && rules(me.lobby),
+    time: (me, message) => lobbies.time(me.lobby, me, message.ahead) && rules(me.lobby),
     hush(me, message) {
       if (!lobbies.hush(me.lobby, me, message.to, message.on)) return
       const { uid } = me.lobby.people.get(message.to)

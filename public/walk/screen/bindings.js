@@ -28,7 +28,6 @@ export const KEYS = [
   ['KeyO', 'Get around', 'Achievements'],
   ['KeyV', 'Get around', 'Change your view'],
   ['KeyB', 'Get around', 'Suggest something, or report a bug'],
-  ['KeyN', 'Get around', 'Skip to the next class change'],
   ['KeyR', 'Get around', 'Rewind campus alone or as host of a private lobby'],
   ['KeyL', 'Get around', 'Spots'],
   ['KeyG', 'Get around', 'Skip your first day'],

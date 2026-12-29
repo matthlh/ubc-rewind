@@ -45,8 +45,12 @@
 //                          With choices() too, a list of [value, name], it is a list to pick from instead
 //   guide                  set by guide.js: on, start() for a new player's first day, ready (whether it can start now) and label
 //   memories               photos and notes: list(), leave(fields, file), mine(m), takeDown(m)
-//   clock                  set by crowd.js: t is minutes on a Vancouver clock, ahead how many of them are skipped, skip() what N does.
-//                          minutes is t since midnight, day the day of the week, wave the class change that is on now
+//   clock                  set by crowd.js, and the same for everyone in a server, by the server's own clock. t is minutes on a
+//                          Vancouver clock, ahead how many of them it is set ahead of the real time, or 0. minutes is t since
+//                          midnight, day the day of the week, wave the class change that is on now. mine is true if you may set
+//                          the time. set(minutes) sets it, in minutes since midnight of the day it is on, with more than 1440 for
+//                          a later day and null for now. False if you may not. next() is the next class change as set() takes it.
+//                          jumped is a Set of functions called with the new t when the time jumps. control() makes the slider
 //   cheat                  set by dev.js, and empty without ?dev: speed, jump and time multiply yours, god means nothing knocks you over
 //   ragdoll                null until shove.js sets it: ragdoll(body, { vx, vy, vz }, onUp). Makes a makePerson body fall over,
 //                          then stand up where it landed; onUp(x, z) runs when it is standing again. Always call as game.ragdoll?.()
@@ -151,6 +155,7 @@ import queue from './online/queue.js'
 import voice from './online/voice.js'
 import faces from './people/faces.js'
 import rewind from './online/rewind.js'
+import sharedClock from './online/clock.js'
 import peopleList from './online/people-list.js'
 import chatButton from './screen/chat-button.js'
 import turnKeys from './screen/turn-keys.js'
@@ -189,6 +194,7 @@ export const MODS = [
   voice,
   faces,
   rewind,
+  sharedClock,
   peopleList,
   chatButton,
   turnKeys,
