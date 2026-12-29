@@ -30,6 +30,10 @@
 .pair-pick[hidden] {
   display: none !important;
 }
+/* A student joins once they finish talking, so until then what they say goes where these words would. */
+.hud:has(.said:not([hidden])):has(.pair-pick[hidden]) > .pair-say {
+  visibility: hidden;
+}
 .pair-pick button {
   position: relative;
   min-width: 92px;
