@@ -101,6 +101,7 @@ import crouch from './people/crouch.js'
 import items from './play/items.js'
 import hoops from './play/hoops.js'
 import squirrel from './play/squirrel.js'
+import nightAnimals from './play/night-animals.js'
 import volley from './play/volley.js'
 import marker from './play/marker.js'
 import security from './play/security.js'
@@ -150,6 +151,7 @@ export const MODS = [
   hoops,
   volley,
   squirrel,
+  nightAnimals,
   marker,
   security,
   carry,
