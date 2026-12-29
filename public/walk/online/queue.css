@@ -1,0 +1,75 @@
+/* What you see in the corner, and on the Friends page, while the server is full. */
+.queue {
+  position: relative;
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  font-size: 0.92rem;
+}
+.queue[hidden] {
+  display: none;
+}
+.where .queue {
+  pointer-events: auto;
+}
+.queue-say {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-shadow: inherit;
+  cursor: help;
+}
+.queue .primary {
+  padding: 8px 14px;
+  text-shadow: none;
+}
+.queue .primary kbd {
+  margin-left: 8px;
+}
+.queue-tip {
+  display: none;
+  border-radius: 8px;
+  padding: 6px 10px;
+  background: var(--ink);
+  color: #fff;
+  text-shadow: none;
+}
+.queue-say:hover + .queue-tip,
+.queue-say:focus-visible + .queue-tip {
+  display: block;
+}
+/* A finger leaves :hover on after a tap, so there only the tap counts. */
+@media (hover: none) {
+  .queue-say + .queue-tip:not(.on) {
+    display: none;
+  }
+  .queue-say + .queue-tip.on {
+    display: block;
+  }
+}
+/* A phone has room for one line beside the map, so this goes under the time instead. */
+@media (pointer: coarse), (max-width: 760px) {
+  #hud .where .queue {
+    position: fixed;
+    top: calc(var(--top) + var(--map) + 64px);
+    left: var(--left);
+    width: 172px;
+    font-size: 0.86rem;
+  }
+}
+@media (pointer: coarse) and (max-height: 520px) {
+  #hud .where .queue {
+    position: relative;
+    top: 0;
+    left: 0;
+    width: auto;
+  }
+}
+@media (pointer: coarse) {
+  .queue .primary {
+    min-height: 44px;
+  }
+}

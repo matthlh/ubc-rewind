@@ -54,6 +54,31 @@ export function drawDot(g, x, y, size = 3, colour = INK.edge) {
   g.stroke()
 }
 export const busAt = game => game.mods.find(m => m.where)?.where() ?? null
+// Where a feature is taking you, if anywhere: the first goal() that answers. See mods.js.
+export function goalAt(game) {
+  for (const m of game.mods) {
+    const goal = m.goal?.()
+    if (goal) return goal
+  }
+  return null
+}
+// The way there, along the paths. line is [x, z, x, z, ...] in metres and v is a map's view. wide is in the canvas's pixels.
+export function drawWay(g, v, line, wide = 4) {
+  if (!line || line.length < 4) return
+  g.save()
+  g.translate(v.cx, v.cy)
+  g.rotate(v.turn)
+  g.scale(v.scale, v.scale)
+  g.translate(-v.x, -v.z)
+  g.beginPath()
+  g.moveTo(line[0], line[1])
+  for (let i = 2; i < line.length; i += 2) g.lineTo(line[i], line[i + 1])
+  g.lineWidth = wide / v.scale
+  g.lineJoin = g.lineCap = 'round'
+  g.strokeStyle = INK.mark
+  g.stroke()
+  g.restore()
+}
 
 // Breaks a name into short lines.
 export function linesOf(name, most = 17) {

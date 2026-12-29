@@ -8,6 +8,7 @@ import { modesOf } from '../play/board.js'
 import { NAMES, today, Voices } from './crowd-talk.js'
 import { length, wrap } from '../engine/maths.js'
 import { student } from './students.js'
+import { levelOf } from '../engine/graphics-logic.js'
 
 const TUMBLE = 0.45,
   ACTS = { sit: 1, talk: 2, phone: 3 }
@@ -48,7 +49,8 @@ export default async function make(game) {
       },
     }
   }
-  const most = phone ? 80 : 300,
+  // Room for the largest crowd of any level, as the level can change while you play.
+  const most = levelOf('high', phone).crowd,
     reach = phone ? 130 : 220
   const net = new Network(file),
     places = game.campus.buildings.features.map(f => f.properties),
@@ -197,7 +199,7 @@ export default async function make(game) {
   let crowd = null
   function begin() {
     crowd = new Crowd(net, plan, new Solid(walls), {
-      most,
+      most: game.graphics.level.crowd,
       reach,
       seen: (x, z) => inFront(x, z, 0.45, 140),
       event: (person, what) => {
@@ -532,6 +534,7 @@ export default async function make(game) {
     you.x = me.pos.x
     you.z = me.pos.z
     you.speed = me.speed
+    crowd.most = game.graphics.level.crowd
     crowd.step(dt, time, you)
     const { people } = crowd
     for (const p of people) if (p.dressed !== p.id) dress(p)

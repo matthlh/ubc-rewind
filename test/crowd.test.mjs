@@ -1,7 +1,17 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { inside, readBuildings, Walls } from '../public/walk/buildings/campus.js'
-import { changesOn, localTime, Network, nextChange, Plan, vancouver, wave } from '../public/walk/crowd/crowd-plan.js'
+import {
+  bustle,
+  changesOn,
+  localTime,
+  Network,
+  nextChange,
+  Plan,
+  traffic,
+  vancouver,
+  wave,
+} from '../public/walk/crowd/crowd-plan.js'
 import { Crowd, LIMP, SIT, Solid, TALK, WALK } from '../public/walk/crowd/crowd-walk.js'
 import { inFlatRing } from '../public/walk/engine/lines.js'
 import { LINES, NAMES, spoken } from '../public/walk/crowd/crowd-talk.js'
@@ -126,20 +136,46 @@ test('a wave comes right after 2:50 and is gone 15 minutes later', () => {
   assert.deepEqual(plan.departures(wed(14, 51)), plan.departures(wed(14, 51)))
 })
 
-test('nights, Sundays and holidays are quiet, but somebody is about', () => {
+test('nights are quiet, and no class lets out on Sundays and holidays', () => {
   const day = over(wed(14, 35), 8)
   assert.ok(over(wed(3, 0), 20) < day * 0.15)
-  assert.ok(over(sun(14, 48), 20) < day * 0.6 && over(sun(14, 48), 20) > 1)
   for (const t of [sun(14, 53), localTime(2026, 12, 25, 14, 53), localTime(2026, 11, 11, 14, 53)])
     assert.equal(wave(t), 0)
   const next = nextChange(sun(14, 0))
   assert.equal(Math.floor(next.at / 1440), Math.floor(sun(0, 0) / 1440) + 1)
 })
 
+test('days off are as busy as an ordinary day in term, at every hour, and mornings stay empty', () => {
+  const daysOff = [
+    [2027, 1, 1], // New Year's Day
+    [2027, 1, 2], // a Saturday in winter break
+    [2027, 1, 4], // a Monday in winter break
+    [2026, 10, 18], // a Sunday in term
+    [2027, 2, 16], // midterm break
+  ]
+  for (const day of daysOff) {
+    for (let h = 0; h < 24; h++) assert.equal(bustle(localTime(...day, h, 30)), bustle(wed(h, 30)), `${day} at ${h}:30`)
+    assert.ok(bustle(localTime(...day, 6)) < 0.15)
+    assert.ok(bustle(localTime(...day, 8)) < bustle(localTime(...day, 10)))
+    assert.deepEqual(changesOn(Math.floor(localTime(...day) / 1440)), [])
+  }
+  // Exams and summer keep their own weekdays.
+  assert.ok(Math.abs(bustle(localTime(2026, 12, 15, 13)) - 0.7) < 1e-9)
+  assert.ok(Math.abs(bustle(localTime(2027, 6, 2, 13)) - 0.775) < 1e-9)
+})
+
+test('cars still thin out on days off', () => {
+  assert.equal(traffic(wed(13, 0)), 1)
+  assert.equal(traffic(localTime(2027, 1, 1, 13)), 0.4)
+  assert.equal(traffic(localTime(2027, 1, 4, 13)), 0.5)
+  assert.equal(traffic(localTime(2027, 2, 6, 13)), 0.48)
+  assert.equal(traffic(sun(13, 0)), 0.42)
+})
+
 test('no class lets out during exams, and the next one is after the break', () => {
   const exam = localTime(2026, 12, 15, 14, 53) // a Tuesday
   assert.equal(wave(exam), 0)
-  assert.ok(over(exam, 8) > over(localTime(2026, 12, 25, 14, 53), 8), 'but people are about')
+  assert.ok(over(exam, 8) > 1, 'but people are about')
   const day = Math.floor(localTime(2027, 1, 5) / 1440)
   for (const t of [exam, localTime(2026, 12, 26, 14, 0)]) assert.equal(Math.floor(nextChange(t).at / 1440), day)
 })
@@ -170,6 +206,36 @@ test('nobody walks into a wall or a fountain, and the crowd swells and clears', 
     assert.ok(Math.max(...shown) <= 300)
     assert.ok(shown.at(-1) < Math.max(...shown) * 0.5, shown.join(' '))
   }
+})
+
+test('a lower graphics level thins the crowd from far away, a few at a time', () => {
+  const crowd = new Crowd(net, plan, solid, { most: 300 }),
+    me = { x: -90, z: -190, speed: 0 }
+  let t = wed(14, 55)
+  const run = seconds => {
+    for (let i = 0; i < seconds * 15; i++) crowd.step(1 / 15, (t += 1 / 900), me)
+  }
+  run(5)
+  assert.ok(crowd.people.length > 200, `${crowd.people.length} to begin with`)
+  crowd.most = 120
+  let last = new Map(crowd.people.map(p => [p.id, p]))
+  for (let i = 0; i < 50 * 15; i++) {
+    const seen = new Map([...last].map(([id, p]) => [id, { fade: p.fade, d2: p.d2, mode: p.mode, leaving: p.leaving }]))
+    run(1 / 15)
+    const now = new Set(crowd.people.map(p => p.id))
+    for (const [id, p] of seen)
+      if (!now.has(id) && p.leaving && p.d2 < 200 ** 2) {
+        assert.ok(p.fade < 0.1, 'they fade before they go')
+        assert.ok(p.d2 > 50 ** 2, 'nobody close by goes')
+      }
+    last = new Map(crowd.people.map(p => [p.id, p]))
+  }
+  assert.ok(crowd.people.length <= 125, `${crowd.people.length} 50 seconds later`)
+  assert.ok(crowd.people.length > 60, `${crowd.people.length} are left`)
+  crowd.most = 300
+  const few = crowd.people.length
+  run(20)
+  assert.ok(crowd.people.length > few, 'and it fills up again')
 })
 
 test('someone knocked over gets up where they landed and carries on', () => {

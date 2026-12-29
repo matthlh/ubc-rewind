@@ -1,8 +1,19 @@
 // The round map in the corner. It turns so that ahead is up, names what is around you, and opens the full map.
 // Its black ring is a compass: marks all the way round, longer at the four directions, and an N in the gap at north.
-import { tilesOf, toScreen } from './map-tiles.js'
+import { INK, tilesOf, toScreen } from './map-tiles.js'
 import { placesOf } from './map-places.js'
-import { busAt, drawBus, drawPerson, drawYou, measure, spacer, writeName } from './map-marks.js'
+import {
+  busAt,
+  drawBus,
+  drawDot,
+  drawPerson,
+  drawWay,
+  drawYou,
+  goalAt,
+  measure,
+  spacer,
+  writeName,
+} from './map-marks.js'
 
 const NAMES = 4,
   FAR = 350,
@@ -97,8 +108,11 @@ export default function minimap(game) {
     tiles.draw(ctx, lens(size, ratio))
     ctx.save()
     ctx.scale(ratio, ratio)
-    const room = spacer()
+    const room = spacer(),
+      goal = goalAt(game)
     room(r, cy, 20, 22)
+    // Where a feature is taking you, like your next class: the way there, and a dot that waits on the rim until it is near.
+    if (goal) drawWay(ctx, v, goal.line, 3.5)
     let left = NAMES
     for (const p of names) {
       if (!left) break
@@ -117,6 +131,7 @@ export default function minimap(game) {
     const bus = busAt(game)
     if (bus && Math.hypot(bus.x - me.pos.x, bus.z - me.pos.z) < FAR)
       drawBus(ctx, ...toRim(...toScreen(v, bus.x, bus.z), r, r, inner - 11), phone ? 6 : 7)
+    if (goal) drawDot(ctx, ...toRim(...toScreen(v, goal.x, goal.z), r, r, inner - 7), 5, INK.mark)
     drawYou(ctx, r, cy, 0, phone ? 6.5 : 7.5)
     ring(v.turn, r, inner)
     ctx.restore()

@@ -11,8 +11,6 @@
 - Day, night and sunset at the right times
 - Cherry blossoms in spring, leaves in fall, with a switch to pick the season
 - Go inside the Nest, Koerner and IKB
-- Seagulls that steal your food anywhere, not only at the patio
-- Coyotes and raccoons at night
 - Clubs Fair, where real clubs run a booth
 - Fire alarm at 3 a.m. in residence
 
@@ -21,7 +19,6 @@
 - Voice notes you hear as you walk past
 - Spots made by players, with voting
 - Time capsules that open at graduation
-- Enter your timetable and walk your usual route between classes
 - A first-year tour told by students
 - Outfits, faculty jackets and pets
 

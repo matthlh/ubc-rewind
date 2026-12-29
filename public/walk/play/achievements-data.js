@@ -70,6 +70,7 @@ export const ACHIEVEMENTS = [
   { id: 'finds', goal: 8, name: 'Lost and found', how: 'Find all 8 hats and outfits that stand around campus' },
   { id: 'first-throw', name: 'First throw', how: 'Throw something' },
   { id: 'first-drawing', name: 'First drawing', how: 'Draw something on campus' },
+  { id: 'gull-took', name: 'Seagull', how: 'Lose your food to a seagull' },
   { id: 'carried-e', name: 'The E, moved', how: 'Help carry the E', online: true },
   { id: 'first-voice', name: 'First words', how: 'Talk to someone by voice', online: true },
   { id: 'hosted-lobby', name: 'Host', how: 'Host a lobby', online: true },

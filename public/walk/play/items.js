@@ -8,6 +8,7 @@ import { INKS } from './marker-logic.js'
 import { clamp } from '../engine/maths.js'
 import { ball, box, build, painted, tube } from '../engine/shapes.js'
 import { note, whoosh } from '../engine/sounds.js'
+import { lunch } from './toys.js'
 
 const SEE = 55, // metres
   CLOSE = 1.9,
@@ -80,6 +81,7 @@ const MADE = {
       INKS[ink],
     ),
   ],
+  wrap: lunch,
 }
 // Where each sits in your hand: metres out of the palm, along the fingers and up, then how far it is tipped.
 const HELD = {
@@ -91,6 +93,7 @@ const HELD = {
   cup: [0.045, 0.075, 0.02],
   cone: [0.25, 0.08, 0],
   marker: [0.03, 0.1, 0.01],
+  wrap: [0.045, 0.08, 0.01],
 }
 // Your own, seen through your eyes: high enough to see, low enough to see past.
 const LOW = { backpack: -0.12, cone: -0.2 }

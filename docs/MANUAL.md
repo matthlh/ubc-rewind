@@ -19,7 +19,7 @@ To change a key, press `Esc`, open **Keybinds** and click the key you want to ch
 | `W` `A` `S` `D` | Walk |
 | Mouse | Look |
 | `Shift` | Run |
-| `Space` | Jump. Also gets you onto benches, bins, low walls and cars |
+| `Space` | Jump. Also gets you onto benches, bins, low walls and cars. On a phone, tap **Jump** |
 | `C` | Hold to crouch. On a phone, tap **Crouch**, and tap again to stand |
 | `V` | See yourself |
 
@@ -33,7 +33,7 @@ To change a key, press `Esc`, open **Keybinds** and click the key you want to ch
 | `T` | Emotes: wave, dance, sit and more. Point at one and click. The dark ones are for two people |
 | Click | Throw what you hold. Hold the button for a harder throw. With a marker, draw |
 | `Q` | Drop what you hold |
-| `Enter` | Chat with players. Again to send |
+| `Enter` | Chat with players. Again to send. On a phone, tap **Chat**, then your keyboard's send key, or **Chat** again to close it |
 | `Y` | Microphone on or off, for players near you |
 | `Tab` | Hold to see who is here, where, and their ping |
 
@@ -61,11 +61,14 @@ Press `I`, or the **Phone** button on a touch screen.
 | Map | Shows where you are and which way you face. Search or tap a place, then press **Go there** |
 | Photos | What people left, and which buildings are still blank. Orange ones have something |
 | Leave something | Leaves a photo, clip or note right where you stand |
+| Timetable | Type in your own classes: the days, the times and the building. It shows the walk from each class to the next. See below |
 | Games | Everything you can play |
 | Weather | What the weather over campus is right now, and where the report comes from |
 | Settings | Graphics, live weather, real daylight, the season, look speed, whether people can push you, and which version you are playing |
 
 The round map at the top left turns as you look around and shows where the 99 is. N marks north. Click the map to open it fully.
+
+**Your timetable:** open **Timetable**, press **Add a class**, pick a building by its name or code, tick the days and set the times. Pick a day to see its classes in order, with how far each walk is, about how long it takes at a real walk, and how long you have. **Walk this route** marks your next class with an orange dot on both maps, and an orange line shows the way there. When you get there, it moves on to the next. **Start at my first class** puts you at the first one. To stop, open **Timetable** and press **Stop the walk**. Your timetable stays on this device: the game never sends it to the server or to other players, and **Clear my timetable** removes it.
 
 ## Weather
 
@@ -81,12 +84,13 @@ The sun in the sky and the shadows stay where they are all day. Only the light c
 
 ## Things to pick up
 
-Look around campus for balls, discs, backpacks, notebooks, coffee cups, cones and markers. Press `E` to pick one up. After a while, it returns to where you found it.
+Look around campus for balls, discs, backpacks, notebooks, coffee cups, wraps, cones and markers. Press `E` to pick one up. After a while, it returns to where you found it.
 
 - **Throw.** Balls bounce, roll downhill and knock people over.
 - **Catch.** Press `E` or click as something flies to you. Press a little before it reaches you. If you press too early, you’ll miss it. Jump for the high ones. Then throw it straight back.
 - **Draw.** A marker works on walls and on the ground. It runs dry, then slowly fills up again. Drawings fade after 4 minutes. Nobody can draw within 25 m of Indigenous works.
 - **Security.** Draw where a guard can see you and they take the marker and walk you away. You can outrun them.
+- **Seagulls.** Carry a wrap or a coffee cup around outside for a while and a seagull comes for it. It cries and circles over you first. Crouch, put the food down, throw it or go inside, and it gives up. If it gets there first, your food goes back to its usual place. It leaves you alone indoors, on a ride or the 99, during a game and near Indigenous works. Only you see your seagull.
 
 ## The E
 
@@ -118,6 +122,7 @@ The **99** runs its real route to the bus loop. When it stops, walk up to the fr
 - **Play basketball.** There is a hoop by the E. Pick up a basketball, look at the hoop, hold the left button and let go at about half. It bounces off the board and the ring.
 - **Play volleyball, six a side indoors or two a side on the beach.** The court is on Main Mall, behind the hoop. Press `P` there, or tap **Setup**, to pick your position, to choose Beginner or Advanced, to change the game, and to add or drop bots on each side. The thin ring on the ground is where to stand. `E` picks up the ball and `Q` puts it down. To serve, stand behind the back line and click: that is an easy one that always goes in. Or hold the button for a moment to toss the ball up, jump when the ring on the ground turns gold, and click as the ball comes down. The better your timing, the harder it is to pass, and a badly timed one can miss. Click to pass a low ball to the setter. Click under a high one to set it. In Beginner the timing is easy and the game picks who hits. In Advanced your timing counts for more, and you pick who you set with `1` left, `2` middle, `3` right or `4` pipe, whichever way you face, so you can set behind you. Press the same one again for a high set, or in the middle for a 51, 31 or 61. When you hit, that is the set you want. Jump and click to hit. Jump at the net just before they hit to block: well timed, the ball goes straight down, and early or late it bounces up or flies out off your hands. On the beach one of you blocks and the other stays back, so be at the net if you want to block, and your partner goes up when you are not. Hold the button to send the ball over. Press `E` at a net pole for the rules.
 - **Pet the squirrel.** A black squirrel lives by the E. Walk up slowly and press `E`. Run at it and it goes up a tree.
+- **Raccoons and coyotes at night.** After dark, a raccoon or a coyote sometimes turns up near you outdoors. A coyote watches you from a distance and trots off if you come closer. A raccoon goes about its business and moves off when you get close. Follow or run at either and it leaves. You can't feed, pet or catch them. Real ones are wild animals too: Metro Vancouver asks people [never to feed coyotes or try to get close to wildlife](https://metrovancouver.org/services/regional-parks/wildlife-safety). Each player sees their own.
 - **Survive a class change.** The paths fill up when classes let out, around 2:50 for example. The crowd thins out afterward.
 - **Knock people over.** They’ll get back up, though they won’t be happy about it.
 - **High five someone.** Press `T` next to a friend or a student and pick **High five**, **Dap** or **Rock paper scissors**. They press `E` to join in. Press `E` at the last moment to pull your hand away.
@@ -157,26 +162,16 @@ Press **Start walking** and you're in a **public lobby** with whoever else is pl
 
 Notes and photos are saved in your own browser, so only you see them.
 
+**If the campus is full,** you walk alone and the top left says so. When someone leaves, a **Connect** button shows there and on the **Friends** page. Press it, or `J`. First come, first served. You can't start a private lobby while it's full either.
+
 **If the server is down,** the **Friends** page has **Host a lobby** instead. That one runs in your browser for up to 9 friends, and closes when you close the game. Everyone connects straight to you, so you could each find the other's network address. Some school and work Wi-Fi blocks it, so try home Wi-Fi or phone data.
 
 To run your own server, see [Hosting](HOSTING.md).
-
-## Cheats
-
-Press `` ` `` (above Tab) for the cheat menu.
-
-| Key | What it does |
-| --- | --- |
-| `B` | Fly. `Space` goes up, `C` goes down |
-| `K` | Clone yourself |
-
-The menu also has super speed, super jump, slow motion, no falling over, instant crowds and teleporting.
-
-To start with cheats on, add them to the address: `?dev&fly&speed=5&clones=20`
 
 ## Stuck?
 
 - **Slow, or is your computer getting hot?** Press `Esc`, then **Settings**, and set **Graphics** to **Low**. Closing other tabs helps too. On **Auto**, the game picks for you and turns itself down if it can’t keep up. A day later it tries a level higher again.
 - **Too dark to see?** It is night in Vancouver. Press `Esc`, then **Settings**, and turn off **Real daylight**.
 - **Mouse won’t look around?** Click the picture.
+- **“This browser or device can’t show 3D”?** The game needs WebGL. Try an up-to-date Chrome, Firefox, Edge or Safari, or another device. Some work and school computers switch it off.
 - **Fell in the sea or got wedged?** Press `M`, tap a building and press **Go there**.

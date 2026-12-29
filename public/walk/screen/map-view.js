@@ -1,7 +1,18 @@
 // A map you can drag, zoom and tap. The Map and Photos apps each put one on the phone.
 import { tilesOf, toScreen, toWorld, trace, flat, INK } from './map-tiles.js'
 import { placeAt, placesOf } from './map-places.js'
-import { busAt, drawBus, drawDot, drawPerson, drawYou, measure, spacer, writeName } from './map-marks.js'
+import {
+  busAt,
+  drawBus,
+  drawDot,
+  drawPerson,
+  drawWay,
+  drawYou,
+  goalAt,
+  measure,
+  spacer,
+  writeName,
+} from './map-marks.js'
 
 const NEAR = 5,
   TAP = 7
@@ -71,6 +82,9 @@ export function campusMap(game, { pick, over, people = true, marks = true, above
     tiles.forget()
     tiles.draw(ctx, v)
     over?.(ctx, v, map)
+    // Where a feature is taking you, like your next class. Only on the map that shows people too.
+    const goal = people ? goalAt(game) : null
+    if (goal) drawWay(ctx, v, goal.line, 4 * ratio)
     if (selected?.b) {
       ctx.save()
       ctx.translate(v.cx, v.cy)
@@ -120,6 +134,7 @@ export function campusMap(game, { pick, over, people = true, marks = true, above
       const bus = busAt(game)
       if (bus) drawBus(ctx, ...put(bus.x, bus.z))
     }
+    if (goal) drawDot(ctx, ...put(goal.x, goal.z), 6, INK.mark)
     drawYou(ctx, ...mine, me.yaw)
     ctx.restore()
   }

@@ -4,16 +4,17 @@ import { clamp } from '../engine/maths.js'
 
 // r: how far its middle sits off the ground at rest. bounce: how much speed it keeps. slow: how fast rolling or sliding
 // stops, in m/s². big: carried in the palm from below. hit: how hard it lands on someone, 0 to 1. glide: how much of its
-// weight the air holds up while it is quick.
+// weight the air holds up while it is quick. food: a gull will take it out of your hands, see gulls-logic.js.
 export const KINDS = {
   basketball: { name: 'the basketball', r: 0.12, bounce: 0.76, slow: 0.5, big: true, hit: 0.75, rolls: true },
   soccer: { name: 'the soccer ball', r: 0.11, bounce: 0.6, slow: 0.7, big: true, hit: 0.7, rolls: true },
   disc: { name: 'the disc', r: 0.02, bounce: 0.2, slow: 5, hit: 0.35, glide: 0.8 },
   backpack: { name: 'the backpack', r: 0.16, bounce: 0.12, slow: 9, hit: 0.9 },
   notebook: { name: 'the notebook', r: 0.02, bounce: 0.1, slow: 6, hit: 0.3 },
-  cup: { name: 'the coffee cup', r: 0.06, bounce: 0.3, slow: 3, hit: 0.3 },
+  cup: { name: 'the coffee cup', r: 0.06, bounce: 0.3, slow: 3, hit: 0.3, food: true },
   cone: { name: 'the traffic cone', r: 0.24, bounce: 0.25, slow: 6, big: true, hit: 0.6 },
   marker: { name: 'the marker', r: 0.012, bounce: 0.35, slow: 2.5, hit: 0.2 },
+  wrap: { name: 'the wrap', r: 0.06, bounce: 0.1, slow: 6, hit: 0.2, food: true },
 }
 // [kind, x, z, which marker colour]. A thing is its place in this list, here and on the server, so add new ones at the end.
 export const ITEMS = [
@@ -64,6 +65,12 @@ export const ITEMS = [
   ['marker', 60, 560, 5],
   ['marker', -478.2, -17, 0],
   ['marker', 550.5, 368.2, 1],
+  // Somebody's lunch. Carry it about outside and a gull comes for it: see gulls-logic.js
+  ['wrap', 117.4, -127.5], // a few steps from the patio where the seagull sits
+  ['wrap', -319, -411], // by the Rose Garden
+  ['wrap', -62.5, 61.5],
+  ['wrap', 192.5, 331.5],
+  ['wrap', 342.5, 131.5],
 ]
 export const AWAY = 120 // seconds something lies where it landed before it is back in its place
 export const FASTEST = 19 // m/s, the hardest throw
