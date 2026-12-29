@@ -36,7 +36,7 @@ A file ending in `-logic.js` has the rules of something and draws nothing, so te
 | File | What it does |
 | --- | --- |
 | `sunlight.js`, `sharpness.js`, `herd.js` | What keeps it fast: shadows, how many pixels to draw, and many copies of one shape |
-| `graphics.js`, `graphics-logic.js` | Low, Medium and High, which one Auto picks, and the limit of 60 frames a second, or 30 on Low, on the start screen and in the menu. The numbers for each level are in `LEVELS`, and `meaning` puts them in words for Settings |
+| `graphics.js`, `graphics-logic.js` | Low, Medium and High, which one Auto picks, and the limit of 60 frames a second, or 30 on Low, on the start screen and in the menu. The numbers for each level are in `LEVELS`, and `meaning` puts them in words for Settings. Below 20 frames a second a frame is played as two shorter steps (`steps`), so the game keeps full speed down to 10 |
 | `maths.js`, `mask.js` | Small sums that many files need, such as going part of the way from one point to another, and asking whether a spot is on a lawn |
 | `shapes.js`, `sounds.js`, `page.js` | Simple coloured shapes, paint that lies on the ground, short sounds and page elements to build a feature from |
 | `shader.js` | A line several drawing effects share, so they know where on campus each dot is |
