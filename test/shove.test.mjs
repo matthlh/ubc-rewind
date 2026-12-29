@@ -270,6 +270,24 @@ function world(saved = {}) {
   return { game, mod, run, sent, saved, scene, friend }
 }
 
+test('you watch a fall from one side of you, even if the view changes meanwhile', () => {
+  const { game, run } = world(),
+    { me, camera } = game
+  // Seen from behind because of a throw, with the front waiting to come back.
+  me.third = true
+  me.front = false
+  me.gaze = me.yaw + Math.PI
+  run(0.1)
+  game.ragdoll(game.body, { vx: 0, vy: 1, vz: 2 })
+  run(0.5)
+  const way = new THREE.Vector3(),
+    before = camera.getWorldDirection(new THREE.Vector3())
+  me.front = true
+  run(0.1)
+  assert.ok(game.body.userData.limp)
+  assert.ok(camera.getWorldDirection(way).dot(before) > 0.95, 'the camera spun round you')
+})
+
 test('a push from a friend puts you down once, then you are left alone for a while', () => {
   const { game, mod, run, sent, friend } = world(),
     { me, body } = game

@@ -55,7 +55,8 @@ export default function make(game) {
       userData.first = first ? 1 : 0
       userData.slim = camera.aspect < 0.9 ? 0.15 : 0 // on a phone held upright, bring what you hold into view
       userData.hands = Math.min(1, Math.max(0, (me.pitch + 0.8) / 0.5))
-      userData.tilt = first ? 0 : me.pitch
+      // From the front you look into the camera, which goes down as you look up.
+      userData.tilt = first ? 0 : me.front ? -me.pitch * 0.4 : me.pitch
       userData.low = me.low
       ride += ((SEATED.has(me.act) || me.act === 'pair' ? 1 : 0) - ride) * (1 - Math.exp(-dt * 8))
       if (!first || userData.limp) return

@@ -16,6 +16,7 @@ const SEE = 55, // metres
   OUT = 0.45, // how far in front of you it leaves your hand
   SNAP = 0.16, // seconds for something to settle into a hand
   TAP = 0.12, // and before the bar for it shows, so that a quick click has none
+  WATCH = 1.2, // seconds you follow a throw you aimed
   WAIT = 2, // seconds to hear that somebody else had it first
   UP = new THREE.Vector3(0, 1.6, -0.4), // hands ready for a catch, from your feet
   IN = new THREE.Vector3(0.14, 1.36, -0.46) // and with it in them, where you can see it
@@ -118,6 +119,7 @@ export default function make(game) {
     coming = null, // { in, jump, flight } for whatever you could catch next
     settled = 0, // when a press means something new again after a catch
     thrown = 0,
+    watched = 0, // until when you watch what you threw
     mark = null // the one the guide is asking for
   const list = ITEMS.map(([kind, x, z, ink = 0], i) => ({
     i,
@@ -466,9 +468,15 @@ export default function make(game) {
     if (mine && mine.kind !== 'marker') since = Math.max(clock, settled) || 0.001
   }
   const letGo = () => {
-    if (since && mine && clock >= since) toss(clamp((clock - since) / FULL))
+    if (since && mine && clock >= since) {
+      if (aiming()) watched = clock + WATCH
+      toss(clamp((clock - since) / FULL))
+    }
     since = 0
   }
+  // Holding the button to aim, or following what you aimed. You can't aim at what is behind the camera, so not from the front.
+  const aiming = () => Boolean(since && mine && clock - since > TAP)
+  ;(game.fromBehind ??= []).push(() => aiming() || clock < watched)
   game.hands.press = press
   game.hands.letGo = letGo
   document.addEventListener('pointerdown', e => {
@@ -678,7 +686,7 @@ export default function make(game) {
       rings()
       if (me.act === 'catch') aim(body, 'me')
       for (const [id, p] of others.people) if (p.act === 'catch') aim(p.body, id)
-      const show = Boolean(since && mine && clock - since > TAP)
+      const show = aiming()
       if (meter.hidden === show) meter.hidden = !show
       if (show) meter.classList.toggle('shot', mine?.kind === 'basketball' && !!game.hoops?.shot())
       if (show) fill.style.transform = `scaleX(${clamp((clock - since) / FULL).toFixed(3)})`
