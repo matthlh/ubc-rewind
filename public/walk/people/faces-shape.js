@@ -7,6 +7,9 @@ import { PRINT_SLOTS } from './prints.js'
 // Drawn on a head 58 wide and 62 tall with 0, 0 in its middle, x to the right as you look at it and y down.
 const oval = (x, y, a, b = a) => `M${x - a} ${y}a${a} ${b} 0 1 0 ${a * 2} 0a${a} ${b} 0 1 0 ${-a * 2} 0Z`
 // line: a stroke with round ends. fill: filled in. The first of each is what someone has before anything happens.
+// The shader cuts the face at these two heights, so eyebrows stay above the first and mouths below the second.
+const BROWS_END = -8.6,
+  MOUTH_STARTS = 3
 export const PICTURES = {
   eyes: {
     dots: { fill: oval(-11, -4, 2.7) + oval(11, -4, 2.7) },
@@ -77,7 +80,7 @@ const INK = new THREE.Color(0x0e0907)
   .toArray()
   .map(v => v.toFixed(4))
   .join()
-const MIDDLE = 1.625, // metres up someone standing straight
+const MIDDLE = 1.625, // metres up someone standing straight. A little below the middle of the head, or hats hide raised eyebrows
   SIZE = 0.0034 // metres for each step of the drawing. Heads are taller than the drawing's, so it is a little big for the width
 // How much ink is at a point on someone, 0 to 1. at: where that is on them standing straight, as in BONES. on: 1 for the skin
 // of the head. The numbers from writeFace come right after the prints, so `kept` is the same as the one in prints.js.
@@ -88,7 +91,7 @@ export const DRAWN_FACE = `
     vec2 q = vec2(-at.x, ${MIDDLE} - at.y) / ${SIZE * SPAN} + .5, gx = dFdx(q), gy = dFdy(q);
     if (on < .5 || at.z > 0. || min(q.x, q.y) < 0. || max(q.x, q.y) > 1.) return 0.;
     vec4 face = kept(${PRINT_SLOTS});
-    float y = (q.y - .5) * ${SPAN}., i = y < -8.6 ? face.y : y < 3. ? face.x : face.z;
+    float y = (q.y - .5) * ${SPAN}., i = y < ${BROWS_END.toFixed(1)} ? face.y : y < ${MOUTH_STARTS.toFixed(1)} ? face.x : face.z;
     vec2 cell = vec2(${CELL.cols}., ${CELL.rows}.), spot = vec2(mod(i, cell.x), floor(i / cell.x));
     return textureGrad(uFaces, (spot + q) / cell, gx / cell, gy / cell).r;
   }`

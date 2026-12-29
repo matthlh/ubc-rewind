@@ -1,5 +1,7 @@
 // Which drawn face someone has, worked out from what they are doing. Nobody picks one, and nothing about it is sent to
-// anyone: every browser works out the same face by itself. What the pictures look like is in faces-shape.js.
+// anyone: each browser works it out from what it knows about them. So two people can see different faces on someone for a
+// moment: blinks have no shared clock, mouths move only if you can hear them, and only you see your own surprise at a ball
+// or at running into someone. What the pictures look like is in faces-shape.js.
 import { seeded } from '../engine/maths.js'
 
 // Each face is three pictures from faces-shape.js: eyes, eyebrows and a mouth.
