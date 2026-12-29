@@ -45,7 +45,9 @@
   background: #fff;
   box-shadow: 0 0 0 2px var(--ink);
 }
+/* A narrow window hides the other keys on screen, but without these there is no telling how to pick. */
 .pair-pick kbd {
+  display: inline-block;
   margin-right: 7px;
   opacity: 1;
   box-shadow:
