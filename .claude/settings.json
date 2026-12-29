@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "GIT_TERMINAL_PROMPT=0 git fetch --quiet origin main 2>/dev/null || echo 'Could not reach GitHub to check whether this folder is behind origin/main.'; n=$(git rev-list --count HEAD..origin/main 2>/dev/null); [ \"${n:-0}\" -gt 0 ] && echo \"This folder is $n commits behind origin/main, so its code, docs and CLAUDE.md may be out of date. Read the live game from origin/main (git show origin/main:<path>) or update this folder first.\"; exit 0",
+            "timeout": 20,
+            "statusMessage": "Checking how far this folder is behind main"
+          }
+        ]
+      }
+    ]
+  }
+}
