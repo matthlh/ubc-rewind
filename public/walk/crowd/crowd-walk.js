@@ -1,7 +1,10 @@
-// Moves the crowd. Groups far from you slide along the paths and cost next to nothing. Near you they become people who
-// keep right, step around each other, you, trunks and lamp posts, and stop to talk, sit or queue. No drawing here either.
+// Moves the crowd. Every group slides along the paths on a timetable that costs next to nothing. Near you they become people
+// who keep right, step around each other, players, trunks and lamp posts, and stop to talk, sit or queue. No drawing here.
+//
+// Where a group is depends on the clock and its trip alone, never on frames drawn or where you stand, so it is the same on
+// every player's screen. Its people keep up with it, and only their last steps differ. Nothing here may use Math.random().
 import { PACE } from './crowd-plan.js'
-import { chance, clamp, length, wrap } from '../engine/maths.js'
+import { addTo, chance, clamp, length, mix, wrap } from '../engine/maths.js'
 
 export const WALK = 0,
   TALK = 1,
@@ -16,7 +19,12 @@ const CELL = 8,
   Z0 = -1300,
   WIDE = 512,
   BUCKETS = 2048,
-  BODY = 0.3
+  BODY = 0.3,
+  OUT = 1.4, // m/s through a door, at most
+  EARLY = 1 / 60, // minutes before they set off that a group may be at the door
+  LONGEST = 34, // minutes. Nobody is out for longer than this
+  FULL = 0.9, // how much of the crowd's places the ones far off may fill
+  LOST = 8 // metres from where they should be. Further than that, they are put back when you aren't looking
 
 /* ---------- Walls and posts, in squares, for quick lookups ---------- */
 export class Solid {
@@ -182,23 +190,22 @@ class Person {
   tree = null
   stop = -1
   goal = -1
-  stage = 0
+  stage = 0 // as in their group, but it stays even until they walk on
   // What they are up to
   mode = WALK
   back = WALK // what they were doing when they fell
   then = WALK // what they do when they reach tx, tz
   until = FRACTION
-  hold = FRACTION
   tx = FRACTION
   tz = FRACTION
   face = FRACTION
-  spot = -1 // their seat or place in the queue at `held`
-  held = ''
+  spot = -1 // their place in the queue
   last = FRACTION // when they last steered
   mark = FRACTION // and when we last checked that they were getting anywhere
   stuck = FRACTION
   ghost = FRACTION
   jams = 0
+  free = false // off before the rest of their group, so not kept back
   fresh = 0
   stagger = FRACTION
   hop = FRACTION
@@ -217,7 +224,12 @@ class Person {
   keep = false
   waved = FRACTION
   pair = false // in an emote for two with you, and pairs.js says where they stand
+  chat = FRACTION // a player is talking to them until then
+  to = null // and this is who
+  talking = false // they are the one who answers, not a friend who waits
 }
+// Which student this is, the same number on every screen: from their trip and their place in the group. Never 0.
+export const idOf = (group, slot) => mix(group.seed, slot) >>> 2 || 1
 // How someone has to bend their way this moment: to one side, slower, and pushed by (x, z). Kept to save making one each time.
 const bend = { side: 0, slow: 1, x: 0, z: 0 }
 
@@ -227,7 +239,6 @@ export class Crowd {
     this.groups = []
     this.people = []
     this.spare = []
-    this.wanted = []
     this.heads = new Int16Array(BUCKETS)
     this.next = new Int16Array(1024)
     this.now = 0
@@ -241,79 +252,106 @@ export class Crowd {
     this.minute = -1
     this.source = 0
     this.batch = []
-    this.taken = new Map()
+    this.booked = new Map() // who is at each bench and stop, and when
+    this.beside = new Map()
+    this.players = []
     this.aim = { x: FRACTION, z: FRACTION }
     this.way = { x: FRACTION, z: FRACTION, pace: FRACTION, solid: true }
-    this.serial = 0
   }
-  /* ----- groups on rails ----- */
-  // Point a group at its next stop. Returns false if the way there has not been worked out yet.
-  aimAt(group, node, hurry) {
-    const known = this.net.trees.get(node)
-    if (known) {
-      group.tree = known
-      return true
-    }
-    if (hurry) {
-      group.tree = this.net.tree(node)
-      return true
-    }
-    this.wanted.push(node)
-    return false
-  }
-  goal(group) {
-    return group.stage === 0 && group.bench >= 0
-      ? this.plan.seats[group.bench].node
-      : group.stop >= 0
-        ? this.plan.halts[group.stop].node
-        : this.net.doors[group.goal].node
+  /* ----- groups on their timetable ----- */
+  // A trip goes through stages: 0 on the way to a bench or a talk, 1 there, 2 on the way to a door or a stop, 3 waiting for
+  // the bus, 4 on the way to the nearest building because it never came. Most trips are only stage 2.
+  goal({ stage, bench, stop, goal }) {
+    if (stage === 0 && bench >= 0) return this.plan.seats[bench].node
+    return stop >= 0 && stage < 4 ? this.plan.halts[stop].node : this.net.doors[goal].node
   }
   begin(trip) {
-    return Object.assign(trip, {
-      stage: trip.bench >= 0 || trip.talk ? 0 : 2,
-      tree: null,
-      node: this.net.doors[trip.door].node,
-      e: -1,
-      s: 0,
-      went: 0,
-      clock: trip.start,
-      wait: 0,
-      live: 0,
-      hidden: false,
-      over: false,
-      stopped: false,
-      met: false,
-      leaving: false,
-      front: -1, // how far the first of them has walked, once there is one
-      ring: -1,
-      rx: 0,
-      rz: 0,
-    })
+    const door = this.net.doors[trip.door],
+      { node } = door,
+      group = Object.assign(trip, {
+        stage: trip.bench >= 0 || trip.talk ? 0 : 2,
+        tree: null,
+        node,
+        e: -1,
+        s: 0,
+        went: 0,
+        clock: trip.start, // the time it is where it says it is
+        // Seconds until the first of them is on the path.
+        hold:
+          Math.max(0, length(door.x - this.net.x[node], door.z - this.net.z[node]) - 0.85) / Math.min(trip.pace, OUT),
+        wait: 0, // seconds left of a stay
+        far: 0, // from you, when everyone was last put in their place
+        first: 0, // how many are ahead of them in the queue
+        live: 0,
+        hidden: false,
+        over: false,
+        leaving: false,
+        ring: false,
+        rx: 0,
+        rz: 0,
+        booking: null,
+      })
+    this.setOff(group, trip.start + group.hold / 60)
+    return group
   }
-  // Slide a group along by some seconds without anyone watching.
-  slide(group, seconds, hurry = false) {
+  // The next way, from the time t on. Everyone can tell from the trip when they will be at a bench or a stop.
+  setOff(group, t) {
+    const { net, plan } = this,
+      goal = this.goal(group)
+    group.tree = net.tree(goal)
+    group.e = -1
+    const bench = group.stage === 0 && group.bench >= 0
+    if (!bench && !(group.stage === 2 && group.stop >= 0)) return
+    let seconds = 0
+    for (let n = group.node, e; (e = group.tree[n]) >= 0; n = net.other(e, n))
+      seconds += net.len[e] / (group.pace * PACE[net.kind[e]])
+    const since = t + seconds / 60
+    group.booking = { seed: group.seed, size: group.size, since, leaves: since + this.stay(group) / 60 }
+    addTo(this.booked, bench ? plan.seats[group.bench] : plan.halts[group.stop], group.booking)
+  }
+  // How many seconds they stay at the end of the way they are on.
+  stay(group) {
+    return group.stage < 2 ? group.dwell : 60 + (group.seed % 113)
+  }
+  // Is somebody on their bench when they get there?
+  benchTaken({ bench, booking }) {
+    return this.booked
+      .get(this.plan.seats[bench])
+      .some(b => b !== booking && b.since < booking.since && b.leaves > booking.since)
+  }
+  // How many are in the queue ahead of them.
+  aheadOf({ stop, booking }) {
+    let n = 0
+    for (const b of this.booked.get(this.plan.halts[stop]) ?? [])
+      if (b.leaves > this.t && (b.since < booking.since || (b.since === booking.since && b.seed < booking.seed)))
+        n += b.size
+    return n
+  }
+  // Brings a group to where it is at time t. In one step or in a hundred, it ends up in the same place.
+  moveOn(group, t) {
     const { net } = this
-    for (let guard = 0; seconds > 0 && guard < 600; guard++) {
-      if (group.stage === 1) {
+    let seconds = (t - group.clock) * 60
+    if (seconds <= 0 || group.over) return
+    group.clock = t
+    if (group.hold > 0) {
+      const k = Math.min(seconds, group.hold)
+      group.hold -= k
+      seconds -= k
+    }
+    while (seconds > 0 && !group.over) {
+      if (group.stage % 2) {
         const k = Math.min(seconds, group.wait)
         group.wait -= k
         seconds -= k
         if (group.wait > 0) return
-        if (group.stopped) {
-          group.over = true
-          return
-        }
-        group.stage = 2
-        group.tree = null
-        group.e = -1
+        this.leaveStay(group)
+        this.setOff(group, t - seconds / 60)
       }
-      if (!group.tree && !this.aimAt(group, this.goal(group), hurry)) return
       if (group.e < 0) {
         group.e = group.tree[group.node]
         group.s = 0
         if (group.e < 0) {
-          this.arrived(group)
-          if (group.over) return
+          this.arrived(group, t - seconds / 60)
           continue
         }
       }
@@ -321,10 +359,11 @@ export class Crowd {
         left = net.len[group.e] - group.s,
         go = Math.min(left, pace * seconds)
       if (group.stage === 0 && group.talk && group.went + go >= group.talk) {
-        group.s += group.talk - group.went
+        const last = group.talk - group.went
+        group.s += last
         group.went = group.talk
-        group.stage = 1
-        group.wait = group.dwell
+        seconds -= last / pace
+        this.arrived(group)
         continue
       }
       group.s += go
@@ -337,15 +376,39 @@ export class Crowd {
     }
   }
   // At the end of a way: stay a while, wait for the bus, or be done.
-  arrived(group) {
-    if (group.stage === 0) {
-      group.stage = 1
-      group.wait = group.dwell
-    } else if (group.stop >= 0 && !group.stopped) {
-      group.stage = 1
-      group.wait = 150 + (group.seed % 240)
-      group.stopped = true
+  arrived(group, t) {
+    if (group.stage === 0 && group.bench >= 0 && this.benchTaken(group)) {
+      group.stage = 2
+      this.setOff(group, t)
+    } else if (group.stage === 0 || (group.stage === 2 && group.stop >= 0)) {
+      group.wait = this.stay(group)
+      group.stage++
+      if (group.stage === 3) group.first = this.aheadOf(group)
     } else group.over = true
+  }
+  leaveStay(group) {
+    if (group.stage === 3) {
+      group.goal = this.nextTo(group.stop)
+      group.stop = -1
+    }
+    group.stage++
+  }
+  // The door nearest to a stop, but not right behind it. For when the bus never comes.
+  nextTo(stop) {
+    let best = this.beside.get(stop)
+    if (best !== undefined) return best
+    const { x, z } = this.plan.halts[stop]
+    let far = Infinity
+    best = 0
+    this.net.doors.forEach((d, i) => {
+      const k = length(d.x - x, d.z - z)
+      if (k > 25 && k < far) {
+        far = k
+        best = i
+      }
+    })
+    this.beside.set(stop, best)
+    return best
   }
   spotOf(group, out) {
     const { net } = this
@@ -360,47 +423,58 @@ export class Crowd {
     out.z = net.z[group.node] + (net.z[o] - net.z[group.node]) * k
     return out
   }
-  // Start over at a new time: everyone who would be out by now is put where they would have got to.
-  reset(t, px, pz) {
-    for (const person of this.people) this.drop(person)
-    this.people.length = 0
+  // Start over at a new time: every trip there would be by now, and how far it would have got.
+  replan(t) {
     this.groups.length = 0
     this.batch.length = 0
-    this.wanted.length = 0
-    this.taken.clear()
+    this.booked.clear()
     this.t = t
     this.minute = Math.floor(t) + 1
     this.source = 0
-    for (let m = Math.floor(t) - 22; m <= Math.floor(t); m++)
-      for (const trip of this.plan.departures(m)) this.catchUp(trip, t, px, pz)
+    // Every trip is known before anyone gets anywhere, or two groups could end up on one bench.
+    const trips = []
+    for (let m = Math.floor(t) - LONGEST; m <= Math.floor(t); m++) this.plan.departures(m, 0, undefined, trips)
+    for (const trip of trips) this.begin(trip)
+    for (const group of trips) {
+      this.moveOn(group, t)
+      if (!group.over) this.groups.push(group)
+    }
+    this.clearBookings()
+  }
+  // You are somewhere else, or it is another time. Everyone near you is put where they should be.
+  reset(t, px, pz) {
+    for (const person of this.people) this.drop(person)
+    this.people.length = 0
+    if (!(Math.abs(t - this.t) < 0.5)) this.replan(t)
+    this.t = t
     this.tally.fill(0)
+    const near = []
     for (const group of this.groups) {
+      group.live = 0
+      group.hidden = group.leaving = false
+      if (group.start <= t) this.moveOn(group, t)
       this.spotOf(group, this.aim)
       const d = length(this.aim.x - px, this.aim.z - pz)
-      if (group.start <= t && d < this.reach) this.tally[Math.floor(d / 10)] += group.size
+      if (group.start > t || d >= this.reach) continue
+      group.far = d
+      near.push(group)
+      this.tally[Math.floor(d / 10)] += group.size
     }
     this.share()
-    for (const group of this.groups)
-      if (group.start <= t) {
+    // The closest first, as there may not be room for everyone.
+    for (const group of near.sort((a, b) => a.far - b.far))
+      if (!group.over) {
+        if (group.stage === 3) group.first = this.aheadOf(group)
         this.meet(group, px, pz)
         if (group.live) for (let i = 1; i <= group.live; i++) this.people.at(-i).fade = 1
       }
   }
-  // Adds the group on this trip, as far along as it would be by now.
-  catchUp(trip, t, px, pz) {
-    if (t - trip.start > (trip.bench >= 0 ? 22 : 17)) return
-    const group = this.begin(trip),
-      door = this.net.doors[trip.door]
-    if (trip.start > t) {
-      this.groups.push(group)
-      return
+  clearBookings() {
+    for (const [place, list] of this.booked) {
+      const left = list.filter(b => b.leaves > this.t)
+      if (left.length) this.booked.set(place, left)
+      else this.booked.delete(place)
     }
-    // Ways nobody has asked for yet are only worth waiting for close by.
-    const close = length(door.x - px, door.z - pz) < this.reach + 420
-    if (!close && !this.net.trees.has(this.goal(group))) return
-    this.slide(group, (t - trip.start) * 60, true)
-    group.clock = t
-    if (!group.over) this.groups.push(group)
   }
   // Too many to draw? Show everyone close by, and thin out the ones further off.
   share() {
@@ -412,7 +486,7 @@ export class Crowd {
     while (i < tally.length && (i < 5 || sum + tally[i] < most * 0.74)) sum += tally[i++]
     this.crowded = all
     this.full = i * 10
-    this.thin = all > sum ? Math.max(0, Math.min(1, (most * 0.92 - sum) / (all - sum))) : 1
+    this.thin = all > sum ? Math.max(0, Math.min(1, (most * FULL - sum) / (all - sum))) : 1
     tally.fill(0)
   }
 
@@ -428,45 +502,35 @@ export class Crowd {
     if (group.live) return
     // Whoever was left out fades in far away, or turns up where you are not looking.
     const share = d < this.full ? 1 : this.thin
-    if (group.hidden && (group.rank > share || d < 20 || (d < 85 && this.seen(this.aim.x, this.aim.z)))) return
+    if (
+      group.hidden &&
+      (group.rank > share || d < 20 || (d < Math.min(85, this.full - 10) && this.seen(this.aim.x, this.aim.z)))
+    )
+      return
     group.hidden = false
-    if (group.rank > share || this.people.length + group.size > this.most) {
+    // The last places are kept for people close by, or two players side by side would see different ones left out.
+    const room = d < this.full ? this.most : this.most * FULL
+    if (group.rank > share || this.people.length + group.size > room) {
       group.hidden = true
       return
     }
     this.turnIntoPeople(group)
   }
   turnIntoPeople(group) {
-    const justLeft = group.went < 0.01 && group.stage !== 1,
+    const justLeft = group.hold > 0 || group.start > this.t,
       r = chance(group.seed)
     group.live = group.size
     for (let i = 0; i < group.size; i++) {
       const person = this.spare.pop() ?? new Person()
       Object.assign(person, {
-        id: ++this.serial,
+        id: idOf(group, i),
         group,
         slot: i,
-        e: group.e,
-        a: group.node,
-        s: group.s,
-        tree: group.tree,
-        went: group.went,
         pace: group.pace,
-        mode: WALK,
         until: 0,
-        stuck: 0,
-        mark: this.now,
         ghost: 0,
         stagger: 0,
         hop: 0,
-        spot: -1,
-        wx: 0,
-        wz: 0,
-        vx: 0,
-        vz: 0,
-        speed: 0,
-        sx: 0,
-        sz: 0,
         jams: 0,
         near: null,
         last: this.now,
@@ -480,99 +544,88 @@ export class Crowd {
         pose: group.size === 1 && !group.hurry && r() < 0.24 ? 'phone' : '',
         waved: 0,
         pair: false,
-        stop: group.stop,
-        goal: group.goal,
-        stage: group.stage === 1 ? (group.stopped ? 2 : 0) : group.stage,
+        chat: 0,
+        to: null,
       })
-      if (person.pose) person.pace *= 0.86
-      if (justLeft) this.comeOut(person, i)
-      else this.carryOn(person, r)
+      this.place(person)
       this.people.push(person)
     }
   }
-  // At the door, about to walk to the nearest path. The others in the group follow one after the other.
-  comeOut(person, i) {
-    const door = this.net.doors[person.group.door],
-      node = person.group.node,
-      dx = door.x - this.net.x[node],
-      dz = door.z - this.net.z[node],
-      l = length(dx, dz) || 1
-    person.mode = LEAVE
-    person.until = this.now + i * 0.7
-    person.x = door.x + (dx / l) * 0.35
-    person.z = door.z + (dz / l) * 0.35
-    person.yaw = Math.atan2(dx, dz)
-  }
-  // Already on the way, or already there.
-  carryOn(person, r) {
-    const { group } = person
-    this.ahead(person, 0)
+  // Puts someone where their group's timetable has them.
+  place(person) {
+    const { group } = person,
+      { stage, stop, goal, tree } = group,
+      back = Math.min(this.behind(group, group.e, person.slot), group.s),
+      stays = stage % 2
+    Object.assign(person, {
+      stop,
+      goal,
+      tree,
+      stage: stage - stays,
+      mode: WALK,
+      spot: -1,
+      stuck: 0,
+      mark: this.now,
+      free: false,
+    })
+    Object.assign(person, { e: group.e, a: group.node, s: group.s - back, went: group.went - back })
+    person.vx = person.vz = person.wx = person.wz = person.sx = person.sz = person.speed = 0
+    if (group.hold > 0 || group.start > this.t) return this.comeOut(person)
+    this.along(person, 0)
     person.x = this.aim.x
     person.z = this.aim.z
-    this.ahead(person, 1.5)
-    person.yaw = Math.atan2(-(this.aim.x - person.x), -(this.aim.z - person.z))
-    if (group.stage === 1) {
-      this.arrive(person, true)
-      if (person.mode === GOTO) {
-        person.x = person.tx
-        person.z = person.tz
-        person.yaw = person.face
-        person.mode = person.then
-      }
-      person.until = this.now + group.wait * (0.8 + r() * 0.4)
+    if (stays) {
+      this.arrive(person)
+      person.x = person.tx
+      person.z = person.tz
+      person.yaw = person.face
+      this.settled(person)
     } else {
+      this.along(person, 1.5)
+      person.yaw = Math.atan2(-(this.aim.x - person.x), -(this.aim.z - person.z))
       person.vx = -Math.sin(person.yaw) * person.pace
       person.vz = -Math.cos(person.yaw) * person.pace
       person.speed = person.pace
     }
-    this.solid.push(person)
+    if (person.mode !== SIT) this.solid.push(person)
+  }
+  // At the door, about to walk to the nearest path. The others in the group follow one after the other.
+  comeOut(person) {
+    const { group } = person,
+      door = this.net.doors[group.door],
+      dx = this.net.x[group.node] - door.x,
+      dz = this.net.z[group.node] - door.z,
+      l = length(dx, dz) || 1,
+      seconds = (this.t - group.start) * 60 - person.slot * 0.7, // since this one left
+      out = Math.min(Math.max(0, seconds) * Math.min(group.pace, OUT), Math.max(0, l - 0.85)) - 0.35
+    person.mode = LEAVE
+    person.until = this.now - Math.min(0, seconds)
+    person.x = door.x + (dx / l) * out
+    person.z = door.z + (dz / l) * out
+    person.yaw = Math.atan2(-dx, -dz)
   }
   drop(person) {
     if (!person.alive) return
     person.alive = false
-    if (person.spot >= 0) this.free(person)
     if (person.near) this.event(person, 'gone')
     const group = person.group
-    person.group = null
-    person.tree = null
-    if (group && --group.live <= 0) group.over = true
+    person.group = person.tree = person.to = null
+    if (group) group.live--
+    if (group && person.gone && !group.live) group.over = true
     this.spare.push(person)
   }
-  // Everyone in the group has walked out of range, so it goes back on rails.
+  // Everyone in the group has walked out of range, so only its timetable is left.
   part(group) {
-    let lead = null
-    for (const person of this.people)
-      if (person.group === group) {
-        lead ??= person
-        person.gone = true
-      }
-    if (!lead) {
-      group.live = 0
-      return
-    }
-    if (lead.mode === WALK && lead.tree) {
-      group.e = lead.e
-      group.node = lead.a
-      group.s = lead.s
-      group.tree = lead.tree
-      group.went = lead.went
-      group.stage = lead.stage
-      group.stop = lead.stop
-      group.goal = lead.goal
-      group.stopped = false
-      group.clock = this.t
-    } else group.over = true
     for (let i = this.people.length - 1; i >= 0; i--) {
-      const person = this.people[i]
-      if (person.group !== group) continue
-      person.group = null
+      if (this.people[i].group !== group) continue
+      this.people[i].group = null
       this.remove(i)
     }
     group.live = 0
     group.hidden = false
   }
   // Has the whole group gone out of range, or become one too many, far off?
-  watch(group, me) {
+  watch(group) {
     let away = true,
       dim = true,
       d2 = 0
@@ -592,7 +645,7 @@ export class Crowd {
       return
     }
     // A lower graphics level can leave more people than there is room for. Then the ones to go are picked closer by too.
-    const over = this.people.length > this.most || group.leaving,
+    const over = this.people.length > this.most * FULL || group.leaving,
       edge = this.full + 15,
       extra = d > (over ? edge : Math.max(110, edge)) && group.rank > this.thin * 1.2 + 0.03
     if (extra !== Boolean(group.leaving)) {
@@ -608,60 +661,73 @@ export class Crowd {
   }
 
   /* ----- seats and queues ----- */
-  take(key, most) {
-    let bits = this.taken.get(key) ?? 0
-    for (let i = 0; i < most; i++)
-      if (!(bits & (1 << i))) {
-        this.taken.set(key, bits | (1 << i))
-        return i
-      }
-    return -1
-  }
-  free(person) {
-    const bits = this.taken.get(person.held) ?? 0
-    this.taken.set(person.held, bits & ~(1 << person.spot))
-    person.spot = -1
-  }
   // A person has reached the bench, the bus stop, or the place where the group stops to talk.
-  arrive(person, placed = false) {
-    if (person.stage === 0 && person.group.talk && person.e >= 0) this.arriveToTalk(person, placed)
-    else if (person.stage === 0 && person.group.bench >= 0) this.arriveAtBench(person, placed)
-    else if (person.stop >= 0) this.arriveAtStop(person, placed)
-    else this.goOn(person)
+  arrive(person) {
+    const { group } = person
+    this.moveOn(group, this.t)
+    // The others have been and gone, or the bench was full.
+    if (group.stage > person.stage + 1) return this.goOn(person)
+    if (person.stage) this.arriveAtStop(person)
+    else if (group.bench < 0) this.arriveToTalk(person)
+    else if (this.benchTaken(group)) this.goOn(person)
+    else this.arriveAtBench(person)
   }
-  // Take the last few steps, then stay for `hold` seconds. seconds: how long the steps may take.
-  settle(person, then, seconds, hold) {
+  // Take the last few steps, for so many seconds at most.
+  settle(person, then, seconds) {
     person.then = then
     person.mode = GOTO
     person.until = this.now + seconds
-    person.hold = hold
   }
-  stay(person) {
-    return person.group.dwell * (0.85 + 0.3 * ((person.id % 7) / 7))
+  // And there they are, until the group moves on.
+  settled(person) {
+    const { group, stage } = person
+    this.moveOn(group, this.t)
+    person.mode = person.then
+    person.until =
+      this.now + person.slot * 0.4 + (group.stage > stage + 1 ? 0 : group.stage > stage ? group.wait : this.stay(group))
+    if (person.then === SIT) {
+      person.x = person.tx
+      person.z = person.tz
+    }
+    person.vx = person.vz = person.wx = person.wz = 0
   }
   // Stand in a ring beside the path, out of everyone's way.
-  arriveToTalk(person, placed) {
+  arriveToTalk(person) {
     const group = person.group
-    if (group.ring < 0) this.placeRing(person, group)
+    if (!group.ring) this.placeRing(group)
     const a = (person.slot / group.size) * Math.PI * 2 + (group.seed % 6),
       r = 0.42 + group.size * 0.08
     person.tx = group.rx + Math.sin(a) * r
     person.tz = group.rz + Math.cos(a) * r
     person.face = a
-    this.settle(person, TALK, placed ? 0 : 6, this.stay(person))
+    this.settle(person, TALK, 6)
   }
   // The middle of the ring: the first clear spot of a few beside the path, or on the path if there is none.
-  placeRing(person, group) {
+  placeRing(group) {
     const n = this.net,
-      e = person.e,
-      o = n.other(e, person.a),
+      tree = n.tree(n.doors[group.goal]?.node ?? this.plan.halts[group.stop].node)
+    let a = n.doors[group.door].node,
+      e = tree[a],
+      s = group.talk
+    group.ring = true
+    if (e < 0) {
+      group.rx = n.x[a]
+      group.rz = n.z[a]
+      return
+    }
+    while (s > n.len[e]) {
+      const next = n.other(e, a)
+      if (tree[next] < 0) break
+      s -= n.len[e]
+      a = next
+      e = tree[a]
+    }
+    const o = n.other(e, a),
       len = n.len[e],
-      dx = (n.x[o] - n.x[person.a]) / len,
-      dz = (n.z[o] - n.z[person.a]) / len,
-      s = Math.min(len, person.s),
-      x = n.x[person.a] + dx * s,
-      z = n.z[person.a] + dz * s
-    group.ring = 0
+      dx = (n.x[o] - n.x[a]) / len,
+      dz = (n.z[o] - n.z[a]) / len,
+      x = n.x[a] + dx * Math.min(len, s),
+      z = n.z[a] + dz * Math.min(len, s)
     group.rx = x
     group.rz = z
     for (const side of [1, -1])
@@ -669,61 +735,41 @@ export class Crowd {
         if (!this.solid.clear(x - dz * off * side, z + dx * off * side, 1)) continue
         group.rx = x - dz * off * side
         group.rz = z + dx * off * side
-        group.ring = 1
         return
       }
   }
-  arriveAtBench(person, placed) {
-    const { bench } = person.group,
-      { x, z, turn } = this.plan.seats[bench],
-      spot = this.take(`b${bench}`, 3)
-    if (spot < 0) return this.goOn(person)
-    person.held = `b${bench}`
-    person.spot = spot
-    const off = [-0.55, 0.55, 0][spot]
-    person.tx = x + Math.cos(turn) * off
-    person.tz = z - Math.sin(turn) * off
-    person.face = turn + Math.PI
-    this.settle(person, SIT, placed ? 0 : 5, this.stay(person))
+  // Three fit on a bench. A fourth stands in front of the others.
+  arriveAtBench(person) {
+    const { x, z, turn } = this.plan.seats[person.group.bench],
+      stands = person.slot > 2,
+      off = stands ? 0 : [-0.55, 0.55, 0][person.slot],
+      front = stands ? 1.1 : 0
+    person.tx = x + Math.cos(turn) * off + Math.sin(turn) * front
+    person.tz = z - Math.sin(turn) * off + Math.cos(turn) * front
+    person.face = stands ? turn : turn + Math.PI
+    this.settle(person, stands ? TALK : SIT, 5)
   }
-  arriveAtStop(person, placed) {
-    const spot = this.take(`t${person.stop}`, 10)
-    if (spot < 0) return this.divert(person)
-    person.held = `t${person.stop}`
-    person.spot = spot
+  arriveAtStop(person) {
+    person.spot = person.group.first + person.slot
     this.queueAt(person, this.plan.halts[person.stop])
-    this.settle(person, QUEUE, placed ? 0 : 14, 60 + (person.id % 9) * 14)
+    this.settle(person, QUEUE, 14)
   }
+  // Ten in a line, and then another line beside it.
   queueAt(person, h) {
-    const back = 0.9 + person.spot * 0.78,
-      wob = ((person.spot * 37) % 10) / 10 - 0.5
-    person.tx = h.x - Math.cos(h.turn) * back - Math.sin(h.turn) * (0.5 + wob * 0.25)
-    person.tz = h.z + Math.sin(h.turn) * back - Math.cos(h.turn) * (0.5 + wob * 0.25)
+    const back = 0.9 + (person.spot % 10) * 0.78,
+      wob = ((person.spot * 37) % 10) / 10 - 0.5,
+      out = 0.5 + wob * 0.25 + Math.floor(person.spot / 10) * 0.8
+    person.tx = h.x - Math.cos(h.turn) * back - Math.sin(h.turn) * out
+    person.tz = h.z + Math.sin(h.turn) * back - Math.cos(h.turn) * out
     person.face = Math.atan2(-Math.cos(h.turn), Math.sin(h.turn)) + wob * 0.5
   }
   goOn(person) {
-    person.stage = 2
-    if (person.spot >= 0) this.free(person)
-    person.tree = this.net.tree(person.stop >= 0 ? this.plan.halts[person.stop].node : this.net.doors[person.goal].node)
-    this.join(person)
-  }
-  // The bus never came, or the queue was hopeless. Walk to the nearest busy building instead.
-  divert(person) {
-    if (person.spot >= 0) this.free(person)
-    let best = 0,
-      far = Infinity
-    for (let i = 0; i < this.net.doors.length; i++) {
-      const d = this.net.doors[i],
-        k = length(d.x - person.x, d.z - person.z)
-      if (k > 25 && k < far && this.net.trees.has(d.node)) {
-        far = k
-        best = i
-      }
+    if (person.stage) {
+      person.goal = this.nextTo(person.stop)
+      person.stop = -1
     }
-    person.stop = -1
-    person.goal = best
-    person.stage = 2
-    person.tree = this.net.tree(this.net.doors[best].node)
+    person.stage += 2
+    person.tree = this.net.tree(person.stop >= 0 ? this.plan.halts[person.stop].node : this.net.doors[person.goal].node)
     this.join(person)
   }
   // Pick the path up again from wherever you are standing.
@@ -752,7 +798,7 @@ export class Crowd {
 
   /* ----- steering ----- */
   // Where someone should be `far` metres further along their way, keeping right and beside their friends.
-  ahead(person, far) {
+  along(person, far) {
     const { net } = this,
       group = person.group
     let e = person.e,
@@ -790,15 +836,14 @@ export class Crowd {
     this.aim.x = net.x[a] + dx * s - dz * lane
     this.aim.z = net.z[a] + dz * s + dx * lane
   }
-  // How far behind the front row this person walks when the path is too narrow to go side by side.
-  behind(person) {
-    const group = person.group
-    if (group.size < 2 || person.e < 0) return 0
-    const half = Math.max(0.05, this.net.w[person.e] / 2 - 0.4),
+  // How far behind the front row someone walks when the path is too narrow to go side by side.
+  behind(group, e, slot) {
+    if (group.size < 2 || e < 0) return 0
+    const half = Math.max(0.05, this.net.w[e] / 2 - 0.4),
       row = Math.max(1, Math.min(group.size, Math.floor((half * 2) / 0.74) + 1))
-    return Math.floor(person.slot / row) * 0.95
+    return Math.floor(slot / row) * 0.95
   }
-  steer(person, h, me) {
+  steer(person, h) {
     if (person.mode === LIMP) return
     if (person.stagger > 0) person.stagger -= h
     if (person.chat > this.now) return this.listen(person, h)
@@ -814,9 +859,9 @@ export class Crowd {
           : person.mode === GOTO
             ? this.approach(person, way)
             : this.follow(person, way)
-    if (going) this.weave(person, h, me, way)
+    if (going) this.weave(person, h, way)
   }
-  // You are talking to them, so they stop and turn to you. Whatever they were waiting for waits too.
+  // A player is talking to them, so they stop and turn that way. Whatever they were waiting for waits too.
   listen(person, h) {
     const fading = Math.exp(-h * 5)
     person.vx = person.wx
@@ -825,17 +870,18 @@ export class Crowd {
     person.wz *= fading
     person.sx = person.sz = 0
     if (person.mode !== SIT && !person.pair)
-      person.yaw = turnTo(person.yaw, Math.atan2(person.x - this.px, person.z - this.pz), h * 6)
+      person.yaw = turnTo(person.yaw, Math.atan2(person.x - person.to.x, person.z - person.to.z), h * 6)
     if (Math.abs(person.vx) + Math.abs(person.vz) > 0.05) this.solid.push(person, false)
     person.mark = this.now
     person.until += h
   }
-  // Someone who is free to talk stays with you for this many seconds, and so do the friends they are walking with.
-  chat(person, seconds) {
+  // Someone who is free to talk stays with a player for this many seconds, and so do the friends they are walking with.
+  // to: that player, as anything with an x and z that follow them.
+  chat(person, seconds, to = this.players[0]) {
     if (person.mode !== WALK && person.mode !== TALK && person.mode !== SIT && person.mode !== QUEUE) return false
     for (const q of this.people)
       if (q === person || (q.group === person.group && q.mode === WALK && length(q.x - person.x, q.z - person.z) < 5))
-        q.chat = this.now + seconds
+        Object.assign(q, { chat: this.now + seconds, to, talking: q === person })
     return true
   }
   // Standing about: talking, sitting or queueing. A shove moves them, and then they shuffle back.
@@ -848,13 +894,9 @@ export class Crowd {
     person.wz *= fading
     person.yaw = turnTo(person.yaw, person.face, h * 5)
     if (shoved) this.solid.push(person, false)
-    if (person.mode === QUEUE) {
-      const taken = this.taken.get(person.held) ?? 0
-      if (person.spot > 0 && !(taken & (1 << (person.spot - 1)))) {
-        this.free(person)
-        person.spot = this.take(person.held, 10)
-        this.queueAt(person, this.plan.halts[person.stop])
-      }
+    if (person.mode === QUEUE && person.spot !== person.group.first + person.slot) {
+      person.spot = person.group.first + person.slot
+      this.queueAt(person, this.plan.halts[person.stop])
     }
     if (person.mode !== SIT) {
       const dx = person.tx - person.x,
@@ -867,13 +909,8 @@ export class Crowd {
       }
     }
     if (this.now <= person.until) return
-    if (person.mode === QUEUE) {
-      if (this.now > person.until + 160) this.divert(person)
-      else if (!this.seen(person.x, person.z)) person.gone = true
-    } else {
-      person.wx = person.wz = 0
-      this.goOn(person)
-    }
+    person.wx = person.wz = 0
+    this.goOn(person)
   }
   // These four say which way someone wants to go and how fast, or false when there is nowhere to go this time.
   leave(person, way) {
@@ -885,11 +922,8 @@ export class Crowd {
       dz = this.net.z[person.a] - person.z,
       d = length(dx, dz)
     if (d < 0.5 || this.now > person.until + 12) {
-      person.tree ??= this.net.trees.get(this.goal(person.group)) ?? null
-      if (person.tree) {
-        person.mode = WALK
-        person.mark = this.now
-      }
+      person.mode = WALK
+      person.mark = this.now
       person.vx *= 0.5
       person.vz *= 0.5
       return false
@@ -897,7 +931,7 @@ export class Crowd {
     way.x = dx / d
     way.z = dz / d
     way.solid = d < 0.7
-    way.pace = Math.min(way.pace, 1.4)
+    way.pace = Math.min(way.pace, OUT)
     return true
   }
   enter(person, way) {
@@ -924,13 +958,7 @@ export class Crowd {
       dz = person.tz - person.z,
       d = length(dx, dz)
     if (d < 0.18 || this.now > person.until) {
-      person.mode = person.then
-      person.until = this.now + person.hold
-      if (person.then === SIT) {
-        person.x = person.tx
-        person.z = person.tz
-      }
-      person.vx = person.vz = person.wx = person.wz = 0
+      this.settled(person)
       return false
     }
     way.x = dx / d
@@ -958,6 +986,7 @@ export class Crowd {
         person.s = Math.min(s, len)
       }
       if (s < len - 0.35) break
+      person.went += len - person.s
       person.a = o
       person.s = 0
       person.e = person.tree[o]
@@ -968,39 +997,35 @@ export class Crowd {
       this.arrive(person)
       return false
     }
-    this.ahead(person, 0.9 + person.pace * 0.6)
+    this.along(person, 0.9 + person.pace * 0.6)
     const dx = this.aim.x - person.x,
       dz = this.aim.z - person.z,
       d = length(dx, dz) || 0.01
     way.x = dx / d
     way.z = dz / d
     way.pace *= PACE[net.kind[person.e]]
-    // Stay level with the front of the group.
-    if (group.size > 1) {
-      if (!person.slot) group.front = person.went
-      else
-        way.pace *= clamp(
-          1 + ((group.front < 0 ? person.went : group.front) - this.behind(person) - person.went) * 0.5,
-          0.6,
-          1.45,
-        )
-    }
-    if (this.now - person.mark > 1.6) this.unstick(person)
+    // Keep up with the timetable, and don't run ahead of it.
+    this.moveOn(group, this.t)
+    const late = group.went - this.behind(group, person.e, person.slot) - person.went
+    if (late > 0) person.free = false
+    way.pace *= clamp(1 + late * 0.5, person.free ? 1 : 0.5, 1.45)
+    if (this.now - person.mark > 1.6) this.unstick(person, person.free ? 0 : late)
     return true
   }
   // Not getting anywhere? Ignore posts and people for a moment and get back to the middle of the path.
-  unstick(person) {
+  unstick(person, late) {
     if (Math.abs(person.went - person.stuck) < 0.5) {
       person.ghost = this.now + 2.2
       person.jams++
     } else person.jams = 0
     person.stuck = person.went
     person.mark = this.now
-    if (person.jams > 5 && !this.seen(person.x, person.z)) {
+    const { group } = person
+    if (group.over || (person.jams < 6 && Math.abs(late) < LOST) || this.seen(person.x, person.z)) return
+    this.spotOf(group, this.aim)
+    if (!this.seen(this.aim.x, this.aim.z)) {
       person.jams = 0
-      this.ahead(person, 0)
-      person.x = this.aim.x
-      person.z = this.aim.z
+      this.place(person)
     }
   }
   // Other people. Step right for someone coming the other way, and around anyone slower.
@@ -1035,8 +1060,8 @@ export class Crowd {
       if (ahead < 1.1) bend.slow = Math.min(bend.slow, Math.max(0.25, toward / pace + 0.15))
     }
   }
-  // You. They go around, and stop short if you are right in the way.
-  roundYou(person, me, { x: wx, z: wz }) {
+  // A player. They go around, and stop short if someone is right in the way.
+  roundPlayer(person, me, { x: wx, z: wz }) {
     const dx = me.x - person.x,
       dz = me.z - person.z,
       d = length(dx, dz)
@@ -1071,13 +1096,13 @@ export class Crowd {
     }
   }
   // The way they want to go, bent around whoever and whatever is in it.
-  weave(person, h, me, way) {
+  weave(person, h, way) {
     const { x: wx, z: wz, pace, solid } = way,
       ghost = this.now < person.ghost
     bend.side = bend.x = bend.z = 0
     bend.slow = 1
     this.roundPeople(person, way, ghost)
-    if (me) this.roundYou(person, me, way)
+    for (const player of this.players) this.roundPlayer(person, player, way)
     if (solid && !ghost) this.roundPosts(person, way)
     const side = clamp(bend.side, -1.3, 1.3),
       slow = person.stagger > 0 ? bend.slow * 0.25 : bend.slow
@@ -1107,8 +1132,7 @@ export class Crowd {
     if (solid) this.solid.push(person, !ghost)
   }
   finish(person) {
-    const group = person.group
-    if ((person.stage === 0 && group.bench >= 0) || person.stop >= 0) {
+    if (person.stage === 0 || person.stop >= 0) {
       this.arrive(person)
       return false
     }
@@ -1118,7 +1142,11 @@ export class Crowd {
   }
 
   /* ----- every frame ----- */
-  step(dt, t, me) {
+  // others: the other players near you, as { x, z, speed } like me.
+  step(dt, t, me, others = []) {
+    this.players.length = 0
+    this.players.push(me)
+    for (const player of others) this.players.push(player)
     this.now += dt
     this.frame++
     if (!(Math.abs(t - this.t) < 0.5) || (me && length(me.x - (this.px ?? me.x), me.z - (this.pz ?? me.z)) > 60)) {
@@ -1131,13 +1159,11 @@ export class Crowd {
     this.px = me.x
     this.pz = me.z
     this.nextMinute(t)
-    this.nextRoute()
     this.lookAtGroups(t, me)
     this.sortPeople()
     for (const person of this.people) this.move(person, dt, me)
     for (let i = this.people.length - 1; i >= 0; i--) {
       if (!this.people[i].gone) continue
-      this.people[i].gone = false
       this.remove(i)
     }
   }
@@ -1147,24 +1173,13 @@ export class Crowd {
     this.plan.departures(this.minute, this.source, this.source + 12, this.batch)
     this.source += 12
     if (this.source < this.plan.sources.length) return
-    for (const person of this.batch) {
-      this.groups.push(this.begin(person))
-      this.wanted.push(this.goal(person))
-    }
+    for (const trip of this.batch) this.groups.push(this.begin(trip))
+    this.clearBookings()
     this.batch.length = 0
     this.source = 0
     this.minute++
   }
-  // At most one new way to work out per frame.
-  nextRoute() {
-    while (this.wanted.length) {
-      const n = this.wanted.pop()
-      if (this.net.trees.has(n)) continue
-      this.net.tree(n)
-      return
-    }
-  }
-  // Groups on rails get looked at about once a second.
+  // Groups get looked at about once a second.
   lookAtGroups(t, me) {
     const { groups } = this
     for (let k = Math.min(groups.length, Math.ceil(groups.length / 50)); k > 0; k--) {
@@ -1181,22 +1196,11 @@ export class Crowd {
     }
   }
   lookAt(group, t, me) {
-    if (group.start > t) return
-    if (group.live) return this.watch(group, me)
-    if (group.over) return
-    // A group that has yet to set off waits for its route, then starts at the door.
-    if (group.went === 0 && group.stage !== 1 && !group.tree && this.aimAt(group, this.goal(group), false))
-      group.clock = t
-    if (!group.tree && group.stage !== 1) return
-    if (!group.met) {
-      group.met = true
-      group.clock = t
-      this.meet(group, me.x, me.z)
-    }
-    if (group.live) return
-    this.slide(group, (t - group.clock) * 60)
-    group.clock = t
-    if (!group.over) this.meet(group, me.x, me.z)
+    if (group.start > t + EARLY) return
+    this.moveOn(group, t)
+    if (group.stage === 3) group.first = this.aheadOf(group)
+    if (group.live) this.watch(group)
+    else if (!group.over) this.meet(group, me.x, me.z)
   }
   // Which 2.5 m square everyone is in, for finding who is close by.
   sortPeople() {
@@ -1216,7 +1220,7 @@ export class Crowd {
     if ((person.id + this.frame) % every === 0) {
       const h = Math.min(0.25, this.now - person.last)
       person.last = this.now
-      if (h > 0) this.steer(person, h, person.d2 < 16 ? me : null)
+      if (h > 0) this.steer(person, h)
     }
     if (person.mode === LIMP) return
     person.x += person.vx * dt
@@ -1241,20 +1245,21 @@ export class Crowd {
     person.stagger = Math.max(person.stagger, 0.9)
   }
   fall(person) {
-    if (person.spot >= 0) this.free(person)
     if (person.mode !== LIMP) person.back = person.mode
     person.mode = LIMP
     person.vx = person.vz = person.wx = person.wz = person.sx = person.sz = person.speed = 0
   }
+  // On their feet again, and back to what they were doing.
   rise(person, x, z) {
     person.x = x
     person.z = z
-    person.mode = WALK
     person.stagger = 0.6
-    if (!person.tree || person.back === TALK || person.back === SIT || person.back === QUEUE || person.back === GOTO) {
-      if (person.stop >= 0) this.divert(person)
-      else this.goOn(person)
-    } else this.join(person)
+    // Nobody sits back down next to whoever pushed them.
+    if (person.back === SIT) {
+      person.free = true
+      this.goOn(person)
+    } else if (person.back === TALK || person.back === QUEUE || person.back === GOTO) this.arrive(person)
+    else this.join(person)
   }
 }
 const bucket = (x, z) => ((Math.imul(x, 73856093) ^ Math.imul(z, 19349663)) >>> 0) % BUCKETS

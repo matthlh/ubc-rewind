@@ -952,7 +952,7 @@ export default function make(game) {
     }
     body.updateWorldMatrix(true, true)
     r.rag = new Rag(shape, startPoints(body, shape), place, all.getWorldScale(V).y)
-    r.rag.throw(vx * k, clamp(num(v.vy), -16, 6), vz * k, Math.random())
+    r.rag.throw(vx * k, clamp(num(v.vy), -16, 6), vz * k, v.wobble ?? Math.random())
     body.userData.limp = true
     active.set(body, r)
     if (r.mine) {

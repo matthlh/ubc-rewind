@@ -454,7 +454,8 @@ export default function make(game) {
       if (p.body.visible && close(p.body.position)) beside.push({ key: id, ...xyz(p.body.position) })
     for (const c of game.crowd) {
       const p = c.pos
-      if (close(p)) beside.push({ key: c, x: p.x, y: p.y ?? land.at(p.x, p.z), z: p.z, hit: c.shove })
+      if (close(p))
+        beside.push({ key: c, x: p.x, y: p.y ?? land.at(p.x, p.z), z: p.z, hit: f.by === 'me' ? c.shove : null })
     }
   }
   const xyz = p => ({ x: p.x, y: p.y, z: p.z })
