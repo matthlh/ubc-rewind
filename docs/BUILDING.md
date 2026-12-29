@@ -7,13 +7,13 @@ To play, read the [game manual](MANUAL.md). This page is for anyone who wants to
 The game comes in two parts, and they can live in different places:
 
 - **The site** is plain files, built by `scripts/build-site.mjs`. Every push to `main` puts it on Vercel, at https://ubc-rewind.vercel.app, once the tests pass. The bottom of **Settings** says which version you are playing: when it was built, and the start of its commit. The build fills it in.
-- **The game server** in `server/` keeps the public lobbies. It is not online yet. Without it, players host private lobbies themselves.
+- **The game server** in `server/` keeps the public lobbies. It is online, on a small Amazon computer. When it doesn't answer, players host private lobbies themselves.
 
 [HOSTING.md](HOSTING.md) has how each one is set up.
 
 | | Live site | `npm start` |
 | --- | --- | --- |
-| Other players, lobbies, chat and voice | Players host private lobbies themselves. See [HOSTING.md](HOSTING.md) | Yes |
+| Other players, lobbies, chat and voice | Yes, with voice in private lobbies only. See [HOSTING.md](HOSTING.md) | Yes |
 | What you leave | Saved in your own browser | Saved in `data/` for everyone on the server |
 | Everything else | Yes | Yes |
 
@@ -139,7 +139,7 @@ A file ending in `-logic.js` has the rules of something and draws nothing, so te
 | `guide.js`, `guide-logic.js` | Showing a new player around, and how full the bar is for each step |
 | `phone.js`, `phone.css` | The phone: its case, home screen and dock (`DOCK`), and opening apps |
 | `start-view*.js` | The picture behind the start screen: you, standing on the E |
-| `dev.js` | Developer tools |
+| `dev.js` | Developer tools. They only open with `?dev` in the address, because a newcomer who hit the `` ` `` key got a wall of developer buttons, and other players could see the cheats. Start with some on: `?dev&fly&speed=5&clones=20` |
 | `bindings.js`, `menu.js` | Which key does what, and the Esc menu |
 | `posters.js` | Photos and notes, hung on walls or standing where they were left |
 
