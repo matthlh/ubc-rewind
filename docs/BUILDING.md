@@ -78,7 +78,7 @@ A file ending in `-logic.js` has the rules of something and draws nothing, so te
 | File | What it does |
 | --- | --- |
 | `you.js` | Moving, and the camera |
-| `pace.js` | How fast you walk and run. Both are much quicker than real life, because campus is its real size. Rides are set to beat running |
+| `pace.js` | How fast you walk, run and leave the ground. Walking and running are much quicker than real life, because campus is its real size. Rides are set to beat running |
 | `crouch.js` | Crouching. It sits beside the poses, so you can throw or wave while low |
 | `jump.js` | The **Jump** button on phones. A tap is the `Space` key going down, and the jump itself is `jumpUp` in `controls.js`, which the volleyball pad's Jump uses too. It steps aside while that pad shows |
 | `people.js`, `person.js`, `limbs*.js` | Other players, bodies, walking and gestures. `person.js` is one body by itself, so the start screen can use it early |

@@ -712,3 +712,17 @@ test('a ball that is peppered goes from hand to hand and never jumps', () => {
   }
   assert.equal(kinds.size, 6, 'both of them pass, set and hit')
 })
+
+test('a bot jumps as high whatever the frame rate of whoever moves it', () => {
+  for (const fps of [144, 60, 30, 20]) {
+    const [b] = T.makeBots(),
+      plan = { kind: 'spike', at: 0.3, n: 2 },
+      to = { u: b.u, w: b.w, go: true }
+    let top = 0
+    for (let i = 0; i < fps; i++) {
+      T.move(b, to, { phase: 'live' }, plan, i / fps, 1 / fps, () => {})
+      top = Math.max(top, b.up)
+    }
+    assert.ok(Math.abs(top - 0.735) < 0.01, `${top} m at ${fps} frames a second`)
+  }
+})

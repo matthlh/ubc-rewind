@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import make, { padJumps } from '../public/walk/people/jump.js'
+import { JUMP } from '../public/walk/people/pace.js'
 import { listen } from '../public/walk/screen/controls.js'
 
 // A pretend button: it keeps its listeners, so a test can press it.
@@ -54,7 +55,7 @@ test('a tap jumps you only from the ground, as Space does', () => {
   make(game)
   const [button] = made
   button.fire('pointerdown')
-  assert.equal(game.me.vy, 4.3)
+  assert.equal(game.me.vy, JUMP)
   assert.ok(game.keys.has('Space'), 'Space is held while the thumb is down')
   button.fire('pointerup')
   assert.ok(!game.keys.has('Space'))
@@ -73,7 +74,7 @@ test('a tap jumps you only from the ground, as Space does', () => {
   game.me = { up: 0, on: 0, vy: 0 }
   game.cheat.jump = 3.2
   button.fire('pointerdown')
-  assert.equal(game.me.vy, 4.3 * 3.2)
+  assert.equal(game.me.vy, JUMP * 3.2)
 })
 
 test('the button and the Space key go through the same steps', () => {
@@ -98,7 +99,7 @@ test('the button and the Space key go through the same steps', () => {
     make(viaTap)
     made[0].fire('pointerdown')
     assert.deepEqual({ vy: viaTap.me.vy, held: viaTap.keys.has('Space'), order: [...order] }, keyDid)
-    assert.deepEqual(keyDid, { vy: 4.3, held: true, order: [['key', 'Space', 4.3]] })
+    assert.deepEqual(keyDid, { vy: JUMP, held: true, order: [['key', 'Space', JUMP]] })
   } finally {
     delete globalThis.addEventListener
     delete globalThis.document
