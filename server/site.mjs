@@ -1,5 +1,6 @@
 // What the server and scripts/build-site.mjs both need to know, so the live site and the plain files agree.
 import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 
 // Library files the pages may ask for, as /vendor/<name>/...
 export const VENDOR = {
@@ -34,17 +35,40 @@ export function rules(html, others = []) {
 export const TREES = 'ez-tree.es.js'
 export const TREE_PHOTOS = { bark: ['birch', 'oak', 'pine'], leaves: ['ash', 'aspen', 'pine'] }
 const DOT = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'
-export function lightTrees(code) {
+// For phones and the Low graphics level: the same library with the half-size photos from public/textures/small in it.
+export const SMALL_TREES = 'ez-tree.small.js'
+// Which photo is which, as the name in the code and the file its half-size copy has.
+function wanted(code) {
   const table = /\{\s*bark: \{\s*birch: \{[\s\S]*?leaves: \{[^}]*\}\s*\}/.exec(code)?.[0]
-  if (!table) return code
+  if (!table) return null
   const [bark, leaves] = table.split('leaves: {'),
-    drop = new Set()
+    files = new Map()
   for (const [, kind, photos] of bark.matchAll(/(\w+): \{([^{}]*)\}/g))
     for (const [, use, name] of photos.matchAll(/(\w+): \w+\(([\w$]+)/g))
-      if (!TREE_PHOTOS.bark.includes(kind) || !['color', 'normal'].includes(use)) drop.add(name)
+      files.set(
+        name,
+        TREE_PHOTOS.bark.includes(kind) && ['color', 'normal'].includes(use) ? `tree_${kind}_${use}` : null,
+      )
   for (const [, kind, name] of leaves.matchAll(/(\w+): \w+\(([\w$]+)/g))
-    if (!TREE_PHOTOS.leaves.includes(kind)) drop.add(name)
-  return code.replace(/([\w$]+) = "data:image\/\w+;base64,[^"]*"/g, (all, name) =>
-    drop.has(name) ? `${name} = "${DOT}"` : all,
+    files.set(name, TREE_PHOTOS.leaves.includes(kind) ? `tree_${kind}_leaves` : null)
+  return files
+}
+const PHOTO = /([\w$]+) = "data:image\/\w+;base64,([^"]*)"/g
+// The photos the walk uses, as { file, data }, with data in base64.
+export const treePhotos = code => {
+  const files = wanted(code)
+  return [...code.matchAll(PHOTO)].flatMap(([, name, data]) =>
+    files.get(name) ? [{ file: files.get(name), data }] : [],
   )
 }
+// small: gives the half-size copy of a photo, for SMALL_TREES. Without it the photos stay as they are.
+export function lightTrees(code, small) {
+  const files = wanted(code)
+  if (!files) return code
+  return code.replace(PHOTO, (all, name) => {
+    const file = files.get(name)
+    if (file === null) return `${name} = "${DOT}"`
+    return file && small ? `${name} = "data:image/webp;base64,${small(file).toString('base64')}"` : all
+  })
+}
+export const smallPhoto = file => readFileSync(new URL(`../public/textures/small/${file}.webp`, import.meta.url))

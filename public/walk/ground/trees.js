@@ -9,9 +9,13 @@ import { still } from '../engine/herd.js'
 import { blank, ORDER } from './land.js'
 import { addTo, projector, seeded as rand } from '../engine/maths.js'
 
-// Nearly 2 MB, and only needed once the ground and buildings are up. So it comes by itself, and nothing else waits for it.
+// Nearly 2 MB, or 0.7 MB with small photos, and only needed once the ground and buildings are up. So it comes by itself, and nothing else waits for it.
 let library = null
-export const treeLibrary = () => (library ??= again(() => import('/vendor/ez-tree/ez-tree.es.js')))
+// small: the same library with its photos at half size.
+export const treeLibrary = small =>
+  (library ??= again(() =>
+    small ? import('/vendor/ez-tree/ez-tree.small.js') : import('/vendor/ez-tree/ez-tree.es.js'),
+  ))
 
 // Kinds match treeKind() in scripts/build-campus.mjs.
 const KINDS = [

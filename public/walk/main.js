@@ -106,7 +106,7 @@ const first = Promise.all(files),
   photos = { sky: skyPhotos() }
 photos.ground = first.then(() => groundPhotos(small))
 photos.walls = photos.ground.then(() => wallPhotos(small))
-photos.trees = photos.walls.then(treeLibrary)
+photos.trees = photos.walls.then(() => treeLibrary(small))
 for (const p of Object.values(photos)) p.catch(() => {})
 loading(0.03, 'Fetching the campus')
 for (const f of files) f.then?.(() => loading(0.03 + (0.32 * ++landed) / files.length)).catch(() => {})

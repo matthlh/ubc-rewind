@@ -5,7 +5,7 @@ import { existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, dirname, resolve } from 'node:path'
 import { build } from '../scripts/build-site.mjs'
-import { lightTrees, TREE_PHOTOS, TREES, VENDOR } from '../server/site.mjs'
+import { lightTrees, SMALL_TREES, smallPhoto, TREE_PHOTOS, treePhotos, TREES, VENDOR } from '../server/site.mjs'
 import { readForm } from '../public/api.js'
 
 test('the plain-files build has every file it asks for, one folder down', async () => {
@@ -26,6 +26,11 @@ test('the plain-files build has every file it asks for, one folder down', async 
     const html = await readFile(join(out, 'index.html'), 'utf8')
     assert.match(html, /rewind-solo/)
     assert.match(html, /script-src 'self' 'sha256-/)
+    const trees = f => readFile(join(out, 'vendor/ez-tree', f), 'utf8')
+    assert.ok(
+      (await trees(SMALL_TREES)).length < (await trees(TREES)).length * 0.4,
+      'small photos in the small library',
+    )
     for (const f of ['reports.html', 'reports.js']) assert.ok(!existsSync(join(out, f)), `${f} needs a server`)
     const early = html.indexOf('modulepreload')
     assert.ok(early > html.indexOf('</script>', html.indexOf('importmap')), 'preloads have to follow the import map')
@@ -59,10 +64,12 @@ test('the tree library keeps the photos the walk uses and drops the rest', async
   }
 })
 
-test('every ground and wall photo has a half-size copy, for phones and the Low level', async () => {
+test('every ground, wall and tree photo has a half-size copy, for phones and the Low level', async () => {
   const folder = new URL('../public/textures/', import.meta.url),
-    names = (await readdir(folder)).filter(f => /_(diff|nor|arm)\.webp$/.test(f))
-  assert.ok(names.length)
+    code = await readFile(new URL('../' + VENDOR['ez-tree'] + '/' + TREES, import.meta.url), 'utf8'),
+    trees = treePhotos(code).map(p => `${p.file}.webp`),
+    names = [...(await readdir(folder)).filter(f => /_(diff|nor|arm)\.webp$/.test(f)), ...trees]
+  assert.equal(trees.length, 9)
   assert.deepEqual((await readdir(new URL('small/', folder))).sort(), names.sort())
   for (const f of names) {
     const b = await readFile(new URL(`small/${f}`, folder)),
@@ -70,6 +77,9 @@ test('every ground and wall photo has a half-size copy, for phones and the Low l
       size = b.toString('latin1', 12, 16) === 'VP8 ' ? [b.readUInt16LE(26), b.readUInt16LE(28)] : [b.readUIntLE(24, 3) + 1, b.readUIntLE(27, 3) + 1] // prettier-ignore
     assert.deepEqual(size, [512, 512], f)
   }
+  const small = lightTrees(code, smallPhoto)
+  assert.equal([...small.matchAll(/"data:image\/webp;base64,[^"]{1000,}"/g)].length, 9)
+  assert.doesNotMatch(small, /"data:image\/(jpeg|png)/)
 })
 
 test('without a server, the same rules apply to what you leave', () => {
