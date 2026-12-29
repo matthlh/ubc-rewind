@@ -35,8 +35,8 @@ export const CARDS = [
     errand: 3,
     light: 'e',
     say: ({ phone, key }) => [
-      'Choose High five from the emote wheel.',
-      phone ? 'Tap Emote, then tap High five.' : `Hold ${key('KeyT')}, point with the mouse, then let go.`,
+      'Stand close to the guide.',
+      phone ? 'Tap Emote, then tap High five.' : `Hold ${key('KeyT')}, point at High five, then let go.`,
     ],
   },
   {
@@ -51,8 +51,8 @@ export const CARDS = [
     id: 'show-way-to-nest',
     errand: 4,
     say: ({ phone }) => [
-      phone ? 'Pick the Nest, then tap Show the way.' : 'Pick the Nest, then choose Show the way.',
-      'Follow the light to the Nest on foot or by bike.',
+      phone ? 'Open Map again. Pick the Nest.' : 'Open the map again. Pick the Nest.',
+      'Choose Show the way, then follow the light.',
     ],
   },
   {
