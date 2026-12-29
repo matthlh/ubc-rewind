@@ -15,21 +15,19 @@ export default function rewind(game) {
     told = state.latest, // the last year the lobby heard
     at = -Infinity,
     since = null, // when R went down in a public lobby, or null
-    soon = false // the years start going back once your private lobby is open
+    starting = false, // finding out if there is room for your private lobby
+    soon = false // the years start going back once it is open
 
+  // The lobby you are in. When the line to the server drops you walk by yourself, but game.lobby still has the old one.
+  const here = () => (others.ws?.readyState === 1 ? lobby : null)
   // The year of the lobby you are in. Today in a public one, and by yourself.
   function follow() {
     way = 0
     setYear(lobby?.year || state.latest)
     told = state.year
   }
-  lobby?.changed.add(() => {
-    // The host is ahead of what the lobby last heard, so only the others follow it.
-    if (!mayRewind(lobby)) return follow()
-    if (!soon || !lobby.hosting) return
-    soon = false
-    press()
-  })
+  // The host is ahead of what the lobby last heard, so only the others follow it.
+  lobby?.changed.add(() => mayRewind(here()) || follow())
 
   function press() {
     way = wayFrom(way, state.year)
@@ -54,23 +52,26 @@ export default function rewind(game) {
     )
   $('toast').after(warning)
   async function leave() {
+    if (starting) return
+    starting = true
     toast('Starting a private lobby…')
     soon = await lobby.start()
+    starting = false
   }
   // By the clock, not by frames, so a slow computer doesn't make you hold it longer.
   function hold(now) {
-    const holding = game.keys.has('KeyR') && !game.busy() && mustLeave(lobby),
+    const holding = game.keys.has('KeyR') && !game.busy() && mustLeave(here()),
       part = clamp((now - since) / 1000 / HOLD)
     bar.style.transform = `scaleX(${part})`
     warning.hidden = !holding || part === 1
     if (!warning.hidden) return
     since = null
     if (holding) leave()
-    else if (!game.busy() && mustLeave(lobby))
+    else if (!game.busy() && mustLeave(here()))
       toast(`Rewind needs a private lobby. Hold ${game.keyName('KeyR')} to leave this lobby and start one.`)
   }
   // The same on the Friends page, where the first press says what will happen and the second does it.
-  function door() {
+  function wayOut() {
     let sure = false,
       asked = 0 // when you were last asked
     const say = el('p', { className: 'hint', role: 'status' }),
@@ -99,8 +100,8 @@ export default function rewind(game) {
           go.focus()
         },
       })
-    function ask(now) {
-      sure = now
+    function ask(again) {
+      sure = again
       asked = performance.now()
       stay.hidden = !sure
       put(go, sure ? 'Leave and rewind' : 'Rewind campus')
@@ -128,16 +129,16 @@ export default function rewind(game) {
       slider = el('input', { type: 'range', min: FIRST_YEAR, max: state.latest, step: 1 }),
       label = el('label', {}, el('span', {}, 'Rewind campus ', year), slider),
       note = el('p', { className: 'hint' }),
-      out = door(),
+      out = wayOut(),
       node = el('section', { className: 'people-year' }, label, note, out)
     slider.oninput = () => {
-      if (!mayRewind(lobby)) return
+      if (!mayRewind(here())) return
       way = 0
       setYear(slider.valueAsNumber)
     }
     function draw() {
-      const may = mayRewind(lobby),
-        leaving = mustLeave(lobby),
+      const may = mayRewind(here()),
+        leaving = mustLeave(here()),
         now = String(Math.round(state.year))
       node.hidden = !may && !leaving && !pastYear(state)
       label.hidden = !may
@@ -145,7 +146,7 @@ export default function rewind(game) {
       out.hidden = !leaving
       put(year, now)
       if (slider.value !== now) slider.value = now
-      put(note, !may ? `The host set the year to ${now}.` : lobby?.id ? 'Everyone in this lobby sees this year.' : '')
+      put(note, !may ? `The host set the year to ${now}.` : here()?.id ? 'Everyone in this lobby sees this year.' : '')
     }
     draw()
     controls.add({ node, draw })
@@ -156,12 +157,14 @@ export default function rewind(game) {
   return {
     fresh() {
       follow()
-      if (lobby.open) soon = false
+      if (soon && lobby.hosting) press()
+      soon = false
     },
     key(code) {
       if (code !== 'KeyR') return false
-      if (mayRewind(lobby)) press()
-      else if (mustLeave(lobby)) {
+      if (starting) return true
+      if (mayRewind(here())) press()
+      else if (mustLeave(here())) {
         toast('')
         since = performance.now()
       } else toast('Only the host can rewind.')

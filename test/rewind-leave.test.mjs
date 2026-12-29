@@ -44,7 +44,7 @@ function start(where, room = true) {
       keys: new Set(),
       calm: false,
       busy: () => false,
-      others: { send() {} },
+      others: { ws: { readyState: 1 }, send() {} },
       toast: text => text && said.push(text),
       keyName: code => code.slice(-1),
       setYear: year => (state.year = year),
@@ -112,6 +112,35 @@ test('a host still only taps R', () => {
   g.wait(1)
   assert.ok(g.state.year < 2020)
   assert.deepEqual([g.said, g.made], [[], []])
+})
+test('with the server gone you walk by yourself, so R works at once', () => {
+  for (const lobby of [PUBLIC, FRIENDS]) {
+    const g = start(lobby)
+    g.game.others.ws = { readyState: 0 } // trying to get it back
+    g.press()
+    g.wait(1)
+    assert.ok(g.state.year < 2020)
+    assert.deepEqual([g.said, g.made], [[], []])
+  }
+})
+test('holding R again before your lobby opens does not start a second one', () => {
+  const g = start(PUBLIC)
+  for (const _ of [1, 2]) {
+    g.press()
+    g.wait(HOLD + 0.2)
+    g.game.keys.clear()
+  }
+  assert.equal(g.made.length, 1)
+})
+test('going to a friend’s lobby instead forgets about rewinding, also if you become the host there', async () => {
+  const g = start(PUBLIC)
+  g.press()
+  g.wait(HOLD + 0.2)
+  await g.go(FRIENDS)
+  g.game.lobby.hosting = true
+  for (const f of g.game.lobby.changed) f()
+  g.wait(1)
+  assert.equal(g.state.year, 2026)
 })
 test('with no room for a lobby, a private one started later does not rewind by itself', async () => {
   const g = start(PUBLIC, false)

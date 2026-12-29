@@ -17,7 +17,8 @@
 //   arrive(spot)           puts you somewhere: a building's id, or '@lng,lat,turn' as wayTo() in map-places.js writes it
 //   setYear(year)          which buildings, photos and notes are up. Only rewind.js calls it, so a lobby keeps one year. state.year
 //                          is the year now, state.latest today's
-//   rewind                 set by rewind.js: control() makes the year slider for the Friends app
+//   rewind                 set by rewind.js: control() makes the year slider for the Friends app. In a public lobby it is a button to
+//                          a private one instead
 //   timeShown              set by timebar.js: true while the bar at the top is on screen
 //   indoors(x, z)          set by inside.js: the building you, or a spot, are inside of, or null. lid(x, z) is the ceiling's height
 //   button(text, act)      a touch button, only shown on phones
