@@ -2,7 +2,19 @@
 // Its black ring is a compass: marks all the way round, longer at the four directions, and an N in the gap at north.
 import { INK, tilesOf, toScreen } from './map-tiles.js'
 import { placesOf } from './map-places.js'
-import { busAt, drawArrow, drawBus, drawDot, drawPerson, drawYou, measure, spacer, writeName } from './map-marks.js'
+import {
+  busAt,
+  drawArrow,
+  drawBus,
+  drawDot,
+  drawPerson,
+  drawWay,
+  drawYou,
+  measure,
+  spacer,
+  wayAt,
+  writeName,
+} from './map-marks.js'
 import { toEdge } from './waypoint-logic.js'
 
 const NAMES = 4,
@@ -98,6 +110,7 @@ export default function minimap(game) {
     tiles.draw(ctx, lens(size, ratio))
     ctx.save()
     ctx.scale(ratio, ratio)
+    drawWay(ctx, v, wayAt(game), 3.5)
     const room = spacer()
     room(r, cy, 20, 22)
     // Where you are being led: a dot, or an arrow at the rim while it is further off.

@@ -8,6 +8,26 @@ import { MATTE } from './grass.js'
 import { still } from '../engine/herd.js'
 import { blank, ORDER } from './land.js'
 import { addTo, projector, seeded as rand } from '../engine/maths.js'
+import { leafGlow } from './light.js'
+import { tintOf } from './seasons-logic.js'
+
+// What seasons.js needs: the season the trees are painted for, how much detail they have now (the trees line of a graphics
+// level), and the number each tree's colour hangs on.
+export const treeLook = { season: 'summer', detail: null, repaint: null }
+export const seedOf = i => rand(i + 11)
+// Paints every tree for a season. Before the trees are up it only remembers which.
+export function turnTrees(season) {
+  if (season === treeLook.season) return
+  treeLook.season = season
+  treeLook.repaint?.()
+}
+// A copy whose colour is above 2.5 in red is not a tint: its leaves go grey, then take the colour that is 3 less. Blossom,
+// fall colour and winter are drawn this way. See FLAT in seasons-logic.js
+const DYE = `
+#ifdef USE_COLOR
+  if (vColor.r > 2.5) diffuseColor.rgb = (dot(diffuseColor.rgb, vec3(.3, .6, .1)) + .5) * (vColor.rgb - 3.) / vColor.rgb;
+#endif
+`
 
 // Nearly 2 MB, and only needed once the ground and buildings are up. So it comes by itself, and nothing else waits for it.
 let library = null
@@ -85,7 +105,7 @@ async function grow(kind, uniforms, phone) {
   leafMaterial.color.setRGB(...kind.tint)
   const wind = (material, leafy) => {
     material.onBeforeCompile = s => {
-      Object.assign(s.uniforms, { uTime: uniforms.uTime, uSun: uniforms.uSun, uSway: { value: 1 } })
+      Object.assign(s.uniforms, { uTime: uniforms.uTime, uSun: uniforms.uSun, uSway: { value: 1 }, uGlow: leafGlow })
       s.vertexShader = s.vertexShader
         .replace(
           '#include <common>',
@@ -97,15 +117,18 @@ async function grow(kind, uniforms, phone) {
         )
       if (leafy)
         s.fragmentShader = s.fragmentShader
-          .replace('#include <common>', '#include <common>\nvarying float vShade; uniform vec3 uSun;')
-          .replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb *= vShade;')
+          .replace(
+            '#include <common>',
+            '#include <common>\nvarying float vShade; uniform vec3 uSun; uniform float uGlow;',
+          )
+          .replace('#include <map_fragment>', `#include <map_fragment>${DYE}diffuseColor.rgb *= vShade;`)
           .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>\n${MATTE}`)
           // Leaves are the same from both sides, and glow a little with the sun behind them.
           .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(vNormal);')
           .replace(
             '#include <emissivemap_fragment>',
             `vec3 sunV = normalize((viewMatrix * vec4(uSun, 0.)).xyz);
-          totalEmissiveRadiance += diffuseColor.rgb * vec3(1., 1.05, .5) * .55 * pow(max(0., dot(normalize(-vViewPosition), sunV)), 3.) * vShade;`,
+          totalEmissiveRadiance += diffuseColor.rgb * vec3(1., 1.05, .5) * .55 * uGlow * pow(max(0., dot(normalize(-vViewPosition), sunV)), 3.) * vShade;`,
           )
     }
     return material
@@ -252,6 +275,10 @@ export async function plantTrees({ scene, herds, renderer, uniforms, world, camp
   progress(0.85)
   await breathe()
   const close = plantClose({ herds, all, kinds, detail })
+  treeLook.repaint = () => {
+    cards.paint()
+    close.repaint()
+  }
   return {
     count: all.length,
     far: cards.meshes,
@@ -269,16 +296,10 @@ export async function plantTrees({ scene, herds, renderer, uniforms, world, camp
   }
 }
 
-const tint = new THREE.Color()
-// Mostly green, with the odd tree turning early.
-function paint(t) {
-  const a = rand(t.i + 11),
-    b = rand(t.i * 3 + 5),
-    turning = t.kind !== 2 && a > 0.9
-  return turning
-    ? tint.setRGB(1.5 + b * 0.5, 0.92 + b * 0.2, 0.5)
-    : tint.setRGB(0.82 + a * 0.32, 0.85 + b * 0.26, 0.8 + a * 0.2)
-}
+const tint = new THREE.Color(),
+  rgb = [0, 0, 0]
+// Mostly green in summer, with the odd tree turning early. The other seasons are in tintOf, in seasons-logic.js
+const paint = t => tint.fromArray(tintOf(treeLook.season, t.kind, seedOf(t.i), rand(t.i * 3 + 5), rgb))
 function squares(all, size) {
   const cells = new Map()
   for (const t of all) {
@@ -310,7 +331,8 @@ function plantCards({ scene, all, kinds, picture, uniforms }) {
       )
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', `#include <common>\nvarying vec2 vSlot;${lit ? 'varying vec3 vRound;' : ''}`)
-      .replace('#include <map_fragment>', 'diffuseColor *= texture2D(map, vSlot);')
+      // The shadow's own material has no colours, so it is left alone.
+      .replace('#include <map_fragment>', `diffuseColor *= texture2D(map, vSlot);${lit ? DYE : ''}`)
       .replace(
         '#include <normal_fragment_begin>',
         'vec3 normal = normalize((viewMatrix * vec4(vRound, 0.)).xyz); vec3 nonPerturbedNormal = normal; float faceDirection = 1.;',
@@ -360,6 +382,11 @@ function plantCards({ scene, all, kinds, picture, uniforms }) {
   })
   return {
     meshes,
+    // Every tree again, after the season changed.
+    paint() {
+      for (const t of all) t.card.setColorAt(t.slot, paint(t))
+      for (const mesh of meshes) mesh.instanceColor.needsUpdate = true
+    },
     show(t, shown) {
       place(t, shown)
       t.card.instanceMatrix.addUpdateRange(t.slot * 16, 16)
@@ -399,9 +426,17 @@ function plantClose({ herds, all, kinds, detail }) {
     size = new THREE.Vector3()
   let shown = new Set(),
     last = null,
+    stale = false,
     { room, reach } = detail
+  treeLook.detail = detail
   return {
+    // The next follow() colours the full trees again, wherever you stand.
+    repaint() {
+      last = null
+      stale = true
+    },
     detail(d) {
+      treeLook.detail = d
       ;({ room, reach } = d)
       for (const h of herd) h.until[0] = d.full ** 2
       last = null
@@ -432,7 +467,8 @@ function plantClose({ herds, all, kinds, detail }) {
       }
       const come = [...next].filter(t => !shown.has(t)),
         gone = [...shown].filter(t => !next.has(t))
-      if (!come.length && !gone.length) return null
+      if (!come.length && !gone.length && !stale) return null
+      stale = false
       herd.forEach((h, k) => h.changed(used[k]))
       shown = next
       return { come, gone }

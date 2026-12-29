@@ -5,6 +5,7 @@
 //   update(dt, now)  runs every frame.
 //   offer()          { text, d, act } for the E key and the on-screen prompt, or null. d is metres away.
 //   where()          { x, z, yaw } to be drawn as the 99 on the maps, or null. Only bus.js has it.
+//   way()            the way you are taking the player along, as [x, z, x, z, ...], drawn on the maps, or null. See also waypoint
 //   hear(id, m)      another player sent game.others.send({ t: 'do', k: 'name', n: [up to 6 numbers], to: playerId }). m has k, n and to.
 //
 //   fresh()          you are in a lobby, maybe a new one. Forget what other players did. What is different here comes next.
@@ -50,7 +51,15 @@
 //   ragdoll                null until shove.js sets it: ragdoll(body, { vx, vy, vz }, onUp). Makes a makePerson body fall over,
 //                          then stand up where it landed; onUp(x, z) runs when it is standing again. Always call as game.ragdoll?.()
 //   graphics               graphics.level is the numbers in use now: see LEVELS in graphics-logic.js. It can change while you play
+//   daylight               set by daylight.js, from the real sun over campus at the time on game.clock: elevation (radians above the
+//                          horizon), azimuth (radians clockwise from north), phase ('night', 'dawn', 'day', 'sunset' or 'dusk'),
+//                          night (true once twilight is over), light (0 dark to 1 full day), glow (0 to 1, how red the low sun is)
+//                          and real (false while Real daylight is off in Settings: then it is always day). Always read as
+//                          game.daylight?.night, and never keep a copy: the same object is filled in again as the sun moves
 //   traffic                set by cars.js: cars is a list of { x, z, yaw, v, body: 3 points along it }
+//   weather                set by weather.js: the real weather over campus now. kind is 'clear', 'cloud', 'fog', 'rain' or 'snow'.
+//                          cloud, rain, snow and fog go from 0 to 1. windKmh, tempC (null if unknown), at (when it was fetched,
+//                          in ms) and live, false when it is not known or switched off: then it is a clear day
 //   others.ears            functions that hear every message from the server: others.ears.push(m => ...)
 //   lobby                  set by lobby.js when there is a server: id (yours), room, open, host, locked, year, hushed, mutes, blocks,
 //                          name(id), go(room), start() for a new private one, and changed, a Set of functions to call
@@ -80,6 +89,8 @@
 //   ride                   set by rides.js. kind: 'bike', 'scooter', 'board' or null, whatever you are riding now.
 //                          mount(kind, yaw) puts a fresh one under you, standing still. False if you are falling or flying.
 //                          leave() gets off normally, with no fall. leave(true) sends it away too
+//   season                 set by seasons.js: name is 'spring', 'summer', 'fall' or 'winter', and auto is true while it follows
+//                          the game's date. Each player has their own. Always read as game.season?.name
 //
 // Bodies come from makePerson(look) in people.js. Feet at the origin, facing -z, 1.8 m tall.
 //   body.userData.dress(wear)      puts on a costume from costumes.js, as 'hat+outfit'. '' for their own clothes
@@ -104,12 +115,15 @@ import limbs from './people/limbs.js'
 import minimap from './screen/minimap.js'
 import waypoint from './screen/waypoint.js'
 import phone from './screen/phone.js'
+import timetable from './screen/phone-timetable.js'
 import emotes from './people/emotes.js'
 import crouch from './people/crouch.js'
 import jump from './people/jump.js'
 import items from './play/items.js'
 import hoops from './play/hoops.js'
 import squirrel from './play/squirrel.js'
+import nightAnimals from './play/night-animals.js'
+import gulls from './play/gulls.js'
 import volley from './play/volley.js'
 import marker from './play/marker.js'
 import security from './play/security.js'
@@ -123,7 +137,10 @@ import pairs from './people/pairs.js'
 import timebar from './crowd/timebar.js'
 import bus from './travel/bus.js'
 import edge from './ground/edge.js'
+import weather from './ground/weather.js'
+import seasons from './ground/seasons.js'
 import cars from './travel/cars.js'
+import daylight from './ground/daylight.js'
 import lobby from './online/lobby.js'
 import queue from './online/queue.js'
 import voice from './online/voice.js'
@@ -155,7 +172,10 @@ export const MODS = [
   pairs,
   timebar,
   edge,
+  weather,
+  seasons,
   cars,
+  daylight,
   lobby,
   queue,
   voice,
@@ -167,11 +187,14 @@ export const MODS = [
   hoops,
   volley,
   squirrel,
+  nightAnimals,
+  gulls,
   marker,
   security,
   carry,
   board,
   phone,
+  timetable,
   minimap,
   waypoint,
   guide,

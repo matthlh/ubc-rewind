@@ -11,6 +11,7 @@ import { NOISE, pictures, stack } from '../buildings/facade.js'
 import { fixed } from '../engine/herd.js'
 import { cutGround } from '../buildings/inside-logic.js'
 import { farLight } from '../engine/sunlight.js'
+import { skyLook, wetGround } from './light.js'
 
 const SIZE = (GRID - 1) * STEP
 export const SEA = 0.6
@@ -465,6 +466,7 @@ export async function layLand({
       uBox: { value: cover.box },
       tShade: { value: cover.shade.texture },
       uTime: uniforms.uTime,
+      uWet: wetGround,
     })
     farLight(s, uniforms, 'vP', 'normalize(vUp)')
     s.vertexShader = s.vertexShader
@@ -474,7 +476,7 @@ export async function layLand({
       .replace(
         '#include <common>',
         `#include <common>
-      uniform highp sampler2DArray tD; uniform highp sampler2DArray tN; uniform sampler2D wA; uniform sampler2D wB; uniform sampler2D nA; uniform sampler2D nB; uniform sampler2D tShade; uniform vec4 uBox; uniform float uTime;
+      uniform highp sampler2DArray tD; uniform highp sampler2DArray tN; uniform sampler2D wA; uniform sampler2D wB; uniform sampler2D nA; uniform sampler2D nB; uniform sampler2D tShade; uniform vec4 uBox; uniform float uTime; uniform float uWet;
       varying vec3 vP; varying vec3 vUp;
       ${NOISE}
       vec3 rgb(vec2 p, float size, float layer, float turned){
@@ -561,6 +563,10 @@ export async function layLand({
           float lap = smoothstep(wash, wash - .02, vP.y); c = mix(c, vec3(.06, .078, .08), lap * .75);
           float foam = smoothstep(.05, 0., abs(vP.y - wash)) * smoothstep(.3, .85, vnoise(g * 1.6 + uTime * .1) * .6 + vnoise(g * 4.) * .4); c = mix(c, vec3(.42, .44, .43), foam * .7 * smoothstep(160., 30., away));
           damp = max(damp * .7, lap); col = mix(col, c, shore); n3 = mix(n3, mix(vec3((ripple - .5) * .25 * near, 0., 1.), stones, stony), shore); }
+        // Rain darkens everything a little, and roads and paths most. Water stands on them in shallow pools.
+        if (uWet > 0.) {
+          float paved = min(1., hard), pool = smoothstep(.5, .68, big * .6 + mid * .4) * paved * smoothstep(.06, .02, steep);
+          col *= mix(1., mix(.74, .52, paved), uWet); n3.xy *= 1. - .85 * pool * uWet; rgh = mix(rgh, mix(.45, .12, pool), paved * uWet); }
         diffuseColor.rgb = col;`,
       )
       .replace(
@@ -581,7 +587,7 @@ export async function layLand({
       .replace(
         '#include <lights_physical_fragment>',
         `#include <lights_physical_fragment>
-        float wet = clamp(hard, 0., 1.) + B.b * 6. + damp * shore * 2.; material.specularF90 = clamp(.06 + .3 * wet, 0., .62); material.specularColor = material.specularColorBlended = vec3(.004 + .026 * min(wet, 1.));`,
+        float wet = clamp(hard, 0., 1.) + B.b * 6. + damp * shore * 2. + uWet * (.25 + min(1., hard)); material.specularF90 = clamp(.06 + .3 * wet, 0., .62); material.specularColor = material.specularColorBlended = vec3(.004 + .026 * min(wet, 1.));`,
       )
   }
   let geometry
@@ -723,6 +729,8 @@ export async function mountains(land, haze) {
   const g = new THREE.BufferGeometry(),
     material = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, depthWrite: false }),
     peaks = new THREE.Group()
+  // Nothing lights the mountains, so they take the sky's own tint, and go dark with it at night.
+  material.color = skyLook.tint.value
   g.setAttribute('position', new THREE.Float32BufferAttribute(position, 3))
   g.setAttribute('color', new THREE.Float32BufferAttribute(colour, 3))
   g.setIndex(index)
