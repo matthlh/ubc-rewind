@@ -66,7 +66,7 @@ async function open(t) {
 
 test('what a player sends is kept for whoever has the admin secret, and nobody else', async t => {
   const { base, site, send, read } = await open(t)
-  assert.equal((await (await fetch(`${base}/api/health`)).json()).suggestions, true, 'the game asks this first')
+  assert.equal((await (await fetch(`${base}/api/health`)).json()).suggestions, true)
   assert.equal((await send(good)).status, 201)
   // The site is on another address than the server.
   const far = await send({ ...good, text: 'From the site' }, { origin: site })

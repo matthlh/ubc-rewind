@@ -617,6 +617,11 @@ body:has(#phone[open]) .guide {
   grid-template-columns: 1fr;
   gap: 1px;
 }
+.photos-sample button {
+  margin-left: 0;
+  padding: 10px 12px;
+  box-shadow: inset 0 0 0 2px var(--stamp);
+}
 .photos-featured span {
   color: var(--soft);
   font-size: 0.92rem;
@@ -684,6 +689,7 @@ body:has(#phone[open]) .guide {
 .photos-panel figure {
   margin: 0;
 }
+.photos-panel figure canvas,
 .photos-panel figure img,
 .photos-panel figure video {
   display: block;

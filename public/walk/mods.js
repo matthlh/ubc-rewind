@@ -39,7 +39,9 @@
 //                          keyCap(code) in bindings.js draws one that stays right. See bindings.js
 //   openMenu(id)           opens the Esc menu, on a page if you name one: 'people' ('invite' is the same page), 'wardrobe',
 //                          'settings', or 'keys' for the Keybinds tab in Settings. closeMenu() closes it
-//   report()               set by menu.js: opens the suggestions box, or the form if no server takes them
+//   report()               set by menu.js: opens the suggestions box
+//   freeMouse()            lets go of the mouse without that opening the Esc menu. Nothing else may let go of it. mouseLetGo() says
+//                          whether the player did it, on purpose. See screen/mouse.js
 //   closesOn(code)         right after card(): the key that opened it closes it too
 //   invite()               copies a link to this exact spot and your lobby. Resolves to false if the browser won't copy
 //   wheel                  set by emotes.js: open, and close()
@@ -48,8 +50,9 @@
 //                          With choices() too, a list of [value, name], it is a list to pick from instead
 //   guide                  set by guide.js: on, start() for a new player's first day, ready (whether it can start now) and label.
 //                          newcomer is true from Start until that day is over or skipped, for questions that can wait.
-//                          card is the one in the corner that quests share, and welcome() the one before a new player walks
-//   quests                 set by quests.js: on, start() and stop() for one goal at a time
+//                          card is the one in the corner that quests share, and welcome() the one before a new player walks.
+//                          target is where its card sends you, as { x, z }, or null, and sample the photo to add on the last errand
+//   quests                 set by quests.js: on, start() and stop() for one goal at a time, and left, how many are not done yet
 //   memories               photos and notes: list(), leave(fields, file), mine(m), takeDown(m)
 //   clock                  set by crowd.js, and the same for everyone in a server, by the server's own clock. t is minutes on a
 //                          Vancouver clock, ahead how many of them it is set ahead of the real time, or 0. minutes is t since
@@ -174,6 +177,7 @@ import turnKeys from './screen/turn-keys.js'
 import wardrobe from './people/wardrobe.js'
 import guide from './screen/guide.js'
 import quests from './play/quests.js'
+import edgeArrow from './screen/edge-arrow.js'
 import startView from './screen/start-view.js'
 import mainMenu from './screen/main-menu.js'
 import menu from './screen/menu.js'
@@ -231,6 +235,7 @@ export const MODS = [
   waypoint,
   guide,
   quests, // after guide, whose card it shares
+  edgeArrow,
   inside,
   doors,
   tape,

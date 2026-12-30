@@ -415,7 +415,7 @@ export default function make(game) {
     cheat.panel = on
     if (!panel) build()
     panel.hidden = !on
-    if (on) document.exitPointerLock?.()
+    if (on) game.freeMouse()
     else game.canvas.focus()
     refresh()
   }

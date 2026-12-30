@@ -6,6 +6,8 @@ export const SEASONS = ['spring', 'summer', 'fall', 'winter']
 export const NAMES = { spring: 'Spring', summer: 'Summer', fall: 'Fall', winter: 'Winter' }
 // What a player who never touched the switch gets. 'auto' follows the game's date. Any of SEASONS keeps to that one.
 export const START = 'auto'
+// Where the browser keeps what they picked.
+export const KEY = 'rewind-season'
 
 // Guessed: Auto goes by the month alone. March to May is spring, June to August summer, September to November fall, and
 // December to February winter. Real blossom and real colour last a few weeks each, and we have no sourced dates for campus.
@@ -35,7 +37,7 @@ const PINK = 0.7
 export const LATE = 0.12
 
 // A colour with FLAT added is not a tint over green leaves. trees.js turns those leaves grey and gives them the colour
-// itself. Green can't be tinted pink, so blossom, fall colour and winter all go this way. A plain tint never reaches 2.5.
+// itself. Green can't be tinted pink, so blossom and fall colour go this way. A plain tint never reaches 2.5.
 export const FLAT = 3
 export const isFlat = c => c[0] > 2.5
 const flat = (out, r, g, b) => {
@@ -52,6 +54,11 @@ const green = (out, a, b) => {
 }
 export const blossoms = (kind, a) => kind === SMALL && a < BLOSSOM
 export const turns = (kind, a) => kind !== CONIFER && a >= LATE
+
+// Guessed: in winter every leafy tree is bare. trees.js then draws a few thin twigs in place of its leaves, in this colour: red,
+// green and blue, linear.
+export const isBare = (season, kind) => season === 'winter' && kind !== CONIFER
+export const TWIG = [0.115, 0.098, 0.087]
 
 // The colour of one tree. a and b are from 0 to 1 and always the same for the same tree. Writes into out and returns it,
 // so nothing is made each time. Conifers are green all year. Summer is what the game drew before there were seasons.
@@ -70,9 +77,8 @@ export function tintOf(season, kind, a, b, out = [0, 0, 0]) {
     if (k < 0.88) return flat(out, 0.62, 0.09, 0.05)
     return flat(out, 0.42, 0.2, 0.07)
   }
-  // Guessed: in winter leafy trees go a dull brown. They keep their leaves' shape, because a bare crown would need a second
-  // model and a second picture of every kind.
-  if (season === 'winter') return flat(out, 0.2 + b * 0.07, 0.16 + b * 0.05, 0.12 + b * 0.04)
+  // Bare trees have the colour of their twigs already, and are only a little lighter or darker than each other.
+  if (isBare(season, kind)) return out.fill(0.85 + b * 0.3)
   // Summer: mostly green, with the odd tree turning early.
   if (a > 0.9) {
     out[0] = 1.5 + b * 0.5

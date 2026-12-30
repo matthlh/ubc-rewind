@@ -7,6 +7,7 @@ import { goTo } from './map-places.js'
 import { flat, INK, toScreen, trace } from './map-tiles.js'
 import { campusMap } from './map-view.js'
 import { FEATURED, HELP, VIEWS } from './record-data.js'
+import { samplePhoto } from './sample-photo.js'
 import {
   coverage,
   coverageLine,
@@ -163,9 +164,18 @@ export const photosApp = game => ({
       const record = coverage(map.places, all, year),
         shown = inYear(all, year),
         recent = [...shown].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 4),
-        bar = el('i')
+        bar = el('i'),
+        // On the first day, IKB goes first: it is the one to pick.
+        { sample } = game.guide ?? {},
+        first = sample && map.places.find(p => p.id === sample.id)
       bar.style.width = `${(record.done / (record.all || 1)) * 100}%`
       fill(
+        first &&
+          el(
+            'ul',
+            { className: 'photos-list photos-featured photos-sample' },
+            row(first.name, 'IKB. Add the sample photo here.', () => visit(first)),
+          ),
         yearPicker(),
         el('p', { className: 'photos-lead', textContent: `${coverageLine(record, year)}.` }),
         el('div', { className: 'photos-meter' }, bar),
@@ -201,6 +211,8 @@ export const photosApp = game => ({
             el('button', { type: 'button', className: 'photos-go', textContent: 'Go there', onclick: () => walk(p) }),
           ),
         ]
+      const { sample } = game.guide ?? {}
+      if (sample?.id === p.id) return fill(...top, ...samplePhoto(game, sample))
       if (p.home)
         return fill(...top, el('p', { textContent: 'People live here, so you can’t add anything to this building.' }))
       const sections = KINDS.flatMap(([name, kind, none, act]) => {
