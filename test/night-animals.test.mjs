@@ -266,7 +266,11 @@ test('it fades in when it comes and out when it goes, and going indoors does not
 
 // The drawing file, run with a made-up flat game. Nothing is drawn here: this only shows that the models can be built and
 // that the right ones are switched on and off. How they look has to be checked in a browser.
-test('the file that draws them builds both models, shows at most two, and hides them by day', () => {
+test('the file that draws them builds both models, shows at most two, and hides them by day', t => {
+  // Chance is fixed here, so the same animals turn up on every run, and this run brings both kinds. Left to real chance,
+  // about one run in 160 saw only raccoons and failed. three.js draws on the same chance, so a change to the models or
+  // the rules can turn this into an unlucky run: if it then fails with only one kind, pick another number.
+  t.mock.method(Math, 'random', seeded(1))
   const scene = new THREE.Scene(),
     student = { pos: { x: 150, z: 365 } },
     game = {
