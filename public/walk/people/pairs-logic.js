@@ -153,7 +153,8 @@ const FIST = 2.35
 export { FIST }
 // What one person does. mine and theirs are what each chose. Gives { right, left, twist, lean, nod, sign }: twist brings the
 // right shoulder forward, lean tips them forward, and sign is what a rock paper scissors hand shows.
-export function hands({ kind, stage, t }, mine, theirs) {
+// already is how many seconds they have had their hand out for before this began, and wind how much they draw it back first.
+export function hands({ kind, stage, t }, mine, theirs, { already = 0, wind: far = 1 } = {}) {
   const { gap, left, in: pull = 0 } = room({ kind, stage, t }),
     // From somewhere on their own body to the point between them.
     own = (f, r, h) => [f - gap / 2, r - left, h],
@@ -162,35 +163,47 @@ export function hands({ kind, stage, t }, mine, theirs) {
     rest = { ...hand(own(0.08, 0.27, -0.6), [0.2, 0, -1], [0, -1, 0], 0.3), k: 0 }
   if (kind === FIVE) {
     const sway = act ? 0 : Math.sin(t * 5) * 0.012,
-      up = hand(own(0.2, 0.26, 0.3 + sway), [-0.12, 0, 1], [1, 0, 0.1], 0.08),
+      // Far enough in front to see it yourself while you wait.
+      up = hand(own(0.3, 0.15, 0.24 + sway), [-0.12, 0, 1], [1, 0, 0.1], 0.08),
       meet = hand([0, 0, 0.2], [0, -0.16, 1], [1, 0, 0], -0.2)
     if (!act) {
-      const k = stage === 'near' ? smooth(0, 0.35, t) : 1
+      const k = stage === 'near' ? smooth(0, 0.35, t + already) : 1
       out.right = blend(rest, up, k)
       out.twist = -0.12 * k
       return out
     }
+    // A little back first, or there is nothing to swing.
+    const wind = blend(
+        up,
+        hand(own(0.2, 0.17, 0.34), [-0.35, 0, 1], [1, 0, 0.3], 0.12),
+        far * smooth(0, 0.1, t) * (1 - smooth(0.1, 0.25, t)),
+      ),
+      u = clamp((t - 0.08) / (MOMENT[FIVE] - 0.08)),
+      // Slows a little before it lands.
+      hit = lerp(u * u, smooth(0, 1, u), 0.6)
     if (mine) {
       // Goes for it like anyone would, then whips it back over the shoulder.
       const go = smooth(0.02, 0.19, t) * 0.62,
         back = hand(own(-0.02, 0.24, 0.42), [-0.75, 0.05, 0.75], [0.7, 0, 0.7], 0.25),
         away = smooth(0.13, 0.28, t)
-      out.right = blend(blend(blend(up, meet, go), back, away), rest, smooth(0.66, 0.94, t))
+      out.right = blend(blend(blend(wind, meet, go), back, away), rest, smooth(0.66, 0.94, t))
       out.twist = lerp(-0.12, -0.32, away) * (1 - smooth(0.66, 0.94, t))
       out.lean = -0.1 * away * (1 - smooth(0.62, 0.88, t))
       return out
     }
-    // Hits a hand, stops there for a beat and drops. With nothing there it goes on through and down.
-    const hit = clamp((t - 0.04) / (MOMENT[FIVE] - 0.04)) ** 2,
-      wide = hand(own(0.5, 0.0, -0.32), [0.85, -0.2, -0.45], [0.35, -0.3, -0.9], 0.15)
-    out.right = blend(up, meet, hit)
+    // Hits a hand, springs back off it and drops. With nothing there it goes on through and down.
+    const wide = hand(own(0.5, 0.0, -0.32), [0.85, -0.2, -0.45], [0.35, -0.3, -0.9], 0.15)
+    out.right = blend(wind, meet, hit)
     if (theirs) {
       const past = smooth(0.23, 0.41, t)
       out.right = blend(out.right, wide, past)
       out.lean = 0.2 * past * (1 - smooth(0.55, 0.9, t))
+    } else {
+      out.right.at[0] -= 0.04 * smooth(MOMENT[FIVE], MOMENT[FIVE] + 0.09, t)
+      out.lean = 0.06 * smooth(0.12, MOMENT[FIVE], t) * (1 - smooth(0.4, 0.85, t))
     }
-    out.right = blend(out.right, rest, smooth(theirs ? 0.52 : 0.37, theirs ? 0.94 : 0.78, t))
-    out.twist = lerp(-0.12, 0.22, hit) * (1 - smooth(0.4, 0.78, t))
+    out.right = blend(out.right, rest, smooth(theirs ? 0.52 : 0.42, 0.95, t))
+    out.twist = lerp(-0.12, 0.22, hit) * (1 - smooth(0.42, 0.95, t))
     return out
   }
   if (kind === DAP) {
@@ -198,7 +211,7 @@ export function hands({ kind, stage, t }, mine, theirs) {
       // A little past each other, so the fingers close round the edge of the other hand and not through it.
       clasp = { ...hand([0.024, 0, -0.218 + 0.05 * pull], [0.72, 0, 0.69], [0, -1, 0], 0.1), thumb: 0 }
     if (!act) {
-      out.right = blend(rest, low, stage === 'near' ? smooth(0, 0.4, t) : 1)
+      out.right = blend(rest, low, stage === 'near' ? smooth(0, 0.4, t + already) : 1)
       return out
     }
     clasp.curl = lerp(0.1, 1.3, smooth(0.24, 0.35, t))
@@ -222,7 +235,7 @@ export function hands({ kind, stage, t }, mine, theirs) {
     shown = act ? smooth(MOMENT[RPS] - 0.12, MOMENT[RPS] + 0.04, t) : 0,
     lift = act && t < MOMENT[RPS] ? Math.sin((beat % 1) * Math.PI) * 0.17 : 0,
     down = act ? smooth(LASTS[RPS] - 0.5, LASTS[RPS] - 0.1, t) : 0,
-    ready = stage === 'near' ? smooth(0, 0.4, t) : 1,
+    ready = stage === 'near' ? smooth(0, 0.4, t + already) : 1,
     fist = hand(own(0.33, 0.1, -0.27 + lift), [1, -0.25, 0.1], [-0.1, -1, 0], FIST),
     plate = hand(own(0.31, 0.06, -0.375), [0.55, 0.75, 0], [0, 0, 1], 0.1, [0, -0.9, -0.7])
   const open = [
@@ -241,6 +254,13 @@ export const waiting = (kind, t) => hands({ kind, stage: 'near', t }, null, null
 
 // The height of someone's shoulders out in the world. A body is a person from makePerson.
 export const shoulder = body => body.position.y + 1.42 * body.scale.x * body.userData.bones.all.scale.x
+// How far you see your own hand drawn back for the slap. All the way would take it off the screen.
+export const OWN_WIND = 0.25
+// The point someone's hands go by while they still have to walk: where the middle would be if they were in place already.
+export function before(at, high, yaw, now) {
+  const own = stand({ x: 0, z: 0, yaw }, 'a', room(now))
+  return { x: at.x - own.x, y: high, z: at.z - own.z }
+}
 // Turns what hands() says for someone facing yaw into places and directions out in the world, which is what the pair pose in
 // limbs-motion.js wants. mid is the point between the two people, at the height of their shoulders.
 export function outside(plan, yaw, mid) {

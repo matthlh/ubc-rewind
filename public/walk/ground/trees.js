@@ -1,5 +1,6 @@
 // Trees where UBC's survey says they are, at their measured heights.
-// The closest ones are full 3D. The rest are pictures of those same trees, taken when the page loads.
+// The closest ones are full 3D. The rest are pictures of those same trees, taken when the page loads. In winter leafy trees
+// lose their leaves, and when that starts or ends their pictures are taken again.
 import { again } from '../engine/again.js'
 import * as THREE from 'three'
 import { LEVELS } from '../engine/graphics-logic.js'
@@ -8,8 +9,10 @@ import { MATTE } from './grass.js'
 import { still } from '../engine/herd.js'
 import { blank, ORDER } from './land.js'
 import { addTo, projector, seeded as rand } from '../engine/maths.js'
+import { store } from '../engine/store.js'
 import { leafGlow } from './light.js'
-import { tintOf } from './seasons-logic.js'
+import { peek } from './peek-logic.js'
+import { CONIFER, isBare, KEY, pick, START, tintOf, TWIG } from './seasons-logic.js'
 
 // What seasons.js needs: the season the trees are painted for, how much detail they have now (the trees line of a graphics
 // level), and the number each tree's colour hangs on.
@@ -22,7 +25,7 @@ export function turnTrees(season) {
   treeLook.repaint?.()
 }
 // A copy whose colour is above 2.5 in red is not a tint: its leaves go grey, then take the colour that is 3 less. Blossom,
-// fall colour and winter are drawn this way. See FLAT in seasons-logic.js
+// and fall colour are drawn this way. See FLAT in seasons-logic.js
 const DYE = `
 #ifdef USE_COLOR
   if (vColor.r > 2.5) diffuseColor.rgb = (dot(diffuseColor.rgb, vec3(.3, .6, .1)) + .5) * (vColor.rgb - 3.) / vColor.rgb;
@@ -44,6 +47,13 @@ const KINDS = [
   { preset: 'Pine Medium', height: 19, tint: [0.62, 0.78, 0.62], leaves: 1 },
   { preset: 'Aspen Medium', height: 11, tint: [0.95, 1, 0.6], leaves: 1 },
 ]
+// The colour of bark. The full trees and their pictures share it, or a trunk would change as you walk up to it.
+const BARK = 0xb9b0a6
+// How see-through a point of a leaf can be and still be drawn. Twigs are so thin that they fade out sooner.
+const EDGE = 0.45,
+  THIN = 0.2
+// In winter one leaf in this many stays, as a bare twig.
+const FEWER = 4
 const ready = async t => {
   for (let i = 0; t && !(t.image?.complete && t.image.naturalWidth) && i < 200; i++)
     await new Promise(r => setTimeout(r, 25))
@@ -105,7 +115,7 @@ async function grow(kind, uniforms, phone) {
   leaf.geometry.setAttribute('shade', new THREE.BufferAttribute(shade, 1))
   // Every two crossed cards, 8 points, are one leaf.
   const thin = thinner(leaf.geometry, 8)
-  const leafMaterial = new THREE.MeshStandardMaterial({ map, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.8 })
+  const leafMaterial = new THREE.MeshStandardMaterial({ map, alphaTest: EDGE, side: THREE.DoubleSide, roughness: 0.8 })
   leafMaterial.color.setRGB(...kind.tint)
   const wind = (material, leafy) => {
     material.onBeforeCompile = s => {
@@ -138,7 +148,7 @@ async function grow(kind, uniforms, phone) {
     return material
   }
   const barkMaterial = wind(
-    new THREE.MeshStandardMaterial({ map: barkMap, normalMap: barkNormal, roughness: 0.95, color: 0xb9b0a6 }),
+    new THREE.MeshStandardMaterial({ map: barkMap, normalMap: barkNormal, roughness: 0.95, color: BARK }),
     false,
   )
   return {
@@ -148,11 +158,74 @@ async function grow(kind, uniforms, phone) {
     farLeaf: thin,
     barkMaterial,
     leafMaterial: wind(leafMaterial, true),
+    // What the shadow of its leaves is drawn with.
+    depth: new THREE.MeshDepthMaterial({
+      depthPacking: THREE.RGBADepthPacking,
+      map,
+      alphaTest: EDGE,
+      side: THREE.DoubleSide,
+    }),
+    // The leaves it has in summer and in winter, for the full shape and the simpler one.
+    summer: [leaf.geometry.index, thin.index],
+    winter: [fewer(leaf.geometry.index), fewer(thin.index)],
+    bare: false,
     map,
     barkMap,
     width: width / height,
     kind,
   }
+}
+
+// Every fourth leaf, by the 12 corners of its two crossed cards.
+function fewer(index) {
+  const keep = []
+  for (let i = 0; i < index.count; i += 12 * FEWER) for (let k = 0; k < 12; k++) keep.push(index.getX(i + k))
+  return new THREE.BufferAttribute(new Uint32Array(keep), 1)
+}
+// A bare twig that forks as it grows up from the bottom, in white. It stands where a leaf would.
+let twig = null
+function twigs() {
+  if (twig) return twig
+  const size = 256,
+    c = Object.assign(document.createElement('canvas'), { width: size, height: size }),
+    ctx = c.getContext('2d')
+  // White you can't see, so that the edges don't go black in the smaller versions.
+  ctx.fillStyle = 'rgba(255,255,255,.004)'
+  ctx.fillRect(0, 0, size, size)
+  ctx.strokeStyle = '#fff'
+  ctx.lineCap = 'round'
+  let n = 0
+  const branch = (x, y, angle, long, wide) => {
+    const steps = 4
+    for (let i = 1; i <= steps; i++) {
+      const to = [x + (Math.sin(angle) * long) / steps, y - (Math.cos(angle) * long) / steps]
+      ctx.lineWidth = wide * (1 - (i / steps) * 0.35)
+      ctx.beginPath()
+      ctx.moveTo(x, y)
+      ctx.lineTo(...to)
+      ctx.stroke()
+      ;[x, y] = to
+      angle += (rand(++n) - 0.5) * 0.3
+      if (wide > 2.2) branch(x, y, angle + (i % 2 ? 1 : -1) * (0.5 + rand(++n) * 0.4), long * 0.5, wide * 0.65)
+    }
+  }
+  branch(size / 2, size, 0, size * 0.88, 6)
+  twig = new THREE.CanvasTexture(c)
+  twig.colorSpace = THREE.SRGBColorSpace
+  return twig
+}
+// Puts every kind in leaf or bare, whichever the season says. Gives the ones that changed.
+function dress(kinds) {
+  return kinds.filter((k, i) => {
+    const bare = isBare(treeLook.season, i)
+    if (bare === k.bare) return false
+    k.bare = bare
+    for (const m of [k.leafMaterial, k.depth])
+      Object.assign(m, { map: bare ? twigs() : k.map, alphaTest: bare ? THIN : EDGE })
+    k.leafMaterial.color.setRGB(...(bare ? TWIG : k.kind.tint))
+    ;[k.leaf, k.farLeaf].forEach((g, j) => g.setIndex((bare ? k.winter : k.summer)[j]))
+    return true
+  })
 }
 
 // Half the leaves, each drawn bigger. From 30 m away nobody can tell.
@@ -203,12 +276,13 @@ function straighter(g, branches) {
   return out.setIndex(index)
 }
 
-// Take a flat picture of each kind, side by side.
-function photograph(renderer, kinds) {
-  const size = 1024,
-    look = { colorSpace: THREE.SRGBColorSpace },
-    target = new THREE.WebGLRenderTarget(size, size, look),
-    all = blank(renderer, size * kinds.length, size, { ...look, anisotropy: 4 })
+// Room for a flat picture of each kind, side by side.
+const SIDE = 1024
+const album = (renderer, kinds) =>
+  blank(renderer, SIDE * kinds.length, SIDE, { colorSpace: THREE.SRGBColorSpace, anisotropy: 4 })
+// Take the pictures of these kinds, over the ones that were there.
+function photograph(renderer, all, kinds, some) {
+  const target = new THREE.WebGLRenderTarget(SIDE, SIDE, { colorSpace: THREE.SRGBColorSpace })
   const tone = renderer.toneMapping,
     old = renderer.getClearColor(new THREE.Color()),
     oldAlpha = renderer.getClearAlpha(),
@@ -216,14 +290,10 @@ function photograph(renderer, kinds) {
   renderer.toneMapping = THREE.NoToneMapping
   renderer.setClearColor(new THREE.Color().setRGB(0.05, 0.07, 0.025), 0)
   renderer.autoClear = true
-  kinds.forEach((k, i) => {
+  some.forEach((k, i) => {
     const scene = new THREE.Scene(),
-      shot = new THREE.MeshBasicMaterial({
-        map: k.map,
-        alphaTest: 0.45,
-        side: THREE.DoubleSide,
-        color: k.leafMaterial.color,
-      })
+      { map, alphaTest, color } = k.leafMaterial,
+      shot = new THREE.MeshBasicMaterial({ map, alphaTest, color, side: THREE.DoubleSide })
     shot.onBeforeCompile = s => {
       s.vertexShader = s.vertexShader
         .replace('#include <common>', '#include <common>\nattribute float shade; varying float vShade;')
@@ -232,25 +302,25 @@ function photograph(renderer, kinds) {
         .replace('#include <common>', '#include <common>\nvarying float vShade;')
         .replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb *= vShade;')
     }
-    scene.add(
-      new THREE.Mesh(k.leaf, shot),
-      new THREE.Mesh(k.bark, new THREE.MeshBasicMaterial({ map: k.barkMap, color: 0x8d867e })),
-    )
+    const wood = new THREE.MeshBasicMaterial({ map: k.barkMap, color: BARK })
+    // Bare, it is the simpler shape, which is what the picture takes over from.
+    scene.add(new THREE.Mesh(k.bare ? k.farLeaf : k.leaf, shot), new THREE.Mesh(k.bark, wood))
     const w = Math.max(0.5, k.width),
       camera = new THREE.OrthographicCamera(-w, w, 1.01, 0, -5, 5)
     k.half = w
     renderer.setRenderTarget(target)
     renderer.render(scene, camera)
     // The smaller versions are made once, after the last one.
-    all.mipmapsAutoUpdate = i === kinds.length - 1
-    renderer.copyTextureToTexture(target.texture, all, null, new THREE.Vector2(i * size, 0))
+    all.mipmapsAutoUpdate = i === some.length - 1
+    renderer.copyTextureToTexture(target.texture, all, null, new THREE.Vector2(kinds.indexOf(k) * SIDE, 0))
+    shot.dispose()
+    wood.dispose()
   })
   renderer.setRenderTarget(null)
   renderer.setClearColor(old, oldAlpha)
   renderer.toneMapping = tone
   renderer.autoClear = auto
   target.dispose()
-  return all
 }
 
 export async function plantTrees({ scene, herds, renderer, uniforms, world, campus, land, phone, detail, progress }) {
@@ -260,7 +330,11 @@ export async function plantTrees({ scene, herds, renderer, uniforms, world, camp
     progress((kinds.length / KINDS.length) * 0.7)
     await breathe()
   }
-  const picture = photograph(renderer, kinds)
+  // seasons.js comes later and says for sure, but the far shadows are drawn before that.
+  treeLook.season = pick(peek().season ?? store.get(KEY, START), new Date().getMonth()).name
+  dress(kinds)
+  const picture = album(renderer, kinds)
+  photograph(renderer, picture, kinds, kinds)
   await breathe()
 
   let all = (land.trees ?? world.trees).map(([x, z, h, kind], i) => ({
@@ -280,6 +354,8 @@ export async function plantTrees({ scene, herds, renderer, uniforms, world, camp
   await breathe()
   const close = plantClose({ herds, all, kinds, detail })
   treeLook.repaint = () => {
+    const changed = dress(kinds)
+    if (changed.length) photograph(renderer, picture, kinds, changed)
     cards.paint()
     close.repaint()
   }
@@ -320,8 +396,18 @@ function plantCards({ scene, all, kinds, picture, uniforms }) {
     vec3 c0 = instanceMatrix[3].xyz, sc = vec3(instanceMatrix[0][0], instanceMatrix[1][1], instanceMatrix[2][2]);
     vec3 look = ${facing}; vec3 right = normalize(vec3(look.z, 0., -look.x) + vec3(1e-4, 0., 0.));
     transformed = vec3(right.x * position.x, position.y, right.z * position.x * sc.x / max(sc.z, 1e-5));`
+  // From far off bare branches are thinner than a point of the picture. They would be gone, or black from the nothing behind
+  // them, so they count for more and get their own colour back.
+  const bare = { value: 1 },
+    BARE = `
+      bool thin = uBare > 0. && floor(vSlot.x * ${kinds.length}.) != ${CONIFER}.;
+      vec4 tree = texture2D(map, vSlot, thin ? -1.5 : 0.);
+      if (thin) tree = vec4(tree.rgb / max(tree.a, .05), tree.a * uBare);
+      diffuseColor *= tree;`,
+    count = () => (bare.value = kinds.some(k => k.bare) ? 1.1 : 0)
+  count()
   const slots = (s, facing, lit) => {
-    Object.assign(s.uniforms, { uSun: uniforms.uSun })
+    Object.assign(s.uniforms, { uSun: uniforms.uSun, uBare: bare })
     s.vertexShader = s.vertexShader
       .replace(
         '#include <common>',
@@ -334,9 +420,12 @@ function plantCards({ scene, all, kinds, picture, uniforms }) {
         ${lit ? 'vRound = normalize(right * (uv.x - .5) * 2.4 + vec3(0., 1., 0.) * (uv.y - .3) * 1.3 + normalize(vec3(look.x, 0., look.z)) * .75);' : ''}`,
       )
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying vec2 vSlot;${lit ? 'varying vec3 vRound;' : ''}`)
+      .replace(
+        '#include <common>',
+        `#include <common>\nuniform float uBare; varying vec2 vSlot;${lit ? 'varying vec3 vRound;' : ''}`,
+      )
       // The shadow's own material has no colours, so it is left alone.
-      .replace('#include <map_fragment>', `diffuseColor *= texture2D(map, vSlot);${lit ? DYE : ''}`)
+      .replace('#include <map_fragment>', `${BARE}${lit ? DYE : ''}`)
       .replace(
         '#include <normal_fragment_begin>',
         'vec3 normal = normalize((viewMatrix * vec4(vRound, 0.)).xyz); vec3 nonPerturbedNormal = normal; float faceDirection = 1.;',
@@ -388,6 +477,7 @@ function plantCards({ scene, all, kinds, picture, uniforms }) {
     meshes,
     // Every tree again, after the season changed.
     paint() {
+      count()
       for (const t of all) t.card.setColorAt(t.slot, paint(t))
       for (const mesh of meshes) mesh.instanceColor.needsUpdate = true
     },
@@ -404,17 +494,11 @@ function plantClose({ herds, all, kinds, detail }) {
   const { room: most, reach: furthest } = LEVELS.high.trees,
     cells = squares(all, furthest),
     herd = kinds.map(k => {
-      const depth = new THREE.MeshDepthMaterial({
-        depthPacking: THREE.RGBADepthPacking,
-        map: k.map,
-        alphaTest: 0.45,
-        side: THREE.DoubleSide,
-      })
       const level = (bark, leaf, until) => ({
         until,
         parts: [
           { geometry: bark, material: k.barkMaterial, plain: true },
-          { geometry: leaf, material: k.leafMaterial, depth },
+          { geometry: leaf, material: k.leafMaterial, depth: k.depth },
         ],
       })
       return herds.add({
@@ -436,6 +520,12 @@ function plantClose({ herds, all, kinds, detail }) {
   return {
     // The next follow() colours the full trees again, wherever you stand.
     repaint() {
+      // Every level draws with its own copy of the shape, so the leaves are changed there too.
+      herd.forEach((h, i) => {
+        const { leaf, farLeaf } = kinds[i]
+        for (const levels of [h.see, h.cast])
+          levels.forEach((l, j) => l.meshes[1].geometry.setIndex([leaf, farLeaf][j].index))
+      })
       last = null
       stale = true
     },

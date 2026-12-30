@@ -8,6 +8,7 @@ import { addTo, eachSquare, projector, QUAD } from '../engine/maths.js'
 import { farLight } from '../engine/sunlight.js'
 import { facadeMaterial, styleFor, SINK_V } from './facade.js'
 import { HANDBUILT, outside } from './handbuilt.js'
+import { draft, DRAFT_F, DRAFT_V } from './ikb-look.js'
 import { SIZES, sizeOf } from './doors-logic.js'
 import { fixed, still } from '../engine/herd.js'
 import { Kit } from './kit.js'
@@ -635,18 +636,27 @@ function clockTower(building) {
 export function sinking(material, uniforms, lit = false) {
   material.onBeforeCompile = shader => {
     if (lit) farLight(shader, uniforms, 'vAt', 'normalize(vUpward)')
-    shader.uniforms.uYear = uniforms.uYear
+    Object.assign(shader.uniforms, { uYear: uniforms.uYear, uDraft: draft })
     shader.vertexShader = shader.vertexShader
       .replace(
         '#include <common>',
-        '#include <common>\nattribute float aYear; attribute float aTop; uniform float uYear; varying float vY; varying vec3 vAt; varying vec3 vUpward;',
+        `#include <common>\nattribute float aYear; attribute float aTop; uniform float uYear; varying float vY; varying vec3 vAt; varying vec3 vUpward; ${DRAFT_V.common}`,
       )
       .replace(
         '#include <begin_vertex>',
-        `#include <begin_vertex>\n${SINK_V}\nvY = transformed.y; vAt = transformed; vUpward = vec3(0., 1., 0.);\n${lit ? 'vUpward = normal;' : ''}`,
+        `#include <begin_vertex>\n${SINK_V}\n${DRAFT_V.main}\nvY = transformed.y; vAt = transformed; vUpward = vec3(0., 1., 0.);\n${lit ? 'vUpward = normal;' : ''}`,
       )
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying float vY; varying vec3 vAt; varying vec3 vUpward;')
+      .replace(
+        '#include <common>',
+        `#include <common>\nvarying float vY; varying vec3 vAt; varying vec3 vUpward;\n${DRAFT_F}\nvec3 drawn = ${lit ? 'PAPER' : 'PANE'};`,
+      )
+      // IKB as a drawing. roof.js puts lines on it.
+      .replace(
+        '#include <color_fragment>',
+        '#include <color_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb, drawn, vDraft);',
+      )
+      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor *= 1. - vDraft;')
       .replace('#include <clipping_planes_fragment>', 'if (vY < -.02) discard;\n')
   }
   return material

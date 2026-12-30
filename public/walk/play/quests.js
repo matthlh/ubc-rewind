@@ -91,6 +91,9 @@ export default function make(game) {
     get on() {
       return quests.on
     },
+    get left() {
+      return quests.undone
+    },
     start: () => quests.start(),
     stop() {
       quests.stop()

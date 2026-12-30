@@ -3,16 +3,25 @@ import assert from 'node:assert/strict'
 import * as THREE from 'three'
 import { inside, readBuildings, Walls } from '../public/walk/buildings/campus.js'
 import { Land } from '../public/walk/ground/land.js'
+import { STOPS } from '../public/walk/screen/guide-logic.js'
+import { makeStudent } from '../public/walk/screen/guide-student.js'
 import { JOG, RUN, WALK } from '../public/walk/people/pace.js'
 import { makePerson } from '../public/walk/people/people.js'
 import make, {
   cleanPush,
+  CONTACT,
+  DOWN,
   Guard,
+  held,
+  lean,
   measure,
   pickTarget,
   pushPower,
   Rag,
+  REACH,
+  SEEK,
   startPoints,
+  STUMBLE,
   takeShove,
   wear,
 } from '../public/walk/people/shove.js'
@@ -179,6 +188,7 @@ test('you push whoever is in front of you', () => {
     away = at(0, -2)
   assert.equal(pickTarget(me, [far, near, behind, beside, away]), near)
   assert.equal(pickTarget(me, [behind, beside, away]), null)
+  assert.equal(pickTarget(me, [far]), null, 'further than your arms and a step')
   assert.equal(pickTarget({ ...me, yaw: Math.PI }, [near, behind]), behind)
   assert.equal(
     pickTarget({ ...me, yaw: -Math.PI / 2 }, [near, beside]),
@@ -186,6 +196,43 @@ test('you push whoever is in front of you', () => {
     'yaw turns left, so -90 degrees faces east',
   )
   assert.ok(pushPower(WALK) < 0.6 && pushPower(JOG) > 0.6 && pushPower(NaN) < 0.6 && pushPower(1e9) === 1)
+})
+
+test('a push reaches no further than it did before walking got quicker', () => {
+  // How near someone has to be when you press the key, if you keep going: 2.3 m at a walk and 3.6 m at a run, until 2026-12-27.
+  const from = speed => REACH + speed * SEEK
+  assert.ok(from(WALK) > 1.8 && from(WALK) <= 2.33, `${from(WALK)} m at a walk`)
+  assert.ok(from(RUN) > 3 && from(RUN) <= 3.62, `${from(RUN)} m at a run`)
+  assert.ok(SEEK - CONTACT >= 0.05, 'time enough for a few tries, even at 30 frames a second')
+})
+
+test('the arms are out when a push lands, and they get most of the way there', () => {
+  for (const look of [0, 1, 2, 3])
+    for (const speed of [0, WALK]) {
+      const p = makePerson(look),
+        far = []
+      for (let t = 0; t < 1; t += 1 / 60) p.userData.walk(speed, 1 / 60)
+      p.userData.pose('push')
+      for (let t = 0; t < 0.5; t += 1 / 60) {
+        p.userData.walk(speed, 1 / 60)
+        p.updateMatrixWorld(true)
+        far.push(-p.userData.bones.handR.localToWorld(new THREE.Vector3(0, -0.07, 0)).z)
+      }
+      const most = Math.max(...far)
+      assert.ok(most > 0.75 && most < 1, `palms ${most} m ahead`)
+      assert.ok(far[Math.round(CONTACT * 60)] > most - 0.05, `${far[Math.round(CONTACT * 60)]} of ${most} m at contact`)
+    }
+})
+
+test('a push tips someone the way it went, whichever way they face', () => {
+  for (const yaw of [0, 1.2, Math.PI, -2]) {
+    const p = makePerson(3)
+    p.rotation.y = yaw
+    lean(p, { vx: 0, vz: -2 }, 0.5)
+    p.updateMatrixWorld(true)
+    const top = p.localToWorld(new THREE.Vector3(0, 1.5, 0))
+    assert.ok(top.z < -0.3 && Math.abs(top.x) < 0.05, `the top went to ${top.x}, ${top.z}`)
+  }
 })
 
 test('nobody can be kept on the ground, and the switch stops everything', () => {
@@ -395,6 +442,58 @@ test('forty falling at once all get up, and a light shove is only a stumble', ()
   assert.equal(takeShove(game, bodies[0], 5, 0, 1), 'down')
 })
 
+// The guide of the first day at one of their stops, with you three metres off.
+function guided(stop) {
+  const { game, mod, scene } = world()
+  Object.assign(game, { THREE, scene })
+  game.me.pos.set(stop.x + 3, land.at(stop.x + 3, stop.z), stop.z)
+  const student = makeStudent(game),
+    frame = () => {
+      student.update(1 / 60, stop, false)
+      mod.update(1 / 60)
+    }
+  frame()
+  frame()
+  const [guide] = game.crowd
+  return { guide, frame, body: guide.body }
+}
+test('a light push makes the guide lean and stumble a little way, with no jump, and then they walk back', () => {
+  const { guide, frame, body } = guided(STOPS.e),
+    { pos } = guide,
+    from = { ...pos }
+  let most = 0,
+    tip = 0,
+    far = 0
+  guide.shove(0, 3.5, DOWN - 0.05)
+  for (let t = 0; t < STUMBLE + 0.1; t += 1 / 60) {
+    const was = { ...pos }
+    frame()
+    most = Math.max(most, Math.hypot(pos.x - was.x, pos.z - was.z))
+    tip = Math.max(tip, Math.abs(body.rotation.x) + Math.abs(body.rotation.z))
+    far = Math.max(far, Math.hypot(pos.x - from.x, pos.z - from.z))
+  }
+  assert.ok(most < 0.08, `${most} m in one frame`)
+  assert.ok(tip > 0.2, `leans ${tip}`)
+  assert.ok(far > 0.3 && far < 1.2, `${far} m`)
+  assert.ok(!body.userData.limp)
+  for (let t = 0; t < 3; t += 1 / 60) frame()
+  assert.ok(Math.hypot(pos.x - from.x, pos.z - from.z) < 0.35)
+})
+test('on the bench a light push only startles the guide, and a hard one has them off it', () => {
+  const { guide, frame, body } = guided(STOPS.bench),
+    { x, z } = guide.pos
+  assert.equal(body.userData.act, 'sit')
+  guide.shove(3, 0, DOWN - 0.05)
+  assert.ok(body.userData.startled > 0)
+  for (let i = 0; i < 40; i++) {
+    frame()
+    assert.deepEqual([guide.pos.x, guide.pos.z], [x, z])
+    assert.equal(body.userData.act, 'sit')
+  }
+  guide.shove(3, 0, DOWN)
+  assert.ok(body.userData.limp)
+})
+
 test('a long drop knocks you over, a jump does not', () => {
   const { game, run } = world(),
     { me, body } = game,
@@ -439,12 +538,19 @@ test('F pushes the student in front of you, harder when you run', () => {
   assert.equal(mod.key('KeyF'), true)
   assert.equal(me.act, 'push')
   mod.key('KeyF')
+  run(CONTACT - 0.05)
+  assert.equal(hits.length, 0, 'your arms are not out yet')
+  run(0.1)
   assert.equal(hits.length, 1, 'one push at a time')
+  me.vz = -RUN
+  run(1 / 60)
+  assert.ok(Math.abs(me.vz) < 1, 'and it holds you back')
   assert.ok(hits[0][1] < -1 && Math.abs(hits[0][0]) < 0.1 && hits[0][2] < 0.6)
   run(1)
   assert.equal(me.act, '')
   me.speed = RUN
   mod.key('KeyF')
+  run(CONTACT + 0.05)
   assert.ok(hits[1][2] > 0.9 && hits[1][1] < hits[0][1])
   run(1)
   sam.body.userData.limp = true
@@ -455,6 +561,54 @@ test('F pushes the student in front of you, harder when you run', () => {
   assert.ok(game.body.userData.limp)
 })
 
+test('your arms always go out with a push, or there is no push', () => {
+  const { game, mod, run } = world(),
+    { me, body } = game,
+    hits = [],
+    pos = { x: me.pos.x, y: me.pos.y, z: me.pos.z - 1 }
+  game.crowd.add({ name: 'Sam', pos, shove: (...a) => hits.push(a) })
+  for (const act of ['wave', 'dance', 'cheer', 'throw']) {
+    hits.length = 0
+    me.act = act
+    assert.equal(mod.key('KeyF'), true)
+    assert.equal(me.act, 'push', act)
+    assert.equal(body.userData.act, 'push', act)
+    run(1)
+    assert.equal(hits.length, 1, act)
+  }
+  for (const act of ['bike', 'sit', 'lift', 'pair']) {
+    me.act = act
+    mod.key('KeyF')
+    run(1)
+    assert.equal(me.act, act)
+    assert.equal(hits.length, 1, `${act} needs your hands`)
+  }
+})
+
+test('someone who walks into your arms just after you put them out is pushed, and later is too late', () => {
+  for (const [late, pushed] of [
+    [CONTACT + 0.03, 1],
+    [SEEK + 0.05, 0],
+  ]) {
+    const { game, mod, run } = world(),
+      { me } = game,
+      hits = [],
+      pos = { x: me.pos.x, y: me.pos.y, z: me.pos.z - 2 }
+    game.crowd.add({ name: 'Sam', pos, shove: (...a) => hits.push(a) })
+    mod.key('KeyF')
+    run(late)
+    pos.z = me.pos.z - 1.2
+    run(0.5)
+    assert.equal(hits.length, pushed)
+  }
+})
+
+test('landing a push slows you down, so you do not run through them', () => {
+  const me = { pos: { x: 0, z: 0 }, vx: 0, vz: -RUN }
+  assert.ok(Math.hypot(...held(me, { x: 0, z: -1.2 })) < 1)
+  assert.ok(Math.abs(held(me, { x: 0, z: -0.8 })[1]) < 1e-9, 'no closer than an arm')
+  assert.ok(held({ ...me, vz: 2 }, { x: 0, z: -0.5 })[1] > 0, 'but you can back off')
+})
 test('a phone in the hand does not change how long an arm is', () => {
   const plain = makePerson(7),
     texting = makePerson(7)

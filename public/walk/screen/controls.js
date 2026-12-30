@@ -1,6 +1,7 @@
 // Keys, mouse and thumbs. Fills game.keys and turns you, and tells movement what you are asking for.
 import { codeOf } from './bindings.js'
 import { lookHint } from './look-logic.js'
+import { makeMouse } from './mouse.js'
 import { JUMP } from '../people/pace.js'
 import { VIEWS } from '../people/view-logic.js'
 
@@ -15,7 +16,6 @@ export function jumpUp(game) {
 // doing: { KeyM: function, ... }, what each key does.
 export function listen(game, doing) {
   const { $, canvas, state, me, keys, mods, busy, phone } = game
-  const locked = () => document.pointerLockElement === canvas
   // A phone has no V key, so it gets a list in Settings.
   if (phone)
     game.settings?.push({
@@ -25,22 +25,11 @@ export function listen(game, doing) {
       set: game.view.set,
     })
   // Newer browsers also say no through the promise, older ones only with pointerlockerror.
-  const refused = lookHint({ doc: document, canvas, phone })
-  const grab = () => {
-    if (!phone)
-      try {
-        canvas.requestPointerLock()?.catch?.(refused)
-      } catch {
-        refused()
-      }
-  }
-  // For a second after Esc the browser won't take the mouse again, so ask twice.
-  let again
-  const grabBack = () => {
-    grab()
-    clearTimeout(again)
-    if (!phone) again = setTimeout(() => locked() || busy() || typing() || !document.hasFocus() || grab(), 1400)
-  }
+  const refused = lookHint({ doc: document, canvas, phone }),
+    mouse = makeMouse({ canvas, phone, refused, idle: () => state.started && !busy() && !typing() }),
+    locked = mouse.held
+  game.freeMouse = mouse.free
+  game.mouseLetGo = mouse.letGo
   addEventListener('keydown', e => {
     if (!state.started || busy() || typing() || e.metaKey || e.ctrlKey) return
     if (e.target.type === 'range' && e.code.startsWith('Arrow')) return
@@ -74,7 +63,7 @@ export function listen(game, doing) {
   const drags = new Map()
   canvas.addEventListener('pointerdown', e => {
     if (!state.started || locked()) return
-    if (e.pointerType === 'mouse') grab()
+    if (e.pointerType === 'mouse') mouse.take()
     // The browser refuses this while it is locking the mouse, and then it isn't needed.
     try {
       canvas.setPointerCapture(e.pointerId)
@@ -118,7 +107,7 @@ export function listen(game, doing) {
     // Back to walking, after a dialog.
     resume() {
       canvas.focus()
-      grabBack()
+      mouse.back()
     },
     // f is forward and s is to the right, from -1 to 1.
     wish() {

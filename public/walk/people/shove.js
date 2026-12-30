@@ -7,13 +7,22 @@ const STEP = 1 / 120,
   LOOPS = 8,
   GRAVITY = 9.8,
   LIE = 1.5,
-  RISE = 1.15,
-  DOWN = 0.6
+  RISE = 1.15
+// How hard a push has to be to knock someone over, 0 to 1. Less only makes them stumble. The same for players, students, the
+// guards and the guide, so a walk is never enough and a jog is.
+export const DOWN = 0.6
+// From 2026-12-29. Walking got 1.5 times quicker on the 27th, and you covered more ground with your arms out, so pushing was too easy.
+export const REACH = 1.25, // metres from the middle of you to the middle of them
+  CONTACT = 0.15, // seconds from the key to your hands landing, as in the push pose in limbs-motion.js
+  BRACE = 0.35, // how long landing one holds you back
+  SEEK = 0.21 // and until they give up on finding anyone
 const num = v => (Number.isFinite(Number(v)) ? Number(v) : 0),
   ease = t => smooth(0, 1, t)
 
 // rides.js has its own rules for riding into people.
-const RIDING = new Set(['bike', 'scooter', 'board'])
+const RIDING = new Set(['bike', 'scooter', 'board']),
+  // Your hands or feet are taken, so there is no pushing. Any other pose gives way to it.
+  BUSY = new Set([...RIDING, 'sit', 'lift', 'lie', 'pushups', 'pet', 'pair', 'down'])
 
 /* ---------- What a body is made of, read from its own joints ---------- */
 const HEAD = 0,
@@ -693,8 +702,18 @@ const TIPS = [HEAD, SHL, SHR, ELL, ELR, HAL, HAR, KNL, KNR, FTL, FTR].map(i => (
 }))
 
 /* ---------- Who gets pushed ---------- */
+// How fast you still go just after a push. at is whoever you pushed.
+export function held({ pos, vx, vz }, at) {
+  const k = Math.min(1, 0.6 / (Math.hypot(vx, vz) || 1)),
+    dx = at.x - pos.x,
+    dz = at.z - pos.z,
+    d = Math.hypot(dx, dz) || 1,
+    // No closer to them than your arms are long.
+    into = d < 0.9 ? Math.max(0, (vx * k * dx + vz * k * dz) / d) : 0
+  return [vx * k - (into * dx) / d, vz * k - (into * dz) / d]
+}
 // list holds anything with x and z. The nearest one that is most in front wins.
-export function pickTarget(from, list, reach = 1.6, cone = 70) {
+export function pickTarget(from, list, reach = REACH, cone = 70) {
   const fx = -Math.sin(from.yaw),
     fz = -Math.cos(from.yaw),
     half = (cone * Math.PI) / 360
@@ -747,6 +766,7 @@ export class Guard {
   }
 }
 
+export const STUMBLE = 0.55 // seconds
 const stumbles = new Map()
 // What a push does to anyone: a light one is a stumble, a strong one or a second one while stumbling sends them over.
 // moved(x, z) hears where a stumble carried them, up(x, z) when they are standing again. Says 'down', 'stumble' or ''.
@@ -765,6 +785,28 @@ export function takeShove(game, body, vx, vz, power, { moved, up } = {}) {
   stumbles.set(body, { vx: (c.vx / l) * v, vz: (c.vz / l) * v, t: 0, moved, up })
   body.userData.startle()
   return 'stumble'
+}
+
+// Tip towards the push, arms out, and take a couple of quick steps to catch up. q: how far through, 0 to 1.
+export function lean(body, s, q) {
+  const tip = Math.sin(q * Math.PI) * 0.3,
+    sin = Math.sin(body.rotation.y),
+    cos = Math.cos(body.rotation.y),
+    l = Math.hypot(s.vx, s.vz) || 1
+  body.rotation.order = 'YXZ'
+  s.dx ??= s.vx / l
+  s.dz ??= s.vz / l
+  const forward = -s.dx * sin - s.dz * cos
+  body.rotation.x = -tip * forward
+  body.rotation.z = -tip * (s.dx * cos - s.dz * sin)
+  const bones = body.userData.bones
+  if (!bones?.armL) return
+  const stride = Math.sin(q * 6.28) * 0.75 * (Math.abs(forward) > 0.3 ? Math.sign(forward) : 1)
+  bones.armL.rotation.z = -tip * 4
+  bones.armR.rotation.z = tip * 4
+  bones.thighL.rotation.x = stride
+  bones.thighR.rotation.x = -stride
+  bones.shinL.rotation.x = bones.shinR.rotation.x = -Math.abs(stride) * 0.7
 }
 
 /* ---------- Sounds ---------- */
@@ -867,7 +909,9 @@ export default function make(game) {
   let clock = 0,
     ready = 0,
     pushing = 0,
-    seek = 0,
+    out = SEEK, // seconds since you began a push
+    braced = 0, // seconds left of being held up by whoever you pushed, and where they are
+    against = null,
     bumped = 0,
     nudge = 0,
     peak = -Infinity,
@@ -1135,25 +1179,35 @@ export default function make(game) {
     fallen.hold = () => (o.act === 'down' ? fallen.age < 14 : fallen.age < 0.9 && !fallen.heard)
   }
   function push() {
-    if (!state.started || game.busy() || mine.userData.limp || clock < ready) return
+    if (!state.started || game.busy() || mine.userData.limp || clock < ready || BUSY.has(me.act)) return
     ready = clock + 0.7
     pushing = 0.42
     nudge = 1
-    if (!me.act) {
-      me.act = 'push'
-      mine.userData.pose?.('push')
-    }
-    seek = 0.28
-    reach()
+    me.act = 'push'
+    mine.userData.pose?.('push')
+    out = 0
   }
-  // Your arms are out for a moment, so running at someone does not need perfect timing.
+  // Your arms are out for a moment, so running at someone does not need perfect timing. True once they have found someone.
   function reach() {
-    const t = pickTarget({ x: me.pos.x, z: me.pos.z, yaw: me.yaw }, around(1.7))
-    if (!t) return
-    seek = 0
+    const t = pickTarget({ x: me.pos.x, z: me.pos.z, yaw: me.yaw }, around(REACH + 0.1))
+    if (!t) return false
     const d = Math.hypot(t.x - me.pos.x, t.z - me.pos.z)
-    if (d > 0.4 && walls.look(me.pos.x, me.pos.z, (t.x - me.pos.x) / d, (t.z - me.pos.z) / d, d, state.year)) return
-    shove(t, pushPower(me.speed))
+    // Not through a wall.
+    if (d <= 0.4 || !walls.look(me.pos.x, me.pos.z, (t.x - me.pos.x) / d, (t.z - me.pos.z) / d, d, state.year)) {
+      shove(t, pushPower(me.speed))
+      braced = BRACE
+      against = t.entry ? () => t.entry.pos ?? t.entry.body?.position : () => t.other.body.position
+    }
+    return true
+  }
+  // Pushing takes the speed out of you, so you do not run through them. You get going again as they get clear.
+  function brace(dt) {
+    braced -= dt
+    const at = against()
+    if (!at || mine.userData.limp || me.act === 'pair' || game.ride?.kind) return void (braced = 0)
+    const [vx, vz] = held(me, at)
+    me.vx = vx
+    me.vz = vz
   }
   function flop() {
     if (!state.started || game.busy() || mine.userData.limp || game.cheat?.fly) return
@@ -1240,7 +1294,7 @@ export default function make(game) {
   // Someone was nudged but stays on their feet.
   function stumble(body, s, dt) {
     s.t += dt
-    const q = Math.min(1, s.t / 0.55)
+    const q = Math.min(1, s.t / STUMBLE)
     if (!body.parent || q >= 1) {
       body.rotation.x = body.rotation.z = 0
       stumbles.delete(body)
@@ -1257,27 +1311,6 @@ export default function make(game) {
     if (!land.flat && at(spot.x, spot.z) < 1) return
     body.position.set(spot.x, at(spot.x, spot.z, spot.y), spot.z)
     s.moved?.(spot.x, spot.z)
-  }
-  // Tip towards the push, arms out, and take a couple of quick steps to catch up. q: how far through, 0 to 1.
-  function lean(body, s, q) {
-    const tip = Math.sin(q * Math.PI) * 0.3,
-      sin = Math.sin(body.rotation.y),
-      cos = Math.cos(body.rotation.y),
-      l = Math.hypot(s.vx, s.vz) || 1
-    body.rotation.order = 'YXZ'
-    s.dx ??= s.vx / l
-    s.dz ??= s.vz / l
-    const forward = -s.dx * sin - s.dz * cos
-    body.rotation.x = -tip * forward
-    body.rotation.z = -tip * (s.dx * cos - s.dz * sin)
-    const bones = body.userData.bones
-    if (!bones?.armL) return
-    const stride = Math.sin(q * 6.28) * 0.75 * (Math.abs(forward) > 0.3 ? Math.sign(forward) : 1)
-    bones.armL.rotation.z = -tip * 4
-    bones.armR.rotation.z = tip * 4
-    bones.thighL.rotation.x = stride
-    bones.thighR.rotation.x = -stride
-    bones.shinL.rotation.x = bones.shinR.rotation.x = -Math.abs(stride) * 0.7
   }
   // Someone can be down without us having seen why.
   function noticeDown(o) {
@@ -1380,6 +1413,11 @@ export default function make(game) {
         fallen.last.copy(me.pos)
         return true
       }
+      if (braced > 0 && !stumbles.has(mine)) {
+        brace(dt)
+        game.glide(dt)
+        return true
+      }
       const s = stumbles.get(mine)
       if (!s) return false
       const k = Math.exp(-dt * 4)
@@ -1403,7 +1441,7 @@ export default function make(game) {
           )
       }
       const s = stumbles.get(mine)
-      if (s && !calm) camera.rotation.z += Math.sin(s.t * 13) * 0.035 * (1 - s.t / 0.55)
+      if (s && !calm) camera.rotation.z += Math.sin(s.t * 13) * 0.035 * (1 - s.t / STUMBLE)
       if (!fallen) return
       // Watch yourself from the side you were seen from when you fell, or from behind, then slide back to the view you have.
       fallen.round ??= gazeOf(me) - me.yaw
@@ -1446,10 +1484,9 @@ export default function make(game) {
     },
     update(dt) {
       clock += dt
-      if (seek > 0) {
-        seek -= dt
-        if (mine.userData.limp) seek = 0
-        else reach()
+      if (out < SEEK) {
+        out += dt
+        if (mine.userData.limp || (out >= CONTACT - 1e-6 && reach())) out = SEEK
       }
       if (pushing > 0 && (pushing -= dt) <= 0 && me.act === 'push') {
         me.act = ''

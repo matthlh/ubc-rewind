@@ -11,12 +11,12 @@ import { chance, clamp, length, mix, wrap } from '../engine/maths.js'
 import { student } from './students.js'
 import { levelOf } from '../engine/graphics-logic.js'
 import { gazeOf } from '../people/view-logic.js'
+import { DOWN, lean, STUMBLE } from '../people/shove.js'
 import { pathsOf } from '../engine/paths.js'
 import { mayRewind } from '../online/rewind-logic.js'
 import { outside } from '../buildings/handbuilt.js'
 
-const TUMBLE = 0.45,
-  ACTS = { sit: 1, talk: 2, phone: 3 }
+const ACTS = { sit: 1, talk: 2, phone: 3 }
 export default async function make(game) {
   const { THREE, scene, camera, land, walls, me, body, state, phone, calm, uniforms, el, $ } = game
 
@@ -218,7 +218,7 @@ export default async function make(game) {
     if (!person || body.userData.limp || person.mode === LIMP) return
     // Sitting down, you cannot step back to catch yourself, so any real push has you off the bench.
     const seated = person.mode === SIT && power > 0.3
-    if ((power >= TUMBLE || seated) && game.ragdoll) {
+    if ((power >= DOWN || seated) && game.ragdoll) {
       hush(slot)
       crowd.fall(person)
       body.rotation.x = body.rotation.z = 0
@@ -247,6 +247,7 @@ export default async function make(game) {
     const v = length(vx, vz) || 1,
       k = Math.min(3.4, 1 + v * 0.5) / v
     crowd.nudge(person, vx * k, vz * k)
+    if (person.mode !== SIT) slot.tip = { person, vx, vz, t: 0 }
     body.userData.startle()
     say(slot, pick('stumble', person), true)
   }
@@ -498,7 +499,7 @@ export default async function make(game) {
   }
   // What their hands are doing. Up close, people who stand together take turns to talk.
   function doing(p) {
-    if (p.pair) return 'pair'
+    if (p.pair && !(p.stagger > 0)) return 'pair'
     if (p.mode === SIT) return 'sit'
     if (p.mode === TALK)
       return !p.near || p.near.bubble || (p.id + Math.floor((time.t * 60) / 3.1)) % 3 === 0 ? 'talk' : ''
@@ -513,7 +514,11 @@ export default async function make(game) {
   function showNear(slot, dt) {
     const person = slot.person,
       { body } = slot,
-      sway = person.stagger > 0 ? person.stagger * 0.24 : 0
+      staggers = person.stagger > 0
+    if (!staggers || slot.tip?.person !== person) slot.tip = null
+    // A push tips them the way it went. Getting up, they only sway.
+    const { tip } = slot,
+      sway = staggers && !tip ? person.stagger * 0.24 : 0
     body.position.set(person.x, person.y, person.z)
     body.rotation.set(sway ? Math.sin(clock * 13) * sway : 0, person.yaw, sway ? Math.cos(clock * 11) * sway : 0)
     if (slot.act !== person.act) {
@@ -522,6 +527,7 @@ export default async function make(game) {
       body.userData.pose(person.act)
     }
     stroll(body, person.speed, dt, person.d2, onView(person))
+    if (tip && (tip.t += dt) < STUMBLE) lean(body, tip, tip.t / STUMBLE)
   }
   function bubbles() {
     for (const s of near) if (s.bubble && (clock > s.until || s.person.d2 > 500)) hush(s)

@@ -262,12 +262,6 @@ dialog .suggest {
   color: var(--soft);
   font-size: 0.85rem;
 }
-.form-link {
-  display: block;
-  margin-top: 16px;
-  text-align: center;
-  text-decoration: none;
-}
 .plain {
   border: 1px solid #9fafb5;
   border-radius: 10px;

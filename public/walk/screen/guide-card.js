@@ -57,8 +57,8 @@ export function makeCard({ $, el, phone, keyName, resume }) {
   }
   onKeys(() => owner && words())
   return {
-    // Puts a card up. say is as in guide-cards.js, skip is [word, act], and picks are buttons under the words: [key, word, act].
-    // whole is false for a card with nothing to fill up.
+    // Puts a card up. say is as in guide-cards.js, skip is [word, act] or nothing, and picks are buttons under the words:
+    // [key, word, act]. whole is false for a card with nothing to fill up.
     show(who, card) {
       owner = who
       keys = {}
@@ -69,9 +69,12 @@ export function makeCard({ $, el, phone, keyName, resume }) {
       count.textContent = card.count
       say = card.say
       words()
-      const [word, act] = card.skip
-      skip.replaceChildren(...press('KeyG', word, act))
-      skip.onclick = () => (act(), resume())
+      skip.hidden = !card.skip
+      if (card.skip) {
+        const [word, act] = card.skip
+        skip.replaceChildren(...press('KeyG', word, act))
+        skip.onclick = () => (act(), resume())
+      }
       picks.replaceChildren(
         ...(card.picks ?? []).map(([code, word, act]) =>
           el('button', { type: 'button', onclick: () => (act(), resume()) }, ...press(code, word, act)),

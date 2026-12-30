@@ -13,7 +13,7 @@ import { mask } from '../engine/mask.js'
 import { rimAt } from '../art/plaza-logic.js'
 import { shapeFinder } from '../engine/lines.js'
 import { addTo, onWay, pairs, piecesOf, QUAD, seeded as rand } from '../engine/maths.js'
-import { groundPaint, painted } from '../engine/shapes.js'
+import { box, groundPaint, painted } from '../engine/shapes.js'
 
 // Paving stones: strips along the paths that have them, for the ground painter.
 export function pavers(world, street) {
@@ -48,12 +48,14 @@ const middle = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
 const roadFinder = world => shapeFinder(world.hard.filter(([kind]) => kind === 'road'))
 
 /* ---------- Shapes ---------- */
-const box = (w, h, d, x, y, z, colour) => painted(new THREE.BoxGeometry(w, h, d).translate(x, y, z), colour)
 const tube = (r0, r1, h, x, y, z, colour, sides = 8) =>
   painted(new THREE.CylinderGeometry(r1, r0, h, sides).translate(x, y + h / 2, z), colour)
 const DARK = 0x1d2023,
   WOOD = 0x7a5a3c,
-  STEEL = 0x9aa0a4
+  STEEL = 0x9aa0a4,
+  IRON = 0x121416
+// The planks of a bench, no two beside each other quite the same colour.
+const PLANKS = [WOOD, 0x6d4f35, 0x836242, 0x73553a, 0x7e5d3f]
 // The glass of every lamp. daylight.js turns its glow up when it gets dark, and lamps.js lights what is around it.
 export const lampGlass = new THREE.MeshStandardMaterial({
   color: 0xf4f1e8,
@@ -66,7 +68,10 @@ const BULB = 4.45
 // How high the seat of a bench and the lid of a bin are.
 const BENCH = 0.48,
   BIN = 1.01
-const SHAPES = {
+// How far the back of a bench leans, and where its middle is at each height.
+const TILT = 0.127,
+  LEAN = y => -0.2 - y * Math.tan(TILT)
+export const SHAPES = {
   lamp: () => [
     tube(0.12, 0.1, 0.5, 0, 0, 0, DARK),
     tube(0.06, 0.045, 3.7, 0, 0.5, 0, DARK),
@@ -74,19 +79,22 @@ const SHAPES = {
     painted(new THREE.SphereGeometry(0.23, 14, 9, 0, Math.PI * 2, 0, Math.PI * 0.36).translate(0, 4.46, 0), DARK),
   ],
   globe: () => [painted(new THREE.SphereGeometry(0.215, 14, 10).translate(0, BULB, 0), 0xffffff)],
+  // Five planks to sit on and three to lean on, between two iron frames. The frames stand outside the ends of the planks, so
+  // nothing shares a face. The top of the seat is 0.47 m up.
   bench: () => [
-    ...[-0.17, -0.02, 0.13].map(z => box(1.8, 0.045, 0.13, 0, 0.45, z, WOOD)),
-    ...[0.62, 0.78].map((y, i) => box(1.8, 0.12, 0.035, 0, y, -0.26 - i * 0.04, WOOD)),
-    ...[-0.72, 0.72].flatMap(x => [
-      box(0.05, 0.45, 0.42, x, 0.22, 0, DARK),
-      box(0.05, 0.5, 0.05, x, 0.66, -0.29, DARK),
-      box(0.05, 0.04, 0.4, x, 0.64, -0.06, DARK),
+    ...PLANKS.map((colour, i) => box(1.7, 0.036, 0.075, 0, 0.4545, 0.158 - i * 0.089, colour)),
+    ...[0.59, 0.7, 0.81].map((y, i) => box(1.7, 0.09, 0.028, 0, y, LEAN(y), PLANKS[i + 1], -TILT)),
+    ...[-0.875, 0.875].flatMap(x => [
+      box(0.05, 0.66, 0.045, x, 0.33, 0.17, IRON), // the front leg goes on up to hold the armrest
+      box(0.05, 0.88, 0.045, x, 0.44, LEAN(0.44), IRON, -TILT),
+      box(0.06, 0.035, 0.48, x, 0.677, -0.035, IRON),
+      box(0.1, 0.035, 0.36, Math.sign(x) * 0.845, 0.415, -0.03, IRON), // what the planks lie on
     ]),
   ],
   stool: () => [
-    box(1.9, 0.09, 0.46, 0, 0.44, 0, WOOD),
-    box(0.3, 0.4, 0.4, -0.6, 0.2, 0, 0x8d8a84),
-    box(0.3, 0.4, 0.4, 0.6, 0.2, 0, 0x8d8a84),
+    ...PLANKS.slice(0, 4).map((colour, i) => box(1.9, 0.09, 0.106, 0, 0.44, 0.177 - i * 0.118, colour)),
+    box(0.3, 0.392, 0.4, -0.6, 0.196, 0, 0x8d8a84),
+    box(0.3, 0.392, 0.4, 0.6, 0.196, 0, 0x8d8a84),
   ],
   rack: () => [
     painted(new THREE.TorusGeometry(0.3, 0.025, 6, 12, Math.PI).rotateY(Math.PI / 2).translate(0, 0.55, 0), STEEL),
@@ -212,11 +220,13 @@ export async function dressStreets({ scene, herds, world, street, land, building
       shape('bench'),
       solid,
       benches.filter(b => b[3]),
+      { gone: 350 },
     )
     put(
       shape('stool'),
       solid,
       benches.filter(b => !b[3]),
+      { gone: 350 },
     )
     put(
       shape('rack'),

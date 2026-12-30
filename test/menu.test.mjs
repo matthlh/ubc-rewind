@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
 import { basename } from 'node:path'
 import { KEYS } from '../public/walk/screen/bindings.js'
-import { extrasOf } from '../public/walk/screen/menu.js'
+import { dropHint, extrasOf } from '../public/walk/screen/menu.js'
 import { dayOffered, ICONS, tabOf } from '../public/walk/screen/menu-logic.js'
 import { FEEDBACK_FORM, feedbackFrom, PHOTO_FORM } from '../public/lib.js'
 
@@ -71,11 +71,14 @@ test('the photo form is left empty or is a full web address', () => {
   if (PHOTO_FORM) assert.equal(new URL(PHOTO_FORM).protocol, 'https:')
 })
 
-// Browsers block new tabs without a word, and a button that does nothing looks broken.
-test('a form that could not open in a new tab is offered as a link', () => {
+// Browsers block new tabs without a word, and a button that does nothing looks broken. A link the player presses always works.
+test('the game never opens a tab by itself', () => {
+  for (const [f, src] of Object.entries(code)) assert.doesNotMatch(src, /window\.open\(/, f)
+})
+
+test('only the mouse keeper lets go of the mouse, so the game letting go never opens the menu', () => {
   for (const [f, src] of Object.entries(code))
-    assert.doesNotMatch(src, /window\.open\([^)]*noopener/, `${f} can't tell if its tab opened`)
-  assert.match(code['suggest.js'], /className: 'primary form-link'/)
+    if (f !== 'mouse.js') assert.doesNotMatch(src, /exitPointerLock/, `${f} should use game.freeMouse()`)
 })
 
 test('Settings keeps how campus looks on one tab, whether a setting has an id yet or only a name', () => {
@@ -85,6 +88,26 @@ test('Settings keeps how campus looks on one tab, whether a setting has an id ye
   // The names it goes by are still the ones in use.
   const all = Object.values(code).join('')
   for (const name of ['Graphics', 'Season', 'Live weather']) assert.ok(all.includes(`name: '${name}'`), name)
+})
+
+test('the line of keys names keys that exist, ends with Esc, and can lose one', () => {
+  const html = readFileSync(new URL('../index.html', dir), 'utf8'),
+    line = html.match(/<p class="keys"[^]*?<\/p>/)[0],
+    caps = [...line.matchAll(/<kbd(?: data-key="([^"]+)")?>([^<]+)</g)]
+  for (const [, codes] of caps.slice(0, -1))
+    for (const c of codes.split(' '))
+      assert.ok(
+        KEYS.some(([k]) => k === c),
+        c,
+      )
+  for (const c of ['KeyF', 'KeyM', 'Tab']) assert.ok(caps.some(k => k[1] === c))
+  // flashlight.js puts its key before the last one.
+  assert.equal(caps.at(-1)[2], 'Esc')
+  const gone = [],
+    node = (name, next) => ({ nextSibling: next, remove: () => gone.push(name) }),
+    tab = node('Tab', node('players'))
+  dropHint({ querySelector: q => (q === '[data-key="Tab"]' ? tab : null) }, 'Tab')
+  assert.deepEqual(gone, ['players', 'Tab'])
 })
 
 test('the menu offers the first day until it is finished, and only while it can start', () => {

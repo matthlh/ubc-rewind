@@ -11,6 +11,7 @@ import {
   CONIFER,
   drift,
   FLAT,
+  isBare,
   isFlat,
   LATE,
   LEAFY,
@@ -29,6 +30,7 @@ import {
   START,
   tintOf,
   turns,
+  TWIG,
 } from '../public/walk/ground/seasons-logic.js'
 import makeSeasons from '../public/walk/ground/seasons.js'
 import { seedOf, treeLook } from '../public/walk/ground/trees.js'
@@ -126,13 +128,17 @@ test('in fall most leafy trees turn yellow, orange, red or brown, and a few stay
   }
 })
 
-test('in winter leafy trees are a dull brown, and nothing flowers', () => {
+test('in winter leafy trees are bare, a cool grey-brown, and conifers are not', () => {
+  for (const season of SEASONS)
+    for (const kind of KINDS)
+      assert.equal(isBare(season, kind), season === 'winter' && kind !== CONIFER, `${season} ${kind}`)
+  // The twigs are drawn in their own colour, so a tree is only a shade lighter or darker, and near and far ones match.
+  const [r, g, b] = TWIG
+  assert.ok(r > g && g > b && r - b < 0.08 && r < 0.35, `grey more than brown: ${TWIG}`)
   for (const kind of [LEAFY, SMALL, NARROW])
     for (const [a, b] of trees(500)) {
       const c = tintOf('winter', kind, a, b)
-      assert.ok(isFlat(c))
-      const [r, g, bl] = c.map(v => v - FLAT)
-      assert.ok(r < 0.3 && r > g && g > bl && bl > 0.05, `${r} ${g} ${bl}`)
+      assert.ok(!isFlat(c) && c[0] === c[1] && c[1] === c[2] && c[0] > 0.8 && c[0] < 1.2, `${c}`)
     }
 })
 
