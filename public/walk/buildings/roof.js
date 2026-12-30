@@ -242,7 +242,9 @@ export function roofMaterial(material) {
           tone = .9 + .18 * blot - .12 * stall * smoothstep(.35, .75, rn(vec2(floor(m.x / 2.6) * 3.1, lane * .5)));
           tone += (1.6 * stall * rl(m.x, 2.6, .05)) * close;
         }
-        diffuseColor.rgb *= grit * tone;`,
+        diffuseColor.rgb *= grit * tone;
+        // The caps along the edges are the only plain ones with nothing after them, so on the drawing they are its lines.
+        if (vDraft > 0.) drawn = mix(PAPER, INK, vRoof.x + vRoof.y == 0. ? .85 : .22 * max(rl(m.x, 4., .03), rl(m.y, 4., .03)) * close);`,
       )
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = roofGloss;')
   }

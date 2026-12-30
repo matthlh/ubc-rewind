@@ -375,7 +375,7 @@ function enter() {
 // Back to the start screen, standing on the E as you look now. main-menu.js leaves the server first.
 game.toStart = () => {
   state.started = false
-  document.exitPointerLock?.()
+  game.freeMouse()
   document.activeElement?.blur()
   game.keys.clear()
   $('talk').hidden = $('hud').hidden = true

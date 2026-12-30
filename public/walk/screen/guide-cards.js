@@ -1,5 +1,6 @@
 // The words on the card of each errand of the first day, in order. say({ phone, key }) gives what to do and one more line
 // that helps. key(code) is what a key is called. light is where the light leads while it is up: see STOPS in guide-logic.js.
+// A card with tells has nothing to do on it. It stays until you press its button.
 export const CARDS = [
   {
     id: 'walk-to-guide',
@@ -52,7 +53,7 @@ export const CARDS = [
     errand: 4,
     say: ({ phone }) => [
       phone ? 'Open Map again. Pick the Nest.' : 'Open the map again. Pick the Nest.',
-      'Choose Show the way, then follow the light.',
+      'Pick Show the way. The Nest glows orange.',
     ],
   },
   {
@@ -75,13 +76,28 @@ export const CARDS = [
     ],
   },
   {
-    id: 'choose-photo-building',
+    id: 'go-to-ikb',
+    errand: 6,
+    light: 'ikb',
+    say: () => [
+      'Go to IKB, the pale blue library.',
+      'Follow the orange light. IKB isn’t finished yet, so it looks like a drawing.',
+    ],
+  },
+  {
+    id: 'add-sample-photo',
     errand: 6,
     say: ({ phone, key }) => [
-      'Open Photos and pick a building with a missing view.',
-      phone
-        ? 'Tap Phone, then Photos. Pick a building marked No photo yet.'
-        : `Press ${key('KeyI')}, then choose Photos.`,
+      'In Photos, pick IKB, then add the sample photo.',
+      phone ? 'Tap Phone, then Photos.' : `Press ${key('KeyI')}, then choose Photos.`,
+    ],
+  },
+  {
+    id: 'about-photos',
+    tells: true,
+    say: () => [
+      'That was a sample. Buildings only get better when someone sends a real photo.',
+      'They don’t update by themselves. We rebuild each one by hand after you send a photo, so it takes time.',
     ],
   },
   {
@@ -97,6 +113,17 @@ export const SKIPPED = {
     'Quests give you one goal at a time. You can start your first day again in Settings.',
   ],
 }
+// The same question for someone who is done with the first day: when they start, and from the guide on the bench.
+export const ASK = {
+  start: () => [
+    'Quests or free play?',
+    'Quests give you one goal at a time. You can also start them from the guide on the bench by the E.',
+  ],
+  bench: () => [
+    'Quests or your first day?',
+    'Quests give you one goal at a time. Your first day is six short errands.',
+  ],
+}
 export const ERRANDS = 6
 // What the game calls the student, for example when someone pulls their hand away from a high five.
 export const GUIDE = 'The guide'
@@ -108,6 +135,8 @@ export const LABEL = {
   close: 'Close',
   quests: 'Quests',
   free: 'Free play',
+  next: 'Continue',
+  ask: 'Quests or your first day', // the line for E, beside the guide
 }
 // The card before you walk: see welcome() in guide-welcome.js. bright is the setting Always bright, off and on.
 export const WELCOME = {

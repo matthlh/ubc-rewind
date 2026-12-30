@@ -4,6 +4,7 @@ import { inside, readBuildings, Walls } from '../public/walk/buildings/campus.js
 import {
   bustle,
   changesOn,
+  KEPT,
   localTime,
   Network,
   nextChange,
@@ -356,6 +357,23 @@ test('someone pushed off a bench leaves the seat free and walks away', () => {
     break
   }
   assert.ok(p, 'somebody was sitting on a bench at lunch')
+})
+
+test('nobody picks the bench the guide sits on, and everyone else picks the bench they would have without a guide', () => {
+  const free = new Plan(net, campus.buildings.features.map(f => f.properties), street.stops, street.benches), // prettier-ignore
+    kept = plan.seats.findIndex(s => s.x === KEPT.x && s.z === KEPT.z)
+  assert.ok(kept >= 0)
+  assert.equal(plan.seats.length, net.benches.length)
+  free.kept = -1
+  let spared = 0
+  plan.sources.forEach((_, i) => {
+    for (let u = 0; u < 1; u += 0.01) {
+      const want = free.bench(i, u)
+      assert.equal(plan.bench(i, u), want === kept ? -1 : want)
+      if (want === kept) spared++
+    }
+  })
+  assert.ok(spared > 0, 'some would have sat there')
 })
 
 const EXCHANGE = plan.halts.find(h => /Exchange/.test(h.name))

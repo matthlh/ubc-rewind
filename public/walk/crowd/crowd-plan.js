@@ -3,6 +3,9 @@
 import { addTo, chance, mix } from '../engine/maths.js'
 import { partOfYear } from './term-dates.js'
 
+// The bench by the E is for the guide: see STOPS in screen/guide-logic.js. Nobody in the crowd sits there.
+export const KEPT = { x: 147.14, z: 364.56, turn: -1.08 }
+
 /* ---------- Vancouver time ---------- */
 // Times are minutes since 1970 on a Vancouver wall clock: `t % 1440` is the time of day.
 const zone = new Intl.DateTimeFormat('en-CA', {
@@ -408,6 +411,8 @@ export class Plan {
       pull: /UBC Exchange/.test(stops[i][4]) ? (/Unloading/.test(stops[i][4]) ? 0 : 3) : 0.5,
     }))
     this.seats = net.benches.map(([node, i]) => ({ node, i, x: benches[i][0], z: benches[i][1], turn: benches[i][2] }))
+    // It stays in the list, so that everyone else picks the same bench as in a tab opened before the guide sat there.
+    this.kept = this.seats.findIndex(s => Math.hypot(s.x - KEPT.x, s.z - KEPT.z) < 1)
     this.odds = new Map()
   }
   // People coming out of a building in one minute.
@@ -531,6 +536,7 @@ export class Plan {
     }
     return into
   }
+  // One of the benches near a building, likelier a close one, or -1 for none.
   bench(i, u) {
     const s = this.sources[i]
     s.benches ??= this.seats
@@ -539,6 +545,7 @@ export class Plan {
       .sort((a, b) => a[1] - b[1])
       .slice(0, 40)
       .map(b => b[0])
-    return s.benches.length ? s.benches[Math.floor(u * u * s.benches.length)] : -1
+    const seat = s.benches[Math.floor(u * u * s.benches.length)] ?? -1
+    return seat === this.kept ? -1 : seat
   }
 }

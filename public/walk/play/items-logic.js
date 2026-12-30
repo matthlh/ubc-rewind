@@ -180,7 +180,8 @@ export class Flight {
   }
 }
 
-// How hard a flying thing hits someone standing at (x, z) with their feet at y, or 0 for a miss. 0.45 knocks them over.
+// How hard a flying thing hits someone standing at (x, z) with their feet at y, or 0 for a miss. 0.6 knocks them over:
+// see DOWN in people/shove.js.
 export function hits(f, x, y, z) {
   if (f.still || f.y < y || f.y > y + 1.95) return 0
   const fast = Math.hypot(f.vx, f.vz)

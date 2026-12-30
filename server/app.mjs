@@ -104,7 +104,7 @@ export function createApp({
       if (path === '/api/lobbies' && req.method === 'GET') return json(200, live.lobbies(query.get('campus') ?? ''))
       if (path === '/api/health' && req.method === 'GET') {
         res.setHeader('cache-control', 'no-store')
-        // suggestions: an older server takes none, and then the game opens the form instead.
+        // suggestions: kept for older copies of the game, which asked before showing the box.
         return json(200, { ok: true, people: live.size, full: live.full, suggestions: true })
       }
       if (path === '/api/suggestions') {

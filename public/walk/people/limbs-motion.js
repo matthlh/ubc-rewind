@@ -22,7 +22,8 @@ const UPPER = 0.29,
   SHIN = 0.42,
   ANKLE = 0.085,
   BALL = 0.115,
-  HEEL = 0.062
+  HEEL = 0.062,
+  EYE = 1.66 // how high your eyes are in first person, whatever your body. See you.js
 
 // How the stride changes with speed, in m/s. 3.9 is the pace you walk at (WALK in pace.js): an easy jog, with long, slow steps.
 const PACE = [0, 0.6, 1.4, 2.6, 3.9, 4.6, 7.2, 10.8],
@@ -174,7 +175,11 @@ export function makeMotion(root, { joints, express, style: { seed, tall, bag, co
     two = null,
     folded = false, // thumbs and fists, which only an emote for two uses
     held = 0,
-    drawn = 0
+    drawn = 0,
+    lift = 0, // how much higher your hands go in your own view, so a short body sees them where a tall one does
+    sunk = 0, // and how much lower your eyes are, crouching. Part of lift too
+    led = -1, // when an emote for two last said where the hands go, and where that was
+    ledTo = null
   const goal = vector(0, 1.5, -0.4)
   Object.assign(userData, {
     act: '',
@@ -303,6 +308,9 @@ export function makeMotion(root, { joints, express, style: { seed, tall, bag, co
       for (let b = 0; b < 4; b++) arms[i][b].quaternion.slerp(swing[i][b], 1 - k)
     }
   }
+  // How high a hand goes: for everyone else, in your own view, and in your own view as you look down at it. Any higher then
+  // and your sleeve would be in your eyes.
+  const mineAt = (theirs, level, down) => lerp(theirs, lerp(down - sunk, level + lift, userData.hands), userData.first)
   // Something in the right hand, over whatever the rest of the body is doing. `held` eases in, `drawn` reaches out with it.
   function grip(dt) {
     const free = !NO_HANDS.has(shown)
@@ -310,7 +318,9 @@ export function makeMotion(root, { joints, express, style: { seed, tall, bag, co
     drawn += ((userData.reaching ? 1 : 0) - drawn) * (1 - Math.exp(-dt * 11))
     if (held < 0.01) return
     const big = userData.holding === 2 ? 1 : 0,
-      up = userData.first
+      up = userData.first,
+      mine = big && up > 0.5, // in your own view your hand is on the side of a ball, not hidden under it
+      bob = 0.008 * Math.sin(phase * TAU * 2) * smooth(0.5, 3, pace)
     settle()
     over(
       held,
@@ -318,14 +328,14 @@ export function makeMotion(root, { joints, express, style: { seed, tall, bag, co
         i &&
         hand(
           1,
-          lerp(lerp(0.27, 0.29 - (userData.slim ?? 0), up), 0.16, drawn),
-          lerp(lerp(1.05, big ? 1.3 : 1.39, up), 1.4, drawn),
-          lerp(lerp(-0.3, -0.52, up), -0.52, drawn),
-          -0.1,
-          lerp(big ? 0.1 : 0.25, 0.2, drawn),
+          lerp(lerp(0.27, (big ? 0.36 : 0.22) - (userData.slim ?? 0), up), 0.16, drawn),
+          lerp(mineAt(1.05, (big ? 1.45 : 1.5) + bob, 1.22), mineAt(1.4, 1.48, 1.3), drawn),
+          lerp(lerp(-0.3, -0.48, up), lerp(-0.52, -0.48, up), drawn),
+          mine ? -0.45 : -0.1,
+          lerp(mine ? 0.35 : big ? 0.1 : 0.25, 0.2, drawn),
           -1,
-          big ? -0.25 : -1,
-          big ? 1 : 0.2,
+          mine ? -0.85 : big ? -0.25 : -1,
+          mine ? -0.55 : big ? 1 : 0.2,
           0,
           big ? 0.35 : 1.1,
           0.8,
@@ -369,7 +379,8 @@ export function makeMotion(root, { joints, express, style: { seed, tall, bag, co
         air * 0.1 +
         look * 0.07 -
         low * 0.28,
-      gaitNow.yaw * c * w * 1.9 * ahead - turn * 0.8,
+      // Hardly in your own view, or the shoulder would pull the hand you see about.
+      gaitNow.yaw * c * w * (1.9 - look * 1.3) * ahead - turn * 0.8,
       -gaitNow.roll * s * w * 1.2 + sway * 0.025,
     )
     // Feet, then the highest the hips can be with both of them where they are.
@@ -404,6 +415,8 @@ export function makeMotion(root, { joints, express, style: { seed, tall, bag, co
     }
     high += air * 0.02 - low * 0.38
     joints.hips.position.y = high - REST.thighL.y + REST.hips.y
+    // Every stride drops the shoulders. In your own view they stay up, or the hands you see would go down with them.
+    joints.chest.position.y += look * userData.hands * clamp(REST.hips.y - low * 0.38 - joints.hips.position.y, 0, 0.16)
     settle()
     for (let i = 0; i < 2; i++) {
       const f = spot[i]
@@ -415,14 +428,15 @@ export function makeMotion(root, { joints, express, style: { seed, tall, bag, co
         idle = Math.sin(time * 0.8 + i * 2) * 0.015 * (1 - w)
       bend(
         i,
-        lerp(0.03, gaitNow.back, w) + beat * gaitNow.swing * w + idle + reachy * lerp(0.74, 0.64, run) - air * 0.25,
+        lerp(0.03, gaitNow.back, w) + beat * gaitNow.swing * w + idle - air * 0.25,
         -lerp(0.1, gaitNow.tuck, w),
         lerp(0.1, gaitNow.wide, w) + breath * 0.006 + air * 0.45,
-        lerp(0.17, gaitNow.elbow, w) + beat * lerp(0.12, 0.3, run) * w + reachy * lerp(0.74, -0.42, run) + air * 0.5,
-        0.35 + 0.25 * run + reachy * 0.45,
+        lerp(0.17, gaitNow.elbow, w) + beat * lerp(0.12, 0.3, run) * w + air * 0.5,
+        0.35 + 0.25 * run,
       )
-      curl(i, lerp(0.2, 1.05, smooth(1.6, 3.5, pace) * (1 - look * 0.25)))
+      curl(i, lerp(0.2, 1.05, smooth(1.6, 3.5, pace) * (1 - reachy * 0.85)))
     }
+    if (reachy) over(reachy, i => swingInView(i, (i ? c : -c) * ahead, run))
     const glance = Math.sin(time * 0.23 + seed) ** 3 * 0.35 * (1 - w)
     joints.head.rotation.set(
       -joints.hips.rotation.x - joints.chest.rotation.x * 0.9 + userData.tilt * 0.6,
@@ -432,6 +446,27 @@ export function makeMotion(root, { joints, express, style: { seed, tall, bag, co
     return w
   }
   stride.spot = [{}, {}]
+  // An empty hand in your own view: it comes up in front of you and goes back down, always further from your eyes than the
+  // camera's near side, which would cut it open. The wrist stays straight.
+  function swingInView(i, beat, run) {
+    const [upper, fore, palmBone, , side] = arms[i],
+      up = smooth(-0.9, 1, beat)
+    pole.set(side * 0.55, -0.9, 0.35)
+    reach(
+      CHEST,
+      wrist.set(
+        side * lerp(0.27, 0.21, up),
+        lerp(1.16, 1.45 + 0.02 * run, up) + lift - air * 0.05,
+        lerp(-0.24, -0.48, up),
+      ),
+      upper,
+      fore,
+      UPPER,
+      FORE,
+      1,
+    )
+    palmBone.rotation.set(0, side * 0.6, 0)
+  }
   const crouch = (y, lean, chest = 0) => {
     joints.hips.position.set(0, y - REST.thighL.y + REST.hips.y, 0)
     joints.hips.rotation.set(-lean, 0, 0)
@@ -584,24 +619,33 @@ export function makeMotion(root, { joints, express, style: { seed, tall, bag, co
       joints.chest.rotation.z += 0.05
       joints.head.rotation.z -= 0.05
     },
-    push() {
-      // Wind up, shove, come back.
+    push(w) {
+      // Wind up, shove, come back. The arms are out by CONTACT in shove.js.
       const e = since,
-        out = smooth(0.1, 0.2, e) * (1 - smooth(0.32, 0.5, e)),
-        draw = smooth(0, 0.09, e) * (1 - smooth(0.1, 0.2, e)),
-        k = Math.max(out, draw)
-      joints.chest.rotation.x -= out * 0.28 - draw * 0.08
-      joints.head.rotation.x += out * 0.2
-      joints.hips.position.z -= out * 0.05
+        out = smooth(0.06, 0.15, e) * (1 - smooth(0.3, 0.5, e)),
+        draw = 1 - smooth(0.06, 0.15, e),
+        k = smooth(0, 0.05, e) * (1 - smooth(0.3, 0.5, e)),
+        look = userData.first,
+        still = 1 - w
+      // Leaning in with a step. Less of it in your own view, or your shoulders would get in the way of it.
+      joints.chest.rotation.x -= out * lerp(0.36, 0.24, look) - k * draw * 0.08
+      joints.head.rotation.x += out * 0.28
+      joints.hips.position.z -= out * lerp(0.17, 0.14, look)
+      joints.hips.position.y -= out * 0.035
       settle()
+      for (let i = 0; i < 2; i++) {
+        const f = stride.spot[i]
+        plant(i, f.x, f.y, f.z - (i ? 0.3 : 0) * out * still, f.pitch, f.turn, f.toe)
+      }
       for (let i = 0; i < 2; i++) for (let b = 0; b < 4; b++) swing[i][b].copy(arms[i][b].quaternion)
       for (let i = 0; i < 2; i++) {
         const side = arms[i][4]
         hand(
           i,
-          side * 0.15,
-          lerp(1.22, 1.33, out),
-          lerp(-0.2, -0.62, out),
+          // In your own view they come up in front of you first, and land close together.
+          side * lerp(0.15, lerp(0.12, 0.09, out), look),
+          lerp(lerp(1.22, 1.44, look), lerp(1.36, 1.41, look), out) + lift,
+          lerp(lerp(-0.2, -0.42, look), lerp(-0.86, -0.74, look), out),
           side * -0.12,
           0.97,
           -0.1,
@@ -613,7 +657,7 @@ export function makeMotion(root, { joints, express, style: { seed, tall, bag, co
           -0.7,
           0.2,
         )
-        for (let b = 0; b < 4; b++) arms[i][b].quaternion.slerp(swing[i][b], 1 - smooth(0, 0.8, k))
+        for (let b = 0; b < 4; b++) arms[i][b].quaternion.slerp(swing[i][b], 1 - k)
       }
     },
     talk() {
@@ -758,7 +802,7 @@ export function makeMotion(root, { joints, express, style: { seed, tall, bag, co
       const jab = Math.max(0, Math.sin(time * 5.2)) ** 3 * 0.05
       joints.chest.rotation.y += 0.22
       settle()
-      hand(1, 0.13, 1.42, -0.5 - jab, 0, 0.05, -1, -1, -0.2, 0, 0.75, 0.9, -0.7, 0.1)
+      hand(1, 0.13, mineAt(1.42, 1.49, 1.1), -0.5 - jab, 0, 0.05, -1, -1, -0.2, 0, 0.75, 0.9, -0.7, 0.1)
       joints.head.rotation.y -= 0.2
     },
     shrug() {
@@ -899,11 +943,19 @@ export function makeMotion(root, { joints, express, style: { seed, tall, bag, co
     pair() {
       // Hands go to a spot out in the world, so two people of any height meet at the same one. Each spot is the middle of a
       // palm, and the wrist is worked out from it.
-      const to = userData.pair
+      if (userData.pair) {
+        led = since
+        ledTo = userData.pair
+      }
+      // It is over a moment before the pose is, so they stay where they were.
+      const to = led >= 0 && since - led < 0.3 ? ledTo : null
       if (!to) {
         // Nobody has said where yet, so just a hand up.
         settle()
-        return hand(1, 0.26, 1.66, -0.2, 0, 1, 0, 0, 0, -1, 0.1)
+        return over(
+          smooth(0.3, 0.6, since - Math.max(led, 0)),
+          i => i && hand(1, 0.26, 1.66, -0.2, 0, 1, 0, 0, 0, -1, 0.1),
+        )
       }
       joints.chest.rotation.y += to.twist
       joints.chest.rotation.x -= to.lean
@@ -1136,8 +1188,11 @@ export function makeMotion(root, { joints, express, style: { seed, tall, bag, co
       ease(Math.max(EASE[want] ?? 0.25, EASE[shown] ?? 0))
       shown = want
       since = 0
+      led = -1
     }
     if (shown in HOLD && since > HOLD[shown]) shown = `${shown} done`
+    sunk = (userData.first * 0.56 * low) / tall
+    lift = userData.first * EYE * (1 / tall - 1) - sunk
     joints.all.position.set(0, 0, 0)
     joints.all.rotation.set(0, 0, 0)
     joints.chest.position.set(0, REST.chest.y - REST.hips.y, REST.chest.z)

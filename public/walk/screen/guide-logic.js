@@ -1,14 +1,15 @@
 // A new player's first day: which errand comes next, how far along it is, and what ticks it off. No drawing here, so it can be
 // tested without a browser. guide.js says how things stand, several times a second:
 //   guide, ball, bike, nest   metres to the guide's place by the E, the free basketball, the nearest free bike and the Nest's
-//                             door. Infinity if there is none
+//   ikb                       door, and to IKB's. Infinity if there is none
 //   holding, ride             what you hold and what you ride, or null
 //   thrown, fives             how many things you have thrown, and high fives you have swung at
 //   app                       'map' or 'photos' while that is open on the phone, 'other' for anything else on it, or ''
 //   led                       whether the light is on the Nest
-//   missing                   whether Photos shows a building with a view nobody has sent yet
+//   samples                   how many times you have added the sample photo to IKB
 //   busy                      whether something covers the walk, and the card with it
 import { clamp } from '../engine/maths.js'
+import { KEPT } from '../crowd/crowd-plan.js'
 import { CARDS, SKIPPED } from './guide-cards.js'
 import { THERE } from './waypoint-logic.js'
 
@@ -17,6 +18,8 @@ import { THERE } from './waypoint-logic.js'
 export const STOPS = {
   e: { x: 132.1, z: 373.5, yaw: -2.83, name: 'The E' },
   nest: { x: 213.2, z: -78.3, yaw: 3.14, name: 'AMS Student Nest' },
+  // Once the first day is over. People on a bench face away from its turn.
+  bench: { x: KEPT.x, z: KEPT.z, yaw: KEPT.turn + Math.PI, sits: true },
 }
 export const TALK = 4.5, // metres from the guide that finish the first card: close enough to talk
   BESIDE = 3.2, // metres from the guide that count as being with them
@@ -42,8 +45,10 @@ const DOING = {
   'take-bike': (was, now) => (now.ride === 'bike' ? 1 : closer(was.bike, now.bike)),
   // On a bike, on foot, or on anything else.
   'ride-to-nest': (was, now) => (now.nest <= THERE ? 1 : closer(was.nest, now.nest, THERE, 1)),
-  'choose-photo-building': (was, now) => (now.missing ? 1 : now.app === 'photos' ? 0.5 : 0),
+  'go-to-ikb': (was, now) => (now.ikb <= THERE ? 1 : closer(was.ikb, now.ikb, THERE, 1)),
+  'add-sample-photo': (was, now) => (now.samples > was.samples ? 1 : now.app === 'photos' ? 0.5 : 0),
 }
+const LAST = CARDS.findLast(c => c.errand).id
 const noBall = now => now.holding !== BALL && !Number.isFinite(now.ball)
 // Cards you can't do from here, so the day goes on without them.
 const CANT = {
@@ -63,9 +68,9 @@ export class FirstDay {
   get card() {
     return CARDS[this.at] ?? null
   }
-  // Whether you have done the last errand, which is what gives the hoodie. It may be ticked off without its card coming up.
+  // Whether you have done the last errand, which is what gives the hoodie.
   get finished() {
-    return this.ticked.has(CARDS.at(-2).id)
+    return this.ticked.has(LAST)
   }
   // The card whose words fit just now. Put the ball down and you have to pick it up again before you can throw it.
   says(now) {
@@ -87,9 +92,13 @@ export class FirstDay {
   skip(now) {
     this.show(CARDS.length - 1, now)
   }
+  // On from a card that only tells you something.
+  next(now) {
+    this.show(this.at + 1, now)
+  }
   // Goes to card i, past any that are done already or can't be done.
   show(i, now) {
-    for (; !CARDS[i].last; i++) {
+    for (; !CARDS[i].last && !CARDS[i].tells; i++) {
       const { id } = CARDS[i]
       this.was = this.picked && id === 'throw-basketball' ? { ...now, thrown: this.picked.thrown } : now
       if (DOING[id](this.was, now) >= 1) this.tick(id, now)
@@ -107,10 +116,10 @@ export class FirstDay {
     if (id === 'pick-up-basketball') this.picked = now
   }
   // dt seconds on. Says what happened: 'done' when a card is, 'ticked' once you can see it, 'next' for another card, or ''.
-  // The last card asks something, so it stays until you answer.
+  // The last card asks something and the one before it tells you something, so they stay until you answer.
   step(now, dt) {
     const { card } = this
-    if (!card || card.last) return ''
+    if (!card || card.last || card.tells) return ''
     if (!this.done) {
       this.full = Math.max(this.full, DOING[card.id](this.was, now))
       if (this.full >= 1) {
@@ -145,3 +154,23 @@ export function findBall(list, home, reach, me) {
   }
   return best
 }
+
+// Which building glows: the Nest, from the card that has you find it on the map until you get there.
+const GLOWS = new Set(['show-way-to-nest', 'take-bike', 'ride-to-nest'])
+export const glows = day => GLOWS.has(day.card?.id) && !(day.card.id === 'ride-to-nest' && day.done)
+
+// Where the guide is: by the E while there is a first day to come and for its first errands, at the Nest from the ride on, and
+// on the bench once it is over. coming is whether it is about to start.
+export function placeOf(day, coming) {
+  if (coming) return STOPS.e
+  if (!day.on) return STOPS.bench
+  const { card } = day
+  return card.errand >= 5 || card.tells || (card.last && day.finished) ? STOPS.nest : STOPS.e
+}
+// Whether there are quests to offer: some left, and not on already.
+const offered = quests => Boolean(quests) && !quests.on && quests.left > 0
+// Whether to ask about quests as someone starts to walk: not when their first day starts, or on a first visit, which starts no
+// first day for someone who came by a friend's link. before is whether they had played before this visit.
+export const asksAtStart = ({ coming, before, quests }) => !coming && before && offered(quests)
+// Whether the mark is over the guide: only while E offers quests.
+export const marked = ({ day, coming, quests }) => !day.on && !coming && offered(quests)

@@ -5,6 +5,7 @@ import { hash } from '../public/walk/online/codes.js'
 import { fair } from '../public/walk/online/fair.js'
 import {
   beats,
+  before,
   BUMP,
   DAP,
   fits,
@@ -79,6 +80,16 @@ test('palms touch in a high five, whoever is taller and whichever way they face'
       assert.ok(facing(a).dot(facing(b)) < -0.95, 'palm to palm')
       assert.ok(palm(a).y > Math.max(shoulder(a), shoulder(b)), 'up high')
     }
+})
+test('a high five winds up, springs back a little after the slap, and takes its time coming down', () => {
+  const { a, b, play, palm } = duo(0.4, 0.955, 1.03),
+    apart = t => (play(FIVE, 'act', t), palm(a).distanceTo(palm(b)))
+  const start = apart(0),
+    back = apart(0.08)
+  assert.ok(back > start + 0.05, `${start} m, then ${back} m`)
+  const after = apart(momentOf(FIVE) + 0.1)
+  assert.ok(after > 0.05 && after < 0.11, `both spring back, ${after} m between them`)
+  assert.ok(hands({ kind: FIVE, stage: 'act', t: 0.75 }, 0, 0).right.k > 0.05, 'still coming down')
 })
 test('a pulled hand is nowhere near the other one', () => {
   for (const [one, two] of [
@@ -204,6 +215,34 @@ test('hands are back down before it ends, and nobody jumps when it does', () => 
       assert.ok(last.right.k < 0.01, `kind ${kind}, ${one} ${two}: ${last.right.k}`)
       for (const bend of ['twist', 'lean', 'nod']) assert.ok(Math.abs(last[bend]) < 0.01, `${kind} ${bend}`)
     }
+})
+test('a hand that is already up stays up when someone comes to meet it', () => {
+  for (const kind of [FIVE, DAP]) {
+    const up = t => hands({ kind, stage: 'near', t }, 0, 0, { already: 1 }).right.k
+    assert.ok(up(0) > 0.99 && up(0.2) > 0.99, `kind ${kind}`)
+    assert.ok(hands({ kind, stage: 'near', t: 0 }, 0, 0).right.k < 0.01, 'and theirs still has to come up')
+  }
+  // Where the hand waits is where it would be if they were both in place.
+  const yaw = 1.1,
+    spot = { x: 4, z: 7, yaw },
+    r = room({ kind: FIVE }),
+    mid = before(stand(spot, 'a', r), 1.4, yaw, { kind: FIVE })
+  assert.ok(Math.hypot(mid.x - spot.x, mid.z - spot.z) < 1e-9 && mid.y === 1.4)
+})
+test('when a high five is over the hand only comes down', () => {
+  const { a, play, palm } = duo(0, 1, 1)
+  play(FIVE, 'act', 0.45)
+  let last = palm(a).y
+  a.userData.pair = null
+  for (let t = 0; t < 1; t += STEP) {
+    a.userData.pose(t < 0.05 ? 'pair' : '')
+    a.userData.walk(0, STEP)
+    a.updateMatrixWorld(true)
+    const y = palm(a).y
+    assert.ok(y < last + 0.01 && y > last - 0.15, `from ${last} to ${y} at ${t}`)
+    last = y
+  }
+  assert.ok(last < a.position.y + 1, 'and ends by your side')
 })
 test('nobody waits for ever', () => {
   for (const kind of [FIVE, RPS]) {

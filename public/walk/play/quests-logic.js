@@ -76,6 +76,10 @@ export class Quests {
     this.quest = (this.on && QUESTS.find(q => !this.done.has(q.id))) || null
     Object.assign(this, { told: false, left: TICKED })
   }
+  // How many are not done or skipped yet.
+  get undone() {
+    return QUESTS.length - this.done.size
+  }
   get ticking() {
     return Boolean(this.quest) && this.done.has(this.quest.id)
   }

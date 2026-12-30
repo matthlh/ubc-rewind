@@ -1,12 +1,28 @@
 // The sums for showing the way: how far, which way, and whether you are there. No drawing here.
 import { inside } from '../buildings/campus.js'
-import { within } from '../engine/maths.js'
+import { within, wrap } from '../engine/maths.js'
 
 export const THERE = 15 // metres
 export const distance = (from, to) => Math.hypot(to.x - from.x, to.z - from.z)
 export const arrived = (from, to) => distance(from, to) <= THERE
 // Which way to turn to face it, as your own yaw: 0 is north, and it grows to the left.
 export const bearing = (from, to) => Math.atan2(from.x - to.x, from.z - to.z)
+
+/* ---------- Which way to turn to see it ---------- */
+const BEHIND = 2.6 // radians off, from which either way is about as far
+// Half of what the camera sees from side to side, in radians. fov is from top to bottom, in degrees, as three.js has it.
+export const halfView = (fov, aspect) => Math.atan(Math.tan((fov * Math.PI) / 360) * aspect)
+// 'left' or 'right' while to is outside the view, else ''. yaw is the way the camera looks, half is halfView(), and was is what
+// this said last. It keeps to that while it can, so the arrow does not flicker at the edge or jump sides behind you.
+export function turnTo(from, yaw, half, to, was = '') {
+  if (distance(from, to) < 1) return ''
+  const turn = wrap(bearing(from, to) - yaw),
+    off = Math.abs(turn)
+  if (off <= (was ? half * 0.85 : half)) return ''
+  if (was && off > BEHIND) return was
+  return turn > 0 ? 'left' : 'right'
+}
+
 // In steps, so the number doesn't flicker while you walk.
 export function sayFar(metres) {
   if (metres < 100) return `${Math.max(5, Math.round(metres / 5) * 5)} m`

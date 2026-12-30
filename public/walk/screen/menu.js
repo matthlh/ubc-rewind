@@ -28,12 +28,19 @@ export function extrasOf(added = []) {
     })
   return { fixed: all.filter(k => k[0] !== RIDE), ride: all.filter(k => k[0] === RIDE) }
 }
+// Takes a key out of the line at the bottom, with the word after it.
+export function dropHint(line, code) {
+  const cap = line.querySelector(`[data-key="${code}"]`)
+  cap?.nextSibling?.remove()
+  cap?.remove()
+}
 const ICON = 'M4 7h9M17 7h3M4 17h3M11 17h9M15 4.8v4.4M9 14.8v4.4'
 
 export default function menu(game) {
   const { $, el, canvas, state, store, phone } = game,
     shell = $('menu')
   nameCaps()
+  if (ALONE) dropHint($('keys'), 'Tab')
   const keysOn = () => store.get('rewind-keys', true) !== false
   const showKeys = () => {
     $('keys').hidden = !keysOn()
@@ -283,7 +290,7 @@ export default function menu(game) {
       fromApp('people', 'Private server'),
       fromApp('wardrobe', 'Character'),
       { id: 'settings', name: 'Settings', page: settingsPage },
-      suggest.any && { id: 'suggest', name: 'Suggestions', page: suggest.page, act: suggest.open },
+      suggest.any && { id: 'suggest', name: 'Suggestions', page: suggest.page },
       game.mainMenu && { id: 'main', name: 'Main menu', act: () => game.mainMenu() },
     ].filter(Boolean)
 
@@ -348,7 +355,7 @@ export default function menu(game) {
     // Never two things at once.
     game.closePhone?.()
     if ($('card').open) $('card').close()
-    document.exitPointerLock?.()
+    game.freeMouse()
     game.keys.clear()
     const all = options()
     buttons = new Map(
@@ -421,13 +428,14 @@ export default function menu(game) {
   $('menu-button').onclick = () => open()
 
   // While you play, the browser holds your mouse, and Esc gives it back without telling the page a key was pressed.
-  // So losing the mouse is what opens the menu, unless something else on the page asked for it.
+  // So losing the mouse is what opens the menu, unless the game let go of it, or it is still the Esc that closed something.
+  // See mouse.js.
   let held = false
   document.addEventListener('pointerlockchange', () => {
     const had = held
     held = document.pointerLockElement === canvas
     // It was asked for just before the menu opened.
-    if (held && shell.open) return document.exitPointerLock()
+    if (held && shell.open) return game.freeMouse()
     // look-logic.js takes the line "Click to look around" away.
     if (held) return
     if (!had) return
@@ -436,7 +444,7 @@ export default function menu(game) {
     else if (game.wheel?.open) {
       game.wheel.close()
       game.resume()
-    } else if (state.started && !game.busy() && !game.cheat.panel && document.hasFocus()) open()
+    } else if (game.mouseLetGo() && state.started && !game.busy() && !game.cheat.panel && document.hasFocus()) open()
   })
   // With the mouse already free, Esc does reach the page. Left alone it would also close the menu it just opened.
   addEventListener('keydown', e => {
