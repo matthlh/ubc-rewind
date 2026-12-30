@@ -6,6 +6,7 @@ import { invited, roomOf } from './online/invites.js'
 import { keeps, played, startsItself, visit } from './screen/first-visit-logic.js'
 import { updatedOf, versionIn } from './screen/updated-logic.js'
 import { store } from './engine/store.js'
+import { broke, since, track } from './engine/usage.js'
 
 const $ = id => document.getElementById(id)
 let go = null,
@@ -19,6 +20,7 @@ const relabel = () => {
 // this is settled here, before Start saves anything that would make them look like someone who has played.
 Object.assign(visit, { first: !played(store.get), day: startsItself(store.get, roomOf(location.hash)) })
 addEventListener('hashchange', () => (visit.day &&= !roomOf(location.hash)))
+track('site opened', { first: visit.first, invited: Boolean(roomOf(location.hash)) })
 if (store.get('rewind-kept', null) === null) store.set('rewind-kept', keeps(store.get))
 $('name').value ||= store.get('rewind-name', '')
 const hook = 'Carry off the E and ride the 99 with friends, or rewind campus to 1911.',
@@ -68,21 +70,30 @@ export function loading(done, what) {
   $('percent').textContent = `${Math.round(far * 100)}%`
   if (what) $('loading').textContent = what
 }
-function failed() {
+function failed(why) {
   $('load').hidden = true
   $('go').disabled = true
   $('go').textContent = failure(document)
   // The button for this is part of the walk, which never opens now.
   formLink('Suggestions and bugs', feedbackFrom('Start screen'))
+  broke(why)
+  track('campus failed', { seconds: since() })
 }
 // The page starts main.js by itself. This only asks how that went, so a bar that stopped is never all you see.
-import('./main.js').catch(() => go || failed())
+import('./main.js').catch(e => go || failed(e))
 // Everything is there. enter starts the walk.
 export function ready(enter) {
   loading(1)
-  go = enter
+  track('campus loaded', { seconds: since() })
+  // seconds is how long they waited, so only the first Start of a visit has it.
+  let again = false
+  go = () => {
+    track('walk started', again ? { again } : { seconds: since() })
+    again = true
+    enter()
+  }
   $('load').hidden = true
   document.body.classList.remove('loading')
   relabel()
-  if (waiting) enter()
+  if (waiting) go()
 }

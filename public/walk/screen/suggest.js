@@ -4,6 +4,7 @@
 // menu.js opens it, from the menu, from the button on screen and with B. The rules are in suggest-logic.js.
 import { SERVER, suggest } from '../../api.js'
 import { FEEDBACK_FORM, feedbackFrom } from '../../lib.js'
+import { track } from '../engine/usage.js'
 import { MOST, readSuggestion } from './suggest-logic.js'
 
 export function makeSuggest(game) {
@@ -46,6 +47,7 @@ export function makeSuggest(game) {
       const res = SERVER ? await suggest({ ...ok, pass: store.get('rewind-pass', '') }).catch(() => null) : null
       if (res?.ok) {
         draft = ''
+        track('suggestion sent')
         const done = el('p', {
           className: 'suggest-sent',
           tabIndex: -1,

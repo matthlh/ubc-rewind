@@ -1,6 +1,7 @@
 // Makes dist/: the walk as plain files, for Vercel or any other web host. No server, so no other players,
 // and what you leave stays in your own browser. Usage: node scripts/build-site.mjs [/folder-it-will-live-in/]
 // With SERVER_URL=wss://... set to a running game server, everyone plays together on it.
+// With POSTHOG_KEY=phc_... set to a PostHog project key, the site counts how it is used: see public/walk/engine/usage-logic.js.
 // With MEET_URL=wss://... set to an introduction service (see meet/), players can host lobbies for each other whenever there is
 // no server, or it does not answer.
 import { cp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
@@ -10,6 +11,7 @@ import { dirname, extname, join, posix } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { parsers } from 'prettier/plugins/babel'
 import { lightTrees, rules, SMALL_TREES, smallPhoto, TREES, VENDOR } from '../server/site.mjs'
+import { HOST as POSTHOG, keyOf } from '../public/walk/engine/usage-logic.js'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const HOME = {
@@ -51,12 +53,17 @@ function commit() {
     return ''
   }
 }
-// meet and server: addresses, or '' for none.
-export function page(html, base, { meet = '', server = '', version = '' } = {}) {
+// The PostHog project key that counts how the game is used, or '' to count nothing. It is public, but it goes in a tag.
+export function countsKey(key = '') {
+  if (key && !keyOf(key)) throw new Error('POSTHOG_KEY should be a project key, which starts with phc_')
+  return key
+}
+// meet and server: addresses, or '' for none. counts: a PostHog project key, or '' to count nothing.
+export function page(html, base, { meet = '', server = '', version = '', counts = '' } = {}) {
   const out = rebase(html, base)
   const charset = /<meta charset="utf-8"\s*\/?>/
   if (!charset.test(out)) throw new Error('No <meta charset="utf-8"> to put the security rules after')
-  const others = [meet, server, server.replace(/^ws/, 'http')].filter(Boolean)
+  const others = [meet, server, server.replace(/^ws/, 'http'), counts && POSTHOG].filter(Boolean)
   const tags = [
     '<meta charset="utf-8">',
     `<meta http-equiv="Content-Security-Policy" content="${rules(out, others)}">`,
@@ -64,6 +71,7 @@ export function page(html, base, { meet = '', server = '', version = '' } = {}) 
     meet && `<meta name="rewind-meet" content="${meet}">`,
     server && `<meta name="rewind-server" content="${server}">`,
     version && `<meta name="rewind-version" content="${version}">`,
+    counts && `<meta name="rewind-counts" content="${counts}">`,
   ]
   return out.replace(charset, tags.filter(Boolean).join('\n'))
 }
@@ -155,11 +163,12 @@ export async function build(out, base = '/', places = {}) {
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const base = `/${(process.argv[2] ?? '').replace(/^\/|\/$/g, '')}/`.replace('//', '/')
-  const { MEET_URL, SERVER_URL } = process.env,
+  const { MEET_URL, POSTHOG_KEY, SERVER_URL } = process.env,
     places = {
       meet: address('MEET_URL', MEET_URL),
       server: address('SERVER_URL', SERVER_URL),
       version: versionOf(commit()),
+      counts: countsKey(POSTHOG_KEY),
     }
   console.log(`dist/ is ready: ${await build(join(root, 'dist'), base, places)} files, for ${base}`)
 }

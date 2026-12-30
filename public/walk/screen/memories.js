@@ -1,5 +1,6 @@
 // Photos, clips and notes people left: getting them, leaving one, and taking your own down.
 import { api, SOLO } from '../../api.js'
+import { track } from '../engine/usage.js'
 
 const KEY = 'rewind-tokens'
 export function makeMemories(game) {
@@ -33,6 +34,7 @@ export function makeMemories(game) {
       if (!r.ok) throw new Error(out.error)
       keep(out.memory.id, out.token)
       posters.add(out.memory)
+      track('memory left', { kind: file ? file.type.split('/')[0] : 'note' }) // 'image', 'video' or 'note'
       return out.memory
     },
     // Asks first. True if it is gone.

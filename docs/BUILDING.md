@@ -43,6 +43,7 @@ A file ending in `-logic.js` has the rules of something and draws nothing, so te
 | `shapes.js`, `sounds.js`, `page.js` | Simple coloured shapes, paint that lies on the ground, short sounds and page elements to build a feature from |
 | `shader.js` | A line several drawing effects share, so they know where on campus each dot is |
 | `store.js` | What this browser remembers between visits |
+| `usage.js`, `usage-logic.js` | Counts how the game is used and which errors players hit, and sends them to PostHog. Only a built site with `POSTHOG_KEY` set sends anything. `usage-logic.js` says what goes in an event and what never does. A feature counts something with `track('what happened', { ... })` |
 | `again.js` | Trying a download again when it drops |
 | `paths.js` | The lines people walk along, fetched once for every feature that needs them |
 | `lost.js` | The card that offers to reload when a device takes the graphics away from the page. See [Memory on phones](#memory-on-phones) |
