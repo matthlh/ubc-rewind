@@ -4,7 +4,7 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { basename } from 'node:path'
 import { KEYS } from '../public/walk/screen/bindings.js'
 import { extrasOf } from '../public/walk/screen/menu.js'
-import { tabOf } from '../public/walk/screen/menu-logic.js'
+import { dayOffered, ICONS, tabOf } from '../public/walk/screen/menu-logic.js'
 import { FEEDBACK_FORM, feedbackFrom, PHOTO_FORM } from '../public/lib.js'
 
 const dir = new URL('../public/walk/', import.meta.url),
@@ -85,4 +85,26 @@ test('Settings keeps how campus looks on one tab, whether a setting has an id ye
   // The names it goes by are still the ones in use.
   const all = Object.values(code).join('')
   for (const name of ['Graphics', 'Season', 'Live weather']) assert.ok(all.includes(`name: '${name}'`), name)
+})
+
+test('the menu offers the first day until it is finished, and only while it can start', () => {
+  const game = (ready, done = []) => ({ guide: { ready }, progress: { done: new Set(done) } })
+  assert.equal(dayOffered(game(true)), true)
+  assert.equal(dayOffered(game(false)), false, 'it is on already, or there is no Nest yet')
+  assert.equal(dayOffered(game(true, ['first-day'])), false, 'Settings has it from then on')
+  assert.equal(dayOffered({}), false, 'no first day at all')
+})
+
+test('every entry of the menu has a picture', () => {
+  const src = code['menu.js'],
+    list = src.slice(src.indexOf('const options'), src.indexOf('].filter(Boolean)', src.indexOf('const options'))),
+    lines = list.split('\n').filter(l => /\{ id: /.test(l))
+  assert.ok(lines.length >= 5)
+  for (const l of lines) {
+    const id = l.match(/id: '([a-z]+)'/)?.[1]
+    assert.ok(/icon: /.test(l) || ICONS[id], `${l.trim()} has no picture`)
+  }
+  assert.match(list, /fromApp\('people'/)
+  assert.match(src, /icon: app\.icon/, 'a page that is an app brings its own')
+  for (const d of Object.values(ICONS)) assert.match(d, /^M[\d .a-zA-Z-]+$/)
 })
