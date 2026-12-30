@@ -105,7 +105,7 @@ test('skipping goes to the last card from any errand, and only promises the hood
     assert.ok(d.day.on, 'it still asks')
     assert.equal(d.day.says(d.now), SKIPPED)
     assert.doesNotMatch(says(d).join(' '), /hoodie/)
-    assert.match(says(d)[1], /Settings/)
+    assert.match(says(d)[1], /menu to start your first day again/)
     for (let i = 0; i < 100; i++) assert.equal(d.then({}, 1), '')
   }
   const all = begin()

@@ -14,9 +14,7 @@ const walk = () => 'Only walking and running count, not rides.',
 
 export const HINTS = {
   'first-day': ({ phone, guided }) =>
-    guided
-      ? 'Follow the card on your screen.'
-      : `${phone ? 'Tap Menu' : 'Press Esc'}, then Settings, then Start your first day.`,
+    guided ? 'Follow the card on your screen.' : `${phone ? 'Tap Menu' : 'Press Esc'}, then Start your first day.`,
   'walk-1': walk,
   'walk-5': walk,
   'walk-20': walk,
