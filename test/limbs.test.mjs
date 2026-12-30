@@ -6,6 +6,8 @@ import { style } from '../public/walk/people/limbs-shape.js'
 import { POSES } from '../public/walk/mods.js'
 import { JOG, RUN, WALK } from '../public/walk/people/pace.js'
 import makeLimbs from '../public/walk/people/limbs.js'
+import { ANGLE } from '../public/walk/people/view-logic.js'
+import { FIVE, hands, momentOf, outside, OWN_WIND, room, shoulder, stand } from '../public/walk/people/pairs-logic.js'
 
 const FRAME = 1 / 60,
   at = (bone, x = 0, y = 0, z = 0) => bone.localToWorld(new THREE.Vector3(x, y, z))
@@ -367,9 +369,15 @@ test('looking around in first person never cuts into your own body', () => {
       ['scooter', 5],
       ['board', 5],
       ['sit', 0],
+      ['push', 0],
+      ['push', WALK],
+      ['point', 0],
+      ['holding', 0],
+      ['holding', WALK],
     ])
       for (const pitch of [0.3, 0, -0.5, -0.9, -1.35]) {
-        me.act = act
+        me.act = act === 'holding' ? '' : act
+        body.userData.holding = act === 'holding' ? 1 : 0
         me.pitch = pitch
         for (let i = 0; i < 97; i++) {
           body.position.set(0, 0, 0)
@@ -393,6 +401,165 @@ test('looking around in first person never cuts into your own body', () => {
       }
   }
   assert.deepEqual(worst, [])
+})
+
+// Looking level through your own eyes. Gives where a point on a hand is on the screen: x and y from -1 to 1, and metres ahead.
+function throughEyes(look) {
+  const body = makePerson(look),
+    camera = new THREE.PerspectiveCamera(ANGLE.wide, 1.6, 0.05, 100),
+    me = { act: '', third: false, up: 0, pitch: 0, yaw: 0, pos: new THREE.Vector3() },
+    mod = makeLimbs({ THREE, me, body, camera, phone: false, $: () => null, el: () => null })
+  return {
+    me,
+    body,
+    frame(speed = 0) {
+      body.position.set(0, 0, 0)
+      body.userData.walk(speed, FRAME)
+      camera.position.set(0, 1.66, 0)
+      camera.rotation.set(0, 0, 0)
+      mod.camera(FRAME)
+      body.updateMatrixWorld(true)
+      camera.updateMatrixWorld(true)
+    },
+    see(down = 0.17, name = 'handR') {
+      const v = at(body.userData.bones[name], 0, -down).applyMatrix4(camera.matrixWorldInverse),
+        ahead = -v.z,
+        { x, y } = v.applyMatrix4(camera.projectionMatrix)
+      return { x, y, ahead }
+    },
+    // The nearest any of your forearms and hands is to your eye.
+    nearest() {
+      let m = Infinity
+      for (const side of 'LR')
+        for (let k = 0; k <= 1; k += 0.1)
+          for (const [name, long] of [
+            ['fore', 0.26],
+            ['hand', 0.17],
+          ])
+            m = Math.min(m, at(body.userData.bones[name + side], 0, -long * k).distanceTo(camera.position))
+      return m
+    },
+  }
+}
+const onScreen = ({ x, y, ahead }, what) =>
+  assert.ok(ahead > 0.2 && Math.abs(x) < 0.9 && y > -0.75 && y < 0.9, `${what}: ${x}, ${y}, ${ahead} m ahead`)
+const most = (slight, better) => {
+  let best = 0
+  for (let look = 0; look < 5000; look++) {
+    const s = style(look)
+    if (s.slight === slight && (style(best).slight !== slight || better(s.tall, style(best).tall))) best = look
+  }
+  return best
+}
+const SHORT = most(true, (a, b) => a < b),
+  TALL = most(false, (a, b) => a > b)
+
+test('you see your own hand, however tall your body is', () => {
+  const seen = {}
+  for (const [who, look] of [
+    ['short', SHORT],
+    ['tall', TALL],
+  ]) {
+    for (const [what, holding] of [
+      ['holding', 1],
+      ['holding a ball', 2],
+    ])
+      for (const speed of [0, WALK]) {
+        const { body, frame, see } = throughEyes(look)
+        body.userData.holding = holding
+        for (let i = 0; i < 90; i++) frame(speed)
+        onScreen(see(), `${who}, ${what} at ${speed}`)
+        seen[`${who} ${what} ${speed}`] = see().y
+      }
+    for (const act of ['push', 'point']) {
+      const { me, frame, see } = throughEyes(look)
+      for (let i = 0; i < 30; i++) frame()
+      me.act = act
+      // A push is all the way out from 0.15 to 0.3 s.
+      for (let i = 0; i < (act === 'push' ? 14 : 60); i++) frame()
+      onScreen(see(), `${who}, ${act}`)
+      if (act === 'push') onScreen(see(0.17, 'handL'), `${who}, ${act} left`)
+      seen[`${who} ${act}`] = see().y
+    }
+    for (const speed of [WALK, JOG, RUN]) {
+      const { frame, see } = throughEyes(look)
+      for (let i = 0; i < 90; i++) frame(speed)
+      let shown = 0
+      for (let i = 0; i < 90; i++) {
+        frame(speed)
+        const { x, y, ahead } = see(0.1)
+        if (ahead > 0.18 && Math.abs(x) < 1 && Math.abs(y) < 1) shown++
+      }
+      assert.ok(shown > 6, `${who}: a hand swings into view ${shown} frames of 90 at ${speed}`)
+    }
+  }
+  for (const k in seen)
+    if (k.startsWith('short'))
+      assert.ok(Math.abs(seen[k] - seen[k.replace('short', 'tall')]) < 0.2, `${k} is much the same for both`)
+})
+
+test('the hand you hold up for a high five is in your own view', () => {
+  for (const look of [SHORT, TALL]) {
+    const { me, body, frame, see, nearest } = throughEyes(look),
+      spot = stand({ x: 0, z: 0, yaw: 0 }, 'a', room({ kind: FIVE })),
+      pose = (stage, t) => {
+        body.userData.pair = outside(hands({ kind: FIVE, stage, t }, 0, 0, { wind: OWN_WIND }), 0, {
+          x: -spot.x,
+          y: shoulder(body),
+          z: -spot.z,
+        })
+        frame()
+      }
+    me.act = 'pair'
+    for (let t = 0; t < 1.5; t += FRAME) pose('near', t)
+    onScreen(see(0.07), 'palm, waiting')
+    onScreen(see(), 'fingers, waiting')
+    for (let t = 0; t <= momentOf(FIVE) + 0.1; t += FRAME) {
+      pose('act', t)
+      onScreen(see(0.07), `palm at ${t}`)
+      onScreen(see(), `fingers at ${t}`)
+      assert.ok(nearest() > 0.28, `${nearest()} m from your eye at ${t}`)
+    }
+    onScreen(see(0.07), 'palm, just after the slap')
+  }
+})
+
+// The camera cuts away anything nearer than 0.2 m, and an arm is thick.
+test('your arms never come near enough to your eyes to be cut open', () => {
+  for (const look of [SHORT, TALL])
+    for (const speed of [0, WALK, JOG, RUN])
+      for (const wait of [0, 5, 10, 15]) {
+        const { me, frame, see, nearest } = throughEyes(look),
+          go = (frames, what) => {
+            for (let i = 0; i < frames; i++) {
+              frame(speed)
+              assert.ok(nearest() > 0.28, `${look} ${what} at ${speed}: ${nearest()} m`)
+            }
+          }
+        go(120 + wait, 'moving')
+        me.act = 'push'
+        go(6, 'push')
+        for (const hand of ['handR', 'handL']) onScreen(see(0.17, hand), 'hands come up before they go out')
+        go(3, 'push')
+        assert.ok(Math.abs(see(0.1).x) < 0.25 && Math.abs(see(0.1, 'handL').x) < 0.25, 'and land in the middle')
+        go(40, 'push')
+      }
+})
+
+test('what you hold bobs a little when you run, and no more', () => {
+  for (const look of [SHORT, TALL])
+    for (const holding of [1, 2]) {
+      const { body, frame, see } = throughEyes(look),
+        seen = []
+      body.userData.holding = holding
+      for (let i = 0; i < 180; i++) {
+        frame(RUN)
+        if (i > 100) seen.push(see(0.07).y)
+      }
+      assert.ok(Math.max(...seen) - Math.min(...seen) < 0.12, `${look} ${holding}`)
+      for (let i = 1; i < seen.length; i++)
+        assert.ok(Math.abs(seen[i] - seen[i - 1]) < 0.03, `${look} ${holding} jumps`)
+    }
 })
 
 test('further off you get a rougher shape in one piece, and the full one again up close', () => {

@@ -1,7 +1,16 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { inside } from '../public/walk/buildings/campus.js'
-import { arrived, bearing, distance, reachable, sayFar, toEdge } from '../public/walk/screen/waypoint-logic.js'
+import {
+  arrived,
+  bearing,
+  distance,
+  halfView,
+  reachable,
+  sayFar,
+  toEdge,
+  turnTo,
+} from '../public/walk/screen/waypoint-logic.js'
 import { buildings } from './helpers/campus.mjs'
 
 const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} is not ${b}`)
@@ -73,4 +82,32 @@ test('the arrow sits on the rim of the round map, toward the place', () => {
     near((x - you[0]) * (to[1] - you[1]), (y - you[1]) * (to[0] - you[0]))
     assert.ok((x - you[0]) * (to[0] - you[0]) + (y - you[1]) * (to[1] - you[1]) > 0)
   }
+})
+
+const me = { x: 0, z: 0 },
+  // A place so many radians to the left of north, which is where yaw 0 looks.
+  at = a => ({ x: -Math.sin(a) * 50, z: -Math.cos(a) * 50 })
+test('the arrow points the way to turn, and only while the place is out of view', () => {
+  const half = halfView(68, 16 / 9)
+  assert.ok(half > 0.8 && half < 0.95)
+  assert.ok(halfView(68, 0.46) < 0.35, 'a phone held upright sees less')
+  assert.equal(turnTo(me, 0, half, at(0)), '')
+  assert.equal(turnTo(me, 0, half, at(half - 0.05)), '')
+  assert.equal(turnTo(me, 0, half, at(half + 0.05)), 'left')
+  assert.equal(turnTo(me, 0, half, at(-half - 0.05)), 'right')
+  // The same whichever way round your yaw has gone.
+  for (const yaw of [2, -3, 9, 40]) {
+    assert.equal(turnTo(me, yaw, half, at(yaw + 1.5)), 'left')
+    assert.equal(turnTo(me, yaw, half, at(yaw - 1.5)), 'right')
+    assert.equal(turnTo(me, yaw, half, at(yaw + 0.2)), '')
+  }
+  assert.equal(turnTo(me, 0, half, { x: 0.3, z: 0.3 }), '', 'you are on it')
+})
+test('the arrow does not flicker at the edge of the view or jump sides behind you', () => {
+  const half = 0.8
+  assert.equal(turnTo(me, 0, half, at(0.75)), '')
+  assert.equal(turnTo(me, 0, half, at(0.75), 'left'), 'left', 'until it is well in view')
+  assert.equal(turnTo(me, 0, half, at(0.6), 'left'), '')
+  assert.equal(turnTo(me, 0, half, at(-3.1), 'left'), 'left')
+  assert.equal(turnTo(me, 0, half, at(-2), 'left'), 'right')
 })

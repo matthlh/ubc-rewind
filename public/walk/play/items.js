@@ -23,6 +23,13 @@ const SEE = 55, // metres
 
 /* ---------- What they look like. Middle at the origin, lowest point at -r ---------- */
 const ring = (r, rx, ry, colour) => painted(new THREE.TorusGeometry(r, 0.0035, 5, 32).rotateX(rx).rotateY(ry), colour)
+// tape.js stands these by doors too.
+export const cone = () => [
+  box(0.36, 0.03, 0.36, 0, -0.225, 0, 0xe2601b),
+  tube(0.13, 0.095, 0.15, 0, -0.21, 0, 0xe2601b, 18),
+  tube(0.095, 0.068, 0.12, 0, -0.06, 0, 0xf4f4f0, 18),
+  tube(0.068, 0.028, 0.18, 0, 0.06, 0, 0xe2601b, 18),
+]
 const MADE = {
   basketball: () => [
     ball(0.12, 1, 1, 1, 0, 0, 0, 0xd2691f),
@@ -66,12 +73,7 @@ const MADE = {
     tube(0.0345, 0.0375, 0.045, 0, -0.03, 0, 0x8a6844, 16),
     tube(0.041, 0.038, 0.012, 0, 0.044, 0, 0x23282b, 16),
   ],
-  cone: () => [
-    box(0.36, 0.03, 0.36, 0, -0.225, 0, 0xe2601b),
-    tube(0.13, 0.095, 0.15, 0, -0.21, 0, 0xe2601b, 18),
-    tube(0.095, 0.068, 0.12, 0, -0.06, 0, 0xf4f4f0, 18),
-    tube(0.068, 0.028, 0.18, 0, 0.06, 0, 0xe2601b, 18),
-  ],
+  cone,
   marker: ink => [
     painted(new THREE.CylinderGeometry(0.0105, 0.0105, 0.1, 12).rotateX(Math.PI / 2).translate(0, 0, 0.012), 0xf4f4f0),
     painted(
@@ -98,7 +100,7 @@ const HELD = {
   wrap: [0.045, 0.08, 0.01],
 }
 // Your own, seen through your eyes: high enough to see, low enough to see past.
-const LOW = { backpack: -0.12, cone: -0.2 }
+const SEEN = { backpack: [0.02, 0.07, -0.12], cone: [0.1, 0.08, -0.1] }
 
 export default function make(game) {
   if (game.id !== 'ubcv') return {}
@@ -602,7 +604,7 @@ export default function make(game) {
   function carried(o, dt) {
     const b = (o.body = bodyOf(o.by))
     if (!b) return
-    const [palm, along, up, tip = 0] = HELD[o.kind],
+    const [palm, along, up, tip = 0] = (o.by === 'me' && !me.third && SEEN[o.kind]) || HELD[o.kind],
       hand = b.userData.bones.handR
     b.userData.holding = o.k.big ? 2 : 1
     hand.updateWorldMatrix(true, false)
@@ -610,7 +612,7 @@ export default function make(game) {
     hand.getWorldPosition(toHand)
     toHand.addScaledVector(out.set(-1, 0, 0).applyQuaternion(turn), palm)
     toHand.addScaledVector(out.set(0, -1, 0).applyQuaternion(turn), along)
-    toHand.y += o.by === 'me' && !me.third ? (LOW[o.kind] ?? up) : up
+    toHand.y += up
     // Out of the air or off the ground, it slides the last bit into the hand.
     if (o.ease < 1 && toHand.distanceTo(o.left) < 4) {
       o.ease = Math.min(1, o.ease + dt / SNAP)

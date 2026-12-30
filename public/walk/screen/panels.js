@@ -12,7 +12,7 @@ export function makePanels(game) {
   function card(about, ...content) {
     const { title, corner = true } = typeof about === 'string' ? { title: about } : about
     closer = ''
-    document.exitPointerLock?.()
+    game.freeMouse()
     $('card').replaceChildren(
       el(
         'div',

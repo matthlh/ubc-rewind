@@ -3,11 +3,25 @@ import assert from 'node:assert/strict'
 import * as THREE from 'three'
 import { STARTS } from '../public/walk/play/carry-logic.js'
 import makeGuide from '../public/walk/screen/guide.js'
-import { CARDS, ERRANDS, SKIPPED } from '../public/walk/screen/guide-cards.js'
-import { BESIDE, closer, findBall, FirstDay, STOPS, swung, TALK } from '../public/walk/screen/guide-logic.js'
+import { ASK, CARDS, ERRANDS, SKIPPED } from '../public/walk/screen/guide-cards.js'
+import {
+  asksAtStart,
+  BESIDE,
+  closer,
+  findBall,
+  FirstDay,
+  glows,
+  marked,
+  placeOf,
+  STOPS,
+  swung,
+  TALK,
+} from '../public/walk/screen/guide-logic.js'
+import { visit } from '../public/walk/screen/first-visit-logic.js'
 import { ITEMS } from '../public/walk/play/items-logic.js'
 import { onRing } from '../public/walk/screen/minimap.js'
 import { FIVE, hands, momentOf, Pair } from '../public/walk/people/pairs-logic.js'
+import { read } from './helpers/campus.mjs'
 
 // Someone who has just started, a little way from the guide, with the ball and a bike about.
 const START = {
@@ -15,13 +29,14 @@ const START = {
   ball: 6,
   bike: 35,
   nest: 460,
+  ikb: 610,
   holding: null,
   ride: null,
   thrown: 0,
   fives: 0,
   app: '',
   led: false,
-  missing: false,
+  samples: 0,
   busy: false,
 }
 // What a player does for each card, as what then changes.
@@ -33,8 +48,9 @@ const DO = [
   ['open-map', { app: 'map', busy: true }],
   ['show-way-to-nest', { led: true }],
   ['take-bike', { ride: 'bike' }],
-  ['ride-to-nest', { nest: 9, led: false }],
-  ['choose-photo-building', { app: 'photos', missing: true, busy: true }],
+  ['ride-to-nest', { nest: 9, led: false, ikb: 250 }],
+  ['go-to-ikb', { ikb: 10, nest: 240 }],
+  ['add-sample-photo', { app: 'photos', samples: 1, busy: true }],
 ]
 function begin(changes = {}) {
   const day = new FirstDay(),
@@ -62,6 +78,11 @@ function begin(changes = {}) {
         this.wait()
       }
     },
+    // Every errand, and then on from the card about photos.
+    all() {
+      this.through(DO.length)
+      day.next({ ...now })
+    },
   }
 }
 
@@ -77,8 +98,12 @@ test('six errands in order, each ticked off by doing it, and then the last card'
     d.now.busy = false
     d.wait()
   }
+  assert.equal(d.id(), 'about-photos')
+  assert.equal(d.day.ticked.size, CARDS.filter(c => c.errand).length)
+  assert.ok(d.day.finished)
+  for (let i = 0; i < 100; i++) assert.equal(d.then({}, 1), '', 'what a photo does stays up until you go on')
+  d.day.next(d.now)
   assert.equal(d.id(), 'last-card')
-  assert.equal(d.day.ticked.size, CARDS.length - 1)
   assert.deepEqual(
     [...new Set(CARDS.map(c => c.errand).filter(Boolean))],
     Array.from({ length: ERRANDS }, (_, i) => i + 1),
@@ -87,7 +112,7 @@ test('six errands in order, each ticked off by doing it, and then the last card'
 
 test('the last card asks a question, so it stays until you answer', () => {
   const d = begin()
-  d.through(DO.length)
+  d.all()
   assert.equal(d.id(), 'last-card')
   for (let i = 0; i < 100; i++) assert.equal(d.then({}, 1), '')
   assert.ok(d.day.on)
@@ -105,11 +130,11 @@ test('skipping goes to the last card from any errand, and only promises the hood
     assert.ok(d.day.on, 'it still asks')
     assert.equal(d.day.says(d.now), SKIPPED)
     assert.doesNotMatch(says(d).join(' '), /hoodie/)
-    assert.match(says(d)[1], /Settings/)
+    assert.match(says(d)[1], /menu to start your first day again/)
     for (let i = 0; i < 100; i++) assert.equal(d.then({}, 1), '')
   }
   const all = begin()
-  all.through(DO.length)
+  all.all()
   assert.match(says(all)[1], /hoodie/)
 })
 
@@ -169,7 +194,8 @@ test('nothing but the thing itself ticks a card off', () => {
     'show-way-to-nest': { app: 'map', busy: true },
     'take-bike': { ride: 'longboard', bike: 0.5 },
     'ride-to-nest': { ride: 'bike', nest: 40 },
-    'choose-photo-building': { app: 'photos', busy: true },
+    'go-to-ikb': { ikb: 30 },
+    'add-sample-photo': { app: 'photos', busy: true },
   }
   const d = begin()
   for (const [id, change] of DO) {
@@ -240,20 +266,132 @@ test('walking all the way while the card still says to take a bike is not a dead
   assert.equal(d.id(), 'take-bike')
   Object.assign(d.now, { nest: 5, bike: 60 })
   d.wait()
-  assert.equal(d.id(), 'choose-photo-building')
+  assert.equal(d.id(), 'go-to-ikb')
   assert.ok(d.day.ticked.has('ride-to-nest') && !d.day.ticked.has('take-bike'))
 })
 
-test('the last errand counts even when it is ticked off without its card coming up', () => {
+test('someone at IKB already goes straight to the photo, which only adding the sample ticks off', () => {
   const d = begin()
+  d.through(7)
+  assert.equal(d.id(), 'ride-to-nest')
+  d.now.ikb = 8
+  d.then({ nest: 9 })
+  d.wait()
+  assert.equal(d.id(), 'add-sample-photo')
+  assert.ok(d.day.ticked.has('go-to-ikb') && !d.day.finished)
+  assert.equal(d.then({ samples: 1 }), 'done')
+  assert.ok(d.day.finished)
+  // On another go it is asked for again.
+  d.day.start({ ...d.now })
+  assert.ok(!d.day.finished)
+  d.day.show(
+    CARDS.findIndex(c => c.id === 'add-sample-photo'),
+    { ...d.now },
+  )
+  assert.equal(d.id(), 'add-sample-photo')
+})
+
+test('the card about photos says a real one is needed, and that nothing changes by itself', () => {
+  const words = CARDS.find(c => c.tells)
+    .say()
+    .join(' ')
+  assert.match(words, /sample/)
+  assert.match(words, /real photo/)
+  assert.match(words, /by themselves/)
+  assert.match(words, /by hand/)
+})
+
+test('the Nest glows from the card that has you find it until you are there', () => {
+  const d = begin(),
+    lit = []
+  for (const [id, change] of DO) {
+    if (glows(d.day)) lit.push(id)
+    d.then(change)
+    if (id === 'ride-to-nest') assert.ok(!glows(d.day), 'off once you are there')
+    Object.assign(d.now, { app: '', busy: false })
+    d.wait()
+  }
+  assert.deepEqual(lit, ['show-way-to-nest', 'take-bike', 'ride-to-nest'])
+  d.day.skip(d.now)
+  assert.ok(!glows(d.day) && !glows(new FirstDay()))
+})
+
+test('the guide is by the E, then at the Nest, and on the bench once the first day is over', () => {
+  const d = begin()
+  assert.equal(placeOf(new FirstDay(), true), STOPS.e, 'before a first day')
+  assert.equal(placeOf(new FirstDay(), false), STOPS.bench, 'for someone who has had it')
+  assert.equal(placeOf(d.day, false), STOPS.e)
   d.through(6)
-  assert.equal(d.id(), 'take-bike')
-  assert.equal(d.day.finished, false)
-  // At the Nest on foot, with a building already open in Photos.
-  d.then({ nest: 9, app: 'photos', missing: true, busy: true })
-  for (let i = 0; i < 100 && d.id() === 'take-bike'; i++) d.then()
-  assert.equal(d.id(), 'last-card')
-  assert.equal(d.day.finished, true)
+  assert.equal(placeOf(d.day, false), STOPS.nest)
+  d.day.skip(d.now)
+  assert.equal(placeOf(d.day, false), STOPS.e, 'not to the Nest for someone who skipped')
+  d.day.stop()
+  assert.equal(placeOf(d.day, false), STOPS.bench)
+  const { x, z, yaw } = STOPS.bench,
+    bench = read('ubcv.street').benches.find(b => b[0] === x && b[1] === z)
+  assert.ok(bench, 'there is a bench there')
+  assert.ok(Math.abs(yaw - bench[2] - Math.PI) < 1e-9, 'facing the way people sit on it')
+  assert.ok(Math.hypot(x - STOPS.e.x, z - STOPS.e.z) < 25)
+})
+
+test('starting to walk asks about quests, unless a first day starts, it is a first visit, they are on, or none are left', () => {
+  const asks = more => asksAtStart({ coming: false, before: true, quests: { on: false, left: 3 }, ...more })
+  assert.ok(asks())
+  assert.ok(!asks({ coming: true }))
+  assert.ok(!asks({ before: false }))
+  assert.ok(!asks({ quests: { on: true, left: 3 } }))
+  assert.ok(!asks({ quests: { on: false, left: 0 } }))
+  assert.ok(!asks({ quests: undefined }))
+})
+test('the mark is over the guide only while E offers quests', () => {
+  const day = new FirstDay(),
+    mark = more => marked({ day, coming: false, quests: { on: false, left: 3 }, ...more })
+  assert.ok(mark())
+  assert.ok(!mark({ quests: { on: true, left: 3 } }), 'on already')
+  assert.ok(!mark({ quests: { on: false, left: 0 } }), 'all done')
+  assert.ok(!mark({ quests: undefined }))
+  assert.ok(!mark({ coming: true }))
+  assert.ok(!mark({ day: begin().day }), 'during the first day')
+})
+test('a new player who came by a link to a lobby is not asked about quests', t => {
+  // As start.js finds it: a first visit, and no first day because there is a lobby to join.
+  t.after(() => (visit.first = false))
+  for (const [first, asked] of [
+    [true, false],
+    [false, true],
+  ]) {
+    visit.first = first
+    const { game, mod } = pretend()
+    Object.assign(game.quests, { on: false, left: 6 })
+    // welcome() has put up its card, and says it is no longer their first visit.
+    visit.first = false
+    game.state.started = true
+    mod.update(0.1)
+    assert.equal(Boolean(mod.key('Digit2')), asked)
+  }
+})
+test('the question at the start comes once, and Quests starts them while Skip and Free play only close it', () => {
+  for (const [press, on] of [
+    ['KeyG', false],
+    ['Digit2', false],
+    ['Digit1', true],
+  ]) {
+    const { game, mod } = pretend()
+    Object.assign(game.quests, { on: false, left: 6 })
+    mod.update(0.1)
+    assert.ok(!mod.key(press), 'not on the start screen')
+    game.state.started = true
+    mod.update(0.1)
+    assert.ok(mod.key(press), press)
+    assert.equal(game.quests.on, on, press)
+    game.quests.on = false
+    mod.update(0.1)
+    assert.ok(!mod.key(press), 'it does not come back')
+  }
+})
+
+test('the questions have words for everyone', () => {
+  for (const say of Object.values(ASK)) assert.equal(say().filter(Boolean).length, 2)
 })
 
 test('with the ball put down again, the words go back to picking it up', () => {
@@ -312,10 +450,11 @@ test('a high five counts once you swing, even at a few frames a second and even 
   assert.ok(!swung(null) && !swung(undefined) && !swung({ twist: 0 }))
 })
 
-test('nothing to pick up lies in the way of the guide by the E, so E starts the first day', () => {
+test('nothing to pick up lies in the way of the guide by the E or on the bench, so E goes to the guide', () => {
   // items.js offers what is within 1.9 metres, and the guide what is within BESIDE - 0.8.
-  for (const [kind, x, z] of ITEMS)
-    assert.ok(Math.hypot(x - STOPS.e.x, z - STOPS.e.z) > BESIDE - 0.8 + 1.5, `${kind} is ${x}, ${z}`)
+  for (const stop of [STOPS.e, STOPS.bench])
+    for (const [kind, x, z] of ITEMS)
+      assert.ok(Math.hypot(x - stop.x, z - stop.z) > BESIDE - 0.8 + 1.5, `${kind} is ${x}, ${z}`)
 })
 
 test('the ball a card means is the nearest free basketball by the E', () => {

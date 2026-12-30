@@ -7,7 +7,7 @@ import { codeOf, isOurs, keyCap, keyName, KEYS, nameCaps, nameOf, pressed, rebin
 import { modesOf } from '../play/board.js'
 import { picture } from './phone.js'
 import { makeSuggest } from './suggest.js'
-import { tabOf } from './menu-logic.js'
+import { dayOffered, ICONS, tabOf } from './menu-logic.js'
 import { updatedOf, versionIn } from './updated-logic.js'
 
 const RIDE = 'On a ride',
@@ -28,12 +28,19 @@ export function extrasOf(added = []) {
     })
   return { fixed: all.filter(k => k[0] !== RIDE), ride: all.filter(k => k[0] === RIDE) }
 }
+// Takes a key out of the line at the bottom, with the word after it.
+export function dropHint(line, code) {
+  const cap = line.querySelector(`[data-key="${code}"]`)
+  cap?.nextSibling?.remove()
+  cap?.remove()
+}
 const ICON = 'M4 7h9M17 7h3M4 17h3M11 17h9M15 4.8v4.4M9 14.8v4.4'
 
 export default function menu(game) {
   const { $, el, canvas, state, store, phone } = game,
     shell = $('menu')
   nameCaps()
+  if (ALONE) dropHint($('keys'), 'Tab')
   const keysOn = () => store.get('rewind-keys', true) !== false
   const showKeys = () => {
     $('keys').hidden = !keysOn()
@@ -271,19 +278,22 @@ export default function menu(game) {
   $('feedback-button').onclick = suggest.open
   const fromApp = (id, name) => {
     const app = game.apps.find(a => a?.id === id)
-    return app && { id, name, page: app.open }
+    return app && { id, name, icon: app.icon, page: app.open }
   }
   // Worked out each time it opens. An entry has either page(root), which may return a function to run when it closes, or act().
+  // Its picture is its own icon, or the one menu-logic.js has for its id.
   const options = () =>
     [
       { id: 'play', name: 'Resume', act() {} },
+      // Here until it is finished. After that Settings has it, and the list is short again.
+      dayOffered(game) && { id: 'day', name: game.guide.label, act: () => game.guide.start() },
       ...modesOf(game)
         .filter(m => m.playing?.())
-        .map(m => ({ id: `quit-${m.id}`, name: `Quit: ${m.name}`, act: m.stop })),
+        .map(m => ({ id: `quit-${m.id}`, name: `Quit: ${m.name}`, icon: ICONS.quit, act: m.stop })),
       fromApp('people', 'Private server'),
       fromApp('wardrobe', 'Character'),
-      { id: 'settings', name: 'Settings', page: settingsPage },
-      suggest.any && { id: 'suggest', name: 'Suggestions', page: suggest.page, act: suggest.open },
+      { id: 'settings', name: 'Settings', icon: ICON, page: settingsPage },
+      suggest.any && { id: 'suggest', name: 'Suggestions', page: suggest.page },
       game.mainMenu && { id: 'main', name: 'Main menu', act: () => game.mainMenu() },
     ].filter(Boolean)
 
@@ -348,21 +358,25 @@ export default function menu(game) {
     // Never two things at once.
     game.closePhone?.()
     if ($('card').open) $('card').close()
-    document.exitPointerLock?.()
+    game.freeMouse()
     game.keys.clear()
     const all = options()
     buttons = new Map(
       all.map(o => [
         o.id,
-        el('button', {
-          type: 'button',
-          textContent: o.name,
-          onclick: () => {
-            if (o.page) return choose(o)
-            shell.close()
-            o.act()
+        el(
+          'button',
+          {
+            type: 'button',
+            onclick: () => {
+              if (o.page) return choose(o)
+              shell.close()
+              o.act()
+            },
           },
-        }),
+          picture(o.icon ?? ICONS[o.id]),
+          o.name,
+        ),
       ]),
     )
     nav.replaceChildren(el('h2', { textContent: 'UBC Rewind' }), ...buttons.values())
@@ -421,13 +435,14 @@ export default function menu(game) {
   $('menu-button').onclick = () => open()
 
   // While you play, the browser holds your mouse, and Esc gives it back without telling the page a key was pressed.
-  // So losing the mouse is what opens the menu, unless something else on the page asked for it.
+  // So losing the mouse is what opens the menu, unless the game let go of it, or it is still the Esc that closed something.
+  // See mouse.js.
   let held = false
   document.addEventListener('pointerlockchange', () => {
     const had = held
     held = document.pointerLockElement === canvas
     // It was asked for just before the menu opened.
-    if (held && shell.open) return document.exitPointerLock()
+    if (held && shell.open) return game.freeMouse()
     // look-logic.js takes the line "Click to look around" away.
     if (held) return
     if (!had) return
@@ -436,7 +451,7 @@ export default function menu(game) {
     else if (game.wheel?.open) {
       game.wheel.close()
       game.resume()
-    } else if (state.started && !game.busy() && !game.cheat.panel && document.hasFocus()) open()
+    } else if (game.mouseLetGo() && state.started && !game.busy() && !game.cheat.panel && document.hasFocus()) open()
   })
   // With the mouse already free, Esc does reach the page. Left alone it would also close the menu it just opened.
   addEventListener('keydown', e => {

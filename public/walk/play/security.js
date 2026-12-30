@@ -3,6 +3,7 @@
 import * as THREE from 'three'
 import { vancouver } from '../crowd/crowd-plan.js'
 import { label, makePerson, stroll } from '../people/people.js'
+import { DOWN, takeShove } from '../people/shove.js'
 import { lerp, wrap } from '../engine/maths.js'
 import { note } from '../engine/sounds.js'
 
@@ -156,9 +157,10 @@ export default function make(game) {
       },
       shove(vx, vz, power) {
         if (guard.limp || !game.ragdoll) return
-        if (power < 0.45) {
-          b.userData.startle()
-          return walk(guard, vx * 0.4, vz * 0.4)
+        if (power < DOWN) {
+          const moved = (x, z) => Object.assign(guard, { x, z })
+          // With no ragdoll to call on, it can only be a stumble.
+          return void takeShove({}, b, vx, vz, power, { moved })
         }
         guard.limp = true
         if (guard === taken) letGo()

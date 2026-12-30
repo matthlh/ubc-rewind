@@ -105,7 +105,7 @@ export default function makePhone(game) {
     screen.replaceChildren(page)
     if (!up) {
       up = true
-      document.exitPointerLock?.()
+      game.freeMouse()
       keys.clear()
       // Other people see you looking at it, unless you are busy with something else.
       posing = !me.act

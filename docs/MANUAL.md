@@ -11,9 +11,13 @@ This guide covers the controls and activities in [UBC Rewind](https://ubc-rewind
 
 ### Your first day
 
-A student in a UBC hoodie waits by the E and gives you six small errands: walk over to them, throw the basketball, high-five them, find the Nest on the map, ride a bike there, and open **Photos**. A card in the corner says what to do next. Finish and the UBC hoodie is in your wardrobe.
+A student in a UBC hoodie waits by the E and gives you six small errands: walk over to them, throw the basketball, high-five them, find the Nest on the map, ride a bike there, and add a sample photo to IKB, the library. A card in the corner says what to do next. Finish and the UBC hoodie is in your wardrobe.
 
-It starts by itself the first time you play, unless you came through a friend’s link. Press `G` or **Skip errands** on the card to skip the errands and go to the last card. To start it later, walk up to the student and press `E`, or press `Esc`, then **Settings**, and choose **Start your first day**. There is none in the years before the Nest was built.
+The Nest glows orange while you look for it. When the place you are going is out of view, a small orange arrow at the left or right edge of the screen shows which way to turn.
+
+IKB looks like a pale blue drawing during your first day, because it isn’t finished yet. Open **Photos**, pick IKB and press **Add sample photo**. That is only practice: nothing is saved or sent. IKB then gets its usual look. Only you see the drawing. A building only really gets better when someone sends a real photo. We rebuild each one by hand, so it takes time and nothing changes by itself.
+
+It starts by itself the first time you play, unless you came through a friend’s link. Press `G` or **Skip errands** on the card to skip the errands and go to the last card. To start it later, walk up to the student, who then sits on the bench by the E, and press `E`, or open the menu with `Esc` or **Menu** on a phone and choose **Start your first day**. After you finish it, choose **Start your first day** in **Settings**. There is none in the years before the Nest was built.
 
 The last card asks what you want next: **Quests** or **Free play**. Press `1` or `2`, or click one. **Skip** there means free play.
 
@@ -28,11 +32,13 @@ Quests give you one goal at a time, on the same card in the corner. A column of 
 5. Read an r/UBC board.
 6. Add a photo of a building that has none.
 
+If you have played before, and have quests left and switched off, a card asks **Quests** or **Free play** once each time you open the game and start walking. You can also ask the student on the bench by the E: they have an orange mark over them while quests are off and you have some left. Walk up, press `E` and pick **Quests** or **First day**.
+
 `G` skips a quest and moves on to the next. If you do a later one early, it counts. To turn quests on or off, press `Esc`, then **Settings**, and change **Quests**. The game remembers how far you got.
 
 ## Controls
 
-To change a key, press `Esc`, then **Settings**, then **Keybinds**, and click the key you want to change. Then press its replacement.
+To change a key, press `Esc`, then **Settings**, then **Keybinds**, and click the key you want to change. Then press its replacement. The line at the bottom right shows the main keys. To hide it, turn off **Show the main keys on screen** in Settings.
 
 **Moving**
 
@@ -51,7 +57,7 @@ To change a key, press `Esc`, then **Settings**, then **Keybinds**, and click th
 | Key | What it does |
 | --- | --- |
 | `E` | Use what is in front of you, or talk to a student |
-| `F` | Push someone, even off a bench |
+| `F` | Push someone right in front of you, even off a bench. At a walk they only stumble. Run to knock them over. It does nothing while you ride, sit, carry the E or do an emote for two |
 | `X` | Flop on the ground. Again to get up |
 | `T` | Emotes: wave, dance, sit and more. Hold it, point at one with the mouse, and let go. The yellow ones are for two people. A quick tap leaves the wheel open: point and click, or press `T` again. On a phone, tap **Emote**, then the one you want |
 | Click | Throw what you hold. Hold the button for a harder throw. With a marker, draw |
@@ -79,14 +85,15 @@ To change a key, press `Esc`, then **Settings**, then **Keybinds**, and click th
 
 ## The menu
 
-Press `Esc`, or tap **Menu** on a phone. The bottom right corner of the start screen and menu shows when the game was last updated. On a small screen, the start screen has it as the last line of its card.
+Press `Esc`, or tap **Menu** on a phone. The bottom right corner of the start screen and menu shows when the game was last updated. On a small screen, the start screen has it as the last line of its card. Each entry has a small line icon beside its name.
 
 | Entry | What it does |
 | --- | --- |
 | Resume | Back to the game |
+| Start your first day | Starts your first day. This entry stays until you finish it |
 | Private server | Invite people, see who is here, and [rewind campus](#rewind) |
 | Character | How you look: body, hair, clothes, hats and outfits |
-| Settings | **Game** has quests, the time bar, mouse speed, whether people can push you, and starting your first day again. **Graphics** has the graphics level, **Always bright**, the season and live weather. **Keybinds** has the keys, on a computer only |
+| Settings | **Game** has quests, the time bar, mouse speed, whether people can push you, and starting your first day again after you finish it. **Graphics** has the graphics level, **Always bright**, the season and live weather. **Keybinds** has the keys, on a computer only |
 | Suggestions | Tell us what to add, change or fix |
 | Main menu | Leaves your server and goes back to the start screen. If you host a server, it closes for everyone, so the game asks first |
 
@@ -94,7 +101,7 @@ During a game such as volleyball, there is an entry to quit it too.
 
 ### Suggestions
 
-Press `B`, or the button at the top of the screen, and write what we should add, change or fix. It takes up to 1000 characters. Your character’s position in the game is sent with it. Other players can’t see it. If the server can’t take it, a form opens instead.
+Press `B`, or the button at the top of the screen, and write what we should add, change or fix. It takes up to 1000 characters. Your character’s position in the game is sent with it. Other players can’t see it. If it can’t be sent, your words stay in the box, and you can try again or press the link to our form.
 
 ## Your phone
 
@@ -119,7 +126,7 @@ The round map at the top left turns as you look around and shows where the 99 is
 
 Search knows short names such as IKB, the Nest and the E. It also finds Wreck Beach and its trails, the basketball hoop, the volleyball court and the r/UBC boards. Zoom in to see the names of other players.
 
-**Show the way** puts a column of light over the place, an orange dot or arrow on the round map, and the distance under the name of where you are. It goes when you are within 15 m. To end it sooner, open the Map app and press **Stop showing the way**. Only you see it.
+**Show the way** puts a column of light over the place, an orange dot or arrow on the round map, and the distance under the name of where you are. When the place is out of view, a small orange arrow at the edge of the screen shows which way to turn. It all goes when you are within 15 m. To end it sooner, open the Map app and press **Stop showing the way**. Only you see it.
 
 **Your timetable:** open **Timetable**, press **Add a class**, pick a building by its name or code, tick the days and set the times. Pick a day to see its classes in order, with how far each walk is, about how long it takes at a real walk, and how long you have. **Walk this route** shows the way to your first class, the same way as **Show the way**, and an orange line on both maps follows the paths there. When you get there, it moves on to the next. **Start at my first class** puts you at the first one. To stop, open **Timetable** and press **Stop the walk**. Pressing **Stop showing the way** in the Map app, or showing the way to another place, stops it too. Your timetable stays on this device: the game never sends it to the server or to other players, and **Clear my timetable** removes it.
 
@@ -163,7 +170,7 @@ Press `I` and open **Time**. On a phone or tablet, you can also tap the time at 
 
 Look around campus for balls, discs, backpacks, notebooks, coffee cups, wraps, cones and markers. A thin ring shows which one `E` picks up. After a while, it returns to where you found it.
 
-- **Throw.** Hold the button and a bar fills to show how hard. Balls bounce, roll downhill and knock people over.
+- **Throw.** Hold the button and a bar fills to show how hard. Balls bounce and roll downhill, and a hard throw can knock people over.
 - **Catch.** Press `E` or click as something flies to you. Press a little before it reaches you. If you press too early, you’ll miss it. Jump for the high ones. The first times you miss, a line says why. Then throw it straight back.
 - **Draw.** A marker works on walls and on the ground. It runs dry, then slowly fills up again. Drawings fade after 4 minutes. Nobody can draw within 25 m of Indigenous works.
 - **Security.** Draw where a guard can see you and they take the marker and walk you away. You can outrun them.
@@ -201,10 +208,10 @@ The **99** runs its real route to the bus loop. When it stops, walk up to the fr
 - **Pet the squirrel.** A black squirrel lives by the E. Walk up slowly and press `E`. Run at it and it goes up a tree. Everyone in a server sees the same squirrel, so one person pets it at a time.
 - **Raccoons and coyotes at night.** A raccoon or a coyote sometimes turns up outdoors near you during Vancouver's real night, whether **Always bright** is on or off in Settings. With **Always bright** on, campus stays lit like an afternoon whatever the hour, so they can turn up while the screen looks like day. A coyote watches you from a distance and trots off if you come closer. A raccoon goes about its business and moves off when you get close. Follow or run at either and it leaves. You can't feed, pet or catch them. Real ones are wild animals too: Metro Vancouver asks people [never to feed coyotes or try to get close to wildlife](https://metrovancouver.org/services/regional-parks/wildlife-safety). Each player sees their own.
 - **Survive a class change.** The paths fill up when classes let out, around 2:50 for example. The crowd thins out afterward. **Next class change** takes you to the next one: see [Setting the time](#setting-the-time).
-- **Knock people over.** They’ll get back up, though they won’t be happy about it.
+- **Knock people over.** Run at them and press `F`. They’ll get back up, though they won’t be happy about it.
 - **High five someone.** Hold `T` next to a friend or a student, point at **High five**, **Dap** or **Rock paper scissors**, and let go. They press `E` to join in. Press `E` at the last moment to pull your hand away.
 - **Talk to students.** They say where they are going and what is on today, and point you to spots you have not found. Friends talk to each other too. Everyone in a server sees the same students in the same places, and sees it when you stop one to talk or push one over.
-- **Go inside.** The Abdul Ladha Science Student Centre on East Mall is open. Walk in through either open door and press `E` by a chair or sofa to sit down. The stairs lead up to a mezzanine with more tables. Room 104 is off the corridor by the stairs. The whiteboards work with the marker. The other buildings can’t be entered: yellow and black tape across a door means you can’t go in.
+- **Go inside.** The Abdul Ladha Science Student Centre on East Mall is open. Walk in through either open door and press `E` by a chair or sofa to sit down. The stairs lead up to a mezzanine with more tables. Room 104 is off the corridor by the stairs. The whiteboards work with the marker. The other buildings can’t be entered: yellow and black tape across a door means you can’t go in. The main doors of most large buildings have two cones as well.
 - **Ride on a car roof.** Jump on while it waits, then hold on.
 - **Find every spot.** There are 79 around campus.
 - **Pin a Reddit post.** Each board shows r/UBC posts about that spot. To pin one, copy the post’s address and paste it into the board.
@@ -215,7 +222,7 @@ The **99** runs its real route to the bus loop. When it stops, walk up to the fr
 - **Earn achievements.** Ride the 99, visit every faculty, walk 20 km. Three are secret. Press `O` to see how to go about the ones you have left, and roughly how far away they are.
 - **Walk down to Wreck Beach.** Trails 3, 4, 6 and 7 all reach the sand.
 - **Fill in the photo record.** Press `I`, then **Photos**. Pick a year and a building, then add a view it is missing. Once a building has photos from two years, you can compare them.
-- **Change the season.** Press `Esc`, then **Settings**, then **Graphics**, and pick a **Season**. In spring some of the small trees are in flower and drop petals. In fall the leafy trees turn and drop leaves. In winter the leafy trees are brown. Conifers stay green. **Auto** goes by today’s date in Vancouver, and the game remembers what you pick. Only you see your season.
+- **Change the season.** Press `Esc`, then **Settings**, then **Graphics**, and pick a **Season**. In spring some of the small trees are in flower and drop petals. In fall the leafy trees turn and drop leaves. In winter the leafy trees are bare. Conifers stay green. **Auto** goes by today’s date in Vancouver, and the game remembers what you pick. Only you see your season.
 - **Leave your mark.** Stand by a wall, press `I`, then **Leave something**. Your photo stays on that wall.
 
 ![The Engineers' Cairn on Main Mall](engineers-e.jpg)

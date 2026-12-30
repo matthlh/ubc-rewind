@@ -6,6 +6,7 @@ import { fetchAgain } from '../engine/again.js'
 import { breathe } from '../engine/breathe.js'
 import { farLight } from '../engine/sunlight.js'
 import { lampsOn } from '../ground/light.js'
+import { draft, DRAFT_F, DRAFT_V } from './ikb-look.js'
 
 const LAYERS = 7
 // How many metres one copy of each wall photo covers.
@@ -71,6 +72,7 @@ export async function facadeMaterial(renderer, photos, uniforms, anisotropy) {
       tNor: { value: nor },
       tArm: { value: arm },
       uLampsOn: lampsOn,
+      uDraft: draft,
     })
     farLight(shader, uniforms, 'vWP', 'normalize(vWN)')
     shader.vertexShader = shader.vertexShader
@@ -78,13 +80,14 @@ export async function facadeMaterial(renderer, photos, uniforms, anisotropy) {
         '#include <common>',
         `#include <common>
         attribute vec2 aM; attribute vec4 aWall; attribute vec4 aWin; attribute vec4 aLook; attribute vec3 aTint; attribute vec4 aGlass; attribute vec4 aAccent; attribute float aYear; attribute float aTop;
-        uniform float uYear;
+        uniform float uYear; ${DRAFT_V.common}
         varying vec2 vM; varying vec4 vWall; varying vec4 vWin; varying vec4 vLook; varying vec3 vTint; varying vec4 vGlass; varying vec4 vAccent; varying vec3 vWP; varying vec3 vWN;`,
       )
       .replace(
         '#include <begin_vertex>',
         `#include <begin_vertex>
         ${SINK_V}
+        ${DRAFT_V.main}
         vM=aM; vWall=aWall; vWin=aWin; vLook=aLook; vTint=aTint; vGlass=aGlass; vAccent=aAccent; vWP=transformed; vWN=normal;`,
       )
     shader.fragmentShader = shader.fragmentShader
@@ -93,6 +96,7 @@ export async function facadeMaterial(renderer, photos, uniforms, anisotropy) {
         `#include <common>
         uniform highp sampler2DArray tDiff; uniform highp sampler2DArray tNor; uniform highp sampler2DArray tArm; uniform float uLampsOn;
         varying vec2 vM; varying vec4 vWall; varying vec4 vWin; varying vec4 vLook; varying vec3 vTint; varying vec4 vGlass; varying vec4 vAccent; varying vec3 vWP; varying vec3 vWN;
+        ${DRAFT_F}
         ${NOISE}`,
       )
       .replace(
@@ -194,6 +198,17 @@ export async function facadeMaterial(renderer, photos, uniforms, anisotropy) {
           }
           base = mix(wall, c, mask); gE = e * mask; gR = mix(gR, rough, mask); gM = metal * mask;
           gN = normalize(mix(gN, n, mask));
+        }
+        // IKB as a drawing: plain paper, with its edges, floors and windows in line.
+        if (vDraft > 0.) {
+          float side = abs(min(min(m.x, L - m.x), H - m.y)), level = abs(fract(m.y / fh + .5) - .5) * fh, opening = abs(max(q.x, q.y));
+          float ink = 1. - smoothstep(.06, .06 + 1.5 * px, side);
+          // Thin lines close together would turn to grey from far off, so they fade first.
+          float near = clamp(min(hw.x, hw.y) / (px * 6.), 0., 1.);
+          ink = max(ink, .55 * near * (1. - smoothstep(.03, .03 + 1.5 * px, level)));
+          if (ok) ink = max(ink, .75 * near * (1. - smoothstep(.03, .03 + 1.5 * px, opening)));
+          base = mix(base, mix(mix(PAPER, PANE, .45 * mask), INK, ink), vDraft);
+          gN = normalize(mix(gN, wN, vDraft)); gR = mix(gR, .9, vDraft); gM *= 1. - vDraft; gE *= 1. - vDraft;
         }
         diffuseColor.rgb = base;`,
       )

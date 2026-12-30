@@ -71,3 +71,44 @@
   outline: 3px solid var(--ink);
   outline-offset: 2px;
 }
+
+/* The arrow at the edge of the screen, toward what you are being led to. See edge-arrow.js. */
+.hud .edge-arrow {
+  left: 14px;
+  top: 46%;
+  width: 40px;
+  height: 40px;
+  pointer-events: none;
+}
+.hud .edge-arrow.right {
+  left: auto;
+  right: 14px;
+  transform: scaleX(-1);
+}
+.edge-arrow svg {
+  display: block;
+  fill: none;
+  stroke: #ff7a1a;
+  stroke-width: 3.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 2px #000a);
+}
+/* Clear of the buttons down the right side. */
+@media (pointer: coarse), (max-width: 760px) {
+  .hud .edge-arrow {
+    top: 42%;
+  }
+  .hud .edge-arrow.right {
+    right: 122px;
+  }
+}
+/* A phone on its side has two columns of them, and the time and the thumb pad on the left. */
+@media (pointer: coarse) and (max-height: 520px) {
+  .hud .edge-arrow {
+    top: calc(50% - 20px);
+  }
+  .hud .edge-arrow.right {
+    right: 222px;
+  }
+}

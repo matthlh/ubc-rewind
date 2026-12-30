@@ -89,6 +89,18 @@ test('how far you are is saved', () => {
   assert.equal(again.quest.id, 'ride-99', 'on again carries on')
 })
 
+test('how many are left is known with quests off too, for the mark over the guide', () => {
+  const s = shop(),
+    q = new Quests(s)
+  assert.equal(q.undone, ORDER.length)
+  q.start()
+  q.hear('carried-e')
+  q.stop()
+  assert.equal(q.undone, ORDER.length - 1)
+  const all = new Quests(shop({ 'rewind-quests': { on: false, done: ORDER } }))
+  assert.equal(all.undone, 0)
+})
+
 test('something odd in the browser is the same as nothing', () => {
   for (const bad of [7, 'x', [], { on: 1 }, { on: true, done: 'x' }, { on: true, done: ['nope', 4, null] }]) {
     const q = new Quests(shop({ 'rewind-quests': bad }))

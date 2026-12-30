@@ -2,12 +2,13 @@
 // someone close joins in with E. On your own, a student does. The rules, and where the hands go, are in pairs-logic.js.
 import { keyCap } from '../screen/bindings.js'
 import { hash } from '../online/codes.js'
-import { clamp, length, smooth, wrap } from '../engine/maths.js'
+import { clamp, length, lerp, smooth, wrap } from '../engine/maths.js'
 import { icon } from './emotes-icons.js'
 import {
   ahead,
   ASKS,
   beats,
+  before,
   BUMP,
   CHOOSE,
   CLOSE,
@@ -20,6 +21,7 @@ import {
   meeting,
   momentOf,
   outside,
+  OWN_WIND,
   Pair,
   right,
   room,
@@ -143,15 +145,29 @@ export default function make(game) {
   }
   // Moves two people through it. The meeting point is halfway between where they really are on this screen, however late
   // either of them is, so the hands always meet.
-  function play({ pair, a, b }, dt) {
+  function play({ pair, a, b, raised }, dt) {
     const at = room(pair)
     a.go(stand(pair.spot, 'a', at), dt)
     b.go(stand(pair.spot, 'b', at), dt)
     const p = a.at(),
       q = b.at(),
       mid = { x: (p.x + q.x) / 2, y: (shoulder(a.body) + shoulder(b.body)) / 2, z: (p.z + q.z) / 2 }
-    place(a, pair.spot.yaw, mid, hands(pair, pair.a, pair.b))
-    place(b, pair.spot.yaw + Math.PI, mid, hands(pair, pair.b, pair.a))
+    for (const [who, yaw, mine, theirs, already] of [
+      [a, pair.spot.yaw, pair.a, pair.b, raised.a],
+      [b, pair.spot.yaw + Math.PI, pair.b, pair.a, raised.b],
+    ]) {
+      const plan = hands(pair, mine, theirs, { already, wind: who === you && !me.third ? OWN_WIND : 1 }),
+        // Until they get there their hand stays by them, not by the middle.
+        k = pair.stage === 'near' ? smooth(0.4, 1, pair.t / pair.near) : 1,
+        now = who === you ? me.yaw : who.body.rotation.y,
+        own = k < 1 && before(who.at(), shoulder(who.body), now, pair)
+      place(
+        who,
+        k < 1 ? now + wrap(yaw - now) * k : yaw,
+        k < 1 ? { x: lerp(own.x, mid.x, k), y: lerp(own.y, mid.y, k), z: lerp(own.z, mid.z, k) } : mid,
+        plan,
+      )
+    }
   }
 
   /* ---------- Asking ---------- */
@@ -195,10 +211,13 @@ export default function make(game) {
 
   /* ---------- Being in one ---------- */
   function begin(kind, spot, near, a, b, yours) {
+    // How many seconds each has had a hand up for. Whoever asked has had it up a while.
+    const raised = { a: yours === 'a' ? (asking?.t ?? 0) : 9, b: yours === 'b' ? (asking?.t ?? 0) : 0 }
     asking = null
     said = 0
     loose = false
     mine = {
+      raised,
       pair: new Pair(kind, spot, near),
       a,
       b,
@@ -309,7 +328,12 @@ export default function make(game) {
         // They began when they sent this, and we are that much behind, so walk a little quicker.
         begin(kind, { x, z, yaw }, Math.max(0.4, near - 0.1), player(id), you, 'b')
       } else if (others.people.has(to) && !watched && to !== id)
-        shows.set(id, { pair: new Pair(kind, { x, z, yaw }, near), a: player(id), b: player(to) })
+        shows.set(id, {
+          pair: new Pair(kind, { x, z, yaw }, near),
+          a: player(id),
+          b: player(to),
+          raised: { a: 9, b: 0 },
+        })
     } else if (k === 'pair-go') {
       if (partner && mine.pair.kind === FIVE) mine.pair.choose(mine.theirs, n[0])
       else if (watched?.pair.kind === FIVE) watched.pair.choose(watched.a.id === id ? 'a' : 'b', n[0])
