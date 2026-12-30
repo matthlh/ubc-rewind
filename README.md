@@ -83,7 +83,7 @@ It is plain JavaScript and [three.js](https://threejs.org), with no build step.
 
 The code is under the [MIT License](LICENSE): use it, change it and share it, as long as you keep the notice. The map data, textures and sky are not ours to license. They keep the terms listed under Credits.
 
-Map data from [UBC Campus + Community Planning](https://github.com/UBCGeodata/ubc-geospatial-opendata), public domain (PDDL). 3D with three.js, trees grown with EZ-Tree. Textures and sky from [Poly Haven](https://polyhaven.com), CC0.
+Map data from [UBC Campus + Community Planning](https://github.com/UBCGeodata/ubc-geospatial-opendata), public domain (PDDL). 3D with three.js, trees grown with EZ-Tree. Textures and sky from [Poly Haven](https://polyhaven.com), CC0. Wall granite at the Irving K. Barber Learning Centre is from a [Daderot photo on Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Irving_K._Barber_Learning_Centre_-_University_of_British_Columbia_Vancouver_-_DSC09305.jpg), public domain (CC0).
 
 Lamps, benches, stairs, hedges, crosswalks, paving, walking paths, sports fields, skybridges, the 99's route, roads east of Wesbrook Mall, Wreck Beach's trails, traffic lanes, car parks and some buildings © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), under the ODbL. `ubcv.street.json`, `ubcv.paths.json`, `ubcv.bus.json`, `ubcv.roads.json`, `ubcv.beach.json`, `ubcv.cars.json` and `ubcv.extras.json` are made from that data and stay under the same licence.
 

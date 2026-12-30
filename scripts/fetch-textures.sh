@@ -29,4 +29,5 @@ gzip -9nf sky.hdr # web hosts may not compress a .hdr
 curl -sf -A "$UA" "https://dl.polyhaven.org/file/ph-assets/HDRIs/extra/Tonemapped%20JPG/${SKY}.jpg" -o tmp.jpg
 magick tmp.jpg -resize 6144x3072! -gravity north -crop 6144x1600+0+0 +repage -quality 84 sky.webp
 rm tmp.jpg
+# wall7, the granite, is not from Poly Haven: scripts/granite-photo.sh makes it from a photograph of the building.
 node ../../scripts/small-pictures.mjs

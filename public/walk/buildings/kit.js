@@ -6,8 +6,9 @@ import { QUAD } from '../engine/maths.js'
 import { KIND } from './roof.js'
 
 // The photo textures that facade.js has, and how many metres of wall one copy covers.
-export const TEXTURE = { board: 0, concrete: 1, brick: 2, darkBrick: 3, stone: 4, panel: 5, cedar: 6 }
-const SIZE = [3.2, 3, 2.2, 1.5, 2.6, 3, 2.4]
+// granite is a photograph of the old library's own wall, the Irving K. Barber Learning Centre's.
+export const TEXTURE = { board: 0, concrete: 1, brick: 2, darkBrick: 3, stone: 4, panel: 5, cedar: 6, granite: 7 }
+const SIZE = [3.2, 3, 2.2, 1.5, 2.6, 3, 2.4, 3.8]
 const NOTHING = [0, 0, 0, 0]
 
 const area = ring =>
@@ -24,7 +25,8 @@ export const between = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[
 const pair = y => (Array.isArray(y) ? y : [y, y])
 
 // What a wall is made of: a texture and a tint. Give it win [width, height, sill, how deep] to get windows, one per bay
-// and storey, drawn like every other building's. kind 0 has blinds, 1 has dark panels at each floor, 4 is plain glass.
+// and storey, drawn like every other building's. kind 0 has blinds, 1 has dark panels at each floor, 4 is plain glass
+// and 6 is glass that mirrors the sky by day.
 export const made = (texture, tint, more = {}) => ({
   texture,
   tint,
@@ -122,7 +124,8 @@ export class Kit {
       [run / Math.max(1, Math.round(run / s.bay)), tall / Math.max(1, Math.round(tall / s.storey)), tall + 0.5, run],
     )
   }
-  // A wall with things set into it: each hole is { s0, s1, y0, y1, look }, s being metres from a.
+  // A wall with things set into it: each hole is { s0, s1, y0, y1, look }, s being metres from a. A hole with no look is
+  // left open, for whoever calls this to build something in.
   facade(a, b, y0, y1, s, holes = []) {
     const run = Math.hypot(b[0] - a[0], b[1] - a[1]),
       cuts = [0, run, ...holes.flatMap(h => [h.s0, h.s1])]
@@ -141,7 +144,8 @@ export class Kit {
       }
       if (y < y1) this.wall(p, q, y, y1, s, { from: s0, foot: foot + y - y0 })
     }
-    for (const h of holes) this.wall(between(a, b, h.s0 / run), between(a, b, h.s1 / run), h.y0, h.y1, h.look)
+    for (const h of holes)
+      if (h.look) this.wall(between(a, b, h.s0 / run), between(a, b, h.s1 / run), h.y0, h.y1, h.look)
   }
   // A flat ceiling or floor with a photo texture, such as boards.
   boards(ring, y, s, down = true) {
@@ -311,22 +315,30 @@ export class Kit {
     ])
   }
 
+  // Soft shade drawn onto a flat piece, for where the sun gives none. dark is how dark each corner is, and it fades
+  // between them: 1 is as dark as the line where walls meet the ground, and 1.5 is nearly black. Stand it a few
+  // centimetres off the wall it is on.
+  shadow(points, dark) {
+    const s = this.shades,
+      corners = points.map(p => this.spot(p)),
+      // Cut the piece in two from the corner that stands out, so a mirrored piece fades the mirrored way.
+      order = Math.abs(dark[0] - dark[2]) >= Math.abs(dark[1] - dark[3]) ? QUAD : [1, 2, 3, 1, 3, 0]
+    for (const i of order) {
+      s.position.push(...corners[i])
+      s.alpha.push(dark[i])
+      s.aYear.push(...this.year)
+    }
+  }
   // The soft dark line where walls meet the ground.
   grounded(ring) {
-    const s = this.shades
     for (const [a, b] of sides(ring)) {
       const l = Math.hypot(b[0] - a[0], b[1] - a[1]),
         n = [-(b[1] - a[1]) / l, (b[0] - a[0]) / l],
         at = (p, k) => {
           const [u, v] = [p[0] + n[0] * k, p[1] + n[1] * k]
-          return this.spot([u, v, this.ground(u, v) + 0.04])
-        },
-        c = [at(a, 0), at(b, 0), at(b, 2.4), at(a, 2.4)]
-      for (const i of QUAD) {
-        s.position.push(...c[i])
-        s.alpha.push(i < 2 ? 1 : 0)
-        s.aYear.push(...this.year)
-      }
+          return [u, v, this.ground(u, v) + 0.04]
+        }
+      this.shadow([at(a, 0), at(b, 0), at(b, 2.4), at(a, 2.4)], [1, 1, 0, 0])
     }
   }
 }

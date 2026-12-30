@@ -7,7 +7,7 @@ import { inShape } from '../engine/lines.js'
 import { addTo, eachSquare, projector, QUAD } from '../engine/maths.js'
 import { farLight } from '../engine/sunlight.js'
 import { facadeMaterial, styleFor, SINK_V } from './facade.js'
-import { HANDBUILT } from './handbuilt.js'
+import { HANDBUILT, outside } from './handbuilt.js'
 import { SIZES, sizeOf } from './doors-logic.js'
 import { fixed, still } from '../engine/herd.js'
 import { Kit } from './kit.js'
@@ -521,13 +521,15 @@ function drawRoofTop(roof, building, part, { cover, uv, kind }) {
 
 /* ---------- Doors and clocks ---------- */
 // Real door positions, set into the nearest wall. Gives the ones to draw: a building you can go into draws its own.
-function placeDoors(buildings, world, land) {
+export function placeDoors(buildings, world, land) {
   const byId = new Map(buildings.map(b => [b.id, b]))
   for (const [x, z, main, id] of world.doors) {
     const b = byId.get(id)
     if (!b) continue
     // The glass of a hand-built one can stand well back under the floors above.
     const spot = doorSpot(b.walls, x, z, b.hand ? 8 : 6)
+    // Where a hand-built building has steps up to a door, it has modelled the door too.
+    if (spot && b.hand?.floor && outside(b.hand)(spot.x + spot.nx * 0.8, spot.z + spot.nz * 0.8) > -Infinity) continue
     if (spot) b.doors.push({ ...spot, main: Boolean(main) })
   }
   for (const b of buildings) if (b.indoors) Object.assign(b, { doors: b.indoors.doors(), sign: b.indoors.nameplate() })
@@ -879,7 +881,9 @@ export class Walls {
     this.size = 12
     this.tops = new Tops()
     for (const b of buildings) for (const w of b.solid) this.addWall(w, b)
-    for (const { hand } of buildings) for (const [u, v, r] of hand?.posts ?? []) this.block(...hand.place(u, v), r)
+    // A hand-built building's posts stand from the year it was built.
+    for (const { hand, year } of buildings)
+      for (const [u, v, r] of hand?.posts ?? []) this.block(...hand.place(u, v), r, undefined, year)
     for (const b of buildings) if (b.indoors) furnish(this, b)
     for (const [x, z, h] of trees)
       this.cell(Math.floor(x / 12), Math.floor(z / 12)).trunks.push([x, z, Math.min(0.55, 0.12 + (h || 8) * 0.014)])
@@ -893,8 +897,11 @@ export class Walls {
     })
   }
   // Posts, benches and hedges stop you too. If it has a top (its height, like land.at gives), you can jump up there.
-  block(x, z, r, top) {
-    this.cell(Math.floor(x / 12), Math.floor(z / 12)).trunks.push(top === undefined ? [x, z, r] : [x, z, r, top])
+  // One with a year is not there before it.
+  block(x, z, r, top, year) {
+    const trunk = top === undefined && year === undefined ? [x, z, r] : [x, z, r, top]
+    if (year !== undefined) trunk.push(year)
+    this.cell(Math.floor(x / 12), Math.floor(z / 12)).trunks.push(trunk)
   }
   cell(i, j) {
     const k = `${i},${j}`
@@ -914,7 +921,7 @@ export class Walls {
       for (const cell of this.near(pos.x, pos.z, 1)) {
         if (cell.indoors?.year <= year) cell.indoors.indoors.push(pos, radius)
         for (const { w, b } of cell.walls) if (b.year <= year && !w.block) offWall(pos, radius, w)
-        for (const trunk of cell.trunks) offTrunk(pos, radius, trunk)
+        for (const trunk of cell.trunks) if (!(trunk[4] > year)) offTrunk(pos, radius, trunk)
       }
   }
   // Is any building standing here? Only looks at buildings with a corner nearby.

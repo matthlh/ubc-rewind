@@ -30,5 +30,5 @@ export const VIEWS = {
 // Only the outside has views. Anything else is saved without one.
 export const viewOf = (kind, view) => (kind === 'outside' && Object.hasOwn(VIEWS, view) ? view : null)
 
-// What photos are for. No wall has been made from a photo yet: docs/DECISIONS.md says where that stands.
+// What photos are for. No wall has been made from a player's photo yet: docs/DECISIONS.md says where that stands.
 export const HELP = 'We will rebuild this building from photos like yours.'

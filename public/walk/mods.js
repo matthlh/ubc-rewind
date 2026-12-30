@@ -178,6 +178,7 @@ import startView from './screen/start-view.js'
 import mainMenu from './screen/main-menu.js'
 import menu from './screen/menu.js'
 import inside from './buildings/inside.js'
+import steps from './buildings/steps.js'
 import doors from './buildings/doors.js'
 import tape from './buildings/tape.js'
 // achievements goes first, so the others can call award. lobby, voice, rewind and peopleList use the ones before.
@@ -232,6 +233,7 @@ export const MODS = [
   guide,
   quests, // after guide, whose card it shares
   inside,
+  steps,
   doors,
   tape,
   startView,

@@ -6,6 +6,7 @@ import { dressBeach } from './beach.js'
 import { breathe } from '../engine/breathe.js'
 import { layLamps } from './lamps.js'
 import { buildingsNear, inside } from '../buildings/campus.js'
+import { outside } from '../buildings/handbuilt.js'
 import { still } from '../engine/herd.js'
 import { chunks } from './land.js'
 import { mask } from '../engine/mask.js'
@@ -276,7 +277,10 @@ export async function dressStreets({ scene, herds, world, street, land, building
       walls.tops.add({ x, z, turn: r, wide: 0.95, long: 0.3, high: BENCH })
     }
     await breathe()
-    scene.add(...solids(furniture, land, built, walls))
+    // A building modelled by hand that has its own steps has them in place of the map's.
+    const modelled = buildings.filter(b => b.hand?.floor).map(b => outside(b.hand)),
+      stepped = (x, z) => modelled.some(high => high(x, z) > -Infinity)
+    scene.add(...solids(furniture, land, built, walls, stepped))
     await breathe()
     scene.add(...paint(furniture, world, land))
     await breathe()
@@ -385,12 +389,13 @@ function handrail(metal, land, { a, b, length, dx, dz }, wide, side) {
   }
   for (let k = 1; k < posts; k++) beam(metal, a, b, ox, oz, (k - 1) / (posts - 1), k / (posts - 1), 0.95, land)
 }
-function stairs(stone, metal, land, built, [wide, count, rail, ...flat]) {
+function stairs(stone, metal, land, built, stepped, [wide, count, rail, ...flat]) {
   const counted = count > 1 && flat.length === 4,
     line = counted && count < 40 ? pairs(flat) : bend(pairs(flat))
   for (const piece of piecesOf(line)) {
     const spot = middle(piece.a, piece.b)
     if (piece.length < 0.6 || Math.abs(land.at(...piece.b) - land.at(...piece.a)) < 0.15 || built(...spot)) continue
+    if ([spot, piece.a, piece.b].some(p => stepped(...p))) continue
     // beach.js builds the ones down the cliff.
     if (land.deck(...spot)) continue
     flight(stone, land, piece, wide, counted && line.length === 2 ? count : 0)
@@ -413,10 +418,10 @@ function fence(metal, land, { a, b, dx, dz }, high) {
   block(metal, a[0], a[1], dx, dz, 0.05, 0.05, y - 0.1, y + high, 0.18)
   for (const h of [0.12, high * 0.5, high]) beam(metal, a, b, 0, 0, 0, 1, h, land, 0.18)
 }
-function solids(street, land, built, walls) {
+function solids(street, land, built, walls, stepped) {
   const stone = { position: [], normal: [], color: [] },
     metal = { position: [], normal: [], color: [] }
-  for (const steps of street.steps) stairs(stone, metal, land, built, steps)
+  for (const steps of street.steps) stairs(stone, metal, land, built, stepped, steps)
   // raise: draws one straight piece, and says how high its top is if you can stand on it.
   const along = (list, wide, raise) => {
     for (const [high, ...flat] of list)

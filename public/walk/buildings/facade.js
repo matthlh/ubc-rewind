@@ -7,9 +7,9 @@ import { breathe } from '../engine/breathe.js'
 import { farLight } from '../engine/sunlight.js'
 import { lampsOn } from '../ground/light.js'
 
-const LAYERS = 7
+const LAYERS = 8
 // How many metres one copy of each wall photo covers.
-const SIZE = [3.2, 3, 2.2, 1.5, 2.6, 3, 2.4]
+const SIZE = [3.2, 3, 2.2, 1.5, 2.6, 3, 2.4, 3.8]
 
 // Fetch a set of 1024 px photos. They are unpacked away from the main thread, and also while the tab is not showing.
 // small gets the 512 px copies, which are under a third of the download and a quarter of the memory.
@@ -128,7 +128,7 @@ export async function facadeMaterial(renderer, photos, uniforms, anisotropy) {
         vec2 cell = vec2(floor(m.x / bay), floor(m.y / fh));
         vec2 hw = vec2(vWin.x * bay, vWin.y * fh) * .5;
         float cy = vWin.z * fh + hw.y;
-        float kind = floor(vLook.z + .5);              // 0 punched, 1 curtain wall, 2 open deck, 3 shopfront below, 4 staggered, 5 staggered with shopfront
+        float kind = floor(vLook.z + .5);              // 0 punched, 1 curtain wall, 2 open deck, 3 shopfront below, 4 staggered, 5 staggered with shopfront, 6 glass that mirrors the sky
         if ((kind == 3. || kind == 5.) && cell.y < .5) { hw = vec2(bay * .465, fh * .43); cy = fh * .45; }
         bool ok = gl_FrontFacing && vWin.x > .01 && cell.y > -.5 && (cell.y + 1.) * fh < H - .2 && m.x > .05 && m.x < L - .05;
         vec2 p = vec2(m.x - (cell.x + .5) * bay, m.y - cell.y * fh - cy);
@@ -137,7 +137,7 @@ export async function facadeMaterial(renderer, photos, uniforms, anisotropy) {
         float mask = ok ? 1. - smoothstep(-px, px, max(q.x, q.y)) : 0.;
         if (ok) mask = mix(mask, vWin.x * vWin.y, smoothstep(.35, 1.2, px / min(hw.x, hw.y)));
         // A sill and lintel line so the opening sits in the wall.
-        if (ok && kind != 1.) wall *= 1. - .25 * smoothstep(.12, 0., abs(max(q.x, q.y) - .04));
+        if (ok && kind != 1. && kind != 6.) wall *= 1. - .25 * smoothstep(.12, 0., abs(max(q.x, q.y) - .04));
         base = wall;
         if (mask > .003) {
           vec3 d = normalize(vWP - cameraPosition);
@@ -180,6 +180,8 @@ export async function facadeMaterial(renderer, photos, uniforms, anisotropy) {
             else {
               c = vec3(.13, .15, .155) * vGlass.rgb; metal = 1.; rough = .04; e *= mix(vec3(1.), vGlass.rgb, .8);
               if (kind == 1.) e *= .55;
+              // By day this glass shows the sky more than the room behind it. At night the rooms show as on any wall.
+              if (kind == 6.) { c = mix(vGlass.rgb * .5, c, uLampsOn); e *= mix(.12, 1., uLampsOn); }
               // Glass walls hide each floor slab behind a darker, solid pane.
               if (kind == 1. && g.y < -hw.y * .56) { e = vGlass.rgb * vec3(.035, .042, .045); c *= .8; rough = .12; }
               // No two panes hang perfectly flat, which is what makes real glass shimmer.
@@ -210,7 +212,7 @@ export async function facadeMaterial(renderer, photos, uniforms, anisotropy) {
 
 /* ---------- What each building is made of ---------- */
 // Best guesses from its age, use and structure. Named ones are set by hand.
-const WALL = { board: 0, concrete: 1, brick: 2, darkBrick: 3, stone: 4, panel: 5, cedar: 6 }
+const WALL = { board: 0, concrete: 1, brick: 2, darkBrick: 3, stone: 4, panel: 5, cedar: 6, granite: 7 }
 const look = (layer, tint, win, kind = 0, bay = 3.2) => ({ layer, tint, win, kind, bay })
 //                                    width height sill recess
 const PUNCHED = [0.5, 0.5, 0.28, 0.22],
