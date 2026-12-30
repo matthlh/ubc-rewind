@@ -249,6 +249,16 @@ textarea {
     margin-top: 10px;
   }
 }
+/* On a laptop or desktop the card sits halfway up the window, not on its bottom edge. Phones keep it low, so you show
+   above it. */
+@media (min-height: 521px) and (min-width: 761px) {
+  #start {
+    top: 0;
+    bottom: 0;
+    height: fit-content;
+    margin-block: auto;
+  }
+}
 .load {
   margin-top: 16px;
 }
