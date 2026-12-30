@@ -1,6 +1,7 @@
 // How a person moves: walking, running, jumping, standing about, and every pose in mods.js.
 // Feet follow paths over the ground and the legs are solved to reach them, so a planted foot stays planted.
 import * as THREE from 'three'
+import { armSwing, elbowBend, lift as steady } from './down-logic.js'
 import { faceNow } from './faces-logic.js'
 import { BONES, phoneProp, twoFingers } from './limbs-shape.js'
 import { clamp, lerp, smooth, TAU } from '../engine/maths.js'
@@ -187,6 +188,7 @@ export function makeMotion(root, { joints, express, style: { seed, tall, bag, co
     first: 0,
     hands: 1,
     tilt: 0,
+    calm: 0, // how far down you are looking at your own body, 0 to 1. limbs.js says, and for everyone else it stays 0
     seat: 0,
     pedal: 0,
     owed: 0,
@@ -359,6 +361,7 @@ export function makeMotion(root, { joints, express, style: { seed, tall, bag, co
       run = smooth(1.9, 3.2, pace),
       look = userData.first,
       reachy = userData.first * userData.hands * w,
+      calm = userData.calm,
       breath = Math.sin(time * 1.55),
       sway = Math.sin(time * 0.47) * (1 - w),
       c = Math.cos(phase * TAU),
@@ -415,6 +418,11 @@ export function makeMotion(root, { joints, express, style: { seed, tall, bag, co
     }
     high += air * 0.02 - low * 0.38
     joints.hips.position.y = high - REST.thighL.y + REST.hips.y
+    // Looking down at yourself, the whole body comes back up by what the step dropped it. Your feet leave the ground by as
+    // much, which you cannot tell from above.
+    if (calm)
+      joints.all.position.y =
+        steady({ still: REST.thighL.y - dip + air * 0.02 - low * 0.38, now: high, moving: w, calm }) * tall
     // Every stride drops the shoulders. In your own view they stay up, or the hands you see would go down with them.
     joints.chest.position.y += look * userData.hands * clamp(REST.hips.y - low * 0.38 - joints.hips.position.y, 0, 0.16)
     settle()
@@ -428,10 +436,10 @@ export function makeMotion(root, { joints, express, style: { seed, tall, bag, co
         idle = Math.sin(time * 0.8 + i * 2) * 0.015 * (1 - w)
       bend(
         i,
-        lerp(0.03, gaitNow.back, w) + beat * gaitNow.swing * w + idle - air * 0.25,
+        lerp(0.03, gaitNow.back, w) + beat * gaitNow.swing * w * armSwing(calm) + idle - air * 0.25,
         -lerp(0.1, gaitNow.tuck, w),
         lerp(0.1, gaitNow.wide, w) + breath * 0.006 + air * 0.45,
-        lerp(0.17, gaitNow.elbow, w) + beat * lerp(0.12, 0.3, run) * w + air * 0.5,
+        elbowBend(lerp(0.17, gaitNow.elbow, w), calm) + beat * lerp(0.12, 0.3, run) * w * armSwing(calm) + air * 0.5,
         0.35 + 0.25 * run,
       )
       curl(i, lerp(0.2, 1.05, smooth(1.6, 3.5, pace) * (1 - reachy * 0.85)))
