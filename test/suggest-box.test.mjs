@@ -39,7 +39,7 @@ test('Suggestions in the Esc menu opens the box as a page of the menu', async t 
   const p = await open(t)
   p.lose()
   p.inside('menu', 'button')
-    .find(b => b.textContent === 'Suggestions')
+    .find(b => b.textContent === 'Suggestions' || b.kids.includes('Suggestions'))
     .onclick()
   assert.ok(p.$('menu').open && !p.$('card').open)
   assert.equal(p.inside('menu', 'textarea').length, 1)

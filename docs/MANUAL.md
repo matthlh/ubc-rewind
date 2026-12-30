@@ -17,7 +17,7 @@ The Nest glows orange while you look for it. When the place you are going is out
 
 IKB looks like a pale blue drawing during your first day, because it isn’t finished yet. Open **Photos**, pick IKB and press **Add sample photo**. That is only practice: nothing is saved or sent. IKB then gets its usual look. Only you see the drawing. A building only really gets better when someone sends a real photo. We rebuild each one by hand, so it takes time and nothing changes by itself.
 
-It starts by itself the first time you play, unless you came through a friend’s link. Press `G` or **Skip errands** on the card to skip the errands and go to the last card. To start it later, walk up to the student, who then sits on the bench by the E, and press `E`. Or press `Esc`, then **Settings**, and choose **Start your first day**. There is none in the years before the Nest was built.
+It starts by itself the first time you play, unless you came through a friend’s link. Press `G` or **Skip errands** on the card to skip the errands and go to the last card. To start it later, walk up to the student, who then sits on the bench by the E, and press `E`, or open the menu with `Esc` or **Menu** on a phone and choose **Start your first day**. After you finish it, choose **Start your first day** in **Settings**. There is none in the years before the Nest was built.
 
 The last card asks what you want next: **Quests** or **Free play**. Press `1` or `2`, or click one. **Skip** there means free play.
 
@@ -85,14 +85,15 @@ To change a key, press `Esc`, then **Settings**, then **Keybinds**, and click th
 
 ## The menu
 
-Press `Esc`, or tap **Menu** on a phone. The bottom right corner of the start screen and menu shows when the game was last updated. On a small screen, the start screen has it as the last line of its card.
+Press `Esc`, or tap **Menu** on a phone. The bottom right corner of the start screen and menu shows when the game was last updated. On a small screen, the start screen has it as the last line of its card. Each entry has a small line icon beside its name.
 
 | Entry | What it does |
 | --- | --- |
 | Resume | Back to the game |
+| Start your first day | Starts your first day. This entry stays until you finish it |
 | Private server | Invite people, see who is here, and [rewind campus](#rewind) |
 | Character | How you look: body, hair, clothes, hats and outfits |
-| Settings | **Game** has quests, the time bar, mouse speed, whether people can push you, and starting your first day again. **Graphics** has the graphics level, **Always bright**, the season and live weather. **Keybinds** has the keys, on a computer only |
+| Settings | **Game** has quests, the time bar, mouse speed, whether people can push you, and starting your first day again after you finish it. **Graphics** has the graphics level, **Always bright**, the season and live weather. **Keybinds** has the keys, on a computer only |
 | Suggestions | Tell us what to add, change or fix |
 | Main menu | Leaves your server and goes back to the start screen. If you host a server, it closes for everyone, so the game asks first |
 

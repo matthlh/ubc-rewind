@@ -110,7 +110,7 @@ export const CARDS = [
 export const SKIPPED = {
   say: () => [
     'Quests or free play?',
-    'Quests give you one goal at a time. You can start your first day again in Settings.',
+    'Quests give you one goal at a time. Open the menu to start your first day again.',
   ],
 }
 // The same question for someone who is done with the first day: when they start, and from the guide on the bench.

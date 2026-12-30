@@ -44,8 +44,12 @@ body:has(#menu[open]) #hud {
   text-align: center;
 }
 #menu nav > button {
+  display: flex;
+  align-items: center;
+  gap: 16px;
   min-height: 54px;
   padding: 10px 20px;
+  text-align: left;
   border: 0;
   border-radius: 10px;
   background: none;
@@ -54,6 +58,17 @@ body:has(#menu[open]) #hud {
   font-weight: 700;
   line-height: 1.2;
   letter-spacing: -0.02em;
+}
+/* A small picture before each name, in the colour of the name. */
+#menu nav > button svg {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 /* The one you are on, by mouse or by keys. The mouse moves the focus, so there is never a second one. */
 #menu nav > button:focus,
@@ -385,6 +400,10 @@ dialog .suggest {
     min-height: 46px;
     padding-block: 6px;
     font-size: 1.25rem;
+  }
+  #menu nav > button svg {
+    width: 22px;
+    height: 22px;
   }
 }
 @media (pointer: coarse) {

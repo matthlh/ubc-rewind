@@ -7,7 +7,7 @@ import { codeOf, isOurs, keyCap, keyName, KEYS, nameCaps, nameOf, pressed, rebin
 import { modesOf } from '../play/board.js'
 import { picture } from './phone.js'
 import { makeSuggest } from './suggest.js'
-import { tabOf } from './menu-logic.js'
+import { dayOffered, ICONS, tabOf } from './menu-logic.js'
 import { updatedOf, versionIn } from './updated-logic.js'
 
 const RIDE = 'On a ride',
@@ -278,18 +278,21 @@ export default function menu(game) {
   $('feedback-button').onclick = suggest.open
   const fromApp = (id, name) => {
     const app = game.apps.find(a => a?.id === id)
-    return app && { id, name, page: app.open }
+    return app && { id, name, icon: app.icon, page: app.open }
   }
   // Worked out each time it opens. An entry has either page(root), which may return a function to run when it closes, or act().
+  // Its picture is its own icon, or the one menu-logic.js has for its id.
   const options = () =>
     [
       { id: 'play', name: 'Resume', act() {} },
+      // Here until it is finished. After that Settings has it, and the list is short again.
+      dayOffered(game) && { id: 'day', name: game.guide.label, act: () => game.guide.start() },
       ...modesOf(game)
         .filter(m => m.playing?.())
-        .map(m => ({ id: `quit-${m.id}`, name: `Quit: ${m.name}`, act: m.stop })),
+        .map(m => ({ id: `quit-${m.id}`, name: `Quit: ${m.name}`, icon: ICONS.quit, act: m.stop })),
       fromApp('people', 'Private server'),
       fromApp('wardrobe', 'Character'),
-      { id: 'settings', name: 'Settings', page: settingsPage },
+      { id: 'settings', name: 'Settings', icon: ICON, page: settingsPage },
       suggest.any && { id: 'suggest', name: 'Suggestions', page: suggest.page },
       game.mainMenu && { id: 'main', name: 'Main menu', act: () => game.mainMenu() },
     ].filter(Boolean)
@@ -361,15 +364,19 @@ export default function menu(game) {
     buttons = new Map(
       all.map(o => [
         o.id,
-        el('button', {
-          type: 'button',
-          textContent: o.name,
-          onclick: () => {
-            if (o.page) return choose(o)
-            shell.close()
-            o.act()
+        el(
+          'button',
+          {
+            type: 'button',
+            onclick: () => {
+              if (o.page) return choose(o)
+              shell.close()
+              o.act()
+            },
           },
-        }),
+          picture(o.icon ?? ICONS[o.id]),
+          o.name,
+        ),
       ]),
     )
     nav.replaceChildren(el('h2', { textContent: 'UBC Rewind' }), ...buttons.values())

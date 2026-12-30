@@ -169,9 +169,9 @@ test('everything still to do has a hint, and nothing secret or gone gives itself
 
 test('the first day says how to start it, or to go on with it once it is on', () => {
   for (const phone of [true, false]) {
-    assert.match(HINTS['first-day']({ phone, guided: false }), /Settings, then Start your first day\.$/)
-    // Settings has no Start your first day while it is on.
-    assert.doesNotMatch(HINTS['first-day']({ phone, guided: true }), /Settings/)
+    assert.match(HINTS['first-day']({ phone, guided: false }), /(Esc|Menu), then Start your first day\.$/)
+    // The menu has no Start your first day while it is on.
+    assert.doesNotMatch(HINTS['first-day']({ phone, guided: true }), /Start your first day/)
   }
 })
 

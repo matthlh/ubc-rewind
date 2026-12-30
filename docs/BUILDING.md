@@ -180,7 +180,7 @@ A file ending in `-logic.js` has the rules of something and draws nothing, so te
 | `mouse-hint.js` | The line that says a click takes the mouse and `Esc` gives it back, shown once on a computer |
 | `dev.js` | Developer tools. They only open with `?dev` in the address, because a newcomer who hit the `` ` `` key got a wall of developer buttons, and other players could see the cheats. Start with some on: `?dev&fly&speed=5&clones=20` |
 | `bindings.js` | Which key does what |
-| `menu.js`, `menu-logic.js`, `menu.css` | The Esc menu and its pages. `menu-logic.js` says which tab of Settings a setting is on |
+| `menu.js`, `menu-logic.js`, `menu.css` | The Esc menu and its pages. `menu-logic.js` says which tab of Settings a setting is on, when the list offers **Start your first day**, and has the small pictures of the list's own entries |
 | `updated-logic.js` | The line that says when the game was last updated, from what the build wrote into the page. `start.js` puts it on the start screen and `menu.js` on the menu's list |
 | `main-menu.js` | **Main menu**: leaving your server and going back to the start screen, without loading campus again. A host is asked first |
 | `online/leaving.js` | Asks a host before they leave for the main menu or a public server, since that closes their server, and says what the **Private server** page offers them. A game server too old to close a server is not asked about |
