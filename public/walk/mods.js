@@ -184,6 +184,7 @@ import menu from './screen/menu.js'
 import inside from './buildings/inside.js'
 import doors from './buildings/doors.js'
 import tape from './buildings/tape.js'
+import usage from './engine/usage.js'
 // achievements goes first, so the others can call award. lobby, voice, rewind and peopleList use the ones before.
 // shove goes last: it bends the joints of people who are falling, after everyone else has moved theirs.
 export const MODS = [
@@ -242,5 +243,6 @@ export const MODS = [
   startView,
   mainMenu,
   menu,
+  usage, // after lobby, which it reads
   shove,
 ]

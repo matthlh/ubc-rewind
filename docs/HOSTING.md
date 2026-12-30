@@ -59,6 +59,7 @@ The Vercel project `ubc-rewind` is linked to this repository. Every push to `mai
 | --- | --- |
 | `MEET_URL` | Set. Lets players host lobbies |
 | `SERVER_URL` | Set. The game server's address, `wss://3.143.59.75.sslip.io` |
+| `POSTHOG_KEY` | Not set yet. A [PostHog](https://posthog.com) project key, which starts with `phc_`. With it the site counts how it is used and which errors players hit. Without it nothing is counted. The key is public, since every browser sends it. Ours would be a US project: another region needs `HOST` changed in `public/walk/engine/usage-logic.js`. In the PostHog project's settings, switch on **Discard client IP data**, so network addresses are not kept |
 
 After changing one, open **Deployments** and redeploy the latest.
 
