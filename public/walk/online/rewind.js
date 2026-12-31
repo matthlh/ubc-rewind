@@ -1,6 +1,7 @@
 // Turning campus back to an earlier year, with R or in the Private server app. A private lobby has one year, set by its host.
 // The buildings follow game.state.year by themselves. From a public lobby, both ways start a private one first, after asking.
 import { clamp } from '../engine/maths.js'
+import { track } from '../engine/usage.js'
 import { put } from '../engine/page.js'
 import { keyCap } from '../screen/bindings.js'
 import { FIRST_YEAR, HOLD, mayRewind, mustLeave, pastYear, wayFrom } from './rewind-logic.js'
@@ -29,6 +30,12 @@ export default function rewind(game) {
   // The host is ahead of what the lobby last heard, so only the others follow it.
   lobby?.changed.add(() => mayRewind(here()) || follow())
 
+  // Counted once the player has stopped on a year, not for every year on the way there.
+  let counting
+  function settled() {
+    clearTimeout(counting)
+    counting = setTimeout(() => track('year changed', { year: Math.round(state.year) }), 1500)
+  }
   function press() {
     way = wayFrom(way, state.year)
     if (!way) setYear(Math.round(state.year))
@@ -36,10 +43,14 @@ export default function rewind(game) {
       setYear(way < 0 ? FIRST_YEAR : state.latest)
       way = 0
     }
+    if (!way) settled()
   }
   function play(dt) {
     setYear(state.year + way * dt * PACE)
-    if (state.year <= FIRST_YEAR || state.year >= state.latest) way = 0
+    if (state.year <= FIRST_YEAR || state.year >= state.latest) {
+      way = 0
+      settled()
+    }
   }
 
   /* ---------- Out of a public lobby ---------- */
@@ -136,6 +147,7 @@ export default function rewind(game) {
       way = 0
       setYear(slider.valueAsNumber)
     }
+    slider.onchange = () => mayRewind(here()) && settled()
     function draw() {
       const may = mayRewind(here()),
         leaving = mustLeave(here()),

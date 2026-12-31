@@ -284,7 +284,7 @@ export default function menu(game) {
   // Its picture is its own icon, or the one menu-logic.js has for its id.
   const options = () =>
     [
-      { id: 'play', name: 'Resume', act() {} },
+      { id: 'play', name: 'Resume', key: 'Escape', act() {} },
       // Here until it is finished. After that Settings has it, and the list is short again.
       dayOffered(game) && { id: 'day', name: game.guide.label, act: () => game.guide.start() },
       ...modesOf(game)
@@ -293,7 +293,7 @@ export default function menu(game) {
       fromApp('people', 'Private server'),
       fromApp('wardrobe', 'Character'),
       { id: 'settings', name: 'Settings', icon: ICON, page: settingsPage },
-      suggest.any && { id: 'suggest', name: 'Suggestions', page: suggest.page },
+      suggest.any && { id: 'suggest', name: 'Suggestions', key: 'KeyB', page: suggest.page },
       game.mainMenu && { id: 'main', name: 'Main menu', act: () => game.mainMenu() },
     ].filter(Boolean)
 
@@ -376,6 +376,7 @@ export default function menu(game) {
           },
           picture(o.icon ?? ICONS[o.id]),
           o.name,
+          o.key && keyCap(o.key),
         ),
       ]),
     )

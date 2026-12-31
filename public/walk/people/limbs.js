@@ -1,4 +1,5 @@
 // Your own body: seeing it in first person, and striking a pose. emotes.js has the wheel to choose one from.
+import { lookingDown } from './down-logic.js'
 import { unseen } from './limbs-shape.js'
 
 const LASTS = { wave: 2.6, cheer: 3.4, clap: 4, point: 3, shrug: 1.85, bow: 1.85, flex: 5 },
@@ -58,6 +59,8 @@ export default function make(game) {
       // From the front you look into the camera, which goes down as you look up.
       userData.tilt = first ? 0 : me.front ? -me.pitch * 0.4 : me.pitch
       userData.low = me.low
+      // On a ride your hands are on the bars and your eyes go with your head, so there is nothing to calm.
+      userData.calm = first && !SEATED.has(me.act) && me.act !== 'pair' ? lookingDown(me.pitch) : 0
       ride += ((SEATED.has(me.act) || me.act === 'pair' ? 1 : 0) - ride) * (1 - Math.exp(-dt * 8))
       if (!first || userData.limp) return
       // Standing, your body sits just behind your eyes, so looking down shows your front. Seated, riding or in an emote for two, your eyes go where your head goes.

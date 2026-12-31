@@ -23,6 +23,7 @@ import { Sharpness } from './engine/sharpness.js'
 import { makeSky, skyPhotos } from './ground/sky.js'
 import { loading, ready } from './start.js'
 import { store } from './engine/store.js'
+import { broke } from './engine/usage.js'
 import { fetchAgain } from './engine/again.js'
 import { dressStreets, offRoads, offStairs, pavers } from './ground/street.js'
 import { farSun, NearSun, takeFarSun } from './engine/sunlight.js'
@@ -409,6 +410,7 @@ for (const make of MODS) {
     mods.push(await make(game))
   } catch (e) {
     console.error('A feature did not load', e)
+    broke(e)
   }
 }
 
