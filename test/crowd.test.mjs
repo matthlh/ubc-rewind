@@ -22,9 +22,9 @@ import { twoCrowds, within } from './helpers/two-crowds.mjs'
 const paths = read('ubcv.paths'),
   campus = read('ubcv'),
   street = read('ubcv.street'),
-  net = new Network(paths),
   world = read('ubcv.world')
 const buildings = readBuildings(campus, world, read('ubcv.scan'))
+const net = new Network(paths, buildings)
 const trees = treeList()
 const walls = new Walls(buildings, trees)
 const solid = new Solid(walls),
@@ -47,6 +47,20 @@ const over = (t, minutes) => {
   for (let i = 0; i < minutes; i++) n += leaving(t + i)
   return n / minutes
 }
+
+test('the crowd reaches the IKB terrace from the south steps without crossing the glass', () => {
+  const b = buildings.find(b => b.id === 'VBL10080')
+  const { door, via } = b.hand.approach
+  const original = new Network(paths)
+  const { node } = net.doors.find(
+    d => d.building === b.id && Math.hypot(net.x[d.node] - door[0], net.z[d.node] - door[1]) < 0.3,
+  )
+  const edge = net.out[net.from[node]],
+    other = net.other(edge, node)
+  assert.ok(Math.hypot(net.x[other] - via[0], net.z[other] - via[1]) < 0.3)
+  assert.equal(paths.edges[4 * edge + 1], original.b[edge])
+  assert.equal(net.b.filter((v, i) => v !== original.b[i]).length, 1)
+})
 
 test('the path file is small, credited and all in one piece', () => {
   assert.ok(file('ubcv.paths.json').length < 300e3)

@@ -5,6 +5,8 @@
 //   posts                 [along, across, radius] of columns you bump into (optional)
 //   floor(along, across)  how high the steps and landings outside it are at a spot, where you can stand on them, or
 //                         nothing (optional)
+//   approach              door and via points in world metres when the direct path crosses a railing (optional)
+//   mainDoors             models its own main door frames and gives the size and height of its lettering (optional)
 //   build(kit)            draws it (see kit.js)
 // One with rest(part) is only partly by hand: the scanned roof pieces it says yes to are drawn as on any other building,
 // and it needs no base.

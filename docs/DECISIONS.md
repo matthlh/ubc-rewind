@@ -100,5 +100,7 @@ Ideas that are not decisions yet are in [BACKLOG.md](BACKLOG.md).
 
 ## How the code is laid out
 
+- **IKB has a separate geometry budget** (2026-12-29). The entrance details, stone tracery and visible staircase need room for finer geometry as the model improves. IKB alone can use up to 20,000 triangles. All other hand-built buildings keep the 14,000 limit.
+
 - **The developer tools open only with `?dev` in the address** (2026-12-28). A newcomer who pressed the wrong key got a wall of developer buttons, with flying and extra speed one press away. Anyone who types `?dev` still gets them, in a public lobby too, and the server does not check how fast anyone moves. That is enough until there are enough players for it to matter.
 - **One folder for each subject in `public/walk/`** (2026-12-27), so a person or a Claude finds what they need without reading everything. A branch from before the move can run `node scripts/move-files.mjs` after merging `main`, to put its new files in place.

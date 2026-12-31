@@ -10,6 +10,7 @@ import {
   band,
   block,
   CAP,
+  CUT,
   dressed,
   flat,
   foot,
@@ -22,16 +23,16 @@ import {
   upright,
   windowed,
 } from './ikb-stone.js'
-import { made, rect, sides, TEXTURE } from './kit.js'
+import { between, made, rect, sides, TEXTURE } from './kit.js'
 
 const wood = made(TEXTURE.cedar, [1.15, 0.98, 0.7], { seed: 0.2 }),
-  paving = made(TEXTURE.concrete, [0.8, 0.79, 0.76], { seed: 0.5 })
+  paving = made(TEXTURE.concrete, [0.64, 0.65, 0.64], { seed: 0.5 })
 const BLACK = [0.03, 0.03, 0.035],
   STEEL = [0.3, 0.31, 0.33],
-  LAMP = [1, 0.93, 0.76],
-  PANE = [0.06, 0.09, 0.11],
+  LAMP = made(TEXTURE.panel, [1.55, 1.5, 1.32], { accent: [2.4, 1.55, 0.74, 6] }),
+  paneGlass = made(TEXTURE.panel, BLACK, { glass: [0.054, 0.078, 0.077], accent: [0, 0, 0, 8] }),
   CARVED = [0.3, 0.29, 0.27],
-  SLAB = [0.42, 0.42, 0.41],
+  SLAB = [0.27, 0.26, 0.24],
   TERRACE = [0.17, 0.19, 0.22]
 // The floor of the doorway, the bridge and the landing.
 const SILL = 87.7
@@ -44,9 +45,12 @@ const [BACK, CLEAR, LIP, HALF] = [0.9, 2.4, 6.6, 7.3]
 const [BRIDGE, LAMP_OUT] = [1.9, 3.3]
 // The doorway's two arches, one inside the other. The outer one is cut STEP deep into the wall, and the doors stand DEEP
 // behind the wall's face.
-const OUTER = { half: 2, spring: SILL + 2.35, top: SILL + 3.75 },
-  INNER = { half: 1.55, spring: SILL + 2.3, top: SILL + 3.3 },
+const OUTER = { half: 2, spring: SILL + 2.82, top: SILL + 3.68 },
+  INNER = { half: 1.55, spring: SILL + 2.54, top: SILL + 3.13 },
   [STEP, DEEP] = [0.45, 1.5]
+
+// Centre of the lettering on the band over the wooden doors.
+export const westName = ({ MID, PORCH }) => [MID, PORCH - DEEP + 0.065, SILL + 2.135]
 
 // How high the floor is at a spot outside the door, where there is one to stand on: the bridge, the landing, or a step.
 export function floor(s, w, { MID, PORCH, FRONT }) {
@@ -57,17 +61,19 @@ export function floor(s, w, { MID, PORCH, FRONT }) {
   if (k > STEPS || (k && w < clear)) return undefined
   return SILL - k * RISE
 }
+// Keep adjacent collision posts closer than a player's width.
+export function railPosts(a, b) {
+  const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.4)
+  return Array.from({ length: n + 1 }, (_, i) => [...between(a, b, i / n), 0.12])
+}
+
 // Where you are stopped at the edges of the bridge and the landing, as posts: the glass, and the two lamps.
 export function rails({ MID, PORCH, FRONT }) {
-  const [back, clear] = [FRONT + BACK, FRONT + CLEAR],
-    row = (a, b) => {
-      const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.4)
-      return Array.from({ length: n + 1 }, (_, i) => [...[0, 1].map(j => a[j] + ((b[j] - a[j]) * i) / n), 0.12])
-    }
+  const [back, clear] = [FRONT + BACK, FRONT + CLEAR]
   return [-1, 1].flatMap(way => [
-    ...row([MID + way * BRIDGE, PORCH + 0.1], [MID + way * BRIDGE, back]),
-    ...row([MID + way * BRIDGE, back], [MID + way * HALF, back]),
-    ...row([MID + way * HALF, back], [MID + way * HALF, clear]),
+    ...railPosts([MID + way * BRIDGE, PORCH + 0.1], [MID + way * BRIDGE, back]),
+    ...railPosts([MID + way * BRIDGE, back], [MID + way * HALF, back]),
+    ...railPosts([MID + way * HALF, back], [MID + way * HALF, clear]),
     [MID + way * LAMP_OUT, back + 0.5, 0.45],
   ])
 }
@@ -96,7 +102,7 @@ function doorway(kit, { MID, GAP, PORCH, PORCH_TOP }) {
     },
     slit = d =>
       framed(GAP + d - 0.16, GAP + d + 0.16, SILL + 0.8, SILL + 2.4, lights(0.32, 1.6), [0.15, 0.2, 0.1], { deep: 0.3 })
-  windowed(kit, a, b, low, PORCH_TOP + 0.9, stone, [
+  windowed(kit, a, b, low, PORCH_TOP + 1.31, stone, [
     { ...opening(OUTER), spring: undefined },
     jamb(-1),
     jamb(1),
@@ -125,7 +131,8 @@ function doorway(kit, { MID, GAP, PORCH, PORCH_TOP }) {
   for (const t of [-0.7, -0.38, 0, 0.38, 0.7]) {
     const [xo, xi] = [OUTER.half * t, INNER.half * t],
       [x, y] = [(xo + xi) / 2, (outer(xo) + inner(xi)) / 2]
-    kit.box(MID + x - 0.1, MID + x + 0.1, face, face + 0.05, y - 0.1, y + 0.1, CARVED)
+    kit.box(MID + x - 0.135, MID + x + 0.135, face, face + 0.09, y - 0.135, y + 0.135, CARVED)
+    kit.box(MID + x - 0.085, MID + x + 0.085, face + 0.09, face + 0.135, y - 0.085, y + 0.085, CAP)
   }
   // The stone hood over the outer arch, with a square stop at each end.
   const hood = arch({ half: 2.3, spring: OUTER.spring + 0.25, top: OUTER.top + 0.3 }),
@@ -133,6 +140,9 @@ function doorway(kit, { MID, GAP, PORCH, PORCH_TOP }) {
     xs = across(2.3)
   for (let k = 0; k + 1 < xs.length; k++) {
     const [p, q] = [xs[k], xs[k + 1]]
+    // The lip stands out far enough to shade the arch below it.
+    const shadow = (x, drop) => [MID + x, PORCH + 0.014, hood(x) - drop]
+    kit.shadow([shadow(p, 0.24), shadow(q, 0.24), shadow(q, 0), shadow(p, 0)], [0, 0, 1.3, 1.3])
     upright(kit, [
       [MID + p, proud, hood(p)],
       [MID + q, proud, hood(q)],
@@ -149,6 +159,13 @@ function doorway(kit, { MID, GAP, PORCH, PORCH_TOP }) {
   for (const way of [-1, 1]) {
     const [s0, s1] = [MID + way * 2.3, MID + way * 2.62].sort((p, q) => p - q)
     kit.box(s0, s1, PORCH, proud + 0.03, hood(2.3) - 0.04, hood(2.3) + 0.28, CAP)
+  }
+  // Recessed mouldings follow the inner arch.
+  for (let i = 1; i < xs.length; i++) {
+    const p = (xs[i - 1] * INNER.half) / 2.3,
+      q = (xs[i] * INNER.half) / 2.3
+    for (const lift of [0.045, 0.14])
+      kit.bar([MID + p, face + 0.035, inner(p) + lift], [MID + q, face + 0.035, inner(q) + lift], 0.11, 0.059, CAP)
   }
   // A buttress each side, with a sloping top.
   for (const way of [-1, 1]) {
@@ -170,8 +187,10 @@ function doorway(kit, { MID, GAP, PORCH, PORCH_TOP }) {
   }
   // The lantern that hangs under the arch.
   const hung = PORCH - 0.8
+  for (const x of [-0.14, 0, 0.14])
+    kit.bar([MID + x, hung + 0.16, SILL + 2.5], [MID + x, hung + 0.16, SILL + 2.91], 0.018, 0.018, BLACK)
   kit.bar([MID, hung, SILL + 2.95], [MID, hung, INNER.top - 0.02], 0.03, 0.03, BLACK)
-  kit.box(MID - 0.15, MID + 0.15, hung - 0.15, hung + 0.15, SILL + 2.5, SILL + 2.9, LAMP)
+  block(kit, rect(MID - 0.15, MID + 0.15, hung - 0.15, hung + 0.15), SILL + 2.5, SILL + 2.9, LAMP, BLACK)
   for (const y of [SILL + 2.46, SILL + 2.9])
     kit.box(MID - 0.17, MID + 0.17, hung - 0.17, hung + 0.17, y, y + 0.05, BLACK)
 }
@@ -191,7 +210,7 @@ function under(mid, w, x0, x1, y0, top, draw, n = 4) {
 }
 
 // The wooden doors at the back of the doorway: two leaves with a narrow light each side, and glass under the arch above
-// them. The name of the building that is on the band over the doors is left out.
+// them. The name on the band is drawn by posters.js.
 function doors(kit, { MID, PORCH }) {
   const w = PORCH - DEEP,
     [a, b] = [
@@ -200,7 +219,7 @@ function doors(kit, { MID, PORCH }) {
     ],
     top = arch(INNER),
     glass = w + 0.05,
-    pane = (x0, x1, y0, y1) => kit.strip([MID + x0, glass], [MID + x1, glass], SILL + y0, SILL + y1, PANE)
+    pane = (x0, x1, y0, y1) => kit.wall([MID + x0, glass], [MID + x1, glass], SILL + y0, SILL + y1, paneGlass)
   kit.wall(a, b, SILL, INNER.spring, wood)
   under(MID, w, -INNER.half, INNER.half, INNER.spring, top, points => upright(kit, points, wood), 8)
   for (const [x0, x1, n] of [
@@ -215,13 +234,13 @@ function doors(kit, { MID, PORCH }) {
       x1,
       INNER.spring + 0.08,
       x => Math.max(INNER.spring + 0.1, top(x) - 0.1),
-      points => kit.face(points, PANE),
+      points => upright(kit, points, paneGlass),
       n,
     )
   for (const [y0, y1] of [
-    [0.22, 0.62],
-    [0.74, 1.34],
-    [1.46, 1.92],
+    [0.29, 0.65],
+    [0.75, 1.46],
+    [1.56, 1.87],
   ])
     for (const [x0, x1] of [
       [-1.42, -1.08],
@@ -231,6 +250,7 @@ function doors(kit, { MID, PORCH }) {
       pane(x0, x1, y0, y1)
       pane(-x1, -x0, y0, y1)
     }
+  kit.strip([MID - 1.39, glass], [MID + 1.39, glass], SILL + 2, SILL + 2.27, BLACK)
   kit.strip([MID - 0.012, glass], [MID + 0.012, glass], SILL + 0.05, SILL + 2.05, BLACK)
   for (const x of [-0.1, 0.1])
     kit.box(MID + x - 0.02, MID + x + 0.02, glass, glass + 0.06, SILL + 0.95, SILL + 1.25, BLACK)
@@ -242,7 +262,7 @@ function doors(kit, { MID, PORCH }) {
 // One of the two pierced stone panels in the terrace rail, as a hole in the wall the doorway is in.
 const pierced = (mid, terrace, way) => {
   const [s0, s1] = [mid + way * 1.9, mid + way * 4.6].sort((p, q) => p - q)
-  return { s0, s1, y0: terrace + 0.2, y1: terrace + 0.68 }
+  return { s0, s1, y0: terrace + 0.06, y1: terrace + 1.1 }
 }
 // The terrace over the doorway and the stone rail along its front: a pierced panel each side, and the shield in the
 // middle under a low gable. The arms that are carved on the shield are left out.
@@ -251,19 +271,25 @@ function rail(kit, { MID, GAP, PORCH, PORCH_TOP, HALL }) {
       [MID - GAP, PORCH],
       [MID + GAP, PORCH],
     ],
-    top = PORCH_TOP + 0.9
+    top = PORCH_TOP + 1.31
   kit.lid(rect(MID - GAP, MID + GAP, HALL, PORCH), PORCH_TOP, TERRACE)
-  band(kit, MID - GAP + 0.7, MID + GAP - 0.7, PORCH, PORCH_TOP + 0.7, top)
-  band(kit, MID - GAP + 0.7, MID + GAP - 0.7, PORCH, PORCH_TOP - 0.15, PORCH_TOP + 0.1)
+  band(kit, MID - GAP + 0.7, MID + GAP - 0.7, PORCH, PORCH_TOP + 1.1, top)
+  band(kit, MID - GAP + 0.7, MID + GAP - 0.7, PORCH, PORCH_TOP - 0.19, PORCH_TOP + 0.05)
+  for (const way of [-1, 1]) {
+    const x = MID + way * 3.34
+    kit.box(x - 1.4, x + 1.4, PORCH, PORCH + 0.16, top, top + 0.08, CUT)
+    shade(kit, a, b, x - MID + GAP - 1.4, x - MID + GAP + 1.4, PORCH_TOP - 0.55, PORCH_TOP - 0.19, 'top', 1.35)
+  }
   for (const way of [-1, 1]) {
     const h = pierced(GAP, PORCH_TOP, way),
       s = k => MID - GAP + h.s0 + ((h.s1 - h.s0) * k) / 3,
       v = PORCH - 0.1
     lining(kit, a, b, h, 0.22)
     for (let k = 0; k < 3; k++) {
-      kit.bar([s(k), v, h.y0], [s(k + 1), v, h.y1], 0.07, 0.07, CAP)
-      kit.bar([s(k), v, h.y1], [s(k + 1), v, h.y0], 0.07, 0.07, CAP)
-      if (k) kit.bar([s(k), v, h.y0], [s(k), v, h.y1], 0.09, 0.09, CAP)
+      const lo = h.y1 - 0.56
+      kit.bar([s(k), v, lo], [s(k + 1), v, h.y1], 0.18, 0.13, CAP)
+      kit.bar([s(k), v, h.y1], [s(k + 1), v, lo], 0.18, 0.13, CAP)
+      if (k) kit.bar([s(k), v, h.y0], [s(k), v, h.y1], 0.15, 0.12, CAP)
     }
   }
   upright(
@@ -277,18 +303,40 @@ function rail(kit, { MID, GAP, PORCH, PORCH_TOP, HALL }) {
   )
   band(kit, MID - 2.4, MID, PORCH, [top, top + 0.5], [top + 0.16, top + 0.66])
   band(kit, MID, MID + 2.4, PORCH, [top + 0.5, top], [top + 0.66, top + 0.16])
+  for (const way of [-1, 1]) {
+    kit.bar([MID, PORCH + 0.15, top + 0.67], [MID + way * 2.4, PORCH + 0.15, top + 0.17], 0.28, 0.1, CUT)
+    kit.box(MID + way * 0.59 - 0.105, MID + way * 0.59 + 0.105, PORCH, PORCH + 0.15, top - 0.68, top + 0.21, CARVED)
+  }
+  kit.box(MID - 0.49, MID + 0.49, PORCH, PORCH + 0.235, top + 0.16, top + 0.26, CUT)
   const [point, shoulder, head, proud] = [top - 0.8, top - 0.4, top + 0.28, PORCH + 0.1]
-  upright(kit, [
-    [MID - 0.42, proud, shoulder],
-    [MID + 0.42, proud, shoulder],
-    [MID + 0.42, proud, head],
-    [MID - 0.42, proud, head],
-  ])
-  upright(kit, [
-    [MID - 0.42, proud, shoulder],
-    [MID, proud, point],
-    [MID + 0.42, proud, shoulder],
-  ])
+  // The shield is cut from one stone, so no mortar joint crosses it.
+  const shield = made(TEXTURE.panel, CARVED)
+  upright(
+    kit,
+    [
+      [MID - 0.42, proud, shoulder],
+      [MID + 0.42, proud, shoulder],
+      [MID + 0.42, proud, head],
+      [MID - 0.42, proud, head],
+    ],
+    shield,
+  )
+  upright(
+    kit,
+    [
+      [MID - 0.42, proud, shoulder],
+      [MID, proud, point],
+      [MID + 0.42, proud, shoulder],
+    ],
+    shield,
+  )
+}
+
+// The long slabs have no vertices near the feet of the rails or the lamps.
+// Fade out from the contact line across the paving, staying on this tread.
+function contact(kit, a, b, offset, y, depth) {
+  const p = ([s, w], k) => [s + offset[0] * k, w + offset[1] * k, y + 0.008]
+  kit.shadow([p(a, 0), p(b, 0), p(b, 1), p(a, 1)], [depth, depth, 0, 0])
 }
 
 // The steps: the landing, and below it steps that get wider and reach further out, on three sides.
@@ -297,7 +345,23 @@ function steps(kit, { MID, FRONT }) {
     level = k => rect(MID - HALF - k * TREAD, MID + HALF + k * TREAD, k ? clear : back, lip + k * TREAD)
   for (let k = 0; k <= STEPS; k++) {
     const y = SILL - k * RISE
-    for (const [a, b] of sides(level(k))) kit.wall(a, b, k < STEPS ? y - RISE : foot(kit, a, b), y, paving)
+    if (k) {
+      const [[left], [right], [, edge]] = level(k - 1)
+      contact(kit, [left, edge], [right, edge], [0, 0.18], y, 1.05)
+      for (const [s, side] of [
+        [left, -1],
+        [right, 1],
+      ])
+        contact(kit, [s, clear], [s, edge], [side * 0.18, 0], y, 1.05)
+    }
+    for (const [a, b] of sides(level(k))) {
+      kit.wall(a, b, k < STEPS ? y - RISE : foot(kit, a, b), y, paving)
+      if (k === STEPS || (a[1] === b[1] && a[1] < lip)) continue
+      const len = Math.hypot(b[0] - a[0], b[1] - a[1])
+      shade(kit, a, b, 0, len, y - RISE, y - 0.034, 'all', 0.98)
+      shade(kit, a, b, 0, len, y - 0.115, y - 0.034, 'top', 1.15)
+      kit.bar([...a, y - 0.018], [...b, y - 0.018], 0.075, 0.036, SLAB)
+    }
     flat(
       kit,
       [...level(k)].reverse().map(p => [...p, y]),
@@ -307,11 +371,21 @@ function steps(kit, { MID, FRONT }) {
   // The back of the landing goes down into the sunken yard.
   for (const [a, b] of sides(rect(MID - HALF, MID + HALF, back, clear)))
     if (a[1] !== clear || b[1] !== clear) kit.wall(a, b, foot(kit, a, b), SILL - RISE, paving)
+  // A short shadow around the plinth of each lamp, clipped at the back of the landing.
+  for (const side of [-1, 1]) {
+    const s = MID + side * LAMP_OUT
+    contact(kit, [s - 0.46, back + 0.91], [s + 0.46, back + 0.91], [0, 0.48], SILL, 1.25)
+    for (const sign of [-1, 1]) {
+      const x = s + sign * 0.42
+      contact(kit, [x, back + 0.1], [x, back + 0.9], [sign * 0.42, 0], SILL, 1.15)
+    }
+  }
   // Four steel handrails.
   for (const x of [-5.8, -2.2, 2.2, 5.8]) {
     const s = MID + x,
       [w0, w1] = [lip - 0.25, lip + STEPS * TREAD - 0.1],
       [y0, y1] = [SILL, SILL - STEPS * RISE]
+    for (const side of [-1, 1]) contact(kit, [s, w0 - 0.18], [s, w0 + 0.14], [side * 0.12, 0], y0, 0.87)
     kit.bar([s, w0, y0 + 0.92], [s, w1, y1 + 0.92], 0.05, 0.05, STEEL)
     kit.bar([s, w0, y0], [s, w0, y0 + 0.92], 0.045, 0.045, STEEL)
     kit.bar([s, w1, y1], [s, w1, y1 + 0.92], 0.045, 0.045, STEEL)
@@ -323,9 +397,15 @@ function bridge(kit, { MID, PORCH, FRONT }) {
   const back = FRONT + BACK,
     ring = rect(MID - BRIDGE, MID + BRIDGE, PORCH, back),
     glass = (p, q) => {
-      kit.clear(p, q, SILL + 0.04, SILL + 1)
+      kit.clear(p, q, SILL + 0.04, SILL + 1, [0.34, 0.63, 0.52, 0.32])
       kit.bar([...p, SILL + 1.03], [...q, SILL + 1.03], 0.05, 0.05, STEEL)
     }
+  contact(kit, [MID - BRIDGE, PORCH], [MID + BRIDGE, PORCH], [0, 1.22], SILL, 1.22)
+  for (const side of [-1, 1]) {
+    const s = MID + side * (BRIDGE - 0.05)
+    contact(kit, [s, PORCH], [s, back], [-side * 0.27, 0], SILL, 0.92)
+    contact(kit, [s, back], [MID + side * HALF, back], [0, 0.52], SILL, 0.92)
+  }
   kit.slab(ring, SILL - 0.35, SILL, SLAB, { top: null })
   flat(
     kit,
@@ -346,19 +426,30 @@ function lamp(kit, s, w) {
       const turn = ((i + 0.5) * Math.PI) / 4
       return [s + Math.cos(turn) * 0.46, w + Math.sin(turn) * 0.46]
     })
-  block(kit, round, y, y + 0.85, dressed, CAP)
+  block(kit, round, y, y + 0.8, { ...stone, tint: [0.23, 0.2, 0.13] }, CUT)
+  kit.slab(round, y + 0.8, y + 0.92, CARVED)
   kit.box(s - 0.13, s + 0.13, w - 0.13, w + 0.13, y + 0.85, y + 1.3, BLACK)
   kit.bar([s, w, y + 1.3], [s, w, y + 3.45], 0.1, 0.1, BLACK)
-  kit.box(s - 0.2, s + 0.2, w - 0.2, w + 0.2, y + 3.45, y + 3.52, BLACK)
-  kit.box(s - 0.16, s + 0.16, w - 0.16, w + 0.16, y + 3.52, y + 4.02, LAMP)
-  for (const [a, b] of sides(rect(s - 0.24, s + 0.24, w - 0.24, w + 0.24)))
-    kit.face(
-      [
-        [...a, y + 4.02],
-        [...b, y + 4.02],
-        [s, w, y + 4.32],
-      ],
-      BLACK,
-    )
+  for (const side of [-1, 1]) {
+    kit.bar([s + side * 0.115, w, y + 1.09], [s + side * 0.115, w, y + 3.25], 0.024, 0.029, BLACK)
+    kit.bar([s + side * 0.115, w, y + 3.25], [s, w, y + 3.41], 0.025, 0.03, BLACK)
+  }
+  for (const h of [1.3, 2.95, 3.32]) kit.box(s - 0.13, s + 0.13, w - 0.09, w + 0.09, y + h, y + h + 0.064, BLACK)
+  const ring = (r, h) =>
+    Array.from({ length: 8 }, (_, i) => [
+      s + r * Math.sin((i * Math.PI) / 4),
+      w + r * Math.cos((i * Math.PI) / 4),
+      y + h,
+    ])
+  const base = ring(0.203, 3.45),
+    rim = ring(0.27, 4.06)
+  for (let i = 0; i < 8; i++) {
+    const j = (i + 1) % 8
+    upright(kit, [base[i], base[j], rim[j], rim[i]], LAMP)
+    kit.face([rim[i], rim[j], [s, w, y + 4.32]], BLACK)
+    kit.bar(base[i], rim[i], 0.021, 0.021, BLACK)
+    kit.bar(base[i], base[j], 0.035, 0.056, BLACK)
+    kit.bar(rim[i], rim[j], 0.036, 0.04, BLACK)
+  }
   kit.bar([s, w, y + 4.32], [s, w, y + 4.5], 0.04, 0.04, BLACK)
 }

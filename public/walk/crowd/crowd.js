@@ -29,7 +29,7 @@ export default async function make(game) {
   // Room for the largest crowd of any level, as the level can change while you play.
   const most = levelOf('high', phone).crowd,
     reach = phone ? 130 : 220
-  const net = new Network(file),
+  const net = new Network(file, game.buildings),
     places = game.campus.buildings.features.map(f => f.properties),
     plan = new Plan(net, places, game.street?.stops, game.street?.benches),
     voices = new Voices(plan, places)

@@ -2,21 +2,21 @@
 // are put together from. ikb.js and ikb-entrance.js both build with these.
 import { between, made, sides, TEXTURE } from './kit.js'
 
-const GRANITE = [0.5, 0.475, 0.425],
-  DRESSED = [0.94, 0.9, 0.82]
+const GRANITE = [0.37, 0.37, 0.365],
+  DRESSED = [0.57, 0.595, 0.6]
 export const stone = made(TEXTURE.granite, GRANITE, { seed: 0.4 }),
   // The smooth, paler stone that is cut to shape around the windows and along the tops of the walls.
-  dressed = made(TEXTURE.panel, DRESSED, { seed: 0.4 }),
+  dressed = made(TEXTURE.panel, DRESSED, { seed: 0.4, accent: [0, 0, 0, 7] }),
   // Leaded lights between stone mullions. The bay and storey are the size of one light.
   lights = (bay, storey) =>
     made(TEXTURE.panel, DRESSED, {
-      win: [0.8, 0.9, 0.05, 0.22],
-      ...{ kind: 6, bay, storey, frame: 0.16, glass: [0.2, 0.23, 0.28], seed: 0.4 },
+      win: [0.98, 0.98, 0.01, 0.015],
+      ...{ kind: 7, bay, storey, frame: 0.027, glass: [0.245, 0.28, 0.255], seed: 0.4 },
     })
 const DARK = [0.05, 0.075, 0.085]
 export const CUT = [0.36, 0.37, 0.39],
   // Dressed stone as one plain colour, for small pieces.
-  CAP = [0.47, 0.45, 0.41],
+  CAP = [0.21, 0.21, 0.2],
   // The darker squares in a panel of stone squares.
   SQUARE = [0.2, 0.21, 0.23]
 // How wide the jambs, head and sill are round a small window.
@@ -43,8 +43,11 @@ export const framed = (s0, s1, y0, y1, look, [jamb, head, sill] = [0.3, 0.3, 0.2
 // is its point.
 export const arch =
   ({ half, spring, top }) =>
-  x =>
-    spring + ((top - spring) * Math.sin(((1 - Math.abs(x) / half) * Math.PI) / 3)) / Math.sin(Math.PI / 3)
+  x => {
+    // The arch flattens towards the middle but still comes to a point.
+    const t = Math.abs(x) / half
+    return top - (top - spring) * t * (0.56 + 0.44 * t)
+  }
 // Places across an arch from one side to the other, close enough together to look curved.
 export const across = (half, n = 12) => Array.from({ length: n + 1 }, (_, i) => -half + (2 * half * i) / n)
 
@@ -114,7 +117,7 @@ export function lining(kit, a, b, h, deep) {
 }
 // A window set back into the wall from a to b: its glass, the stone round the inside of the opening, the stone bars
 // between its lights, and the shade of the recess on the glass. It has one light for each bay and storey of its glass.
-const [BAR, PROUD] = [0.13, 0.05]
+const [BAR, PROUD] = [0.105, 0.05]
 function recess(kit, a, b, h) {
   const at = within(a, b),
     deep = h.deep ?? 0.35,
@@ -129,16 +132,16 @@ function recess(kit, a, b, h) {
   for (let i = 1; i < cols; i++) {
     const s = h.s0 + ((h.s1 - h.s0) * i) / cols,
       [left, right] = [s - BAR / 2, s + BAR / 2],
-      y1 = top(s - mid)
+      y1 = h.tracery ? h.spring : top(s - mid)
     kit.wall(flatAt(left, PROUD), flatAt(right, PROUD), h.y0, y1, dressed)
     kit.wall(flatAt(left, deep), flatAt(left, PROUD), h.y0, y1, dressed)
     kit.wall(flatAt(right, PROUD), flatAt(right, deep), h.y0, y1, dressed)
   }
   for (let j = 1; j < rows; j++) {
-    const y = h.y0 + ((h.y1 - h.y0) * j) / rows,
+    const y = h.y0 + (((h.tracery ? side : h.y1) - h.y0) * j) / rows,
       [low, high] = [y - BAR / 2, y + BAR / 2]
     if (high > side - 0.2) continue
-    kit.wall(flatAt(h.s0, PROUD), flatAt(h.s1, PROUD), low, high, dressed)
+    kit.wall(flatAt(h.s0, PROUD - 0.012), flatAt(h.s1, PROUD - 0.012), low, high, dressed)
     flat(kit, [at(h.s0, deep, low), at(h.s1, deep, low), at(h.s1, PROUD, low), at(h.s0, PROUD, low)])
     flat(kit, [at(h.s0, PROUD, high), at(h.s1, PROUD, high), at(h.s1, deep, high), at(h.s0, deep, high)])
   }
@@ -182,7 +185,7 @@ export function pointed(kit, s0, s1, w, spring, top, style = stone) {
   const mid = (s0 + s1) / 2,
     half = (s1 - s0) / 2,
     y = arch({ half, spring, top }),
-    xs = across(half, 10)
+    xs = across(half)
   for (let i = 0; i + 1 < xs.length; i++) {
     const [p, q] = [xs[i], xs[i + 1]],
       corner = p < 0 ? s0 : s1

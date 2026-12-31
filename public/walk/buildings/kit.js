@@ -25,8 +25,10 @@ export const between = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[
 const pair = y => (Array.isArray(y) ? y : [y, y])
 
 // What a wall is made of: a texture and a tint. Give it win [width, height, sill, how deep] to get windows, one per bay
-// and storey, drawn like every other building's. kind 0 has blinds, 1 has dark panels at each floor, 4 is plain glass
-// and 6 is glass that mirrors the sky by day.
+// and storey, drawn like every other building's. kind 0 has blinds, 1 has dark panels at each floor, 4 staggers windows,
+// 6 is one reflective pane per cell and 7 adds lead strips. The last number of accent selects the surface treatment
+// in facade.js. 5 draws precast joints, 6 lights the face at night,
+// 7 draws dressed stone courses, 8 is framed door glass and 9 is the glazed East Mall lobby.
 export const made = (texture, tint, more = {}) => ({
   texture,
   tint,
@@ -294,25 +296,29 @@ export class Kit {
   }
 
   /* ---- clear glass ---- */
-  pane(points) {
+  pane(points, tint = [1, 1, 1, 0.2]) {
     const g = this.panes,
       { corners, order, flat } = this.start(points)
     for (const i of order) {
       g.position.push(...corners[i])
       g.normal.push(...flat)
+      g.color.push(...tint)
       g.aYear.push(...this.year)
       g.aTop.push(...this.top)
     }
   }
-  clear(a, b, y0, y1) {
+  clear(a, b, y0, y1, tint) {
     const [p0, q0] = pair(y0),
       [p1, q1] = pair(y1)
-    this.pane([
-      [...a, p0],
-      [...b, q0],
-      [...b, q1],
-      [...a, p1],
-    ])
+    this.pane(
+      [
+        [...a, p0],
+        [...b, q0],
+        [...b, q1],
+        [...a, p1],
+      ],
+      tint,
+    )
   }
 
   // Soft shade drawn onto a flat piece, for where the sun gives none. dark is how dark each corner is, and it fades

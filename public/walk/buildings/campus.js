@@ -224,7 +224,7 @@ function edges(poly) {
 }
 
 // A list of numbers that grows. An ordinary list takes twice the room, and there are 25 million numbers in the roofs.
-class Numbers {
+export class Numbers {
   constructor() {
     this.room = new Float32Array(1 << 14)
     this.length = 0
@@ -535,8 +535,10 @@ export function placeDoors(buildings, world, land) {
   }
   for (const b of buildings) if (b.indoors) Object.assign(b, { doors: b.indoors.doors(), sign: b.indoors.nameplate() })
   return buildings.flatMap(b =>
-    (b.indoors ? [] : b.doors).map(d => {
+    (b.indoors ? [] : b.doors).flatMap(d => {
       d.y = land.at(d.x + d.nx * 0.8, d.z + d.nz * 0.8)
+      // Keep the main door for navigation and tape even when the facade supplies its own frame.
+      if (d.main && b.hand?.mainDoors) return []
       return { ...d, size: sizeOf(b, d.main), year: b.year, top: b.height, under: Boolean(b.hand) }
     }),
   )
@@ -712,7 +714,7 @@ export async function buildCampus({
   const wall = lists('position normal aM aWall aWin aLook aTint aGlass aAccent aYear aTop'),
     roof = lists('position normal uv color aRoof aYear aTop'),
     shade = lists('position alpha aYear'),
-    clear = lists('position normal aYear aTop')
+    clear = lists('position normal color aYear aTop')
   for (const [i, building] of buildings.entries()) {
     if (tired()) {
       progress((i / buildings.length) * 0.7)
@@ -760,14 +762,14 @@ export async function buildCampus({
   if (clear.position.length) {
     const glass = new THREE.MeshStandardMaterial({
       color: 0x9fc0c4,
+      vertexColors: true,
       roughness: 0.05,
       metalness: 0.25,
       transparent: true,
-      opacity: 0.2,
       side: THREE.DoubleSide,
       depthWrite: false,
     })
-    const panes = sendOnce(await geometryOf(clear, { position: 3, normal: 3, aYear: 1, aTop: 1 }))
+    const panes = sendOnce(await geometryOf(clear, { position: 3, normal: 3, color: 4, aYear: 1, aTop: 1 }))
     scene.add(still(new THREE.Mesh(panes, sinking(glass, uniforms))))
   }
 

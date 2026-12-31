@@ -540,7 +540,7 @@ function signs({ scene, buildings, land, world, built, put, walls, solid, phone 
   const road = roadFinder(world),
     spots = []
   for (const b of buildings) {
-    if (b.home || b.area < 300 || /Trailer|Shed|Substation|Annex Offices/.test(b.name)) continue
+    if (b.hand?.mainDoors || b.home || b.area < 300 || /Trailer|Shed|Substation|Annex Offices/.test(b.name)) continue
     const d = b.doors.find(d => d.main) ?? b.doors[0]
     if (!d) continue
     const tx = d.nz,

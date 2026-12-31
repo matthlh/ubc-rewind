@@ -9,6 +9,8 @@ export const skyLook = { tint: { value: new THREE.Color(1, 1, 1) }, low: { value
 export const leafGlow = { value: 1 }
 // How far the lights are on, in lamps and behind windows: 0 by day, 1 from sunset on.
 export const lampsOn = { value: 0 }
+// The same seasonal tree picture used for distant trees and their reflections in the glass.
+export const treeRow = { value: null }
 // How wet the ground is, 0 to 1. weather.js sets it. At 0 the ground skips all of it.
 export const wetGround = { value: 0 }
 // How much of the sun, and of the light from the rest of the sky, the weather lets through. 1 and 1 on a clear day.
