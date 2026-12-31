@@ -182,6 +182,7 @@ import startView from './screen/start-view.js'
 import mainMenu from './screen/main-menu.js'
 import menu from './screen/menu.js'
 import inside from './buildings/inside.js'
+import steps from './buildings/steps.js'
 import doors from './buildings/doors.js'
 import tape from './buildings/tape.js'
 import usage from './engine/usage.js'
@@ -238,6 +239,7 @@ export const MODS = [
   quests, // after guide, whose card it shares
   edgeArrow,
   inside,
+  steps,
   doors,
   tape,
   startView,

@@ -235,8 +235,28 @@ function rise(heap, rank, i, point, its) {
   rank[i] = its
 }
 
+// A generated door link may go through a raised terrace. Where the model gives a way in,
+// join that door to the top of the steps without changing the paths shared with other features.
+function approaches(file, buildings) {
+  const links = new Map()
+  for (const b of buildings) {
+    if (!b.hand?.approach) continue
+    const { door, via } = b.hand.approach
+    const near = (i, [x, z]) => Math.hypot(file.nodes[i * 2] / 10 - x, file.nodes[i * 2 + 1] / 10 - z) < 0.3
+    const entry = file.doors.find(([i, id]) => id === b.id && near(i, door))
+    if (!entry) continue
+    for (let i = 0; i < file.nodes.length / 2; i++)
+      if (near(i, via)) {
+        links.set(entry[0], i)
+        break
+      }
+  }
+  return links
+}
+
 export class Network {
-  constructor(file) {
+  constructor(file, buildings = []) {
+    const links = approaches(file, buildings)
     this.kinds = file.kinds
     const n = (this.count = file.nodes.length / 2),
       m = (this.edges = file.edges.length / 4)
@@ -253,7 +273,8 @@ export class Network {
     this.len = new Float32Array(m)
     this.from = new Int32Array(n + 1)
     for (let e = 0; e < m; e++) {
-      const [a, b, w, k] = [file.edges[e * 4], file.edges[e * 4 + 1], file.edges[e * 4 + 2], file.edges[e * 4 + 3]]
+      const [a, end, w, k] = [file.edges[e * 4], file.edges[e * 4 + 1], file.edges[e * 4 + 2], file.edges[e * 4 + 3]]
+      const b = file.kinds[k] === 'link' ? (links.get(a) ?? end) : end
       this.a[e] = a
       this.b[e] = b
       this.w[e] = w / 10

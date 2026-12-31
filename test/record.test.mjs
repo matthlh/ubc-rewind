@@ -110,7 +110,9 @@ test('comparing takes the same view from both years when it can, and says so whe
 test('how real a model is comes from how it is drawn, not from photos', () => {
   const of = id => modelStatus(buildings.find(b => b.id === id)).id
   assert.equal(of(NEST), 'hand')
-  assert.equal(of(IKB), 'eye')
+  assert.equal(of(IKB), 'hand')
+  // Thea Koerner House has a look matched to photos, and nobody has modelled it.
+  assert.equal(of('VBL10249'), 'eye')
   const plain = { name: 'A building nobody has looked at', year: 1970 }
   assert.equal(modelStatus(plain).id, 'estimate')
   assert.deepEqual(modelStatus({ ...plain, memories: [shot(2026, 'front')] }), modelStatus(plain))

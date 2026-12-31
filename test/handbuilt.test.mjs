@@ -1,9 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as THREE from 'three'
-import { closest, inside, level, Walls } from '../public/walk/buildings/campus.js'
-import { HANDBUILT } from '../public/walk/buildings/handbuilt.js'
-import { Kit } from '../public/walk/buildings/kit.js'
+import { closest, inside, level, Numbers, placeDoors, Walls } from '../public/walk/buildings/campus.js'
+import { HANDBUILT, outside } from '../public/walk/buildings/handbuilt.js'
+import { Kit, made, TEXTURE } from '../public/walk/buildings/kit.js'
+import { layout, surfaces } from '../scripts/bake-ikb.mjs'
+import { layout as bakedLayout, shade } from '../public/walk/buildings/ikb-shade.js'
 import * as campus from './helpers/campus.mjs'
 
 const world = campus.read('ubcv.world'),
@@ -42,6 +44,8 @@ test('what they are made of is all real numbers, near the building, and small en
     const list = () => new Proxy({}, { get: (t, k) => (t[k] ??= []) }),
       [wall, roof, shade, glass] = [list(), list(), list(), list()]
     b.hand.build(new Kit({ wall, roof, shade, glass, land, b, place: b.hand.place }))
+    // One RGBA tint per vertex keeps all clear panes in the same draw.
+    assert.equal(glass.color.length, (glass.position.length / 3) * 4, b.name)
     let triangles = 0
     for (const part of [wall, roof, shade, glass]) {
       for (const [name, a] of Object.entries(part))
@@ -57,8 +61,161 @@ test('what they are made of is all real numbers, near the building, and small en
         assert.ok(p[i + 1] > b.low - 6 && p[i + 1] < b.floor + b.height + 3, `${b.name} height ${p[i + 1]}`)
       }
     }
-    assert.ok(triangles < 14000, `${b.name} has ${triangles} triangles`)
+    const budget = b.id === 'VBL10080' ? 20000 : 14000
+    assert.ok(triangles < budget, `${b.name} has ${triangles} triangles`)
   }
+})
+
+test('a wall draws what is set into it, and leaves a hole where it is given nothing to draw', () => {
+  const list = () => new Proxy({}, { get: (t, k) => (t[k] ??= []) }),
+    b = houses[0],
+    triangles = look => {
+      const [wall, roof, shade, glass] = [list(), list(), list(), list()],
+        kit = new Kit({ wall, roof, shade, glass, land, b, place: (u, v) => [u, v] })
+      kit.facade([0, 0], [10, 0], 90, 96, made(TEXTURE.stone, [1, 1, 1]), [{ s0: 4, s1: 6, y0: 92, y1: 94, look }])
+      return wall.position.length / 9
+    }
+  // The wall on each side of the hole, under it and over it, and then what is in it.
+  assert.equal(triangles(made(TEXTURE.cedar, [1, 1, 1])), 10)
+  assert.equal(triangles(null), 8)
+})
+
+test('you can walk up the steps outside a hand-built building, from the ground to its door', () => {
+  const { place, floor } = HANDBUILT.VBL10080,
+    high = outside(HANDBUILT.VBL10080),
+    // The middle of the Learning Centre's west door, in its own metres.
+    [MID, DOOR] = [-1.1, 28.3]
+  assert.equal(floor(MID, DOOR + 1), floor(MID, DOOR + 6), 'the bridge and the landing are one level floor')
+  assert.equal(floor(MID, DOOR - 1), undefined)
+  assert.equal(floor(MID, 60), undefined)
+  assert.equal(high(...place(MID, DOOR + 6)), floor(MID, DOOR + 6), 'a spot in the world finds the same floor')
+  // Walking in from the plaza, nothing is more than a step up, and the steps start within a step of the ground.
+  for (const along of [MID - 6, MID, MID + 6]) {
+    let feet = land.at(...place(along, 60))
+    // The landing ends 4 m short of the door, and only the bridge in its middle goes on.
+    for (let across = 60; across > DOOR + (along === MID ? 1 : 4); across -= 0.1) {
+      const [x, z] = place(along, across),
+        top = Math.max(land.at(x, z), high(x, z))
+      assert.ok(top - feet < 0.35, `a rise of ${(top - feet).toFixed(2)} m, ${across.toFixed(1)} m west`)
+      feet = top
+    }
+    assert.equal(feet, floor(MID, DOOR + 1), 'and you arrive at the height of the door')
+  }
+})
+
+test('the south terrace at IKB meets the path, stays level at both doors and stops at the glass', () => {
+  const b = houses.find(b => b.id === 'VBL10080'),
+    { place, floor } = b.hand,
+    high = outside(b.hand),
+    top = floor(28.8, 23)
+  assert.ok(Number.isFinite(top))
+  assert.equal(top, floor(36.4, 23))
+  assert.equal(floor(31, 28), undefined)
+  // Enter from the south where the existing map steps reach the terrace path.
+  for (const w of [23.1, 23.6, 24.1]) {
+    let feet = land.at(...place(56, w))
+    for (let s = 56; s > 28; s -= 0.1) {
+      const p = place(s, w),
+        y = Math.max(land.at(...p), high(...p))
+      assert.ok(y - feet < 0.35, `step too tall at ${s}, ${w}`)
+      feet = y
+    }
+    assert.equal(feet, top)
+  }
+  let feet = land.at(...place(47.4, 30))
+  for (let w = 30; w > 25; w -= 0.06) {
+    const p = place(47.4, w),
+      y = Math.max(land.at(...p), high(...p))
+    assert.ok(y - feet < 0.35, `riser too tall at ${w}`)
+    feet = y
+  }
+  assert.equal(feet, top)
+  const [x, z] = place(32, 26.25),
+    pos = { x, z }
+  walls.push(pos, 0.38, b.year)
+  assert.ok(Math.hypot(pos.x - x, pos.z - z) > 0.12)
+})
+
+test('a shadow drawn on a wall is two triangles of soft shade, as dark at each corner as it was asked to be', () => {
+  const list = () => new Proxy({}, { get: (t, k) => (t[k] ??= []) }),
+    [wall, roof, shade, glass] = [list(), list(), list(), list()],
+    b = houses[0],
+    kit = new Kit({ wall, roof, shade, glass, land, b, place: (u, v) => [u, v] })
+  kit.shadow(
+    [
+      [0, 0, 10],
+      [4, 0, 10],
+      [4, 0, 12],
+      [0, 0, 12],
+    ],
+    [0, 0, 1, 0.5],
+  )
+  assert.equal(shade.position.length, 18)
+  assert.deepEqual(shade.position.slice(6, 9), [4, 12, 0])
+  // Corners 0, 1, 2 and then 0, 2, 3.
+  assert.deepEqual(shade.alpha, [0, 0, 1, 0, 1, 0.5])
+  assert.deepEqual(shade.aYear, Array(6).fill(b.year))
+  assert.equal(wall.position.length + roof.position.length + glass.position.length, 0)
+  // A piece that is dark at one bottom corner is cut from that corner, whichever side it is on.
+  const corner = dark => {
+    const far = list()
+    new Kit({ wall, roof, shade: far, glass, land, b, place: (u, v) => [u, v] }).shadow(
+      [
+        [0, 0, 10],
+        [4, 0, 10],
+        [4, 0, 12],
+        [0, 0, 12],
+      ],
+      dark,
+    )
+    return far.alpha
+  }
+  assert.deepEqual(corner([1, 0, 0, 0]), [1, 0, 0, 1, 0, 0])
+  assert.deepEqual(corner([0, 1, 0, 0]), [1, 0, 0, 1, 0, 0])
+})
+
+test('the IKB bake fits its walls and trim and only tints the new part of the campus buffers', () => {
+  const raw = surfaces()
+  assert.equal(layout(raw), bakedLayout, 'rebuild the light with node scripts/bake-ikb.mjs')
+  const bytes = Buffer.from(shade, 'base64')
+  const count = raw.reduce((n, p) => n + p.position.length / 3, 0)
+  assert.equal(bytes.length, Math.ceil(count / 2))
+
+  const b = houses.find(b => b.id === 'VBL10080')
+  const list = () => new Proxy({}, { get: (t, k) => (t[k] ??= new Numbers()) })
+  const [wall, roof] = [list(), list()]
+  for (const colours of [wall.aTint, roof.color]) colours.push(0.25, 0.5, 0.75)
+  b.hand.build(new Kit({ wall, roof, shade: list(), glass: list(), land, b, place: b.hand.place }))
+
+  for (const [colours, original] of [
+    [wall.aTint.all, raw[0].aTint],
+    [roof.color.all, raw[1].color],
+  ]) {
+    assert.deepEqual([...colours.slice(0, 3)], [0.25, 0.5, 0.75])
+    const ratios = original.flatMap((c, i) => (i % 3 || !c ? [] : [colours[i + 3] / c]))
+    assert.ok(
+      ratios.some(v => v < 0.8),
+      'no occlusion in the game buffer',
+    )
+    assert.ok(
+      ratios.some(v => v > 1.05),
+      'no sunlit edges in the game buffer',
+    )
+  }
+})
+
+test('the glass entrance keeps its mapped door for directions without a second frame in front of it', () => {
+  const b = campus.buildings().find(b => b.id === 'VBL10080')
+  const frames = placeDoors([b], world, land)
+  const door = b.doors.find(d => d.main)
+  assert.ok(Number.isFinite(door.y))
+  assert.equal(frames.length, b.doors.length - 1)
+  assert.ok(frames.every(d => !d.main))
+  const [east, west] = b.hand.mainDoors(door, b.name)
+  assert.ok(east.nx > 0 && west.nx < 0)
+  assert.ok(east.y > door.y + 2.6 && west.y > b.hand.floor(-1.1, 29) + 2)
+  for (const sign of [east, west])
+    assert.equal(sign.label.replaceAll('.', ''), b.name.toUpperCase().replaceAll('.', ''))
 })
 
 test('their real doors are beside a ground-floor wall', () => {
@@ -91,6 +248,34 @@ test('you can walk under the Nest where its upper floors reach out, but not thro
     const [x, z] = nest.place(u, v)
     assert.ok(Math.hypot(p.x - x, p.z - z) >= r * 0.9 || inside(b, x, z), `stood inside the column at ${u}, ${v}`)
   }
+})
+
+test('the map gives no door where a hand-built building has modelled the way in', () => {
+  const b = houses.find(b => b.id === 'VBL10080'),
+    high = outside(b.hand),
+    [x, z] = b.hand.place(-1.1, 29)
+  assert.ok(
+    world.doors.some(d => d[3] === b.id && Math.hypot(d[0] - x, d[1] - z) < 3),
+    'the map has a door here',
+  )
+  placeDoors(buildings, world, land)
+  assert.ok(b.doors.length > 0, 'its other doors are kept')
+  for (const d of b.doors) assert.equal(high(d.x + d.nx * 0.8, d.z + d.nz * 0.8), -Infinity)
+})
+
+test('the glass round the landing of the Learning Centre stops you, but not before the library was built', () => {
+  const b = houses.find(b => b.id === 'VBL10080'),
+    [u, v] = b.hand.posts[0],
+    stand = year => {
+      const [x, z] = b.hand.place(u, v),
+        pos = { x: x + 0.01, z }
+      walls.push(pos, 0.38, year)
+      return Math.hypot(pos.x - x, pos.z - z)
+    }
+  assert.ok(stand(b.year) > 0.2, 'pushed off the rail')
+  // The rail starts at the wall, so there is no way round its end.
+  assert.ok(Math.abs(v - 28.3) < 0.2, 'the first post is against the wall')
+  assert.ok(stand(b.year - 1) < 0.02, 'nothing there yet')
 })
 
 test('a small torn piece on a flat roof is laid level, and a real slope is left alone', () => {

@@ -10,7 +10,7 @@ import { still } from '../engine/herd.js'
 import { blank, ORDER } from './land.js'
 import { addTo, projector, seeded as rand } from '../engine/maths.js'
 import { store } from '../engine/store.js'
-import { leafGlow } from './light.js'
+import { leafGlow, treeRow } from './light.js'
 import { peek } from './peek-logic.js'
 import { CONIFER, isBare, KEY, pick, START, tintOf, TWIG } from './seasons-logic.js'
 
@@ -335,6 +335,7 @@ export async function plantTrees({ scene, herds, renderer, uniforms, world, camp
   dress(kinds)
   const picture = album(renderer, kinds)
   photograph(renderer, picture, kinds, kinds)
+  treeRow.value = picture
   await breathe()
 
   let all = (land.trees ?? world.trees).map(([x, z, h, kind], i) => ({

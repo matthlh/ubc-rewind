@@ -14,6 +14,7 @@ import { gazeOf } from '../people/view-logic.js'
 import { DOWN, lean, STUMBLE } from '../people/shove.js'
 import { pathsOf } from '../engine/paths.js'
 import { mayRewind } from '../online/rewind-logic.js'
+import { outside } from '../buildings/handbuilt.js'
 
 const ACTS = { sit: 1, talk: 2, phone: 3 }
 export default async function make(game) {
@@ -28,7 +29,7 @@ export default async function make(game) {
   // Room for the largest crowd of any level, as the level can change while you play.
   const most = levelOf('high', phone).crowd,
     reach = phone ? 130 : 220
-  const net = new Network(file),
+  const net = new Network(file, game.buildings),
     places = game.campus.buildings.features.map(f => f.properties),
     plan = new Plan(net, places, game.street?.stops, game.street?.benches),
     voices = new Voices(plan, places)
@@ -478,16 +479,20 @@ export default async function make(game) {
     ball.center.set(p.x, p.y + 1, p.z)
     return frustum.intersectsSphere(ball)
   }
+  // What is under their feet: the ground, or the steps outside a building modelled by hand.
+  const steps = game.buildings.filter(b => b.hand?.floor).map(b => ({ year: b.year, high: outside(b.hand) }))
+  const footing = (x, z) =>
+    Math.max(land.at(x, z), ...steps.map(s => (s.year <= state.year ? s.high(x, z) : -Infinity)))
   function dress(p) {
     p.dressed = p.id
     p.row = p.look % ROWS
     p.called = NAMES[p.look % NAMES.length] ?? ''
     p.gx = p.gz = 0
-    p.y = land.at(p.x, p.z)
+    p.y = footing(p.x, p.z)
   }
   // Feet on the ground, plus a hop if they are dodging. The slope only turns the soft patch under them.
   function stand(p) {
-    p.y = land.at(p.x, p.z) + (p.hop > 0 ? 1.15 * p.hop * (0.42 - p.hop) * 7 : 0)
+    p.y = footing(p.x, p.z) + (p.hop > 0 ? 1.15 * p.hop * (0.42 - p.hop) * 7 : 0)
     if ((p.id + frames) % 6) return
     p.gx = (land.at(p.x + 0.4, p.z) - land.at(p.x - 0.4, p.z)) / 0.8
     p.gz = (land.at(p.x, p.z + 0.4) - land.at(p.x, p.z - 0.4)) / 0.8

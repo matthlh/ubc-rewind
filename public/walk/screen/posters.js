@@ -97,6 +97,7 @@ export class Posters {
       byId: new Map(buildings.map(b => [b.id, b])),
       items: new Map(),
       signs: new Map(),
+      lettering: new Map(),
       buildings,
     })
     this.wood = new THREE.MeshStandardMaterial({ color: 0x2a2624, roughness: 0.7 })
@@ -225,6 +226,12 @@ export class Posters {
     for (const b of this.buildings) {
       const d = b.sign ?? b.doors.find(d => d.main)
       if (!d || b.home || b.height < 4.5) continue
+      if (b.hand?.mainDoors) {
+        if (!this.lettering.has(b.id)) this.lettering.set(b.id, b.hand.mainDoors(d, b.name))
+        for (const [i, door] of this.lettering.get(b.id).entries())
+          this.letters(b.id + '-' + i, door, year >= b.year && Math.hypot(x - door.x, z - door.z) < 75)
+        continue
+      }
       const near = Math.hypot(d.x - x, d.z - z) < 75 && b.year <= year,
         sign = this.signs.get(b.id)
       if (near && !sign) {
@@ -270,5 +277,39 @@ export class Posters {
         this.signs.delete(b.id)
       }
     }
+  }
+
+  // Individual letters on a modelled doorway, with the wall or glass showing between them.
+  letters(key, door, near) {
+    const old = this.signs.get(key)
+    if (old && !near) {
+      this.scene.remove(old)
+      old.geometry.dispose()
+      old.material.map.dispose()
+      old.material.dispose()
+      this.signs.delete(key)
+    }
+    if (!near || old) return
+    const canvas = document.createElement('canvas')
+    canvas.width = 1536
+    canvas.height = 96
+    const ctx = canvas.getContext('2d')
+    ctx.font = '500 60px Hanken'
+    ctx.letterSpacing = '9px'
+    ctx.textBaseline = 'middle'
+    ctx.textAlign = 'center'
+    ctx.fillStyle = '#f3f1e5'
+    ctx.fillText(door.label, 768, 51, 1520)
+    const map = new THREE.CanvasTexture(canvas)
+    map.colorSpace = THREE.SRGBColorSpace
+    map.anisotropy = 8
+    const mesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(door.width, door.height),
+      new THREE.MeshStandardMaterial({ map, alphaTest: 0.32 }),
+    )
+    mesh.position.set(door.x, door.y, door.z)
+    mesh.rotation.y = Math.atan2(door.nx, door.nz)
+    this.scene.add(mesh)
+    this.signs.set(key, mesh)
   }
 }

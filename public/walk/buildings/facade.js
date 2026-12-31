@@ -5,12 +5,13 @@ import * as THREE from 'three'
 import { fetchAgain } from '../engine/again.js'
 import { breathe } from '../engine/breathe.js'
 import { farLight } from '../engine/sunlight.js'
-import { lampsOn } from '../ground/light.js'
+import { IKB_MATERIALS } from './ikb-materials.js'
+import { lampsOn, treeRow } from '../ground/light.js'
 import { draft, DRAFT_F, DRAFT_V } from './ikb-look.js'
 
-const LAYERS = 7
+const LAYERS = 8
 // How many metres one copy of each wall photo covers.
-const SIZE = [3.2, 3, 2.2, 1.5, 2.6, 3, 2.4]
+const SIZE = [3.2, 3, 2.2, 1.5, 2.6, 3, 2.4, 3.8]
 
 // Fetch a set of 1024 px photos. They are unpacked away from the main thread, and also while the tab is not showing.
 // small gets the 512 px copies, which are under a third of the download and a quarter of the memory.
@@ -69,6 +70,7 @@ export async function facadeMaterial(renderer, photos, uniforms, anisotropy) {
   material.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, uniforms, {
       tDiff: { value: diff },
+      tTreeRow: treeRow,
       tNor: { value: nor },
       tArm: { value: arm },
       uLampsOn: lampsOn,
@@ -97,7 +99,8 @@ export async function facadeMaterial(renderer, photos, uniforms, anisotropy) {
         uniform highp sampler2DArray tDiff; uniform highp sampler2DArray tNor; uniform highp sampler2DArray tArm; uniform float uLampsOn;
         varying vec2 vM; varying vec4 vWall; varying vec4 vWin; varying vec4 vLook; varying vec3 vTint; varying vec4 vGlass; varying vec4 vAccent; varying vec3 vWP; varying vec3 vWN;
         ${DRAFT_F}
-        ${NOISE}`,
+        ${NOISE}
+        ${IKB_MATERIALS}`,
       )
       .replace(
         '#include <map_fragment>',
@@ -105,7 +108,14 @@ export async function facadeMaterial(renderer, photos, uniforms, anisotropy) {
         vec3 wN = normalize(vWN), up3 = vec3(0.,1.,0.), T = vec3(wN.z, 0., -wN.x);
         float layer = floor(vLook.x + .5);
         vec2 m = vM, tuv = m / vLook.y + vLook.w * 7.;
-        vec3 wall = texture(tDiff, vec3(tuv, layer)).rgb;
+        // Break up the repeating patch at the full-length mortar beds in the granite photo.
+        // Keep the original derivatives so that a change of course never blurs the texture.
+        vec2 du = dFdx(tuv), dv = dFdy(tuv);
+        if (layer == 7.) {
+          float course = floor((tuv.y - .348) * 2.);
+          tuv.x += hash1(vec2(course, vLook.w)) + dot(wN, vWP) * .21;
+        }
+        vec3 wall = textureGrad(tDiff, vec3(tuv, layer), du, dv).rgb;
         // The concrete and metal photos lean yellow and purple. UBC's are plain grey.
         if (layer == 1. || layer == 5.) wall = mix(vec3(dot(wall, vec3(.3, .6, .1))), wall, .3);
         // Some walls have a second colour: 1 under each window, 2 on some bays, 3 in bands, 4 panel by panel.
@@ -116,9 +126,16 @@ export async function facadeMaterial(renderer, photos, uniforms, anisotropy) {
         else if (mode == 2.) other = step(1. - share, hash1(vec2(spot.x, vLook.w * 70.)));
         else if (mode == 3.) other = step(vWin.z + vWin.y + .04, inBay.y) + step(inBay.y, vWin.z - .04);
         else if (mode == 4.) other = step(1. - share, hash1(vec2(floor(m.x / vWall.x * 2.), spot.y) + vLook.w * 30.));
+        if (layer == 7. || mode == 7.) wall = masonry(wall, vec2(dot(vWP,T),vWP.y), layer == 7.);
+        // The joints in IKB's precast cladding run across window bays and storeys.
+        if (mode == 5.) {
+          float joint = abs(fract(vWP.y / .48 + .5) - .5) * .48;
+          float fade = max(fwidth(vWP.y), .004);
+          wall *= 1. - .42 * (1. - smoothstep(.008 - fade, .008 + fade, joint)) * (1. - smoothstep(.03,.13,fade));
+        }
         wall = mix(wall * vTint, vAccent.rgb * (.5 + dot(wall, vec3(.3, .6, .1))), min(other, 1.));
-        vec3 nm = texture(tNor, vec3(tuv, layer)).xyz * 2. - 1.;
-        vec3 arm = texture(tArm, vec3(tuv, layer)).rgb;
+        vec3 nm = textureGrad(tNor, vec3(tuv, layer), du, dv).xyz * 2. - 1.;
+        vec3 arm = textureGrad(tArm, vec3(tuv, layer), du, dv).rgb;
         // Weather: broad stains, rain streaks, and grime where the wall meets the ground.
         wall *= .82 + .3 * vnoise(m * .13 + vLook.w * 40.);
         wall *= .9 + .14 * vnoise(vec2(m.x * 1.7, m.y * .12) + vLook.w * 90.);
@@ -126,13 +143,15 @@ export async function facadeMaterial(renderer, photos, uniforms, anisotropy) {
         wall *= mix(.7, 1., arm.r);
         vec3 gN = normalize(T * nm.x + up3 * nm.y + wN * max(nm.z, .3)), gE = vec3(0.), base = wall;
         float gR = arm.g, gM = 0.;
+        // Small luminous faces, such as the lanterns on IKB. These do not cast extra lights.
+        if (mode == 6.) gE = vAccent.rgb * uLampsOn;
 
         float bay = vWall.x, fh = vWall.y, H = vWall.z, L = vWall.w;
         float px = max(fwidth(m.x), fwidth(m.y));
         vec2 cell = vec2(floor(m.x / bay), floor(m.y / fh));
         vec2 hw = vec2(vWin.x * bay, vWin.y * fh) * .5;
         float cy = vWin.z * fh + hw.y;
-        float kind = floor(vLook.z + .5);              // 0 punched, 1 curtain wall, 2 open deck, 3 shopfront below, 4 staggered, 5 staggered with shopfront
+        float kind = floor(vLook.z + .5);              // 0 punched, 1 curtain wall, 2 open deck, 3 shopfront below, 4 staggered, 5 staggered with shopfront, 6 curtain glass, 7 leaded lights
         if ((kind == 3. || kind == 5.) && cell.y < .5) { hw = vec2(bay * .465, fh * .43); cy = fh * .45; }
         bool ok = gl_FrontFacing && vWin.x > .01 && cell.y > -.5 && (cell.y + 1.) * fh < H - .2 && m.x > .05 && m.x < L - .05;
         vec2 p = vec2(m.x - (cell.x + .5) * bay, m.y - cell.y * fh - cy);
@@ -141,7 +160,7 @@ export async function facadeMaterial(renderer, photos, uniforms, anisotropy) {
         float mask = ok ? 1. - smoothstep(-px, px, max(q.x, q.y)) : 0.;
         if (ok) mask = mix(mask, vWin.x * vWin.y, smoothstep(.35, 1.2, px / min(hw.x, hw.y)));
         // A sill and lintel line so the opening sits in the wall.
-        if (ok && kind != 1.) wall *= 1. - .25 * smoothstep(.12, 0., abs(max(q.x, q.y) - .04));
+        if (ok && kind != 1. && kind < 6.) wall *= 1. - .25 * smoothstep(.12, 0., abs(max(q.x, q.y) - .04));
         base = wall;
         if (mask > .003) {
           vec3 d = normalize(vWP - cameraPosition);
@@ -155,11 +174,13 @@ export async function facadeMaterial(renderer, photos, uniforms, anisotropy) {
             n = side ? -sign(g.x) * T : -sign(g.y) * up3;
             c = wall * (side ? .72 : (g.y > 0. ? .45 : .95)); rough = .85;
           } else {
-            float nv = max(1., floor(bay * vWin.x / 1.35 + .5));
+            float nv = kind >= 6. ? 1. : max(1., floor(bay * vWin.x / 1.35 + .5));
             float cw = 2. * hw.x / nv;
             float fx = abs(mod(g.x + hw.x + .5 * cw, cw) - .5 * cw);
             float fy = min(hw.y - abs(g.y), abs(g.y - hw.y * (kind == 1. ? -.25 : .42)));
-            float bar = kind == 1. ? .032 : .042;
+            // On IKB the cell is already one pane. Only the stone windows have lead strips within it.
+            if (kind >= 6.) fy = hw.y - abs(g.y);
+            float bar = kind >= 6. ? .016 : kind == 1. ? .032 : .042;
             float frame = kind == 2. ? 0. : 1. - smoothstep(bar - px, bar + px, min(fx, fy));
             // Look through the glass into a room.
             float y0 = g.y + cy, depth = kind == 2. ? 16. : 4.5 + 3. * seed;
@@ -170,6 +191,17 @@ export async function facadeMaterial(renderer, photos, uniforms, anisotropy) {
             float t = min(tx, min(ty, tz));
             vec3 hit = vec3(g.x, y0, 0.) + r * t;
             float lit = step(.5, seed2);
+            // One room spans several panes at IKB. Keep the lights and their colour together across the glass.
+            if (kind >= 6.) {
+              float floorY = floor((vWP.y - 85.9) / 3.96);
+              float group = kind == 7. ? 0. : floor(m.x / 5.2);
+              float office = hash1(vec2(group + 18., floorY + vLook.w * 73.));
+              lit = mix(.08, .85, smoothstep(.12, .6, office));
+              // One lobby behind all three pairs of doors. The stairwell stays lit on every floor.
+              if (mode == 9.) lit = .32;
+              if (mode == 6.) lit = max(.52, lit);
+              seed = mix(seed, office, uLampsOn);
+            }
             vec3 room = mix(vec3(.55, .5, .43), vec3(.42, .47, .5), seed);
             if (t == ty) room = r.y > 0. ? vec3(.62) + 2.2 * lit * step(abs(fract(hit.z * .42) - .5), .1) * step(abs(hit.x), bay * .3) : vec3(.23, .18, .14);
             else if (t == tz) room *= .75 + .4 * vnoise(vec2(hit.x * 1.6 + seed * 60., hit.y * 1.1));
@@ -184,6 +216,36 @@ export async function facadeMaterial(renderer, photos, uniforms, anisotropy) {
             else {
               c = vec3(.13, .15, .155) * vGlass.rgb; metal = 1.; rough = .04; e *= mix(vec3(1.), vGlass.rgb, .8);
               if (kind == 1.) e *= .55;
+              // Glare on the upper panes gives way to the light in each room after dark.
+              if (kind >= 6.) {
+                vec3 trees = reflectedRow(reflect(d, wN), T, -r.z, seed);
+                float sky = smoothstep(-.21, .42, d.y);
+                float through = kind == 7. ? .135 : .095;
+                float glare = mix(.33,.55,sky) * (.89 + .22 * seed);
+                vec3 reflection = vGlass.rgb * glare * trees;
+                // The tall silver glazing over the East Mall entrance catches more sky
+                // than the tinted wings. A little light from the lobby shows at eye level.
+                if (mode == 10.) {
+                  reflection *= vec3(1.24,1.39,1.46);
+                  rough = .065;
+                }
+                c = mix(reflection, c, uLampsOn);
+                e *= mix(through * (1. - .68 * sky), .6, uLampsOn);
+                if (kind == 6.) {
+                  float slab = smoothstep(.0,.16,fract((vWP.y - 85.9) / 3.96));
+                  e *= .16 + .84 * slab;
+                  if (mode == 9.) {
+                    vec2 pane = vec2(m.x + vAccent.x, vWP.y - vAccent.y);
+                    e = e * (1. - .52 * uLampsOn) + lobbyLight(pane, r, px);
+                  }
+                }
+              }
+              if (kind == 7.) {
+                vec2 lead = vec2(.19, .24);
+                vec2 line = abs(mod(g + hw + .5 * lead, lead) - .5 * lead);
+                float wire = 1. - smoothstep(.008 - px, .008 + px, min(line.x, line.y));
+                frame = max(frame, wire * (1. - smoothstep(.035, .14, px)));
+              }
               // Glass walls hide each floor slab behind a darker, solid pane.
               if (kind == 1. && g.y < -hw.y * .56) { e = vGlass.rgb * vec3(.035, .042, .045); c *= .8; rough = .12; }
               // No two panes hang perfectly flat, which is what makes real glass shimmer.
@@ -198,6 +260,13 @@ export async function facadeMaterial(renderer, photos, uniforms, anisotropy) {
           }
           base = mix(wall, c, mask); gE = e * mask; gR = mix(gR, rough, mask); gM = metal * mask;
           gN = normalize(mix(gN, n, mask));
+        }
+        // Small panes already framed by the timber door. They have no room grid.
+        if (mode == 8.) {
+          vec3 d = normalize(vWP - cameraPosition);
+          base = vGlass.rgb * mix(vec3(.74), reflectedRow(reflect(d, wN), T, -dot(d,wN), .5), .44);
+          gN = wN; gM = 1.; gR = .08;
+          gE = vec3(.08,.045,.019) * uLampsOn;
         }
         // IKB as a drawing: plain paper, with its edges, floors and windows in line.
         if (vDraft > 0.) {
@@ -225,7 +294,7 @@ export async function facadeMaterial(renderer, photos, uniforms, anisotropy) {
 
 /* ---------- What each building is made of ---------- */
 // Best guesses from its age, use and structure. Named ones are set by hand.
-const WALL = { board: 0, concrete: 1, brick: 2, darkBrick: 3, stone: 4, panel: 5, cedar: 6 }
+const WALL = { board: 0, concrete: 1, brick: 2, darkBrick: 3, stone: 4, panel: 5, cedar: 6, granite: 7 }
 const look = (layer, tint, win, kind = 0, bay = 3.2) => ({ layer, tint, win, kind, bay })
 //                                    width height sill recess
 const PUNCHED = [0.5, 0.5, 0.28, 0.22],
