@@ -7,6 +7,7 @@ More than one person works on this, each with their own Claude. Claudes don't sh
 ## Read first
 
 - [docs/DECISIONS.md](docs/DECISIONS.md): what is settled and what is still open. Read it before suggesting or building a feature.
+- [docs/ASK-FIRST.md](docs/ASK-FIRST.md): what a Claude decides alone, and what waits for its person.
 - [docs/BUILDING.md](docs/BUILDING.md): what each file does, and what on campus is real or guessed.
 - [docs/BACKLOG.md](docs/BACKLOG.md): ideas, sorted by how sure we are.
 - [docs/HOSTING.md](docs/HOSTING.md): where the site and the game server live.
